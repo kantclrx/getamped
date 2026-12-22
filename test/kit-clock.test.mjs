@@ -61,3 +61,12 @@ test('อัลติ: หมัดเดียวเกิดซ้ำสาม
 });
 test('สถานะเล็กและเป็นเลขล้วน', () => { const w = mk(3), b = [newBrain(), newBrain()]; for (let i = 0; i < 3000; i++) { w.f[0].hp = w.f[1].hp = 100; if (i % 500 === 0) w.f[0].ult = 100; step(w, [think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); const k = w.f[0].k; assert.ok(k.px.length <= 32 && k.e.length <= 32); assert.deepEqual(JSON.parse(JSON.stringify(k)), k); if (w.phase !== 'fight') break; } });
 test('คำใบ้วิธีเอาชนะครบ 3 ข้อ', () => { assert.equal(CLOCK.weak.length, 3); for (const x of CLOCK.weak) { assert.ok([...x.text].length <= 70); for (const m of x.on || []) assert.ok(MOVES[m], m); } });
+// ชกขัดตอนเข็มยังง้าง แล้วทำ b ต่อ   h = กี่ tick หลังชกโดน
+const cutIn = (foe, b, set = () => {}) => { const w = mk(1.4, foe), ev = []; set(w); let h = 0; for (let i = 0; i < 90; i++) { const e = step(w, [{ ...NONE, atk: i === (foe === 'glove' ? 0 : 1) }, { ...NONE, atk: i === 0, ...b(i, h) }]); ev.push(...e); if (h || e.some(x => x.type === 'hit' && x.id === 1)) h++; } return { w, ev, f: ev.find(e => ['hit', 'block'].includes(e.type) && e.move === 'clock_f') }; };
+test('โดนขัดตอนตวัดแรก: อดีตฟันต่อให้จบ ใครต่อชุดเพลินโดน ชกแล้วกันไว้ก็พ้น', () => {
+  const chain = cutIn('glove', i => ({ atk: i % 3 === 0 })); assert.ok(chain.ev.some(e => e.type === 'clock.slip')); assert.equal(chain.f?.type, 'hit');
+  for (const foe of ['glove', 'ring']) assert.equal(cutIn(foe, (i, h) => h > 1 ? { guard: true } : {}).f?.type, 'block', foe);
+});
+test('อดีตฟันต่อเสียลาน ลานไม่พอก็ไม่มา', () => {
+  assert.ok(cutIn('glove', () => ({})).ev.some(e => e.type === 'clock.slip')); const dry = cutIn('glove', () => ({}), w => { w.f[0].k.s = 20; }); assert.ok(!dry.ev.some(e => e.type === 'clock.slip')); assert.ok(!dry.f);
+});
