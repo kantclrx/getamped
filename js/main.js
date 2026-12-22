@@ -84,7 +84,10 @@ const EV = {
   charged(e) { snd.charged(); const f = w.f[e.id]; fx.swirl(f.x, 1, f.z, 1.3, .5); if (!e.id) tag({ x: f.x, y: 2, z: f.z }, 'ร่มชาร์จเต็ม', 1); },
   gates(e) { snd.gate(); for (const p of [e.a, e.b]) fx.rift(p[0], 1.2, p[1], 1.8); shake(.6); fx.lines.v = 1; fx.lines.fall = 2; hitAt.set(e.a[0], 1.2, e.a[1]); flashFrames([[-1, 60]]); },
   storm() { snd.storm(); fx.gust(0, 1, 0, 0, true); shake(.7); hitAt.set(0, 1.4, 0); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[1, 60]]); },
-  shot(e) { const big = MOVES[e.move].lv > 2; fx.muzzle(e.x, 1.05, e.z, e.dx, e.dz, big); snd.shot(big); shake(big ? .6 : .22); acts[e.id].thump = 1.4; if (big && !e.id) buzz(40); },
+  // สลับด้วยลูกวาร์ป: รอดจากขอบหรือพาตัวเองตกฉาก ต้องได้ขำทั้งคู่
+  traded(e) { fx.rift(e.x, 1, e.z, 1.7); snd.glass(1.2); shake(.5); if (e.save) { tag({ x: e.x, y: 2.1, z: e.z }, 'ฝากตกแทนที!', 1); buzz(60); } else if (e.oops) tag({ x: e.x, y: 1.6, z: e.z }, 'ผิดแผน!', 1); },
+  ballswap(e) { fx.rift(e.x, e.y + 1, e.z, 1.25); fx.rift(e.x2, e.y + 1, e.z2, 1.5); snd.tear(); acts[e.id].flash = Math.max(acts[e.id].flash, .6); if (e.oops) tag({ x: e.x2, y: 1.6, z: e.z2 }, 'ลูกเลยขอบไปแล้ว!', 1); },
+  shot(e) { if (MOVES[e.move].shot.ball) { fx.rift(e.x, .7, e.z, .9); snd.swing(2); snd.glass(.7); shake(.2); return; } const big = MOVES[e.move].lv > 2; fx.muzzle(e.x, 1.05, e.z, e.dx, e.dz, big); snd.shot(big); shake(big ? .6 : .22); acts[e.id].thump = 1.4; if (big && !e.id) buzz(40); },
   reflect(e) { fx.crash(e, true); fx.gust(e.x, 1, e.z, Math.atan2(-e.dx, -e.dz), false); snd.parry(); snd.wind(false); shake(.35); tag(e, 'ส่งกลับ!', 1); },
   absorb(e) { fx.crash(e, true); snd.block(); tag(e, 'ปัดทิ้ง', 1); },
   boxset(e) { fx.land({ ...e, f: 12 }); snd.land(11); shake(.3); acts[e.id].thump = 1; },
@@ -121,7 +124,7 @@ const EV = {
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
 const fire = e => { const d = e.type.indexOf('.'); if (d < 0) EV[e.type]?.(e); else VIEWS[e.type.slice(0, d)]?.ev?.[e.type.slice(d + 1)]?.(VK, e); };
-const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1 };
+const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, ballswap: 1, traded: 1 };
 
 /* ---------- ป้ายบนจอ ---------- */
 let comboT, last_ = {};
@@ -176,7 +179,7 @@ function drillTick() {
     if (d.open) { if (d.pend > 0 && --d.pend === 0) return answer(false); if (--d.left <= 0) answer(false); return; }
     if (d.wait > 0) { d.wait--; return; }
     if (!['idle', 'walk', 'run'].includes(f.st) || !['idle', 'walk'].includes(o.st)) return;
-    const k = d.list[d.n]; f.ult = k === 'ult' ? 100 : 0; if (k === 'hold' && f.item === 'glove') { o.mark = 239; o.markBy = 0; } o.shade = k === 'hold' && f.item === 'cam' ? { x: 0, z: 0, face: o.face, t: 0, len: 480, by: 0, arm: 0, hot: 0 } : null; if (o.shade) EV.stamp({ to: 1, x: 0, z: 0 }); f.film = 3; f.k = KITS[f.item]?.state?.() ?? null; if (k === 'hold') KITS[f.item]?.drill?.(f, o); f.cut = w.photo = null; f.box = null; w.shots = []; w.gates = w.storm = w.beat = null; d.open = true; d.left = 5 * HZ + Math.round(opt.lag * .06); task();
+    const k = d.list[d.n]; f.ult = k === 'ult' ? 100 : 0; o.shade = k === 'hold' && f.item === 'cam' ? { x: 0, z: 0, face: o.face, t: 0, len: 480, by: 0, arm: 0, hot: 0 } : null; if (o.shade) EV.stamp({ to: 1, x: 0, z: 0 }); f.film = 3; f.k = KITS[f.item]?.state?.() ?? null; if (k === 'hold') KITS[f.item]?.drill?.(f, o); f.cut = w.photo = null; f.box = null; w.shots = []; w.gates = w.storm = w.beat = null; d.open = true; d.left = 5 * HZ + Math.round(opt.lag * .06); task();
   }
 }
 
@@ -267,7 +270,7 @@ function react(ev, by) {
   // ลมและหินของห้องล่า
   const g = w.gust; if (g) { const on = g.t > 80, n = on ? 2 : w.tick % 4 ? 0 : 1; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * w.R; fx.add({ k: on && i ? 'streak' : 'streak', p: new V(Math.sin(a) * r - g.x * 2, on ? .2 + Math.random() * 2.2 : .08, Math.cos(a) * r - g.z * 2), v: new V(g.x, 0, g.z).multiplyScalar(on ? 15 : 5), w: on ? 1.0 : .5, h: on ? .035 : .05, life: on ? .4 : .5, mode: 'along', ca: fxC.white, cb: fxC.aqua, z: 5 }); } if (g.t === 80) { snd.wind(true); snd.wind(false); } }
   for (const r of w.rocks || []) { const u = r.t / ROCK; if (r.t % 6 === 0) fx.add({ k: 'ring', p: new V(r.x, .05, r.z), mode: 'ground', w: ROCK_R * 1.15, h: ROCK_R * 1.15, w1: ROCK_R * (1.15 - .8 * u), h1: ROCK_R * (1.15 - .8 * u), life: .2, ca: fxC.orange, cb: fxC.pink, z: 1 }); if (r.t > ROCK - 16) { const y = (ROCK - r.t) * .75; fx.add({ k: 'smoke', p: new V(r.x + y * .3, y + .4, r.z - y * .2), w: .5, h: .5, w1: .2, h1: .2, life: .3, rot: Math.random() * 6, ca: fxC.orange, cb: fxC.pink, z: 2 }); fx.add({ k: 'star', p: new V(r.x + y * .3, y, r.z - y * .2), w: .7, h: .7, life: .05, rot: Math.random() * 6, ca: fxC.white, cb: fxC.orange, z: 6 }); } }
-  for (const s of w.shots) { const S = MOVES[s.move].shot; fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); }
+  for (const s of w.shots) { const S = MOVES[s.move].shot; if (S.ball) { fx.ball(s, S.r); } else fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); }
   if (w.beat && w.beat.t % BEAT === BEAT / 2) snd.hat(.22);
   if (w.f.some(f => f.item === 'amp' && !f.box) && w.tick % BEAT === 0) w.f.forEach((f, i) => { if (f.item === 'amp' && !f.box) acts[i].thump = Math.max(acts[i].thump, .45); });
   if (w.time > SHRINK_AT && w.time < SHRINK_AT + SHRINK_FOR && w.phase === 'fight' && w.tick % 5 === 0) fx.crumble(w.R);

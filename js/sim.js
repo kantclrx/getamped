@@ -126,6 +126,8 @@ const begin = start;
 function choose(w, f, q, air) {
   const K = KIT(f), begin = (w, f, id, q) => start(w, f, K?.pick?.(S, w, f, id, q) || id, q), s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
   if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
+  const s0 = b.skill > 0 && f.item === 'glove' ? myBall(w, f) : null;
+  if (s0) { if (s0.t < 10) return false; b.skill = 0; if (air) ballSwap(w, f, s0); else begin(w, f, 'gx', q); return !air; }
   if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
   // กันแล้วสวน: ถ้าเพิ่งกันสำเร็จ ออกหมัดสวนได้ทันที
   if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 && MOVES[id].parry ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
@@ -215,7 +217,9 @@ function stepAttack(w, f, q, m, u) {
   const fx = Math.sin(f.face), fz = Math.cos(f.face);
   // กดตีกับกันแทบพร้อมกัน แต่ตีไปถึงก่อน ก็ยังนับเป็นกัน+ตี
   if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to) { begin(w, f, to, q); return; } }
-  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].warp || w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out)) && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true))) { begin(w, f, m.hold, q); f.t = 4; return; }
+  // นวมกดค้าง: มีคนติดตราอยู่สลับที่ทันที ไม่มีก็ปล่อยลูกวาร์ป
+  if (f.move === 'gs' && f.t === 12 && f.held) { begin(w, f, w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out) ? 'gh' : 'gb', q); f.t = 4; return; }
+  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true))) { begin(w, f, m.hold, q); f.t = 4; return; }
   if (f.landed) { u.drag(.7); u.move(); u.clampEdge(); if (f.t >= m.len) { f.landed = false; set(f, 'idle'); } return; }
   if (m.kit && KIT(f)?.act?.(S, w, f, q, m, u)) return;
   if (m.air) {
@@ -271,6 +275,7 @@ function stepAttack(w, f, q, m, u) {
   if ((m.shot && f.t < m.from - 6) || (m.flash && f.t < m.from - 9)) { const o = nearest(w, f); if (o) { const a = wrap(dirTo(f, o) - f.face); if (Math.abs(a) < 1.6) f.face = wrap(f.face + Math.max(-.09, Math.min(.09, a))); } }
   if (m.ult && f.t === m.from) m.kit ? KIT(f).cast(S, w, f) : cast(w, f, m.ult);
   if (m.shot && f.t === m.from) { w.shots.push({ n: ++w.shotN, by: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz, t: 0, k: 1, port: 0, hits: [] }); f.vx = -fx * (m.lv > 2 ? 5 : 2); f.vz = -fz * (m.lv > 2 ? 5 : 2); emit(w, 'shot', { id: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz }); }
+  if (m.id === 'gx' && f.t === m.from) { const s = myBall(w, f); if (s) ballSwap(w, f, s); else emit(w, 'fizz', { x: f.x, z: f.z }); }
   if (m.flash && f.t === m.from) flash(w, f, m, fx, fz);
   if (m.pull && f.t === m.from) { const o = shaded(w, f); if (o) pull(w, f, o); else emit(w, 'click', { id: f.id }); }
   if (m.reload && f.t === m.from) { f.film = FILM; emit(w, 'reload', { id: f.id }); }
@@ -353,6 +358,22 @@ function swap(w, a, b) {
   [a.x, b.x] = [b.x, a.x]; [a.z, b.z] = [b.z, a.z]; a.serial++; b.serial++;
 }
 
+// ลูกวาร์ป: สลับทั้งที่ยืนและความสูง เจ้าของที่กำลังร่วงจึงรอด แล้วคนโดนลูกร่วงแทน
+const myBall = (w, f) => w.shots.find(s => s.by === f.id && s.move === 'gb');
+function trade(w, f, o, m, dx, dz) {
+  if (f.out) return; const low = ['fall', 'ledge', 'climb'].includes(f.st), fy = f.y, fv = Math.min(0, f.vy), oy = o.y;
+  land(w, f, o, m, dx, dz, true); if (o.hp <= 0) return; if (o.st === 'stun') o.stun = 26;
+  swap(w, f, o); f.y = oy; o.y = fy;
+  if (low) { set(o, 'fall'); o.vx = o.vz = 0; o.vy = fv; } else if (fy > .05) { set(o, 'air'); o.vy = fv; o.bounce = 0; }
+  if (low || fy > .05 || oy > .05) { f.vx = f.vz = f.vy = 0; f.landed = false; set(f, oy > .05 ? 'jump' : 'idle'); }
+  f.face = dirTo(f, o); o.face = dirTo(o, f); emit(w, 'traded', { id: f.id, to: o.id, x: f.x, z: f.z, save: low ? 1 : 0, oops: hyp(f.x, f.z) > w.R ? 1 : 0 });
+}
+// กดซ้ำ: เจ้าของไปอยู่ตรงลูก ลูกมาอยู่ที่เดิมของเจ้าของแล้ววิ่งต่อ ถ้าลูกเลยขอบไปแล้วก็ร่วงเอง
+function ballSwap(w, f, s) {
+  const x = f.x, z = f.z; emit(w, 'ballswap', { id: f.id, x, y: f.y, z, x2: s.x, z2: s.z, jump: 1, oops: hyp(s.x, s.z) > w.R ? 1 : 0 });
+  f.x = s.x; f.z = s.z; s.x = x; s.z = z; s.hits = []; f.serial++; const o = nearest(w, f); if (o) f.face = dirTo(f, o);
+}
+
 /* ---------- อัลติ ---------- */
 function cast(w, f, k) {
   if (k === 'photo') { w.photo = { t: 0, by: f.id }; for (const o of foes(w, f)) stamp(w, f, o, 999, 1); emit(w, 'pose', { id: f.id }); return; }
@@ -406,7 +427,8 @@ function things(w) {
         if (o.move === 'up') { const f = w.f[s.by], a = dirTo(o, f); Object.assign(s, { by: o.id, dx: Math.sin(a), dz: Math.cos(a), t: 0, k: 1.35, hits: [] }); emit(w, 'reflect', at); return true; }
         set(o, 'idle'); emit(w, 'absorb', at); return false;
       }
-      s.hits.push(o.id); land(w, w.f[s.by], o, m, s.dx, s.dz, true); if (!S.pierce) return false;
+      s.hits.push(o.id); if (S.ball) { trade(w, w.f[s.by], o, m, s.dx, s.dz); return false; }
+      land(w, w.f[s.by], o, m, s.dx, s.dz, true); if (!S.pierce) return false;
     }
     return true;
   });
