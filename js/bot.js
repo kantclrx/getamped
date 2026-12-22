@@ -55,7 +55,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   }
   const far = !m.air && !m.shot && m.reach && d > m.reach + 1.7; if (far && m.kind === 'light') return false; // ฟาดลมอยู่ไกลๆ ไม่ต้องกลัว
   if (!m.shot && !m.toss && !m.recall && T >= after - (drop ? 1 : my.from) && (T > last || drop || d > m.reach + 1.7)) { // ท่าจบแล้ว ลงโทษ   ไม่ทันแล้วก็คุมระยะรอ ไม่รีบปัดเก้อ
-    if (T + my.from + walk < end - 1) return strike(); if (m.kind !== 'skill' || d > 4.5) return false; const e = d < 3 ? .6 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c); return true;
+    if (T + my.from + walk < end - 1) return strike(); if (m.kind !== 'skill' || d > 4.5 || d < 1.7) return false; const e = d < 3 ? .6 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c); return true;
   }
   if (!m.air && T > 0 && m.from - T > my.from + walk + (m.kind === 'light' ? 6 : 2)) return strike(); // ง้างนาน เข้าไปตีก่อน
   const soon = hits - T;
@@ -73,6 +73,7 @@ export function think(w, id, b, level) {
   if (level === 'still') return q;
   // ยิงอยู่แล้วโดนสวน: จำไว้ พักหนึ่งจะยิงเฉพาะตอนไกลพอหรือเขาเสียจังหวะ
   if (me.st === 'atk' && me.move === 'cs') b.fired = w.tick; else if (b.fired > w.tick - 4 && ['hurt', 'air'].includes(me.st)) { b.fired = 0; b.wary = w.tick + 420; }
+  if (o.st === 'atk' && o.move === 'bq2' && ['hurt', 'air'].includes(me.st)) b.careful = w.tick + 420; // เพิ่งโดนสวนหนัก: ใช้ท่าหนักน้อยลงพักหนึ่ง
   b.log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (b.log.length > 30) b.log.shift();
   const L = LEVELS[level] || LEVELS.mid, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
   const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || .01, r = Math.hypot(me.x, me.z), R = () => rng(w), nx = dx / d, nz = dz / d;
@@ -94,7 +95,7 @@ export function think(w, id, b, level) {
   // กดท่าเดิมซ้ำๆ เป็นจังหวะเดิม: จับทางได้เหมือนคน
   if (habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go })) return q;
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
-  const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, R, go, mad, rush: KITS[me.item]?.bot?.rush }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
+  const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, R, go, mad, rush: b.careful > w.tick ? .08 : KITS[me.item]?.bot?.rush }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 
   // หินกำลังตกใส่: เห็นเงาช้าเท่าคน แล้วเดินออก
   const rock = w.rocks?.find(k => k.t > L.see + 8 && Math.hypot(k.x - me.x, k.z - me.z) < 1.9);

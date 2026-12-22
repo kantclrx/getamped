@@ -41,9 +41,9 @@ const CLOCK = {
   item: { name: 'นาฬิกาย้อนเวลา', style: 'สายล่อให้พลาด', range: 'ใกล้', quirk: 'ตัวเราเมื่อครู่เดินตามมาเสมอ และตีท่าหนักซ้ำให้ ลานเต็มแล้วกดสกิลค้างเพื่อย้อนไปหา',
     slots: { atk: 'clock_1', skill: 'clock_s', hold: 'clock_r', dash: 'clock_d', rskill: 'clock_a', jatk: 'clock_j', jskill: 'clock_v', gatk: 'clock_p', gskill: 'clock_k', ult: 'clock_u' } },
   moves: {
-    clock_1: { light: 1, name: 'เข็มสั้นปัด', from: 8, to: 10, next: 15, len: 31, dmg: 3, reach: 1.42, side: .9, step: 3, push: 3, stun: 27, react: 'headR', chain: 'clock_2' },
+    clock_1: { light: 1, name: 'เข็มสั้นปัด', from: 8, to: 10, next: 15, len: 31, dmg: 3, reach: 1.42, side: .9, step: 3, push: 3, stun: 22, react: 'headR', chain: 'clock_2' },
     clock_2: { light: 1, name: 'เข็มยาวกวาด', sub: 1, from: 8, to: 11, next: 16, len: 34, dmg: 5, reach: 1.55, side: 1.0, step: 3.2, push: 3, stun: 31, react: 'headL', chain: 'clock_3' },
-    clock_3: { light: 1, name: 'ตีบอกเวลา', sub: 1, from: 12, to: 15, next: 99, len: 42, dmg: 5, lv: 2, reach: 1.5, step: 3.6, push: 6, up: 6, react: 'launch' },
+    clock_3: { light: 1, name: 'ตีบอกเวลา', sub: 1, from: 12, to: 15, next: 99, len: 42, dmg: 5, lv: 2, reach: 1.5, step: 3.6, push: 5, up: 4.4, react: 'launch' },
     // ท่าหนัก: ช้า เห็นง่าย แต่ตัวอดีตจะฟันซ้ำที่เดิมให้อีกครั้ง
     clock_s: { skill: 1, name: 'ฟันเที่ยงตรง', from: 23, to: 26, next: 40, len: 60, dmg: 8, reach: 2.2, side: .72, step: 5, push: 4, up: 6.5, react: 'launch', hold: 'clock_r' },
     // อดีตยังฟันไม่ถึงคิว แล้วฟันซ้อนอีก: เข็มฝืด ช้ามากและไม่มีครั้งที่สอง
@@ -51,7 +51,7 @@ const CLOCK = {
     clock_e: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, lv: 2, dmg: 7, push: 5, up: 5.4, react: 'launch' },
     clock_m: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, dmg: 3, push: 3, stun: 22, react: 'gut' },
     clock_r: { light: 1, name: 'ย้อนรอยเดิม', from: 6, to: 19, next: 99, len: 33, dmg: 7, lv: 2, push: 6, up: 4.6, react: 'launch', inv: [1, 19], quiet: 1, notrail: 1 },
-    clock_d: { light: 1, name: 'ฟันผ่านวินาที', snip: 1, from: 11, to: 20, next: 99, len: 42, dmg: 6, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
+    clock_d: { light: 1, name: 'ฟันผ่านวินาที', snip: 1, from: 11, to: 20, next: 99, len: 42, dmg: 5, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
     clock_a: { skill: 1, name: 'ปักเวลาไว้', snip: 1, from: 11, to: 22, next: 99, len: 40, dmg: 6, reach: 1.0, side: .8, push: 4, up: 5, react: 'launch' },
     clock_j: { light: 1, name: 'ลูกตุ้มติ๊กต็อก', air: 1, from: 7, to: 32, next: 99, len: 70, dmg: 4, shape: 'round', reach: 1.35, push: 3, stun: 25, react: 'headR', land: 10 },
     clock_v: { skill: 1, name: 'หยุดกลางฟ้าแล้วปัก', air: 1, from: 20, to: 70, next: 99, len: 96, dmg: 10, shape: 'round', reach: 1.5, push: 5, up: 6, react: 'launch', drop: 1, land: 36 },
@@ -137,13 +137,13 @@ const CLOCK = {
   cast(S, w, f) { f.k.u = RUSH; f.k.s = FULL; S.emit(w, 'clock.rush', { id: f.id, x: f.x, z: f.z }); },
   drill(f) { f.k.s = FULL; },
   bot: {
-    near: 1.75, rush: .65, // วิ่งเข้าหา: ชอบปักเวลา (ทะลุกัน) มากกว่าฟันผ่าน
+    near: 1.75, rush: .4, // วิ่งเข้าหา: ชอบปักเวลา (ทะลุกัน) มากกว่าฟันผ่าน
     think({ w, me, o, q, b, L, s, d, nx, nz, R, go }) {
-      const k = me.k, full = k.s >= FULL, on = full && onTrail(me, o); b.load = false;
+      const k = me.k, full = k.s >= FULL, on = full && onTrail(me, o), rate = .05 + L.rate * .2; b.load = false; // ความถี่ใช้ท่าต่างกันตามระดับแค่นิดเดียว
       // ของที่ยิงมากำลังจะถึง: ฟันให้ขาด (ตัดสินใจครั้งเดียวต่อลูก)
       const far = x => Math_.hypot(me.x - x.x, me.z - x.z), shot = w.shots.find(x => x.by !== me.id && x.t > L.see * .4 && (me.x - x.x) * x.dx + (me.z - x.z) * x.dz > 0 && far(x) < 3.9);
-      if (shot && b.cut !== shot.n) { if (far(shot) > (me.st === 'run' ? 1.5 : 3.1)) { b.cut = shot.n; if (R() < L.block + .2) { b.shot = shot.n; q.atk = true; return true; } } else return false; }
-      if (on && R() < L.rate * 2.4) { q.skill = true; b.load = true; return true; }
+      if (shot && b.cut !== shot.n) { if (far(shot) > (me.st === 'run' ? 1.5 : 3.1)) { b.cut = shot.n; if (R() < L.block * .4 + .42) { b.shot = shot.n; q.atk = true; return true; } } else return false; }
+      if (on && R() < rate * 2.3) { q.skill = true; b.load = true; return true; }
       if (k.pin > 40 && full) { // ปักเวลาไว้แล้ว: อ้อมไปให้เขาอยู่ระหว่างเรากับหมุด
         const px = o.x - k.px[0], pz = o.z - k.pz[0], l = Math_.hypot(px, pz) || 1, tx = o.x + px / l * 1.7 - me.x, tz = o.z + pz / l * 1.7 - me.z, t = Math_.hypot(tx, tz) || 1;
         if (t > .8 && l > .9) { go(tx / t + nz * .35, tz / t - nx * .35, t > 1.5); return true; }
@@ -151,14 +151,14 @@ const CLOCK = {
       if (d > 3 && w.shots.some(x => x.by !== me.id)) { go(nx, nz, true); return true; } // มีของพุ่งมา: วิ่งสวนเข้าไปฟัน
       // เขากำลังง้างของหนักอยู่ไกลๆ: พุ่งเข้าไปขัด
       if (s.st === 'atk' && s.t > 24 && s.t < 48 && d > 2.2 && d < 6.5) { if (b.rush !== s.seq) { b.rush = s.seq; b.dodge = R(); } if (b.dodge < L.spice) { go(nx, nz, true); if (me.st === 'run' && d < 3.7 && R() < .3) q.atk = true; return true; } }
-      if (me.st === 'run' && !k.pin && full && d < 4.2 && d > 1.8 && R() < .05 * L.spice) { q.skill = true; return true; }
-      if (d < 2.9 && d > 1.5 && R() < L.rate * .55) { q.skill = true; return true; }
+      if (me.st === 'run' && !k.pin && full && d < 4.2 && d > 1.8 && R() < (b.careful > w.tick ? .01 : .05) * L.spice) { q.skill = true; return true; }
+      if (d < 3 && d > 2.15 && R() < rate * (b.careful > w.tick ? .25 : .8)) { q.skill = true; return true; } // ประชิดแล้วไม่ง้าง โดนหมัดขัดก่อน
       return false;
     },
     atk({ me, o, q, b, L, d, R }) {
       if (me.move === 'clock_s' && me.t < 13) { q.skillHeld = !!b.load; return; }
       const m = CLOCK.moves[me.move]; if (!m || me.k.s < FULL || m.parry || m.ult || (me.hits.length && !me.blocked)) return;
-      if ((me.landed || me.t > m.to) && d < 3.2 && R() < L.rate * (onTrail(me, o) ? 3 : 1.1)) q.skill = true;
+      if ((me.landed || me.t > m.to) && d < 3.2 && R() < (.05 + L.rate * .2) * (onTrail(me, o) ? 2.6 : 1)) q.skill = true;
     },
     busy({ me, q, L, R }) { if (me.st === 'fall' && me.k.s >= FULL && me.t > 6 && R() < L.spice * .12) q.skill = true; },
     fear({ me, o, q, b, L, s, d, nx, nz, R, go }) {

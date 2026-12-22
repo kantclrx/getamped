@@ -191,7 +191,7 @@ export default {
   },
   hit(V, e) { MISS[e.id] = false; const m = MOVES[e.move]; if (m.r || e.move === 'kite_g2') { V.acts[e.to].zap = e.lv > 2 ? 24 : 16; buzz(V.snd, e.lv > 2 ? .34 : .22, .26); } else { buzz(V.snd, .06, .16); crackle(V.snd, 3, .3); } },
   glow(G, f, t, time) { if (f.k.n > 0 || (f.st === 'atk' && f.move === 'kite_fly' && f.k.c >= FULL)) G.set(Y).multiplyScalar(.45 + .3 * Math.sin(time * 40)); },
-  pips: f => f.k.st === 'lost' ? Math.min(2, Math.floor(f.k.t / BACK * 3)) : 3,
+  pips: f => f.k.st === 'lost' ? Math.min(2, Math.floor(f.k.t / (BACK + f.k.lag) * 3)) : 3,
 
   /* ---------- ของในสนาม: ว่าวบนฟ้า สาย เงา วงฟ้าผ่า และแนวโฉบ ---------- */
   field({ T, i, scene, cam, shared, add, PLAIN }) {
@@ -246,7 +246,7 @@ export default {
           // ท่าโปสเตอร์: ว่าวยักษ์โผล่หน้าบึ้งอยู่ข้างหลังเจ้าของ
           if (m === 'kite_u' && k.st === 'up') { X.set(0, 0, -1).applyQuaternion(cam.quaternion); const g = ease(clamp((f.t - 26) / 4, 0, 1)) * (1 - ease(clamp((f.t - 40) / 8, 0, 1))), l = Math.hypot(X.x, X.z) || 1; aim.set(lerp(aim.x, seen.x + X.x / l * 2.4, g), lerp(SKY, 2.5, g), lerp(aim.z, seen.z + X.z / l * 2.4, g)); sc = lerp(1.15, 2.3, g); mood = 1; hot = .8; if (f.t < 32) at.copy(aim); }
           if (k.st === 'dive') { aim.set(k.x, lerp(1.0, SKY, Math.max(0, clamp(k.t / 30, 0, 1) * 2.2 - 1.2)), k.z); mood = 1; hot = .5; sc = .9; }
-          if (k.st === 'lost') { const v = k.t / BACK, g = clamp((v - .55) / .45, 0, 1), sw = Math.sin(k.t * .11) * .9 * (1 - g); aim.set(lerp(k.x, seen.x, ease(g)) + sw, Math.max(.5, SKY * (1 - Math.min(1, v * 1.9)) + .5) + ease(g) * 1.2, lerp(k.z, seen.z, ease(g))); mood = -1; sc = lerp(.78, .5, g); }
+          if (k.st === 'lost') { const v = k.t / (BACK + k.lag), g = clamp((v - .55) / .45, 0, 1), sw = Math.sin(k.t * .11) * .9 * (1 - g); aim.set(lerp(k.x, seen.x, ease(g)) + sw, Math.max(.5, SKY * (1 - Math.min(1, v * 1.9)) + .5) + ease(g) * 1.2, lerp(k.z, seen.z, ease(g))); mood = -1; sc = lerp(.78, .5, g); }
           if (was === 'hand' || at.distanceTo(aim) > 6) at.copy(aim); const px = at.x, pz = at.z; at.lerp(aim, 1 - Math.exp(-(k.st === 'dive' ? 40 : 18) * dt));
           X.setFromMatrixColumn(cam.matrixWorld, 0); const side = dt > 0 ? ((at.x - px) * X.x + (at.z - pz) * X.z) / dt : 0; roll += (clamp(side * .11, -.75, .75) - roll) * (1 - Math.exp(-9 * dt));
           Q.copy(cam.quaternion).multiply(q2.setFromEuler(E.set(k.st === 'dive' ? .55 : .20, Math.sin(time * 1.7) * .16, -roll + Math.sin(time * 2.1) * .06 + (k.st === 'lost' ? Math.sin(k.t * .11) * .9 : 0))));

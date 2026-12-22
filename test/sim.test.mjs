@@ -123,3 +123,19 @@ test('ภาพหมู่: ไม่ทำอะไรโดนแน่ ก�
   const go = b => { const w = cam(8); w.f[0].ult = 100; run(w, 200, at(0, { ult: true }), b); return w.f[1].hp; };
   assert.ok(go(() => ({ z: .5 })) <= 80); assert.equal(go(i => i < 29 ? {} : ({ z: i < 80 ? 1 : -1 })), 100);
 });
+
+// กดปุ่มเดียวซ้ำ ต้องไม่มีท่าไหนล็อกคนโดนไว้จนครบเพดานคอมโบ
+for (const [item, from] of [['soul', 'soul_r'], ['amp', 'st']]) test(`${item}: วิ่งแล้วสกิลซ้ำๆ ต่อเองได้ไม่เกินสองที`, () => {
+  const w = mk([item, 'glove'], 3); w.practice = true; let best = 0;
+  for (let i = 0; i < 400; i++) { const f = w.f[0], o = w.f[1], dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz) || 1, go = { ...NONE, x: dx / d, z: dz / d, run: true }; step(w, [f.st === 'run' && d < 4 ? { ...go, skill: true } : go, NONE]); best = Math.max(best, o.combo); if (Math.hypot(o.x, o.z) > 6) { o.x = o.z = 0; f.x = -3; f.z = 0; } }
+  assert.ok(MOVES[from]); assert.ok(best >= 1 && best <= 2, `${best}`);
+});
+test('หายตัวลงมาต่อย: ยืนเฉยๆ โดน   เห็นเป้าแล้วสวนหนักรอด   เดาจังหวะถูกวิ่งออกทัน   วิ่งช้าไม่ทัน', () => {
+  const go = b => run(mk(['glove', 'umb'], 3), 90, i => ({ jump: i === 0, skill: i === 4 }), b).some(e => e.type === 'hit' && e.move === 'gj');
+  assert.ok(go(() => ({}))); assert.ok(!go(i => i === 32 ? { guard: true, skill: true } : {})); // เป้าขึ้น tick 18 มีเวลาเห็นก่อนกด 14 tick
+  assert.ok(!go(i => i >= 18 ? { z: 1, run: true } : {})); assert.ok(go(i => i >= 30 ? { z: 1, run: true } : {}));
+});
+test('บอทจับทางคนกดท่าเดิมซ้ำ: ปัดรัวๆ ชนะบอทกลางไม่ได้บ่อย', () => {
+  let win = 0; const N = 24; for (let s = 1; s <= N; s++) { const w = createWorld({ items: ['glove', 'glove'], seed: s * 313 }), b = newBrain(); for (let t = 0; t < 5400 && w.phase !== 'over'; t++) step(w, [{ ...NONE, ...(['idle', 'walk'].includes(w.f[0].st) ? { guard: true, atk: true } : {}) }, think(w, 1, b, 'mid')]); if (w.winner === 0) win++; }
+  assert.ok(win <= N * .3, `${win}/${N}`);
+});

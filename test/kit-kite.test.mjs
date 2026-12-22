@@ -50,3 +50,8 @@ test('บอตใช้ว่าวจริง: ลาก ผ่าเต็�
   for (const m of ['kite_fly', 'kite_big', 'kite_r', 'kite_1', 'kite_u']) assert.ok(u[m] > 0, m);
 });
 test('จุดอ่อนที่บอกผู้เล่นมี 3 ข้อ สั้นพอ และอ้างท่าที่มีจริง', () => { const k = KITS.kite.weak; assert.equal(k.length, 3); for (const x of k) { assert.ok(x.text.length <= 70); for (const m of x.on || []) assert.ok(MOVES[m]); } assert.ok(ITEMS.kite); });
+test('ของมีคมวิ่งฟันผ่านสาย สายขาดและว่าวกลับช้ากว่าปกติ   หมัดธรรมดาผ่านสายไม่ขาด', () => {
+  const go = (foe, press) => { const w = mk(['kite', foe], 5); up(w, 4.2, 0); w.f[0].x = -2.5; w.f[1].x = 1.6; w.f[1].face = -Math.PI / 2; const ev = run(w, 60, () => ({}), i => ({ x: -1, run: true, [press]: i > 8 })); return { w, cut: ev.find(e => e.type === 'kite.cut') }; };
+  const a = go('clock', 'atk'); assert.ok(a.cut, 'เข็มนาฬิกาตัดสาย'); assert.equal(a.w.f[0].k.st, 'lost'); assert.ok(a.w.f[0].k.lag > 0);
+  const b = go('glove', 'atk'); assert.ok(!(b.w.f[0].k.lag > 0), 'ถุงมือไม่มีคม');
+});
