@@ -4,11 +4,13 @@ import clock from './clock.view.js';
 import seal from './seal.view.js';
 import soul from './soul.view.js';
 import ring from './ring.view.js';
+import flip from './flip.view.js';
 const list = [
   kite,
   clock,
   seal,
   soul,
   ring,
+  flip,
 ];
 export const VIEWS = Object.fromEntries(list.map(v => [v.id, v]));
