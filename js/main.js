@@ -59,7 +59,7 @@ function flashFrames(list) {
   if (!opt.flash || ink.at.length + list.length > 3) return false;
   list.forEach(() => ink.at.push(now)); ink.q = list.map(([v, ms]) => ({ v, ms })); shared.uSeed.value = Math.random() * 50; return true;
 }
-const buzz = p => { if (opt.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch { /* บางเครื่องไม่ให้สั่น */ } };
+const buzz = p => { if (opt.buzz && mode !== 'demo' && navigator.vibrate) try { navigator.vibrate(p); } catch { /* บางเครื่องไม่ให้สั่น */ } };
 const shake = v => { if (opt.shake) C.trauma = Math.max(C.trauma, v); };
 
 // เครื่องมือที่ไฟล์ภาพของแต่ละชิ้นใช้ได้
