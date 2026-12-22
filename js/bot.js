@@ -13,30 +13,48 @@ export const newBrain = () => ({ log: [], plan: '', until: 0, strafe: 1, held: 0
 // จำท่าที่คู่ต่อสู้ออกและห่างกันกี่ tick   ออกท่าเดิม (หรือสลับสองท่าเดิม) ซ้ำจนครบ จึงเดาครั้งถัดไปได้
 // ใช้แต่สิ่งที่เห็นช้าแล้ว (s) กับนาฬิกาในหัว ไม่แอบดูของจริง
 function watch(w, b, s, L) {
-  const h = b.hab ||= { mv: [], seq: -1, at: 0, old: 0, keep: 0, gap: 0, rep: 0, key: 0, use: false, par: false, dk: -1, dx: 0, dz: 0 };
+  const h = b.hab ||= { mv: [], seq: -1, at: 0, old: 0, keep: 0, gap: 0, rep: 0, key: 0, use: false, par: false, dk: -1, dx: 0, dz: 0, gx: 0, gz: 0 };
   if (s.st === 'atk' && s.seq !== h.seq) {
     h.seq = s.seq; const m = MOVES[s.move]; if (m.sub && !(h.mv.length > 1 && h.mv.at(-2) === s.move)) return h; // ท่าต่อชุดไม่นับ
     const at = w.tick - L.see - s.t, up = h.mv.length && MOVES[h.mv.at(-1)].hold === s.move && at - h.at < 24; if (up) { h.mv.pop(); h.at = h.old; } const last = h.mv.at(-1), two = h.mv.at(-2); const g = at - h.at; if (g < 130) h.gap = g; h.old = h.at; h.at = at; if (up && last === s.move) h.rep = h.keep; h.keep = h.rep;
-    h.rep = s.move === last || s.move === two ? h.rep + 1 : Math.max(0, h.rep - 2); h.mv.push(s.move); if (h.mv.length > 3) h.mv.shift();
+    h.rep = s.move === last || s.move === two ? h.rep + 1 : Math.max(0, h.rep - 2); h.mv.push(s.move); h.mash = !!m.chain; if (h.mv.length > 3) h.mv.shift();
   }
   if (w.tick - h.at > 480) h.rep = 0; return h;
 }
 function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
-  const h = watch(w, b, s, L), n = h.mv.length; if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
+  const h = b.hab, n = h.mv.length; if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
   // T = ท่านั้นเดินมากี่ tick แล้ว   ใกล้ครบรอบก็นับถอยหลังรอท่าถัดไป (ติดลบ)
   let T = w.tick - h.at, id = h.mv[n - 1]; const lost = T > h.gap + 24, next = !lost && T > h.gap - 16; if (lost && w.tick - h.at > MOVES[id].len + 6 && s.st === 'atk') return false; if (next) { T -= h.gap; id = h.mv[n - 1] === h.mv[n - 2] || n < 2 ? id : h.mv[n - 2]; }
   const key = h.at + (next ? 1 : 0) + (lost ? 2 + Math.floor(w.tick / 50) : 0), m = MOVES[id]; if (h.key !== key) { h.key = key; h.use = R() < Math.min(.97, L.block + .5, L.block * .8 + .15 * h.rep) * L.learn; h.par = R() < Math.min(.35, L.parry + .1); } if (!h.use || me.st === 'guard') return false;
   const my = MOVES[slotsOf(me).atk], safeR = r > w.R - 2.2, side = me.x * nz - me.z * nx > 0 ? -1 : 1; // หลบไปทางกลางสนาม
-  const dodge = run => { if (h.dk !== h.at) { h.dk = h.at; const a = KITS[o.item]?.bot?.from?.(o, id); let ax = nx, az = nz, sd = side; // อันตรายไม่ได้มาจากตัวเขาเสมอไป (ว่าว)
+  const dodge = run => { const v = Math.hypot(me.vx, me.vz); if (m.drop && me.st === 'run' && v > 1 && r < w.R - 2) { go(me.vx / v, me.vz / v, true); return true; } // วิ่งหนีของหล่นอยู่แล้ว อย่าหันกลับ
+    if (h.dk !== h.at) { h.dk = h.at; const a = KITS[o.item]?.bot?.from?.(o, id); let ax = nx, az = nz, sd = side; // อันตรายไม่ได้มาจากตัวเขาเสมอไป (ว่าว)
     if (a) { const l = Math.hypot(a.x - me.x, a.z - me.z); if (l > .3) { ax = (a.x - me.x) / l; az = (a.z - me.z) / l; sd = me.x * az - me.z * ax > 0 ? -1 : 1; } } h.dx = az * sd; h.dz = -ax * sd; if (!a && !m.air && m.reach >= 1.8 && r < w.R - 2) { h.dx = h.dx * .25 - nx; h.dz = h.dz * .25 - nz; } else if (!a && !m.air && m.reach && m.to - m.from < 8 && r < w.R - 3) { h.dx = h.dx * .6 - nx * .8; h.dz = h.dz * .6 - nz * .8; } } const e = safeR ? .9 : 0; go(h.dx - me.x / (r || 1) * e, h.dz - me.z / (r || 1) * e, run); return true; }; // เลือกทางแล้วไปให้สุด   ท่ากว้างไกลให้ถอยพ้นระยะ ท่าต่อยกว้างให้เฉียงถอย ท่าพุ่งยาวให้หลบข้างอย่างเดียว
   const wide = !m.air && m.reach >= 1.8 && m.reach < 3 && m.kind === 'skill' && d < m.reach + 2.4, keep = () => { if (r > w.R - 3.2 && me.x * nx + me.z * nz < 0) return strike(); go(-nx + nz * side * .35, -nz - nx * side * .35, s.st === 'run' || s.st === 'atk'); return true; }; // ท่ากว้างไกล: ถอยให้พ้นระยะไว้ก่อน   หลังชนขอบแล้วถอยไม่ได้ ชิงตีก่อนตอนเขาง้าง
   const strike = () => { if (d < my.reach + .75) { q.atk = true; go(nx, nz); } else { go(nx, nz, true); if (me.st === 'run' && d < 3) q.atk = true; } return true; };
   const walk = Math.max(0, d - my.reach - .4) * 9.5 + (d > my.reach + .75 ? 9 : 0); // กี่ tick กว่าจะเข้าถึงตัว รวมช่วงออกตัววิ่ง
+  if (m.chain && !['down', 'stun', 'hurt', 'air'].includes(s.st)) { // รัวชุดตีเบา: กันค้างจนมันมาถึง แล้วสวนทันที ไม่ต้องเดาจังหวะ
+    if (d < m.reach + 1) { b.held = 20; q.guard = true; return true; } if (d < m.reach + 2) { go(nx * .8, nz * .8); return true; } return false;
+  }
+  if (m.air && !m.drop && !m.float && m.kind === 'light') { // พ่นจากบนฟ้า: อย่ายืนกันอยู่ข้างใต้ เดินออก แล้วเข้าตีตอนลงพื้น
+    if (s.st === 'atk' && s.move === id && s.y < .25 && s.t > m.to && d < my.reach + 2) return strike();
+    if (s.y > .25 && d < 2.4) { const c = r > w.R - 3 ? 1.1 : .3; go(-nx + nz * side * .7 - me.x / (r || 1) * c, -nz - nx * side * .7 - me.z / (r || 1) * c, true); return true; } return false;
+  }
+  if (m.float) { // ลอยเป่าอยู่: วิ่งออกนอกวง แล้วเข้าตีตอนใกล้ถึงพื้น
+    const up = s.st === 'atk' && s.move === id, low = up ? s.t + L.see + my.from + walk > m.to - 5 || s.y < .1 && s.t > 30 : !['jump', 'down', 'rise', 'air'].includes(s.st), wake = ['down', 'rise'].includes(s.st);
+    if (low && d < my.reach + 2.2) return strike(); if (s.st === 'jump' && my.from < 6 && d < my.reach + .6) return strike();
+    if ((up || s.st === 'jump' || wake) && d < m.reach + (wake ? 1 : 1.8)) { const c = r > w.R - 3 ? 1.1 : .3; go(-nx + nz * side * .7 - me.x / (r || 1) * c, -nz - nx * side * .7 - me.z / (r || 1) * c, true); return true; }
+    if (d < 5.2 && !['atk', 'hurt', 'stun', 'air'].includes(s.st)) { const c = r > w.R - 3 ? 1.1 : .3; go(-nx + nz * side * .8 - me.x / (r || 1) * c, -nz - nx * side * .8 - me.z / (r || 1) * c, d < 3.6); return true; }
+    return false;
+  }
   if (lost && m.parry && T < 170 && d < 4 && s.st !== 'atk') { const e = d < 2 ? .5 : 0; go((nz * side - nx * e) * .7, (-nx * side - nz * e) * .7); return true; } // คนชอบปัด: รอดูก่อนว่าจะปัดอีกไหม
   if (lost) { // เขาเพิ่งลุกหรือกำลังตั้งหลัก ยังไม่รู้จังหวะ แต่รู้ว่าท่าไหนจะมา: ท่าไวต้องตั้งรับไว้ก่อน
-    const rush = m.kind === 'skill' && !m.parry && !m.ult && m.dmg && (m.from <= L.see + 14 || m.drop); if ((['down', 'rise'].includes(s.st) || (s.st === 'air' && d > 1.9)) && rush && d < 5) { if (wide) return keep(); const e = d < 3 ? .45 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c); return true; } // เขากำลังลุก: เดินวนข้าง ไม่ถอยตรงๆ และอย่าเพิ่งง้างของช้า
-    if (['down', 'rise', 'air', 'hurt', 'lower', 'stun'].includes(s.st) || m.parry || m.ult || m.air || m.from > L.see + 2 || (d > 4.4 && !wide) || !m.reach) return false; if (wide) return keep();
-    if (m.kind === 'light') { if (d < 3.4 && R() < .12) { b.held = 22; q.guard = true; return true; } return false; }
+    if (m.kind === 'skill' && !m.parry && !m.ult && !m.air && !m.shot && m.dmg && m.from > 20 && ['down', 'rise'].includes(s.st) && d < 4) { // ลุกแล้วจะง้างท่าช้าแน่: ยืนรอชิดตัว พอหมดช่วงอมตะค่อยแทรก
+      const up = s.st === 'rise' ? s.t + L.see - 25 : -99; if (up + my.from > 13 && d < my.reach + .75) { q.atk = true; go(nx, nz); return true; } if (d > 1.2 + .3) go(nx, nz, d > 2.4); else if (d < 1.2 - .3) go(-nx * .5, -nz * .5); return true;
+    }
+    const rush = m.kind === 'skill' && !m.parry && !m.ult && m.dmg && (m.from <= L.see + 14 || m.drop); if ((['down', 'rise'].includes(s.st) || (s.st === 'air' && d > 1.9)) && rush && d < 5) { if (wide) return keep(); const e = d < 3 ? .45 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c, s.st === 'rise' && s.t + L.see > 19); return true; } // เขากำลังลุก: เดินวนข้าง ไม่ถอยตรงๆ และอย่าเพิ่งง้างของช้า
+    if (['down', 'air', 'hurt', 'lower', 'stun'].includes(s.st) || (s.st === 'rise' && id !== slotsOf(o).dash) || m.parry || m.ult || m.air || m.from > L.see + 2 || (d > 4.4 && !wide) || !m.reach) return false; if (wide) return keep();
+    if (m.kind === 'light') { const lunge = id === slotsOf(o).dash; if (lunge && d < 4.4 && (s.st !== 'rise' || s.t + L.see > 23)) { b.held = 24; q.guard = true; return true; } if (d < 3.4 && R() < .12) { b.held = 22; q.guard = true; return true; } return false; } // ลุกมาแล้วคงพุ่งใส่อีก: ตั้งการ์ดรอ
     return dodge(true);
   }
   if (m.parry) { // รอให้หมดช่วงปัดก่อนค่อยตี
@@ -58,10 +76,11 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   }
   const far = !m.air && !m.shot && m.reach && d > m.reach + (id === slotsOf(o).dash ? 3 : 1.7); if (far && m.kind === 'light') return false; // ฟาดลมอยู่ไกลๆ ไม่ต้องกลัว แต่ท่าวิ่งตีพุ่งมาถึง
   if (!m.shot && !m.toss && !m.recall && T >= after - (drop ? 1 : my.from) && (T > last || drop || d > m.reach + 1.7)) { // ท่าจบแล้ว ลงโทษ   ไม่ทันแล้วก็คุมระยะรอ ไม่รีบปัดเก้อ
-    if (T + my.from + walk < end - 1) return strike(); if (wide && s.st !== 'atk') return keep(); if (m.kind !== 'skill' || d > 4.5 || d < 1.7) return false; const e = d < 3 ? .6 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c); return true;
+    if (T + my.from + walk < end - 1 + (m.kind === 'skill' && !drop ? m.from * .8 : 0)) return strike(); if (wide && s.st !== 'atk') return keep(); if (m.kind === 'skill' && d < my.reach + .7 && m.from > my.from + 3 && !m.parry) return strike(); if (m.kind !== 'skill' || d > 4.5 || d < 1.7) return false; const e = d < 3 ? .6 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c); return true;
   }
   if (!m.air && T > 0 && m.from - T > my.from + walk + (m.kind === 'light' ? 6 : 2)) return strike(); // ง้างนาน เข้าไปตีก่อน
   const soon = hits - T;
+  if (m.id === 'gj') { if (T > 11 && T < 16) { h.gx = me.x; h.gz = me.z; } if (T >= 26 && T < 33 && d < 4) { if (d > my.reach + 1.4 && Math.hypot(me.x - h.gx, me.z - h.gz) > m.reach + .8) { go(0, 0); return true; } } else if (T >= 33 && T <= hits && Math.hypot(me.x - h.gx, me.z - h.gz) > m.reach + .55) return strike(); } // พ้นจุดที่มันเล็งแล้ว หันกลับไปรอสวนตอนลง
   if (m.recall || m.toss || m.shot) { if (soon > 0 && soon < 8) return dodge(true); return strike(); } // ช่วงว่างระหว่างนัด รีบเข้าหา
   if (d > 6.5) return false;
   if (m.kind === 'light') { if (soon < 12 && (T > -4)) { b.held = Math.max(6, soon + (m.to - m.from) + 3); q.guard = true; return true; } return false; }
@@ -79,6 +98,7 @@ export function think(w, id, b, level) {
   if (o.st === 'atk' && o.move === 'bq2' && ['hurt', 'air'].includes(me.st)) b.careful = w.tick + 420; // เพิ่งโดนสวนหนัก: ใช้ท่าหนักน้อยลงพักหนึ่ง
   b.log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (b.log.length > 30) b.log.shift();
   const lv = LEVELS[level] || LEVELS.mid, slow = (KITS[me.item]?.bot?.slow || SLOW[me.item])?.[level], L = slow ? { ...lv, see: lv.see + slow } : lv, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
+  if (s) watch(w, b, s, L); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
   const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || .01, r = Math.hypot(me.x, me.z), R = () => rng(w), nx = dx / d, nz = dz / d;
   const go = (x, z, run) => { q.x = x; q.z = z; q.run = !!run; };
 
@@ -91,6 +111,7 @@ export function think(w, id, b, level) {
   if (me.st === 'air') { if (r > 3) go(-me.x / r, -me.z / r); return q; }
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
   if (b.held > 0 && s.st === 'atk') { const m = MOVES[s.move]; if (m.kind === 'skill' && m.hold === undefined && !m.parry && !m.ult && m.from - s.t - L.see > 10 && R() < L.block * .4) b.held = 0; } // กันค้างอยู่แล้วเห็นว่าเขาง้างสกิล: กันไม่อยู่ รีบเลิกกัน
+  if (b.held === 1 && me.st === 'guard' && !me.ctr && me.t < 70 && b.hab?.use && b.hab.rep > 2) { const m = MOVES[b.hab.mv.at(-1)]; if (m.chain && s.st === 'atk' && d < m.reach + .8) b.held = 8; } // เขายังรัวอยู่ อย่าเพิ่งลดการ์ด
   if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; } }
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3 && !['down', 'rise'].includes(s.st)) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }

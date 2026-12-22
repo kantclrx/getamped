@@ -137,6 +137,7 @@ export default {
       if (r > w.R - 3.2 && d > 2.2 && R() < .8) { const x = -me.x / r + nz * b.strafe * .5, z = -me.z / r - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); if (me.st === 'run' && R() < .05) q.jump = true; return true; } // กลับเข้ากลางก่อน ค่อยลากว่าว
       if (c.s.st === 'atk' && d > 2.4 && R() < .85) { go(nz * b.strafe, -nx * b.strafe, r < w.R - 2); return true; } // เขากำลังออกท่า อย่าเพิ่งยืนนิ่งลากว่าว
       if (me.st === 'run' && d < 5.5 && R() < rate * .7) { q.skill = true; return true; }
+      if (d < 3.6 && mashing(b)) { b.held = 12; q.guard = d < 3; if (d >= 3) return back(true); return true; } // เขารัวชุดไล่มา: กันแล้วสวน หรือถอยให้พ้นก่อนค่อยลาก
       if (d < 3.8 && c.s.st === 'run') return R() < .5 ? back(true) : false; // เขาวิ่งเข้ามาใกล้: อย่าเพิ่งลาก
       if (d > 2.4 && R() < rate * 2) { b.load = k.st !== 'up' || Math.hypot(k.x - o.x, k.z - o.z) > .9 || R() < .5; q.skill = true; return true; }
       return d < 3.4 && R() < .6 ? back(d < 2.8) : false;
@@ -150,7 +151,7 @@ export default {
       const ripe = k.c >= FULL, come = -((p.x - e.x) * nx + (p.z - e.z) * nz) / 4, eta = come > .05 ? (Math.hypot(p.x - me.x, p.z - me.z) - 1.7) / come : 99, up = !['down', 'rise', 'air', 'ledge', 'climb', 'fall'].includes(o.st), now = up && own > 1.35 && l < .9 && k.c > 6; // รอให้ลุกก่อน ไม่ผ่าคนที่นอนอยู่
       q.skillHeld = !(now && R() < (eta < see + 20 ? .46 : ripe ? .3 : .02)) && !(up && own > 1.4 && k.c > 100); 
       // มีอะไรพุ่งมาหา: ทิ้งการลากแล้วกัน (ตัดสินใจครั้งเดียวต่อครั้ง)
-      const shot = c.w.shots.find(s => s.by !== me.id && s.t > L.see * .6 && Math.hypot(me.x - s.x, me.z - s.z) < 3), rush = c.s.st === 'atk' && (c.d < 3.2 || (c.d < 6.5 && ['cs', 'ss', 'sh'].includes(c.s.move))), charge = c.d < 3.4 && come > .07 && !now, key = shot ? shot.n : rush ? -c.s.seq : charge ? 'r' + Math.floor(c.w.tick / 40) : 0;
+      const shot = c.w.shots.find(s => s.by !== me.id && s.t > L.see * .6 && Math.hypot(me.x - s.x, me.z - s.z) < 3), rush = c.s.st === 'atk' && (c.d < 3.2 || (c.d < 6.5 && ['cs', 'ss', 'sh'].includes(c.s.move))), charge = c.d < 3.4 && (come > .07 || mashing(b)) && !now, key = shot ? shot.n : rush ? -c.s.seq : charge ? 'r' + Math.floor(c.w.tick / 40) : 0;
       if (key && b.bail !== key) { b.bail = key; if (R() < (shot || c.d > 3.2 ? .92 : .72)) { q.guard = true; b.held = 20; } } if (c.d < 1.7 && R() < L.block * .2) { q.guard = true; b.held = 16; }
     },
     // คนที่สู้กับว่าว: เห็นคนลากว่าวให้วิ่งเข้าใส่ เห็นวงจะผ่าให้หลบหรือโดด
@@ -176,5 +177,6 @@ export default {
     },
   },
 };
+const mashing = b => b.hab?.use && b.hab.rep > 2 && b.hab.mash;
 const MOVES_FROM = { kite_zap: 23, kite_big: 17 };
 function toward(S, k, o, v) { if (!o) return [0, 0]; const dx = o.x - k.x, dz = o.z - k.z, d = S.hyp(dx, dz), s = S.Math.min(v, d * 3); return d < .02 ? [0, 0] : [dx / d * s, dz / d * s]; }
