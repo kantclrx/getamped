@@ -115,8 +115,8 @@ export default {
     for (let i = 0; i < (2 + lv * 2) * q; i++) { const s = rnd(.10, .19), v = p.clone().set(d.x * rnd(1, 5) + rnd(-2, 2), rnd(1, 4), d.z * rnd(1, 5) + rnd(-2, 2)); fx.add({ k: i % 2 ? 'flip_daisy' : 'flip_dot', p, v, g: 8, drag: 1.6, w: s, h: s, w1: s * .7, h1: s * .7, life: rnd(.3, .55), rot: rnd(0, 6), dr: rnd(-7, 7), s: rnd(0, 1), ca: i % 2 ? w : b, cb: i % 2 ? r : w, z: 5 }); }
   },
   ev: {
-    toss(V, e) { const s = V.snd; s.swing(2); flap(s, .3, 1.2); if (e.big) { voice(s, 3, .24); V.tag({ x: e.x, y: 1.9, z: e.z }, 'สาม!!', e.id ? 0 : 1); V.shake(.2); mum(e.id, .8); frill(V, e.x, .05, e.z, 1.3, .34); } daisies(V, e.x, 1.2, e.z, e.dx, e.dz, e.big ? 8 : 4, .7); },
-    count(V, e) { voice(V.snd, e.n); V.tag({ x: e.x, y: 1.85, z: e.z }, ['', 'หนึ่ง...', 'สอง...', 'สะ-!'][e.n], e.id ? 0 : 1); mum(e.id, [0, .24, .42, .62][e.n]); },
+    toss(V, e) { const s = V.snd; s.swing(2); flap(s, .3, 1.2); if (e.big) { voice(s, 3, .24); V.tag({ x: e.x, y: 1.9, z: e.z }, 'สาม!!', e.id ? 0 : 1); V.shake(.2); mum(e.id, .95); frill(V, e.x, .05, e.z, 1.3, .34); } daisies(V, e.x, 1.2, e.z, e.dx, e.dz, e.big ? 8 : 4, .7); },
+    count(V, e) { voice(V.snd, e.n); V.tag({ x: e.x, y: 1.85, z: e.z }, ['', 'หนึ่ง...', 'สอง...', 'สะ-!'][e.n], e.id ? 0 : 1); mum(e.id, [0, .46, .68, .88][e.n]); },
     call(V, e) { whistle(V.snd); V.tag({ x: V.w.f[e.id].x, y: 1.85, z: V.w.f[e.id].z }, e.ok ? 'กลับบ้าน!' : 'แตะหาย!?', e.id ? 1 : e.ok); if (e.ok) { frill(V, e.x, .06, e.z, .9, .28); daisies(V, e.x, .6, e.z, 0, 0, 4); } },
     catch(V, e) { const s = V.snd; slap(s, .8, 1.3); s.ping(); V.hitAt.set(e.x, 1.3, e.z); V.tag({ x: e.x, y: 1.9, z: e.z }, e.n > 1 ? `โต้ ${e.n}!` : 'รับได้!', e.to ? 0 : 1); frill(V, e.x, 1.3, e.z, 1.1, .22, { mode: 'face', pull: -.5, z: 0 }); V.shake(.12); if (e.n > 2) V.lines(.35); },
     return(V, e) { V.snd.swing(2); flap(V.snd, .3, 1 + e.n * .15); daisies(V, e.x, 1.2, e.z, e.dx, e.dz, 4, .8); },
@@ -186,7 +186,7 @@ export default {
       update(f, seen, { time, w }) {
         hide(); const dt = clamp(time - last, 0, .05), k = f.k; last = time;
         // ---------- เงาแม่ โผล่หลังสนามฝั่งตรงข้ามกล้องเสมอ ----------
-        P.hold = Math.max(0, P.hold - dt); if (f.k.u > 0 || P.hold > 0 || f.st === 'atk' && f.move === 'flip_u' && f.t > 27) P.want = Math.max(P.want, 1); if (f.st === 'atk' && f.move === 'flip_h' && !k.go) P.want = Math.max(P.want, [.12, .30, .48, .68][k.c]);
+        P.hold = Math.max(0, P.hold - dt); if (f.k.u > 0 || P.hold > 0 || f.st === 'atk' && f.move === 'flip_u' && f.t > 27) P.want = Math.max(P.want, 1); if (f.st === 'atk' && f.move === 'flip_h' && !k.go) P.want = Math.max(P.want, [.20, .46, .68, .88][k.c]);
         P.up += (P.want - P.up) * (1 - Math.exp(-(P.want > P.up ? 9 : 5) * dt)); P.want = Math.max(0, P.want - dt * 1.5); P.arm = Math.max(0, P.arm - dt * 3.4);
         if (P.up > .03 && !f.out) {
           const yaw = Math.atan2(cam.position.x, cam.position.z), D = w.R + 1.6 + i * .3, S = .78, y0 = -1.4 - (1 - ease(clamp(P.up, 0, 1))) * 6.6 * S, sway = Math.sin(time * 1.7) * .05; off.set(Math.cos(yaw), 0, -Math.sin(yaw)); const sx = (i ? 1 : -1) * 1.5, X = -Math.sin(yaw) * D + off.x * sx, Z = -Math.cos(yaw) * D + off.z * sx;
