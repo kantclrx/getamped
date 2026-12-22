@@ -28,7 +28,7 @@ export function think(w, id, b, level) {
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
   if (me.st === 'jump') { if (me.t > 12) q[R() < .5 ? 'atk' : 'skill'] = R() < .12; go(nx, nz); return q; }
-  if (busy(me)) return q;
+  if (busy(me)) { KITS[me.item]?.bot?.busy?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
   const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, R, go, mad }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 

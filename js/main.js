@@ -73,7 +73,7 @@ const EV = {
   step(e) { snd.step(); fx.dust(e.x, e.z, 2, 1.6, .16, Math.atan2(-e.dx, -e.dz)); },
   jump(e) { snd.jump(); fx.dust(e.x, e.z, 4, 2, .18); },
   land(e) { fx.land(e); snd.land(e.f); if (e.id !== undefined) acts[e.id].squash = Math.min(.28, e.f * .02); if (e.f > 7) shake(e.spawn ? .3 : .32); },
-  slam(e) { fx.land({ ...e, f: 15 }); snd.land(14); shake(.45); acts[e.id].squash = .2; if (e.move === 'gj') { fx.aim(e.x, e.z, .3); snd.glass(.8); } else if (e.move === 'sd') { fx.pulse(e.x, e.z, 2.4, true); snd.bass(1.1); } else fx.gust(e.x, .4, e.z, 0, true); },
+  slam(e) { fx.land({ ...e, f: 15 }); snd.land(14); shake(.45); acts[e.id].squash = .2; const v = KV(e.move); if (v?.slam) v.slam(VK, e); else if (e.move === 'gj') { fx.aim(e.x, e.z, .3); snd.glass(.8); } else if (e.move === 'sd') { fx.pulse(e.x, e.z, 2.4, true); snd.bass(1.1); } else fx.gust(e.x, .4, e.z, 0, true); },
   aim(e) { fx.aim(e.x, e.z, .30); },
   rift(e) { fx.rift(e.x, e.y, e.z); snd.glass(.5); },
   swap(e) { fx.rift(e.ax, e.ay + 1, e.az, 1.25); fx.rift(e.bx, e.by + 1, e.bz, 1.25); snd.tear(); for (const a of acts) a.flash = Math.max(a.flash, .6); },
