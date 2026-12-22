@@ -169,8 +169,9 @@ export default {
       }
       // วิ่งเข้าหาตอนไฟเต็มแล้วเงาอยู่บนหัว: โดดข้ามวง
       if (s.st === 'atk' && s.move === 'kite_fly' && k.c >= FULL - 8 && ds < 1.5 && b.hop !== s.seq) { b.hop = s.seq; if (R() < (L.block - .35) * .55) { q.jump = true; go(nx, nz, true); return true; } }
+      if (L.learn < 1 && s.st === 'atk' && s.move === 'kite_zap' && d < 4) { go(nz * .5, -nx * .5); return true; } // บอทง่ายยังไม่รู้ว่าต้องวิ่งเข้าหา ได้แต่เดินวนงงๆ
       // เห็นลากว่าวอยู่ = มือไม่ว่าง
-      if (s.st === 'atk' && (s.move === 'kite_fly' || (s.move === 'kite_zap' && d < 6)) && d > 1.7) { const a = (Math.floor(w.tick / 20) % 2 ? .8 : -.8) * (1 - L.block); go(nx + nz * a, nz - nx * a, true); // วิ่งตรงเข้าหาคือคำตอบที่ดีสุด ยิ่งเก่งยิ่งส่ายน้อย
+      if (s.st === 'atk' && (s.move === 'kite_fly' || (s.move === 'kite_zap' && d < 6 && L.learn === 1)) && d > 1.7) { const a = (Math.floor(w.tick / 20) % 2 ? .8 : -.8) * (1 - L.block); go(nx + nz * a, nz - nx * a, true); // วิ่งตรงเข้าหาคือคำตอบที่ดีสุด ยิ่งเก่งยิ่งส่ายน้อย
          if (me.st === 'run' && d < 3.6 && R() < .08 + L.block * .14) q[R() < (c.rush ?? .25) ? 'skill' : 'atk'] = true; return true; }
       if (k.st === 'up' && ds < .8 && R() < L.rate * .25) { q.jump = true; return true; }
       return false;

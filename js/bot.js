@@ -33,7 +33,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   const wide = !m.air && m.reach >= 1.8 && m.reach < 3 && m.kind === 'skill' && d < m.reach + 2.4, keep = () => { if (r > w.R - 3.2 && me.x * nx + me.z * nz < 0) return strike(); go(-nx + nz * side * .35, -nz - nx * side * .35, s.st === 'run' || s.st === 'atk'); return true; }; // ท่ากว้างไกล: ถอยให้พ้นระยะไว้ก่อน   หลังชนขอบแล้วถอยไม่ได้ ชิงตีก่อนตอนเขาง้าง
   const strike = () => { if (d < my.reach + .75) { q.atk = true; go(nx, nz); } else { go(nx, nz, true); if (me.st === 'run' && d < 3) q.atk = true; } return true; };
   const walk = Math.max(0, d - my.reach - .4) * 9.5 + (d > my.reach + .75 ? 9 : 0); // กี่ tick กว่าจะเข้าถึงตัว รวมช่วงออกตัววิ่ง
-  if (m.chain && !['down', 'stun', 'hurt', 'air'].includes(s.st)) { // รัวชุดตีเบา: กันค้างจนมันมาถึง แล้วสวนทันที ไม่ต้องเดาจังหวะ
+  if (m.chain && L.learn === 1 && !['down', 'stun', 'hurt', 'air'].includes(s.st)) { // รัวชุดตีเบา: กันค้างจนมันมาถึง แล้วสวนทันที ไม่ต้องเดาจังหวะ
     if (d < m.reach + 1) { b.held = 20; q.guard = true; return true; } if (d < m.reach + 2) { go(nx * .8, nz * .8); return true; } return false;
   }
   if (m.air && !m.drop && !m.float && m.kind === 'light') { // พ่นจากบนฟ้า: อย่ายืนกันอยู่ข้างใต้ เดินออก แล้วเข้าตีตอนลงพื้น
@@ -98,7 +98,7 @@ export function think(w, id, b, level) {
   if (o.st === 'atk' && o.move === 'bq2' && ['hurt', 'air'].includes(me.st)) b.careful = w.tick + 420; // เพิ่งโดนสวนหนัก: ใช้ท่าหนักน้อยลงพักหนึ่ง
   b.log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (b.log.length > 30) b.log.shift();
   const lv = LEVELS[level] || LEVELS.mid, slow = (KITS[me.item]?.bot?.slow || SLOW[me.item])?.[level], L = slow ? { ...lv, see: lv.see + slow } : lv, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
-  if (s) watch(w, b, s, L); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
+  if (s && (L.learn === 1 || !busy(me))) watch(w, b, s, L); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
   const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || .01, r = Math.hypot(me.x, me.z), R = () => rng(w), nx = dx / d, nz = dz / d;
   const go = (x, z, run) => { q.x = x; q.z = z; q.run = !!run; };
 
