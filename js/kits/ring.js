@@ -159,6 +159,10 @@ const RING = {
         if (b.duck !== s.seq) { b.duck = s.seq; const x = R(); if (me.item === 'umb') { b.duckDo = 0; b.spin = x < .36 ? s.seq : 0; } else b.duckDo = x < L.block * .55 ? 1 : x < L.block * .55 + .25 ? 2 : 0; b.side = R() < .5 ? 1 : -1; }
         if (b.duckDo === 1 && d > 1.6) { go(nz * b.side, -nx * b.side, true); return true; } if (b.duckDo === 2) { go(nx, nz, true); if (d < 1.7) q.atk = true; return true; }
       }
+      if (me.item === 'clock' && s.st === 'atk' && (s.move === 'ring_s' || s.move === 'ring_h') && !k.go && o.st === 'atk') { // ชิ้นมีคม: ใกล้พอพุ่งฟันตัดหน้า ไกลไปยืนรอฟันไฟทิ้ง ไม่วิ่งไปรับเต็มหน้า
+        if (b.duck !== s.seq) { b.duck = s.seq; b.duckDo = R() < .72 ? 3 : 0; } if (b.duckDo !== 3) return false;
+        if (d < 3.9) { go(nx, nz, true); if (d < 1.9 || (me.st === 'run' && d < 3.4)) q.atk = true; } else if (d < 5) go(-nx * .7, -nz * .7); return true;
+      }
       if (s.st === 'atk' && s.move === 'ring_b' && b.ram !== s.seq) { b.ram = s.seq; const x = R(); if (x < .34) { b.held = 24; q.guard = true; return true; } if (x < .52) { go(nz, -nx, true); return true; } } // หันก้นให้เรา = จะพุ่งมา ยกการ์ดรอ
       if (me.item === 'umb' && b.spin && w.shots.some(p => p.by === o.id && Math.hypot(me.x - p.x, me.z - p.z) < 2.9)) { b.spin = 0; q.guard = q.atk = true; return true; } // ร่มหมุนส่งแพะกลับบ้าน
       if (k.c > 12 && d > 1.6 && d < 6 && R() < L.block + .2) { go(nx, nz, true); if (me.st === 'run' && d < 2.8 && R() < .2) q.atk = true; return true; }

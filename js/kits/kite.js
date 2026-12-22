@@ -120,7 +120,7 @@ export default {
     if ((k.st === 'up' && by.y > .35 && arc(k.x, k.z, .7)) || (k.st === 'dive' && k.t > 2 && k.t < 26 && arc(k.x, k.z, .5))) { lose(S, w, f, by.id, 'kite.swat'); by.stop = S.Math.max(by.stop, 4); } },
   bait(S, w, f, by) { const k = f.k; return k.st === 'up' && by.y > .35 ? k : null; },
   bot: {
-    near: 1.9, range: true,
+    near: 1.9, slow: { hard: 2 }, range: true,
     from: (f, id) => id === 'kite_r' && f.k.st === 'up' ? f.k : null, // ว่าวโฉบมาจากตัวว่าว ไม่ใช่จากเจ้าของ
     till: { kite_r: 34 }, // ว่าวยังพุ่งต่อหลังมือปล่อยแล้ว
     think(c) {
