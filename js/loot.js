@@ -38,7 +38,7 @@ export function offers(s, all) {
 }
 // หนึ่งรอบ: สองห้อง แล้วดวลจอมโจรที่รวมกฎของทั้งสองห้อง
 export function route(s, o, all) {
-  const r = rand(o.seed || 1), pool = all.filter(k => k !== o.item), foes = mix(pool, r), lend = mix(pool, r), level = o.fresh && !s.wins ? 'mid' : 'hard';
+  const r = rand(o.seed || 1), pool = all.filter(k => k !== o.item), foes = mix(pool, r), lend = mix(pool, r), level = s.wins ? 'hard' : 'mid';
   const room = i => { const news = lend.filter(k => !s.own.includes(k)), had = lend.filter(k => s.own.includes(k)), pick = [...news.slice(i, i + 1), ...had.slice(i, i + 3)].slice(0, 3); return { laws: [o.laws[i]], foe: foes[i % foes.length], hp: 70, level: 'mid', lend: pick }; };
   return { offer: o, at: 0, hearts: HEARTS, last: '', rooms: [room(0), room(1), { laws: [...o.laws], foe: o.item, hp: 100, level, boss: true, lend: null }] };
 }
