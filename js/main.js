@@ -332,7 +332,7 @@ const have = k => opt.all || hunt.owns(k);
 function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
-function choose() { for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; reveal(b); } list(opt.item); }
+function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; reveal(b); } list(opt.item); }
 function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
