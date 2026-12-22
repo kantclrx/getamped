@@ -21,8 +21,9 @@ const mk = (id, item) => ({
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
 
-export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7 } = {}) {
+export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null } = {}) {
   const w = { tick: 0, seed, events: [], practice, R: ARENA, time: 0, phase: 'ready', pt: 0, round: 1, wins: items.map(() => 0), winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], shotN: 0, f: items.map((it, i) => mk(i, it)) };
+  if (law) Object.assign(w, { law, gust: null, rocks: [], sly: 0 }); // มีเฉพาะห้องล่า
   place(w); return w;
 }
 function place(w) {
@@ -40,6 +41,42 @@ const foes = (w, f) => w.f.filter(o => o !== f && !o.out);
 export function nearest(w, f) { let b = null, d = 1e9; for (const o of foes(w, f)) { const q = hyp(o.x - f.x, o.z - f.z); if (q < d) { d = q; b = o; } } return b; }
 const dirTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const emit = (w, type, o) => w.events.push({ type, ...o });
+
+// กฎแปลกของห้องล่า ใช้กับทุกคนเท่ากัน
+const has = (w, k) => !!w.law && w.law.includes(k);
+export const GUST = 330, BLOW = [80, 230], ROCK = 72, ROCK_R = 1.55;
+function laws(w) {
+  if (has(w, 'wind')) {
+    if (w.time % GUST === 60) { const a = rng(w) * 6.2832; w.gust = { x: Math.sin(a), z: Math.cos(a), t: 0 }; emit(w, 'gust', { ...w.gust }); }
+    const g = w.gust; if (g) {
+      if (++g.t > BLOW[1]) w.gust = null;
+      else if (g.t > BLOW[0]) for (const f of w.f) if (!f.out && !f.stop && !['ledge', 'climb', 'down', 'fall'].includes(f.st)) { const k = (f.st === 'guard' ? .5 : f.y > .1 ? 4.2 : 2.6) / HZ; f.x += g.x * k; f.z += g.z * k; if (f.y <= .1 && f.st !== 'run') { const r = hyp(f.x, f.z), l = w.R - .1; if (r > l && r < l + .8) { f.x *= l / r; f.z *= l / r; } } }
+    }
+  }
+  if (has(w, 'rain')) {
+    // ตกใส่ที่ที่คนกำลังจะไป สลับคนละลูก ล่อให้อีกฝ่ายโดนแทนได้
+    if (w.time > 60 && w.time % 95 === 0) { const f = w.f[w.time / 95 % w.f.length]; if (!f.out) { const [x, z] = inside(w, f.x + f.vx * .35, f.z + f.vz * .35, .6); w.rocks.push({ x, z, t: 0 }); emit(w, 'rock', { x, z }); } }
+    w.rocks = w.rocks.filter(r => {
+      if (++r.t < ROCK) return true; emit(w, 'crash', { x: r.x, z: r.z });
+      for (const f of w.f) { const dx = f.x - r.x, dz = f.z - r.z, d = hyp(dx, dz) || .01; if (d > ROCK_R || f.y > 1.6 || safe(f)) continue;
+        f.combo = 0; if (f.st !== 'guard') zap(w, f, 11, dx / d, dz / d); }
+      return false;
+    });
+  }
+}
+// แรงจากสนาม ไม่ใช่จากใคร
+function zap(w, f, dmg, dx, dz) {
+  if (!has(w, 'sumo')) f.hp = Math.max(0, f.hp - Math.round(dmg * (has(w, 'glass') ? 2 : 1))); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 2]);
+  f.vx = dx * 5; f.vz = dz * 5; f.vy = 7.5; f.y = Math.max(f.y, .1); f.react = 'launch'; f.bounce = 0; f.landed = false; f.face = Math.atan2(-dx, -dz); set(f, 'air'); f.stop = stop;
+  emit(w, 'hit', { x: f.x, y: 1, z: f.z, dx, dz, id: -1, to: f.id, move: 'jab', lv: ko ? 4 : 2, ko, dmg, combo: 1, react: 'launch', up: 7, stop, zone: 1 });
+}
+// จอมโจรเจ็บครึ่งหลอดหรือเกือบตกฉากแล้วสลับของกับเรา: เขาได้ของเรา เราได้ลองของที่กำลังล่า
+function sly(w) {
+  const o = w.f[1], f = w.f[0]; if (w.sly !== 1 || (o.hp > 55 && !o.ledge) || o.hp <= 0 || f.hp <= 0 || f.out || o.out || busy(o) || busy(f) || o.y > .1 || f.y > .1 || f.item === o.item) return;
+  w.sly = 2; const a = f.item, b = o.item; f.item = b; o.item = a; w.shots = []; w.gates = w.storm = w.beat = w.photo = null;
+  for (const q of w.f) { Object.assign(q, { charge: 0, mark: 0, markBy: -1, film: FILM, shade: null, cut: null, box: null, vx: 0, vz: 0, inv: 70, k: KIT(q)?.state?.() ?? null }); for (const n of BUTTONS) q.buf[n] = 0; }
+  set(o, 'win'); set(f, 'stun'); f.stun = 40; emit(w, 'steal', { a: f.id, b: o.id, mine: a, his: b });
+}
 
 export function step(w, inputs) {
   w.tick++; w.events.length = 0; w.pt++;
@@ -62,7 +99,7 @@ export function step(w, inputs) {
     stepFighter(w, f, q);
     if (f.st === 'atk' && !f.out) strikes.push(f);
   });
-  zones(w); things(w);
+  zones(w); things(w); if (w.law && live) { laws(w); sly(w); }
   // ตัดสินหลังทุกคนขยับแล้ว ใครอยู่ลำดับไหนจึงไม่ได้เปรียบ
   for (const f of strikes) if (f.st === 'atk' && f.stop === 0) tryHit(w, f, MOVES[f.move]);
   separate(w); judge(w);
@@ -109,7 +146,7 @@ function stepFighter(w, f, q) {
   for (const b of BUTTONS) if (f.buf[b] > 0) f.buf[b]--;
   for (const k of ['ctr', 'inv', 'port', 'stormT', 'ran']) if (f[k] > 0) f[k]--;
   if (f.mark > 0 && --f.mark === 0) f.markBy = -1;
-  const move = () => { f.x += f.vx / HZ; f.z += f.vz / HZ; }, drag = k => { f.vx *= k; f.vz *= k; };
+  const move = () => { f.x += f.vx / HZ; f.z += f.vz / HZ; }, ice = has(w, 'ice'), drag = k => { if (ice) k = 1 - (1 - k) * .22; f.vx *= k; f.vz *= k; }, g = GRAV * (has(w, 'moon') ? .42 : 1);
   const mag = Math.min(1, hyp(q.x, q.z)), ix = mag ? q.x / mag : 0, iz = mag ? q.z / mag : 0;
   const edge = () => hyp(f.x, f.z) > w.R;
   const clampEdge = () => { const r = hyp(f.x, f.z), l = w.R - .1; if (r > l && r < l + .8) { f.x *= l / r; f.z *= l / r; } };
@@ -117,7 +154,7 @@ function stepFighter(w, f, q) {
   switch (f.st) {
     case 'idle': case 'walk': case 'run': {
       f.combo = 0; f.comboDmg = 0;
-      const top = mag < .12 ? 0 : q.run ? 7 : 1.6 + 2.2 * mag, k = top ? .24 : .3;
+      const top = mag < .12 ? 0 : q.run ? 7 : 1.6 + 2.2 * mag, k = ice ? (top ? .05 : .022) : top ? .24 : .3;
       f.vx += (ix * top - f.vx) * k; f.vz += (iz * top - f.vz) * k;
       if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * .3);
       const sp = hyp(f.vx, f.vz), st = sp < .4 ? 'idle' : sp > 4.7 ? 'run' : 'walk';
@@ -131,8 +168,8 @@ function stepFighter(w, f, q) {
       break;
     }
     case 'jump': {
-      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); if (s > 7) drag(7 / s);
-      f.vy -= GRAV / HZ; f.y += f.vy / HZ; move();
+      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); if (s > 7) { f.vx *= 7 / s; f.vz *= 7 / s; }
+      f.vy -= g / HZ; f.y += f.vy / HZ; move();
       if (choose(w, f, q, true)) break;
       if (f.y <= 0 && f.vy < 0 && !edge()) { f.y = 0; f.vy = 0; set(f, 'idle'); emit(w, 'land', { x: f.x, z: f.z, f: 4 }); }
       break;
@@ -150,7 +187,7 @@ function stepFighter(w, f, q) {
     case 'hurt': case 'stun': drag(.88); move(); clampEdge(); // หมัดที่ไม่ได้ซัดให้ลอย ดันตกฉากไม่ได้
       if (f.t >= f.stun) set(f, 'idle'); break;
     case 'air': {
-      f.vy -= GRAV / HZ; f.y += f.vy / HZ; f.vx += ix * mag * .13; f.vz += iz * mag * .13; move(); // ดันจอยฝืนตอนปลิวได้
+      f.vy -= g / HZ; f.y += f.vy / HZ; f.vx += ix * mag * .13; f.vz += iz * mag * .13; move(); // ดันจอยฝืนตอนปลิวได้
       if (f.y <= 0 && f.vy < 0 && !edge()) {
         const v = -f.vy; f.y = 0; emit(w, 'land', { id: f.id, x: f.x, z: f.z, f: v, hurt: 1 });
         if (v > 5.5 && f.bounce < 1 && f.hp > 0) { f.bounce++; f.vy = v * .34; drag(.55); } else { f.vy = 0; set(f, 'down'); }
@@ -169,7 +206,7 @@ function stepFighter(w, f, q) {
     case 'ledge': { const r = hyp(f.x, f.z), l = (w.R + .28) / r; f.x *= l; f.z *= l; if ((f.t > 14 && (f.buf.jump > 0 || f.buf.atk > 0)) || f.t > 60) { f.buf.jump = f.buf.atk = 0; set(f, 'climb'); } break; }
     case 'climb': { const u = f.t / 16, r = hyp(f.x, f.z), l = (w.R + .28 - Math.max(0, u - .4) * 2.1) / r; f.x *= l; f.z *= l; f.y = Math.min(0, -1.18 + u * 1.7); if (f.t >= 16) { f.y = 0; f.inv = 30; set(f, 'idle'); } break; }
     case 'spawn': f.vy -= GRAV / HZ; f.y += f.vy / HZ; if (f.y <= 0) { f.y = 0; emit(w, 'land', { x: f.x, z: f.z, f: 14, spawn: 1 }); set(f, 'rise'); } break;
-    case 'win': break;
+    case 'win': if (w.phase === 'fight' && f.t >= 50) set(f, 'idle'); break;
   }
   if (edge() && f.y <= 0 && !['fall', 'ledge', 'climb'].includes(f.st) && !f.out) { f.vy = Math.min(f.vy, 0); set(f, 'fall'); emit(w, 'slip', { id: f.id, x: f.x, z: f.z }); }
 }
@@ -291,13 +328,14 @@ function land(w, f, o, m, dx, dz, far) {
   }
   const broke = o.st === 'guard' && front;
   o.combo++; const cap = o.combo >= MAX_COMBO;
-  const dmg = Math.max(1, Math.round(m.dmg * (broke ? .6 : 1) * Math.max(.5, 1.1 - o.combo * .1)));
-  if (!w.practice) o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg; f.dealt += dmg;
+  const dmg = Math.max(1, Math.round(m.dmg * (broke ? .6 : 1) * Math.max(.5, 1.1 - o.combo * .1) * (has(w, 'glass') ? 2.2 : 1)));
+  if (!w.practice && !has(w, 'sumo')) o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg; f.dealt += dmg;
   gain(f, dmg * 1.7); gain(o, dmg * 1.2);
   const ko = o.hp <= 0, lv = ko ? 4 : m.lv, stop = ticks(STOP_MS[lv]); if (!far) f.stop = Math.max(f.stop, stop); o.stop = stop; o.landed = false;
   const air = o.y > .1 || o.st === 'air';
   // ยิ่งเจ็บยิ่งปลิวไกล: ต้นยกจึงไม่ตกฉากง่าย ปลายยกโดนทีเดียวอาจร่วง
   let up = m.up || 0, push = m.push * (m.up ? .5 + .55 * (1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
+  if (has(w, 'sumo') && push > 1) push = Math.min(15, push * (up ? 1.75 : 1.5)); // ตีไม่เจ็บแต่ปลิวไกล
   o.face = Math.atan2(-dx, -dz); o.vx = dx * push; o.vz = dz * push; o.react = m.react;
   if (up) { set(o, 'air'); o.vy = up; o.y = Math.max(o.y, .05); o.bounce = 0; }
   else if (broke) { set(o, 'stun'); o.stun = 46; }

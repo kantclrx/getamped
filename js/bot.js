@@ -32,6 +32,10 @@ export function think(w, id, b, level) {
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
   const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, R, go, mad }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 
+  // หินกำลังตกใส่: เห็นเงาช้าเท่าคน แล้วเดินออก
+  const rock = w.rocks?.find(k => k.t > L.see + 8 && Math.hypot(k.x - me.x, k.z - me.z) < 1.9);
+  if (rock) { let ax = me.x - rock.x, az = me.z - rock.z, l = Math.hypot(ax, az); if (l < .2) { ax = -me.z / r; az = me.x / r; l = 1; } go(ax / l, az / l, true); return q; }
+
   // คลื่นเสียงที่พุ่งมา: ตัดสินใจครั้งเดียวต่อลูก
   const inc = w.shots.find(s => s.by !== id && s.t > L.see * .5 && (me.x - s.x) * s.dx + (me.z - s.z) * s.dz > 0 && Math.hypot(me.x - s.x, me.z - s.z) < 2.4);
   if (inc && b.shot !== inc.n) { b.shot = inc.n; if (R() < L.block * 1.1) { if (me.item === 'umb' && R() < .5) { q.guard = q.atk = true; return q; } if (MOVES[inc.move].kind === 'light' && R() < .5) b.held = 22; else { q.jump = true; return q; } } }
