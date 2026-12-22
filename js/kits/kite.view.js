@@ -123,7 +123,7 @@ const crack = (V, p, n, len = .3, z = 7) => { const c = paint(V); for (let i = 0
 const sign = (V, x, y, z, s = .3) => { const c = paint(V); V.fx.add({ k: 'kite_sign', p: vec(V, x, y, z), v: vec(V, rnd(-.6, .6), 2.2, 0), drag: 4, w: s * .4, h: s * .4, w1: s, h1: s, rot: rnd(-.25, .25), life: .55, ca: c.y, cb: c.k, z: 9.6, pull: .7 }); };
 
 export default {
-  id: 'kite', colors: [Y, '#ffc800', '#fffbe6'], dark: '#665200', poses, particles, reach: .50, trail: { width: .15, kind: 0 },
+  id: 'kite', colors: [Y, '#ffc800', '#fffbe6'], dark: '#665200', portrait: 2.55, poses, particles, reach: .50, trail: { width: .15, kind: 0 },
   gear(b, G) {
     const { tube, ball, T } = G, put = (g, c, at, scale, rot) => b.add(g, c, { bone: 15, at, scale, rot }), hoop = new T.TorusGeometry(1, .16, 7, 20).rotateX(Math.PI / 2);
     // หลอดด้าย: ด้ามจับ จานดำสองข้าง ด้ายเหลืองพันเป็นวง

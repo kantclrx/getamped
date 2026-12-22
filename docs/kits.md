@@ -49,6 +49,7 @@ export default {
   weapon(actor, P) {},              // วางกระดูก 15 16 ใหม่ทุกเฟรม (P.k = f.k ของเฟรมนี้)
   particles: { kite_x: 'GLSL ที่ตั้งค่า a กับ c' }, hitFx(fx, e, p) {},
   ev: { bolt(V, e) {} }, swing(V, e, m) {}, move(V, f, actor, t, id) {}, tick(V, f, actor) {}, hit(V, e) {},
+  portrait: .35, // หันตัวกี่เรเดียนในรูปการ์ดและรูปรางวัล ให้เห็นส่วนที่จำง่ายที่สุดของชิ้นนี้
   glow(color, f, t, time) {}, hidden(f) {}, pips(f) {}, // pips 0-3 ขีดใต้หลอดพลัง
   field({ T, i, scene, cam, shared, add, PLAIN }) { return { update(f, seen, c) {}, hide() {} }; }, // ของค้างในสนาม
   photo: {}, // ฉากสำหรับ tools/photo-moves.cjs
