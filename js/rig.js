@@ -1,7 +1,7 @@
 // สร้างตัวละครจากรูปทรงง่ายๆ แล้วรวมเป็นชิ้นเดียว วาดครั้งเดียวต่อตัว (บวกเส้นขอบและเงา)
 import * as T from '../vendor/three.module.min.js';
 import { N, poseFor, attackPose, trailSide } from './pose.js';
-import { LIGHT, SHADE, shared } from './look.js';
+import { LIGHT, SHADE, shared } from './look.js'; import { VIEWS } from './kits/views.js'; import { MOVES } from './moves.js';
 
 export const BONES = 17; // 0 สะโพก 1 อก 2 หัว 3-5 แขนขวา 6-8 แขนซ้าย 9-11 ขาขวา 12-14 ขาซ้าย 15 ด้ามร่ม 16 ผ้าร่ม
 const UA = .27, FA = .27, TH = .34, SH = .34;
@@ -54,7 +54,8 @@ function limbs(b, c) {
 // ของที่ถือ: เปลี่ยนรูปทรงจริง ไม่ใช่แค่เปลี่ยนสี
 const GLOVE = { fist: '#8a45ff', fist2: '#6a2be0', cuff: '#1d1528' };
 function gear(b, item) {
-  if (item === 'glove') for (const a of [5, 8]) {
+  if (VIEWS[item]) VIEWS[item].gear(b, { T, ball, cone, tube, cap, torso });
+  else if (item === 'glove') for (const a of [5, 8]) {
     for (const [x, z, l] of [[-.07, .05, .13], [0, .08, .17], [.07, .05, .13], [0, -.05, .12]]) b.add(cone, '#d9b8ff', { bone: a, at: [x, .21, z], rot: [z * 2, 0, -x * 3], scale: [.042, l, .042] });
     b.add(tube, '#d9b8ff', { bone: a, at: [0, -.02, 0], scale: [.115, .022, .115] });
   } else if (item === 'cam') {
@@ -376,7 +377,7 @@ export class Actor {
   update(f, pos, face, t, time, dt) {
     if (f.serial !== this.serial) { this.from.set(this.pose); this.serial = f.serial; }
     const P = poseFor(this.pose, f, t, time, this.from);
-    const s = Math.min(dt, .033); this.dt = s;
+    const s = Math.min(dt, .033); this.dt = s; this.k = f.k; this.time = time;
     this.wobV.x += (-190 * this.wob.x - 13 * this.wobV.x) * s; this.wobV.y += (-190 * this.wob.y - 13 * this.wobV.y) * s;
     this.wob.x += this.wobV.x * s; this.wob.y += this.wobV.y * s;
     this.flash = Math.max(0, this.flash - dt * 9); this.squash *= 1 - damp(14, dt);
@@ -413,6 +414,7 @@ export class Actor {
     }
   }
   weapon(P, R, M) {
+    if (VIEWS[this.kind]) { this.hand(P, R, M, VIEWS[this.kind]); return; }
     if (this.kind === 'cam') { this.hold(P, R, M); return; }
     if (this.box) { // ลำโพงอยู่ในสนาม ไม่ได้อยู่ในมือ: หงายดอกขึ้นฟ้า และหมุนตอนลอย
       const b = this.box, c = Math.cos(b.a), s = Math.sin(b.a), k = 1.25, q = 1 + this.thump * .22; v1.set(0, 1, 0); if (b.tilt) v1.set(Math.sin(b.tilt) * s, Math.cos(b.tilt), Math.sin(b.tilt) * c);
@@ -424,6 +426,13 @@ export class Actor {
     const c = Math.cos(this.spinA), s = Math.sin(this.spinA), ax = bx.clone().multiplyScalar(c).addScaledVector(bz, s), az = bz.clone().multiplyScalar(c).addScaledVector(bx, -s);
     M[16].makeBasis(ax.multiplyScalar(r), by.clone().multiplyScalar(h), az.multiplyScalar(r)).setPosition(v1.copy(g).addScaledVector(d, .94));
     this.tip = (this.tip || new T.Vector3()).copy(g).addScaledVector(d, .9);
+  }
+  // ของรุ่นใหม่: กระดูก 15 อยู่ที่มือขวา แกน y ชี้ตาม W กระดูก 16 ให้ไฟล์ของชิ้นนั้นวางเอง
+  hand(P, R, M, view) {
+    const g = new T.Vector3(P[12], P[13], P[14]).applyMatrix4(R), d = new T.Vector3(P[32], P[33], P[34]).normalize().transformDirection(R);
+    by.copy(d); bz.crossVectors(X.clone().transformDirection(R), by); if (bz.lengthSq() < .01) bz.set(0, 0, 1).cross(by); bz.normalize(); bx.crossVectors(by, bz);
+    M[15].makeBasis(bx, by, bz).setPosition(g); M[16].copy(M[15]); this.tip = (this.tip || new T.Vector3()).copy(g).addScaledVector(d, view.reach ?? .72);
+    view.weapon?.(this, { T, P, R, M, g, d, bx, by, bz, k: this.k, dt: this.dt });
   }
   hold(P, R, M) {
     const g = new T.Vector3((P[12] + P[15]) / 2, (P[13] + P[16]) / 2, (P[14] + P[17]) / 2), two = Math.hypot(P[12] - P[15], P[13] - P[16], P[14] - P[17]) < .5; if (!two) g.set(P[12] + .12, P[13], P[14]); g.applyMatrix4(R);
@@ -458,7 +467,7 @@ export class Actor {
   // ตำแหน่งกำปั้น (หรือปลายร่ม) ย้อนหลัง ใช้วาดเส้นตามหมัดให้โค้งเรียบแม้หมัดเร็วแค่ 2-3 เฟรม
   fistAt(out, move, t, back) {
     const P = attackPose(this.scratch, move, Math.max(0, t), this.from), k = trailSide(move), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
-    out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, move[0] === 's' ? .42 : .72); }
+    out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, MOVES[move].kit ? VIEWS[MOVES[move].kit].reach ?? .72 : move[0] === 's' ? .42 : .72); }
     out.applyMatrix4(this.rootAt(P, new T.Matrix4())); if (back) out.add(back); return out;
   }
 }

@@ -11,6 +11,8 @@ import { FX } from './fx.js';
 import { Sound } from './sound.js';
 import { Input } from './input.js';
 import { Online } from './online.js';
+import { KITS } from './kits/index.js';
+import { VIEWS } from './kits/views.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
@@ -45,7 +47,7 @@ let w = createWorld({ items: [opt.item, 'umb'], practice: true }), mode = 'demo'
 const snap = () => w.f.map(f => ({ x: f.x, y: f.y, z: f.z, t: f.t, face: f.face, serial: f.serial, box: f.box && { x: f.box.x, y: f.box.y, z: f.box.z } }));
 let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = snap();
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
-const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), TH = m => ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
+const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = m => VIEWS[MOVES[m]?.kit], TH = m => MOVES[m]?.kit ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
 const dress = () => { looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : -1; zones.lift = opt.look ? .34 : 0; w.f.forEach((f, i) => { for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(geo(i, f.item), f.item); }); };
 
 // จำกัดแสงวาบทั้งจอไม่เกิน 3 ครั้งในทุกช่วง 1 วินาที
@@ -57,8 +59,10 @@ function flashFrames(list) {
 const buzz = p => { if (opt.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch { /* บางเครื่องไม่ให้สั่น */ } };
 const shake = v => { if (opt.shake) C.trauma = Math.max(C.trauma, v); };
 
+// เครื่องมือที่ไฟล์ภาพของแต่ละชิ้นใช้ได้
+const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tag: (...a) => tag(...a), call: (...a) => call(...a) };
 const EV = {
-  swing(e) { const m = MOVES[e.move]; drillSwing(e); if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
+  swing(e) { const m = MOVES[e.move]; drillSwing(e); const v = KV(e.move); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
   step(e) { snd.step(); fx.dust(e.x, e.z, 2, 1.6, .16, Math.atan2(-e.dx, -e.dz)); },
   jump(e) { snd.jump(); fx.dust(e.x, e.z, 4, 2, .18); },
   land(e) { fx.land(e); snd.land(e.f); if (e.id !== undefined) acts[e.id].squash = Math.min(.28, e.f * .02); if (e.f > 7) shake(e.spawn ? .3 : .32); },
@@ -99,7 +103,7 @@ const EV = {
   hit(e) {
     const lv = e.lv, d = acts[e.to], th = TH(e.move);
     hitAt.set(e.x, e.y, e.z); fx.hit(e); snd.hit(lv, e.combo); if (th === 1 && lv > 1) snd.glass(lv > 2 ? 1 : .55, .02); if (th === 2 && lv > 1) snd.wind(false); if (th === 3) snd.bass(.35 + lv * .15);
-    if (e.move === 'g3') snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
+    KV(e.move)?.hit?.(VK, e); if (e.move === 'g3') snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
     d.flash = [0, .7, 1, 1.2, 1.4][lv]; d.jolt(e.react === 'gut' ? 7 : -9 - lv * 3, e.react === 'headL' ? 10 : e.react === 'headR' ? -10 : 0); d.squash = e.up && e.react === 'launch' ? -.10 : .05 * lv;
     if (opt.shake && lv > 1) { C.trauma = Math.min(1, [0, 0, .34, .72, .95][lv]); C.kickV.set(e.dx, e.react === 'launch' ? .9 : 0, e.dz).multiplyScalar([0, 0, 1.6, 4.2, 5.5][lv]); C.fov = [0, 0, -2, -6, -8][lv]; }
     if (lv === 2) { fx.lines.v = .55; fx.lines.fall = 3.4; }
@@ -108,6 +112,8 @@ const EV = {
     if (e.to === 0) drillCount(false); if (e.id === 0) count(e);
   },
 };
+// เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
+const fire = e => { const d = e.type.indexOf('.'); if (d < 0) EV[e.type]?.(e); else VIEWS[e.type.slice(0, d)]?.ev?.[e.type.slice(d + 1)]?.(VK, e); };
 const JUMPS = { hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1 };
 
 /* ---------- ป้ายบนจอ ---------- */
@@ -125,7 +131,7 @@ function hud() {
     put('ul' + i, Math.round(f.ult), v => { $('ul' + i).style.width = v + '%'; $('ug' + i).dataset.full = v >= 100 ? 1 : 0; if (!i) { pads.ult.dataset.ready = v >= 100 ? 1 : 0; $('ready').hidden = v < 100; } });
     put('it' + i, f.item, v => { $('it' + i).textContent = ITEMS[v].name; });
     put('wn' + i, w.wins[i], v => { $('wn' + i).dataset.n = v; $('wn' + i).setAttribute('aria-label', `ชนะ ${v} ยก`); });
-    put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
+    put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : VIEWS[f.item]?.pips?.(f) ?? -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
   });
   put('clock', w.practice ? '' : w.time < SHRINK_AT ? Math.ceil((SHRINK_AT - w.time) / HZ) : 'แคบ', v => { $('clock').textContent = v; });
 }
@@ -163,7 +169,7 @@ function drillTick() {
     if (d.open) { if (d.pend > 0 && --d.pend === 0) return answer(false); if (--d.left <= 0) answer(false); return; }
     if (d.wait > 0) { d.wait--; return; }
     if (!['idle', 'walk', 'run'].includes(f.st) || !['idle', 'walk'].includes(o.st)) return;
-    const k = d.list[d.n]; f.ult = k === 'ult' ? 100 : 0; if (k === 'hold' && f.item === 'glove') { o.mark = 239; o.markBy = 0; } o.shade = k === 'hold' && f.item === 'cam' ? { x: 0, z: 0, face: o.face, t: 0, len: 480, by: 0, arm: 0, hot: 0 } : null; if (o.shade) EV.stamp({ to: 1, x: 0, z: 0 }); f.film = 3; f.cut = w.photo = null; f.box = null; w.shots = []; w.gates = w.storm = w.beat = null; d.open = true; d.left = 5 * HZ + Math.round(opt.lag * .06); task();
+    const k = d.list[d.n]; f.ult = k === 'ult' ? 100 : 0; if (k === 'hold' && f.item === 'glove') { o.mark = 239; o.markBy = 0; } o.shade = k === 'hold' && f.item === 'cam' ? { x: 0, z: 0, face: o.face, t: 0, len: 480, by: 0, arm: 0, hot: 0 } : null; if (o.shade) EV.stamp({ to: 1, x: 0, z: 0 }); f.film = 3; f.k = KITS[f.item]?.state?.() ?? null; if (k === 'hold') KITS[f.item]?.drill?.(f, o); f.cut = w.photo = null; f.box = null; w.shots = []; w.gates = w.storm = w.beat = null; d.open = true; d.left = 5 * HZ + Math.round(opt.lag * .06); task();
   }
 }
 
@@ -209,10 +215,12 @@ let last = 0; const pos = new V(), vel = new V(), zero = new V(), pts = Array.fr
 const COL = [['#ffc526', '#ff7a1f'], ['#b780ff', '#7a35f0'], ['#4fe3d2', '#1fb6cf'], ['#ff9a4e', '#ff3d86'], ['#c8ff4a', '#18b85a']];
 // เอฟเฟกต์ที่เล่นตามเวลาในท่า ไม่ต้องรอให้โดนใคร
 function moveFx(f, a) {
-  const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id), fist = () => a.fistAt(pos, id, t, zero);
+  const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id), kv = KV(id); VIEWS[f.item]?.tick?.(VK, f, a);
+  if (kv && f.st === 'atk' && !f.stop) kv.move?.(VK, f, a, t, id);
+  const fist = () => a.fistAt(pos, id, t, zero);
   if (f.st === 'atk' && !f.stop && !f.landed) {
-    if (m.from > 16 && !m.air && t > 3 && t < m.from - 2) fx.gather(fist(), t / m.from, th);
-    if (m.from > 16 && !m.air && t === m.from - 7) { const p = fist(); fx.charge(p, ...[[fxC.white, fxC.white], [fxC.lilac, fxC.violet], [fxC.aqua, fxC.teal], [fxC.pink, fxC.orange], [fxC.lime, fxC.green]][th]); snd.ping(); }
+    if (m.from > 16 && !m.air && !m.quiet && t > 3 && t < m.from - 2) fx.gather(fist(), t / m.from, th, kv?.tint);
+    if (m.from > 16 && !m.air && !m.quiet && t === m.from - 7) { const p = fist(); fx.charge(p, ...kv ? kv.tint : [[fxC.white, fxC.white], [fxC.lilac, fxC.violet], [fxC.aqua, fxC.teal], [fxC.pink, fxC.orange], [fxC.lime, fxC.green]][th]); snd.ping(); }
     if (id === 'cj' && t === 2) fx.aim(f.x + Math.sin(f.face) * 2 + f.vx * .18, f.z + Math.cos(f.face) * 2 + f.vz * .18, .22, fxC.lime, fxC.green, 1.5); if (id === 'cl' && t > 6 && t < m.from && t % 5 === 0) snd.hat(.1); if (id === 'cp2' && t === 4) { fx.burst(f.x, f.z, 2.1); snd.flash(); a.thump = 1.6; } if (id === 'cd' && t > 9 && t < 25 && t % 3 === 0) fx.dust(f.x, f.z, 2, 2.4, .2);
     if (id === 'gs' && t === m.from) { fx.rift(f.x + Math.sin(f.face) * 1.3, 1.15, f.z + Math.cos(f.face) * 1.3, .8); snd.swing(2); }
     if ((id === 'us' || id === 'uS') && t === m.from) { fx.gust(f.x, 1.1, f.z, f.face, id === 'uS'); snd.pop(); snd.wind(id === 'uS'); shake(id === 'uS' ? .5 : .25); }
@@ -242,7 +250,7 @@ function netTick() {
   input.lag = 0; const ev = net.tick(() => input.on ? input.read(C.yaw) : NONE); w = net.view();
   if (net.moved) react(ev, net); else play(ev); net.settle();
 }
-const play = ev => { for (const e of ev) { EV[e.type]?.(e); if (JUMPS[e.type]) prev = snap(); } };
+const play = ev => { for (const e of ev) { fire(e); if (JUMPS[e.type] || e.jump) prev = snap(); } };
 function react(ev, by) {
   play(ev);
   w.f.forEach((f, i) => {
@@ -270,22 +278,22 @@ function advance(dt) {
     act.twirl = m && ['up', 'up2', 'ur', 'uf', 'uu', 'uS'].includes(f.move) ? .55 : f.st === 'guard' ? .03 : 0;
     act.thump *= Math.exp(-9 * dt); const b = f.box, pb = o.box || b; act.box = b && { x: lerp(pb.x, b.x, a), y: lerp(pb.y, b.y, a), z: lerp(pb.z, b.z, a), a: b.st === 'set' ? 0 : time * 9, tilt: b.st === 'set' ? 0 : .5 };
     act.update(f, pos, turn(o.face, f.face, a), t, time, dt);
-    const gone = f.st === 'atk' && f.move === 'gj' && f.t > 9 && f.t < 27 && !f.landed; act.show(!f.out && !gone, Math.hypot(f.x, f.z) < w.R + .3 && f.y > -.1);
-    const G = act.u.uGlow.value.setRGB(0, 0, 0);
-    if (m && m.from > 16 && !m.air && t < m.from) G.set(COL[th][1]).multiplyScalar(clamp(t / m.from, 0, 1) * (.9 + .3 * Math.sin(time * 60)));
+    const gone = (f.st === 'atk' && f.move === 'gj' && f.t > 9 && f.t < 27 && !f.landed) || !!VIEWS[f.item]?.hidden?.(f); act.show(!f.out && !gone, Math.hypot(f.x, f.z) < w.R + .3 && f.y > -.1);
+    const G = act.u.uGlow.value.setRGB(0, 0, 0); VIEWS[f.item]?.glow?.(G, f, t, time);
+    if (m && m.from > 16 && !m.air && t < m.from) G.set(KV(f.move)?.colors[1] || COL[th][1]).multiplyScalar(clamp(t / m.from, 0, 1) * (.9 + .3 * Math.sin(time * 60)));
     else if (m && m.parry && t < m.parry.win) G.set(m.parry.heavy ? '#ffb020' : '#dff6ff').multiplyScalar(.7);
     else if (f.item === 'umb' && f.charge >= 3) G.set('#38e6d6').multiplyScalar(.6 + .4 * Math.sin(time * 12));
-    if (m && !m.parry && !m.ult && !m.wind && !m.float && !m.ride && !m.warp && !m.shot && !m.flash && !m.pull && !m.reload && !m.cut && !m.down && !m.toss && !m.recall && !f.landed && !gone && t > m.from - 3 && t < Math.min(m.to, m.from + 6) + 8) {
+    if (m && !m.parry && !m.ult && !m.wind && !m.float && !m.ride && !m.warp && !m.shot && !m.flash && !m.pull && !m.reload && !m.cut && !m.down && !m.toss && !m.recall && !m.notrail && !f.landed && !gone && t > m.from - 3 && t < Math.min(m.to, m.from + 6) + 8) {
       const to = Math.min(m.to, m.from + 6), big = m.lv > 1 || m.kind === 'skill', st = th > 1 ? .5 : .38, start = m.from > 16 ? m.from - 3 : 2, y = m.air ? f.vy : 0;
       for (let i = 0; i < fx.TN; i++) { const tt = Math.max(start, Math.min(t, to + 2) - i * st), b = (t - tt) / HZ * .5; act.fistAt(pts[i], f.move, tt, vel.set(-f.vx * b, -y * b, -f.vz * b)); }
-      fx.drawTrail(i, pts, (f.move === 'ud' ? .13 : th === 3 ? .22 : th > 1 ? .30 : .15) * (big ? 1.5 : 1), t <= to ? 1 : 1 - (t - to) / 8, COL[th][big ? 1 : 0], th === 3 ? 2 : th === 4 ? 0 : th);
+      fx.drawTrail(i, pts, (KV(f.move)?.trail?.width ? KV(f.move).trail.width : f.move === 'ud' ? .13 : th === 3 ? .22 : th > 1 ? .30 : .15) * (big ? 1.5 : 1), t <= to ? 1 : 1 - (t - to) / 8, KV(f.move)?.colors[big ? 1 : 0] || COL[th][big ? 1 : 0], KV(f.move) ? KV(f.move).trail?.kind ?? 0 : th === 3 ? 2 : th === 4 ? 0 : th);
     } else fx.drawTrail(i, null);
     // ตรึงท่าจากสถานะ ไม่ใช่จากเหตุการณ์ ภาพจึงถูกเสมอแม้เน็ตทำให้ต้องย้อนเดิน
     const g = f.shade, c = f.cut, keep = (G, s, kind) => { const k = `${s.x} ${s.z}`; if (G.key !== k || s.t < G.age) { G.key = k; G.freeze(acts[i], s.x, s.z, s.face, kind, C.yaw); } G.age = s.t; }; if (g) keep(ghosts[i], g, 1); if (c) keep(cuts[i], c, 2);
     ghosts[i].show(!!g, false); if (g) ghosts[i].u.uFade.value = g.hot ? 1 : clamp((g.len - g.t) / 50, .15, 1); cuts[i].show(!!c, !!c); if (c) cuts[i].u.uFade.value = clamp((210 - c.t) / 30, .15, 1);
     return at;
   });
-  camera(dt, seen[0], seen[1]); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); view.R = w.R; zones.update(w, seen, w.R); zones.me.visible &&= playing; zones.ring.visible &&= playing;
+  camera(dt, seen[0], seen[1]); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); view.R = w.R; zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing;
   // impact frame: เปลี่ยนสีทั้งโลกแวบเดียว โดยไม่ต้องวาดภาพซ้ำ
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
@@ -351,6 +359,7 @@ const touch = () => document.body.classList.add('touch');
 if (matchMedia('(pointer: coarse)').matches) touch();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(); snd.unlock(); }, true); addEventListener('keydown', () => snd.unlock(), true);
 function list(item) { $('l-name').textContent = 'ท่าของ' + ITEMS[item].name; $('list').innerHTML = SLOTS.map(([k, n]) => { const id = ITEMS[item].slots[k], b = isBase(item, k); return `<dt>${n}</dt><dd${id && !b ? '' : ' class="dim"'}>${id ? MOVES[id].name + (b ? ' (ท่าพื้นฐาน)' : '') : 'ไม่มีท่านี้'}</dd>`; }).join(''); }
+document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(VIEWS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
 cards($('pick')); cards($('again')); choose();
 $('looks').innerHTML = LOOKS.map((l, i) => `<label><input type="radio" name="look" value="${i}"${i === opt.look ? ' checked' : ''}><span><i style="background:${l.color}"></i>${l.name}</span></label>`).join(''); $('looks').onchange = e => { opt.look = +e.target.value; save(); dress(); };
 $('go').onclick = fight; $('train').onclick = () => practice(); $('b-go').onclick = () => more?.(); $('b-home').onclick = home;

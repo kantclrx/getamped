@@ -2,12 +2,13 @@
 import * as T from '../vendor/three.module.min.js';
 import { INK, shared } from './look.js';
 import { PULSE, MOVES } from './sim.js';
-import { BEAT } from './moves.js';
+import { BEAT } from './moves.js'; import { VIEWS } from './kits/views.js';
 export class Zones {
   constructor(scene, cam) {
     this.cam = cam;
     const add = (g, vs, fs, o = {}) => { const u = { uK: { value: 0 }, uC: { value: new T.Color() }, uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() } }; const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk, uK; uniform vec3 uC; ${INK}${fs}`, transparent: true, depthWrite: false, side: T.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.u = u; scene.add(m); return m; };
     const PLAIN = 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }';
+    this.scene = scene; this.add = add; this.PLAIN = PLAIN;
     this.gates = [0, 1].map(i => add(new T.PlaneGeometry(2.3, 2.9), PLAIN, `varying vec2 vU; void main(){
       vec2 p = vU * 2. - 1.; float a = atan(p.y, p.x), n = 13., q = (a / 6.28318 + .5) * n, k = hash(floor(q) + ${i}.), r = length(p), R = (.70 + .22 * k * (.6 + .4 * sin(uTime * 3. + k * 20.))) * uK;
       float e = fwidth(r) * 1.4, f = abs(fract(q) - .5) * 2.; R *= mix(1., .80, f); if (r > R) discard; if (abs(uInk) > .5) { gl_FragColor = vec4(vec3(uInk > 0. ? 0. : 1.), 1.); return; }
@@ -44,7 +45,10 @@ export class Zones {
     this.reel = [0, 1].map(() => { const m = add(strip, `uniform vec3 uA, uB; varying vec2 vU; varying float vL; void main(){ vU = uv; vec3 d = uB - uA; vL = length(d); vec3 s = normalize(vec3(-d.z, 0., d.x) + 1e-5); vec3 p = mix(uA, uB, uv.x) + s * position.y * .34; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, `varying vec2 vU; varying float vL; void main(){ if (abs(uInk) > .5) discard; float y = abs(vU.y - .5) * 2., x = vU.x * vL * 3.2 - uTime * 2.2, h = step(abs(fract(x * 2.) - .5), .24) * step(.68, y) * step(y, .90), w = step(abs(fract(x) - .5), .41) * step(y, .52); vec3 c = mix(vec3(.03, .10, .07), vec3(1., 1., .9), h); c = mix(c, mix(vec3(.10, .72, .36), vec3(.78, 1., .30), step(.5, fract(floor(x) * .5))), w); if (uK < .25 && fract(uTime * 8.) < .4) discard; gl_FragColor = vec4(c, .92); }`); m.renderOrder = 1; return m; });
     this.ring = add(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; float r = length(vU * 2. - 1.); float k = smoothstep(.09, .05, abs(r - .78)); if (k < .02) discard; gl_FragColor = vec4(.95, .15, .25, k * .9); }`); this.ring.renderOrder = 1;
   }
-  update(w, seen, R) {
+  // ภาพของค้างในสนามของของรุ่นใหม่ แยกคนละชุดต่อผู้เล่น สร้างเมื่อใช้ครั้งแรก
+  kit(i, id) { return (this.kits ||= {})[i + id] ||= VIEWS[id].field?.({ T, i, scene: this.scene, cam: this.cam, shared, add: this.add, PLAIN: this.PLAIN }) || {}; }
+  update(w, seen, R, time) {
+    w.f.forEach((f, i) => { for (const id in VIEWS) if (f.item === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i }); else this.kits?.[i + id]?.hide?.(); });
     const q = this.cam.quaternion, g = w.gates, s = w.storm;
     this.gates.forEach((m, i) => { m.visible = !!g; if (!g) return; const p = i ? g.b : g.a, k = Math.min(1, g.t / 9) * Math.min(1, (g.len - g.t) / 14), o = 1 + .25 * Math.max(0, 1 - Math.abs(g.t - 8) / 6); m.u.uK.value = Math.max(0, k) * o; m.position.set(p[0], 1.25, p[1]); m.rotation.y = Math.atan2(this.cam.position.x - p[0], this.cam.position.z - p[1]); });
     const k = s ? Math.min(1, s.t / 22, (s.len - s.t) / 24) : 0;

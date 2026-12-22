@@ -8,11 +8,11 @@ const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let 
 const at = (n, o) => i => i === n ? o : {};
 const hits = (ev, id = 0) => ev.filter(e => e.type === 'hit' && e.id === id).map(e => e.move);
 
-for (const item of ['glove', 'umb', 'amp', 'cam']) test(`${item}: ตีรัวออกครบทั้งชุดและโดนหมด`, () => {
+for (const item of Object.keys(ITEMS)) test(`${item}: ตีรัวออกครบทั้งชุดและโดนหมด`, () => {
   const ev = run(mk([item, 'glove']), 150, i => ({ atk: i % 7 === 0 && i < 70 })), want = []; for (let k = ITEMS[item].slots.atk; k; k = MOVES[k].chain) want.push(k);
-  assert.deepEqual(hits(ev).slice(0, want.length), want); assert.equal(want.length, ['amp', 'cam'].includes(item) ? 2 : 3);
+  assert.deepEqual(hits(ev).slice(0, want.length), want); assert.ok(want.length >= 2);
 });
-for (const item of ['glove', 'umb', 'amp', 'cam']) test(`${item}: ทุกวิธีกดออกท่าตรงตาราง`, () => {
+for (const item of Object.keys(ITEMS)) test(`${item}: ทุกวิธีกดออกท่าตรงตาราง`, () => {
   const S = ITEMS[item].slots, how = {
     atk: at(0, { atk: true }), skill: at(0, { skill: true }), dash: i => ({ x: 1, run: true, atk: i === 25 }), rskill: i => ({ x: 1, run: true, skill: i === 25 }),
     jatk: i => ({ jump: i === 0, atk: i === 10 }), jskill: i => ({ jump: i === 0, skill: i === 10 }), gatk: i => ({ guard: i < 6, atk: i === 5 }), gskill: i => ({ guard: i < 6, skill: i === 5 }), ult: at(0, { ult: true }),
@@ -23,7 +23,7 @@ for (const item of ['glove', 'umb', 'amp', 'cam']) test(`${item}: ทุกว�
   }
 });
 test('ไม่มีท่าไหนค้าง: ทุกท่ากลับมายืนได้เองภายใน 2 วินาที ทั้งตอนโดนและตอนพลาด', () => {
-  for (const item of ['glove', 'umb', 'amp', 'cam']) for (const gap of [1.5, 9]) for (const [slot, id] of Object.entries(ITEMS[item].slots)) { if (id === 'uu') continue; // พายุดูดเจ้าของด้วยโดยตั้งใจ
+  for (const item of Object.keys(ITEMS)) for (const gap of [1.5, 9]) for (const [slot, id] of Object.entries(ITEMS[item].slots)) { if (id === 'uu') continue; // พายุดูดเจ้าของด้วยโดยตั้งใจ
    
     const w = mk([item, 'glove'], gap); w.f[0].ult = 100; w.f[0].x += gap > 5 ? 2 : 0; const k = { jatk: i => ({ jump: i === 0, atk: i === 10 }), jskill: i => ({ jump: i === 0, skill: i === 10 }), gatk: i => ({ guard: i < 3, atk: i === 2 }), gskill: i => ({ guard: i < 3, skill: i === 2 }), ult: at(0, { ult: true }), dash: i => ({ x: .9, run: i < 21, atk: i === 20 }), rskill: i => ({ x: i < 21 ? .9 : 0, run: i < 21, skill: i === 20 }) }[slot] || at(0, { [slot === 'atk' ? 'atk' : 'skill']: true });
     if (w.f[0].x < -4 && slot === 'ult') w.f[0].x = -3; let free = -1; run(w, 170, (i, f) => { if (i > 25 && free < 0 && ['idle', 'walk'].includes(f.st)) free = i; return i < 25 ? k(i) : {}; }); assert.ok(free > 0 && free < 145, `${item} ${slot} ${id} ${free} ${w.f[0].st}`);

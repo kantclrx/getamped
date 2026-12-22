@@ -1,6 +1,7 @@
 // รายการท่าและของทั้งหมด เวลาเป็น tick (60 = 1 วินาที)
 // kind: light = กันได้ / skill = ทำลายกัน   from-to = ช่วงที่โดนได้   next = ต่อท่าได้เมื่อโดน   len = จบท่า
 // lv: 1 เบา 2 กลาง 3 หนัก (มี impact frame)   shape: front (หมัด) cone (พัด) round (รอบตัว)
+import { KITS } from './kits/index.js';
 const L = { kind: 'light', lv: 1, y: 1.25, side: .75 }, S = { kind: 'skill', lv: 2, y: 1.15, side: .85 };
 export const MOVES = {
   // ท่าพื้นฐาน ใช้เมื่อของชิ้นนั้นไม่มีท่าในช่องนั้น
@@ -71,6 +72,8 @@ export const MOVES = {
   j2: { ...L, name: 'หมัดเปล่า', sub: 1, from: 5, to: 7, next: 12, len: 24, dmg: 4, reach: 1.2, step: 3.4, push: 2.8, stun: 26, react: 'headR', chain: 'j3' },
   j3: { ...L, name: 'หมัดเปล่า', sub: 1, from: 9, to: 11, next: 99, len: 36, dmg: 6, lv: 2, reach: 1.2, step: 4, push: 8, up: 4, react: 'blast' },
 };
+// ท่าของของรุ่นใหม่: เขียน light: 1 หรือ skill: 1 แล้วได้ค่าพื้นฐานชุดเดียวกับข้างบน
+for (const id in KITS) for (const [k, { light, skill, ...m }] of Object.entries(KITS[id].moves)) MOVES[k] = { ...(skill ? S : L), ...m, kit: id };
 for (const k in MOVES) MOVES[k].id = k;
 export const BEAT = 48; // หนึ่งจังหวะ = 0.8 วินาที
 
@@ -85,8 +88,9 @@ export const ITEMS = {
 };
 ITEMS.amp = { name: 'ลำโพงระเบิดเบส', style: 'สายจังหวะ', quirk: 'วิ่ง+สกิลทิ้งลำโพงไว้ มันจะกระแทกพื้นทุกจังหวะ กดสกิลอีกครั้งเรียกกลับมาชน', slots: { ...BASE, atk: 's1', skill: 'ss', hold: 'sh', rskill: 'st', jskill: 'sd', gatk: 'sp', ult: 'su' } };
 ITEMS.cam = { name: 'กล้องหยุดเงา', style: 'สายไกล', quirk: 'แฟลชโดนแล้วเงาค้างไว้ กดสกิลค้างเพื่อดึงเจ้าตัวกลับไปที่เงา ฟิล์มมี 3 ใบ', slots: { ...BASE, atk: 'c1', skill: 'cs', hold: 'ch', rskill: 'cd', jskill: 'cj', gatk: 'cp', ult: 'cu' } };
+for (const id in KITS) { const { slots, ...it } = KITS[id].item; ITEMS[id] = { ...it, slots: { ...BASE, ...slots } }; }
 export const FILM = 3;
 const BARE = { ...BASE, atk: 'j1', skill: 'sr', rskill: 'sr', jskill: 'kick', gatk: 'sp', ult: 'su' };
 // ท่าที่ใช้ได้ตอนนี้ (ถ้าลำโพงอยู่ในสนาม จะเหลือหมัดเปล่ากับเรียกกลับ)
-export const slotsOf = f => f.box ? BARE : ITEMS[f.item].slots;
+export const slotsOf = f => f.box ? BARE : KITS[f.item]?.slots?.(f) || ITEMS[f.item].slots;
 export const isBase = (item, slot) => BASE[slot] && ITEMS[item].slots[slot] === BASE[slot];

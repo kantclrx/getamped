@@ -1,6 +1,6 @@
 // กติกาการต่อสู้ล้วนๆ ไม่มีภาพ ไม่มีเสียง เดินทีละ 1/60 วินาที
 // แยกไว้เพื่อให้ทดสอบอัตโนมัติได้ และย้ายไปรันบนเซิร์ฟเวอร์ได้ในด่าน 2
-import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js';
+import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } from './kits/index.js';
 export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
@@ -16,7 +16,7 @@ const mk = (id, item) => ({
   id, item, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, st: 'idle', t: 0, serial: 0, move: '', hits: [], stop: 0, hp: HP, ult: 0,
   buf: { atk: 0, skill: 0, jump: 0, ult: 0 }, held: false, guardT: 99, ctr: 0, blocked: 0, didBlock: false, charge: 0, mark: 0, markBy: -1,
   stun: 0, react: '', bounce: 0, combo: 0, comboDmg: 0, ledge: 0, out: false, inv: 0, gait: 0, port: 0, tx: 0, tz: 0, stormT: 0, seq: 0, dealt: 0, ran: 0, box: null,
-  film: FILM, shade: null, cut: null,
+  film: FILM, shade: null, cut: null, k: KITS[item]?.state?.() ?? null, // k = สถานะเฉพาะของของชิ้นนั้น
 });
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
@@ -32,8 +32,9 @@ function place(w) {
 }
 export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
 
+const KIT = f => KITS[f.item];
 const set = (f, st) => { f.st = st; f.t = 0; f.serial++; };
-const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gj' && f.t > 8 && f.t < 28) || (f.move === 'gr' && f.t >= 12 && f.t <= 22)));
+const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gj' && f.t > 8 && f.t < 28) || (f.move === 'gr' && f.t >= 12 && f.t <= 22) || (MOVES[f.move].inv && f.t >= MOVES[f.move].inv[0] && f.t <= MOVES[f.move].inv[1])));
 export const busy = f => !['idle', 'walk', 'run', 'guard', 'jump'].includes(f.st);
 const foes = (w, f) => w.f.filter(o => o !== f && !o.out);
 export function nearest(w, f) { let b = null, d = 1e9; for (const o of foes(w, f)) { const q = hyp(o.x - f.x, o.z - f.z); if (q < d) { d = q; b = o; } } return b; }
@@ -69,26 +70,28 @@ export function step(w, inputs) {
 }
 
 /* ---------- เลือกท่าจากปุ่ม ---------- */
-function begin(w, f, id, q) {
+function start(w, f, id, q) {
   const m = MOVES[id]; set(f, 'atk'); f.move = id; f.hits = []; f.blocked = 0; f.didBlock = false; f.landed = false; f.buf.atk = f.buf.skill = 0; f.seq++;
   const want = hyp(q.x, q.z) > .3 ? Math.atan2(q.x, q.z) : f.face; f.face = want;
   const o = nearest(w, f);
   if (o) {
-    const far = hyp(o.x - f.x, o.z - f.z), to = dirTo(f, o), aim = m.shot || m.flash, free = hyp(q.x, q.z) <= .3, R = m.warp || m.ult || aim ? 99 : m.wind ? 5 : m.step > 6 || m.ride || m.through ? 5 : 3.1;
+    const far = hyp(o.x - f.x, o.z - f.z), to = dirTo(f, o), aim = m.shot || m.flash || m.aim, free = hyp(q.x, q.z) <= .3, R = m.warp || m.ult || aim ? 99 : m.wind ? 5 : m.step > 6 || m.ride || m.through ? 5 : 3.1;
     if (!safe(o) && far < R && (m.air || m.parry || m.sub || (aim && free) || Math.abs(wrap(to - want)) < 1.9)) f.face = to;
     // ลำโพงของคู่ต่อสู้อยู่ใกล้กว่าตัวเขา ให้หันไปตีลำโพง
+    const it = KIT(o)?.bait?.(S, w, o, f); if (it && !m.parry) { const d = hyp(it.x - f.x, it.z - f.z), a = dirTo(f, it); if (d < 2 && d < far && Math.abs(wrap(a - want)) < 1.2) f.face = a; }
     if (o.box?.st === 'set' && !m.parry) { const d = hyp(o.box.x - f.x, o.box.z - f.z), a = dirTo(f, o.box); if (d < 2 && d < far && Math.abs(wrap(a - want)) < 1.2) f.face = a; }
   }
   if (m.ult) { f.ult = 0; if (f.box) { f.box = null; emit(w, 'boxhome', { id: f.id }); } }
   if (m.air && m.drop) { f.vy = Math.max(f.vy, m.id === 'gj' ? 2 : 3.2); }
   emit(w, 'swing', { id: f.id, move: id, lv: m.lv });
 }
+const begin = start;
 function choose(w, f, q, air) {
-  const s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
+  const K = KIT(f), begin = (w, f, id, q) => start(w, f, K?.pick?.(S, w, f, id, q) || id, q), s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
   if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
   if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
   // กันแล้วสวน: ถ้าเพิ่งกันสำเร็จ ออกหมัดสวนได้ทันที
-  if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
+  if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 && MOVES[id].parry ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
   if (b.skill > 0) {
     if (f.item === 'cam' && !f.film) { begin(w, f, 'cl', q); return true; }
     if (ran && s.rskill) begin(w, f, s.rskill, q);
@@ -175,8 +178,9 @@ function stepAttack(w, f, q, m, u) {
   const fx = Math.sin(f.face), fz = Math.cos(f.face);
   // กดตีกับกันแทบพร้อมกัน แต่ตีไปถึงก่อน ก็ยังนับเป็นกัน+ตี
   if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to) { begin(w, f, to, q); return; } }
-  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].warp || w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out)) && (!MOVES[m.hold].pull || shaded(w, f))) { begin(w, f, m.hold, q); f.t = 4; return; }
+  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].warp || w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out)) && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true))) { begin(w, f, m.hold, q); f.t = 4; return; }
   if (f.landed) { u.drag(.7); u.move(); u.clampEdge(); if (f.t >= m.len) { f.landed = false; set(f, 'idle'); } return; }
+  if (m.kit && KIT(f)?.act?.(S, w, f, q, m, u)) return;
   if (m.air) {
     if (m.float) {                                   // ร่มลอยตัว: ตกช้าและบังคับทิศได้
       f.vy = f.t < 10 ? 3 : Math.max(f.vy - .35, -1.15); f.vx += u.ix * u.mag * .5; f.vz += u.iz * u.mag * .5; u.drag(.94);
@@ -228,7 +232,7 @@ function stepAttack(w, f, q, m, u) {
   if (m.warp && f.t === m.from) { const o = w.f.find(o => o.mark > 0 && o.markBy === f.id && !o.out); if (o && !['fall', 'ledge', 'climb', 'rise'].includes(o.st)) { swap(w, f, o); const g = o.st === 'guard'; o.mark = 0; o.markBy = -1; if (!g && o.y < .1 && o.st !== 'down') { set(o, 'hurt'); o.stun = 22; o.react = 'spin'; } f.face = dirTo(f, o); } else emit(w, 'fizz', { x: f.x, z: f.z }); }
   // คนยิงหันตามเป้าระหว่างง้าง แล้วล็อกทิศก่อนยิง 0.1 วินาที เดินเฉียงตอนนั้นจึงหลบได้
   if ((m.shot && f.t < m.from - 6) || (m.flash && f.t < m.from - 9)) { const o = nearest(w, f); if (o) { const a = wrap(dirTo(f, o) - f.face); if (Math.abs(a) < 1.6) f.face = wrap(f.face + Math.max(-.09, Math.min(.09, a))); } }
-  if (m.ult && f.t === m.from) cast(w, f, m.ult);
+  if (m.ult && f.t === m.from) m.kit ? KIT(f).cast(S, w, f) : cast(w, f, m.ult);
   if (m.shot && f.t === m.from) { w.shots.push({ n: ++w.shotN, by: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz, t: 0, k: 1, port: 0, hits: [] }); f.vx = -fx * (m.lv > 2 ? 5 : 2); f.vz = -fz * (m.lv > 2 ? 5 : 2); emit(w, 'shot', { id: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz }); }
   if (m.flash && f.t === m.from) flash(w, f, m, fx, fz);
   if (m.pull && f.t === m.from) { const o = shaded(w, f); if (o) pull(w, f, o); else emit(w, 'click', { id: f.id }); }
@@ -256,6 +260,7 @@ function tryHit(w, f, m) {
   for (const o of w.f) if (o !== f && o.box?.st === 'set') { const dx = o.box.x - f.x, dz = o.box.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .5 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + .15))) { Object.assign(o.box, { st: 'back', t: 0, hot: 0 }); f.stop = Math.max(f.stop, 4); emit(w, 'boxhit', { id: f.id, to: o.id, x: o.box.x, y: .5, z: o.box.z, dx: fx, dz: fz }); } }
   // ตีโดนป้ายหลอก ป้ายแตกใส่คนตี
   for (const o of w.f) if (o !== f && o.cut?.t > 8) { const dx = o.cut.x - f.x, dz = o.cut.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .4 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side))) { boom(w, o); if (f.st !== 'atk') return; } }
+  for (const o of w.f) if (o !== f && !o.out && KIT(o)?.touch) { const fx = Math.sin(f.face), fz = Math.cos(f.face), arc = (x, z, r = .4) => { const dx = x - f.x, dz = z - f.z, a = dx * fx + dz * fz; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + r * .4)); }; KIT(o).touch(S, w, o, f, m, arc); if (f.st !== 'atk') return; }
   for (const o of w.f) {
     if (o === f || safe(o) || f.hits.includes(o.id) || Math.abs(o.y - f.y) > (m.drop || m.float ? 3 : 1.5)) continue;
     for (const [px, pz, face] of from) {
@@ -268,17 +273,18 @@ function tryHit(w, f, m) {
 }
 // far = โดนจากของที่ปล่อยไว้ (คลื่น ลำโพง จังหวะ) คนปล่อยจึงไม่หยุดและไม่กระเด้ง
 function land(w, f, o, m, dx, dz, far) {
+  if (m.kit) m = KITS[m.kit].tune?.(S, w, f, o, m) || m;
   const front = Math.abs(wrap(Math.atan2(-dx, -dz) - o.face)) < 1.75, P = o.st === 'atk' && MOVES[o.move].parry;
   const at = { x: o.x - dx * .28, y: Math.max(.5, o.y + m.y), z: o.z - dz * .28, dx, dz, id: f.id, to: o.id, move: m.id };
   if (!far && P && o.t <= P.win && front && (m.kind === 'light' || P.heavy)) {
     emit(w, 'parry', { ...at, by: o.move }); gain(o, 14); f.mark = 0;
-    if (P.swap) swap(w, o, f);
+    if (P.swap) swap(w, o, f); KIT(o)?.parried?.(S, w, o, f, m);
     f.vx = f.vz = 0; if (f.y > 0) { f.y = 0; f.vy = 0; } f.landed = false; set(f, 'hurt'); f.stun = 34; f.react = 'headL'; f.combo = 0;
     o.face = dirTo(o, f); begin(w, o, P.to, NONE); f.stop = o.stop = 7; return;
   }
   if (o.st === 'guard' && o.t >= 2 && front) {
     if (m.kind === 'light') {
-      o.didBlock = true; o.ctr = 26; if (!far) f.blocked = 9; gain(o, 6); if (o.item === 'umb') { o.charge = Math.min(3, o.charge + 1); if (o.charge === 3) emit(w, 'charged', { id: o.id }); }
+      o.didBlock = true; o.ctr = 26; if (!far) f.blocked = 9; gain(o, 6); KIT(o)?.block?.(S, w, o, f, m); if (o.item === 'umb') { o.charge = Math.min(3, o.charge + 1); if (o.charge === 3) emit(w, 'charged', { id: o.id }); }
       o.vx = dx * 3; o.vz = dz * 3; o.stop = 4; if (!far) { f.vx = -dx * 3; f.vz = -dz * 3; f.stop = 4; } emit(w, 'block', at); return;
     }
     emit(w, 'break', at);
@@ -300,6 +306,7 @@ function land(w, f, o, m, dx, dz, far) {
   if (m.shade && !ko && !o.shade?.hot) stamp(w, f, o, m.shade);
   if (m.mark && !ko) { o.mark = m.mark; o.markBy = f.id; }
   emit(w, 'hit', { ...at, lv, ko, dmg, combo: o.combo, react: m.react, up, stop, broke });
+  if (m.kit) KITS[m.kit].hit?.(S, w, f, o, m, { ko, lv, dmg, far: !!far, broke }); KIT(o)?.hurt?.(S, w, o, f, m, { ko, lv, dmg });
   if (m.swap && !ko) { swap(w, f, o); f.face = dirTo(f, o); o.face = dirTo(o, f); }
 }
 const gain = (f, v) => { f.ult = Math.min(100, f.ult + v); };
@@ -366,6 +373,7 @@ function things(w) {
     return true;
   });
   for (const f of w.f) if (f.box) stepBox(w, f, f.box);
+  for (const f of w.f) if (!f.out) KIT(f)?.tick?.(S, w, f);
   shades(w);
   const c = w.beat; if (c) {
     c.t++; if (c.t % BEAT === 0) {
@@ -437,15 +445,15 @@ function shades(w) {
 /* ---------- ตกรอบ และตัดสินยก ---------- */
 function eliminate(w, f, how) {
   if (f.out) return;
-  if (w.practice) { emit(w, 'reset', { id: f.id }); const s = f.x > 0 ? -1 : 1; Object.assign(f, { x: s * 2, z: 0, y: 9, vx: 0, vz: 0, vy: -4, ledge: 0, combo: 0, mark: 0, shade: null }); set(f, 'spawn'); return; }
-  f.out = true; f.outBy = how; emit(w, 'out', { id: f.id, how, x: f.x, z: f.z });
+  if (w.practice) { emit(w, 'reset', { id: f.id }); const s = f.x > 0 ? -1 : 1; Object.assign(f, { x: s * 2, z: 0, y: 9, vx: 0, vz: 0, vy: -4, ledge: 0, combo: 0, mark: 0, shade: null, k: KIT(f)?.state?.() ?? null }); set(f, 'spawn'); return; }
+  f.out = true; f.k = KIT(f)?.state?.() ?? null; f.outBy = how; emit(w, 'out', { id: f.id, how, x: f.x, z: f.z });
 }
 function judge(w) {
   if (w.phase !== 'fight' || w.practice) return;
   const alive = w.f.filter(f => !f.out);
   // คนที่พลังหมดแล้วแต่ยังลอยอยู่ถือว่าตกรอบแน่นอน รอแค่ให้ตกถึงพื้น
   if (alive.length > 1) return;
-  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) f.shade = f.cut = null;
+  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) { f.shade = f.cut = null; f.k = KIT(f)?.state?.() ?? null; }
   if (alive.length === 1) { w.winner = alive[0].id; w.wins[w.winner]++; emit(w, 'round', { winner: w.winner, match: w.wins[w.winner] >= 2 }); }
   else emit(w, 'round', { winner: -1, match: false });
 }
@@ -458,3 +466,13 @@ function separate(w) {
     const k = (min - r) / r * .5; if (!a.stop) { a.x -= dx * k; a.z -= dz * k; } if (!b.stop) { b.x += dx * k; b.z += dz * k; }
   }
 }
+
+// ของที่ปล่อยออกไปแตะตัวคน: ดูให้ว่าโดนกัน ปัด สะท้อน หรือโดนเต็ม แล้วบอกผลกลับ
+function touchHit(w, f, o, m, x, z, dx, dz) {
+  if (safe(o)) return ''; const P = o.st === 'atk' && MOVES[o.move].parry, front = Math.abs(wrap(Math.atan2(-dx, -dz) - o.face)) < 1.75;
+  if (P && o.t <= P.win && front) { const back = o.move === 'up' || MOVES[o.move].reflect, at = { x, y: 1, z, dx, dz, id: f.id, to: o.id }; gain(o, 12); emit(w, back ? 'reflect' : 'absorb', at); if (!back) set(o, 'idle'); return back ? 'reflect' : 'absorb'; }
+  const hp = o.st === 'guard' && o.t >= 2 && front && m.kind === 'light'; land(w, f, o, m, dx, dz, true); return hp ? 'block' : 'hit';
+}
+const inside = (w, x, z, pad = .4) => { const r = hyp(x, z), l = Math.min(1, (w.R - pad) / (r || 1)); return [x * l, z * l]; };
+// เครื่องมือที่ไฟล์ของแต่ละชิ้นใช้ได้
+const S = { Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, ticks };

@@ -1,6 +1,6 @@
 // สู้กับเพื่อนแบบ rollback: ทุกเครื่องเดินกติกาเองเต็มๆ เดาปุ่มของเพื่อนไปก่อน พอของจริงมาไม่ตรงก็ย้อนไปเดินใหม่
 // ไฟล์นี้ไม่รู้จักเว็บหรือห้อง รับส่งเป็นก้อนข้อมูลเฉยๆ จึงทดสอบใน node ได้
-import { createWorld, nextRound, matchOver, step, NONE, MOVES, ITEMS } from './sim.js';
+import { createWorld, nextRound, matchOver, step, NONE, MOVES, ITEMS } from './sim.js'; import { KITS } from './kits/index.js';
 
 /* ---------- ปุ่ม: อัดเป็นเลข 17 บิต และปัดทิศให้หยาบเท่ากันก่อนใช้ ---------- */
 const G = 15, FLAGS = ['run', 'atk', 'skill', 'jump', 'ult', 'guard', 'skillHeld'], ONCE = 0b11110; // ปุ่มกดครั้งเดียว ไม่เดาว่ากดซ้ำ
@@ -48,7 +48,7 @@ const alike = (a, b) => a && typeof a === 'object' && Object.keys(b).every(k => 
 export function readState(text) {
   let s; try { s = JSON.parse(text.replaceAll("'", '"')); } catch { return null; }
   const like = createWorld(); if (!clean(s) || !alike(s, like) || !['ready', 'fight', 'over'].includes(s.phase) || ![s.f, s.wins, s.shots].every(Array.isArray) || s.f.length !== 2 || s.wins.length !== 2 || !s.wins.every(Number.isInteger)) return null;
-  if (!s.f.every((f, i) => alike(f, like.f[i]) && f.id === i && Array.isArray(f.hits) && alike(f.buf, like.f[i].buf) && Object.hasOwn(ITEMS, f.item) && (f.move === '' || Object.hasOwn(MOVES, f.move)))) return null;
+  if (!s.f.every((f, i) => alike(f, like.f[i]) && f.id === i && Object.hasOwn(ITEMS, f.item) && (KITS[f.item]?.state ? alike(f.k, KITS[f.item].state()) : f.k === null) && Array.isArray(f.hits) && alike(f.buf, like.f[i].buf) && Object.hasOwn(ITEMS, f.item) && (f.move === '' || Object.hasOwn(MOVES, f.move)))) return null;
   if (!s.shots.every(q => q && Object.hasOwn(MOVES, q.move) && (q.by === 0 || q.by === 1) && Array.isArray(q.hits))) return null;
   s.events = []; return s;
 }

@@ -1,6 +1,6 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
 import { NONE, MOVES, nearest, rng, busy, PULSE } from './sim.js';
-import { BEAT } from './moves.js';
+import { BEAT } from './moves.js'; import { KITS } from './kits/index.js';
 export const LEVELS = {
   easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35 },
   mid:  { name: 'ปกติ', see: 17, block: .45, parry: .24, rate: .06, combo: .85, spice: .6 },
@@ -26,9 +26,11 @@ export function think(w, id, b, level) {
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
   if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; } }
   // ต่อคอมโบเมื่อหมัดโดน
-  if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = true; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; return q; }
+  if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = true; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
   if (me.st === 'jump') { if (me.t > 12) q[R() < .5 ? 'atk' : 'skill'] = R() < .12; go(nx, nz); return q; }
   if (busy(me)) return q;
+  // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
+  const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, R, go, mad }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 
   // คลื่นเสียงที่พุ่งมา: ตัดสินใจครั้งเดียวต่อลูก
   const inc = w.shots.find(s => s.by !== id && s.t > L.see * .5 && (me.x - s.x) * s.dx + (me.z - s.z) * s.dz > 0 && Math.hypot(me.x - s.x, me.z - s.z) < 2.4);
@@ -83,14 +85,15 @@ export function think(w, id, b, level) {
     } else if (d < 2.4 && r < w.R - 3 && R() < .07 && !s.st.startsWith('hurt')) { go(-nx, -nz, true); return q; } // สายไกล: ถอยออกมายิง
     else if (d > 2.4 && d < 6.5 && R() < L.rate * .9) { q.skill = true; b.load = d > 3.6 && R() < .3; return q; }
   }
-  const near = me.item === 'umb' ? 2.3 : 1.7;
+  if (KITS[me.item]?.bot?.think?.({ ...kit, open })) return q;
+  const near = KITS[me.item]?.bot?.near ?? (me.item === 'umb' ? 2.3 : 1.7);
   if (d < near) {
     if (open && R() < .5) { q[s.st === 'stun' ? 'skill' : 'atk'] = true; return q; }
     if (R() < L.rate * 1.3) { const x = R(); if (s.st === 'guard' && x < .75) q.skill = true; else if (x < .62) q.atk = true; else if (x < .80) { if (me.item === 'umb' || open) q.skill = true; else b.held = 18; } else if (x < .9) q.jump = true; else b.held = 24; return q; }
     if (w.tick > b.until) { b.strafe = R() < .5 ? -1 : 1; b.until = w.tick + 30 + R() * 40; b.plan = ''; }
     go((nz * b.strafe - nx * .25) * .6, (-nx * b.strafe - nz * .25) * .6); return q;
   }
-  if (w.tick > b.until) { const x = R(); b.plan = (me.item === 'amp' && !me.box) || me.item === 'cam' ? (x < .72 ? 'range' : 'rush') : x < .45 ? 'walk' : x < .45 + .4 * L.spice ? 'rush' : 'circle'; b.strafe = R() < .5 ? -1 : 1; b.until = w.tick + 35 + R() * 45; }
+  if (w.tick > b.until) { const x = R(); b.plan = (me.item === 'amp' && !me.box) || me.item === 'cam' || KITS[me.item]?.bot?.range ? (x < .72 ? 'range' : 'rush') : x < .45 ? 'walk' : x < .45 + .4 * L.spice ? 'rush' : 'circle'; b.strafe = R() < .5 ? -1 : 1; b.until = w.tick + 35 + R() * 45; }
   if (b.plan === 'range' && d < 5.2) { const k = d < 3.6 && r < w.R - 2.2 ? -.7 : .1; go(nz * b.strafe * .7 + nx * k, -nx * b.strafe * .7 + nz * k); }
   else if (b.plan === 'rush') { go(nx, nz, true); if (me.st === 'run' && d < 3.8 && R() < .12) { q[R() < .55 || r > w.R - 3 ? 'atk' : 'skill'] = true; } else if (me.st === 'run' && d < 3.4 && R() < .02) q.jump = true; }
   else if (b.plan === 'circle' && d < 4.5) go(nz * b.strafe * .7 + nx * .2, -nx * b.strafe * .7 + nz * .2);

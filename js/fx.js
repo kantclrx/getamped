@@ -1,8 +1,11 @@
 // เอฟเฟกต์: ประกาย เส้นพุ่ง ควัน คลื่น รอยแตก วาดด้วยสูตรทั้งหมด แต่ละครั้งสุ่มรูปใหม่จึงไม่ซ้ำ
 import * as T from '../vendor/three.module.min.js';
-import { INK, shared } from './look.js';
+import { INK, shared } from './look.js'; import { VIEWS } from './kits/views.js'; import { MOVES } from './moves.js';
 
 const MAX = 560, K = { star: 0, streak: 1, smoke: 2, ring: 3, crack: 4, shard: 5, cross: 6, glass: 7, brush: 8, rift: 9, eq: 10, frame: 11, iris: 12, photo: 13 };
+// ของรุ่นใหม่เพิ่มรูปอนุภาคของตัวเองได้ เขียนเป็น GLSL ที่ตั้งค่า a (ทึบ) กับ c (สี)
+for (const id in VIEWS) VIEWS[id].tint = VIEWS[id].colors.map(c => new T.Color(c));
+let EXTRA = ''; for (const id in VIEWS) for (const [n, src] of Object.entries(VIEWS[id].particles || {})) { K[n] = Object.keys(K).length; EXTRA += `if (abs(k - ${K[n]}.) < .5) { ${src} } else `; }
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const V = T.Vector3, t1 = new V(), t2 = new V(), t3 = new V(), UP = new V(0, 1, 0);
 const outQ = u => 1 - (1 - u) ** 4;
@@ -17,7 +20,7 @@ float sm(float d){ float a = fwidth(d) * .9; return smoothstep(a, -a, d); }
 void main(){
   float k = vT.x, t = vT.y, s = vT.z, al = vT.w; vec2 p = vQ; float r = length(p), an = atan(p.y, p.x);
   vec3 ink = vec3(.12, .06, .14), c = vA; float a = 0.;
-  if (k < .5) {                       // ดาวกระแทก
+  ${EXTRA}if (k < .5) {                       // ดาวกระแทก
     float n = 11. + floor(hash(s) * 6.), q = (an / 6.28318 + .5) * n, i = floor(q), f = abs(fract(q) - .5) * 2.;
     float L = mix(.42, 1., pow(hash(i + s * 9.), 1.6)); L = mix(L, 1., step(.86, hash(i * 2.3 + s)));
     float R = mix(.30, L, pow(1. - f, 1.7)), hole = smoothstep(.25, 1., t) * 1.02;
@@ -145,11 +148,12 @@ export class FX {
   /* ---- ชุดเอฟเฟกต์ตามระดับแรงกระแทก ---- */
   hit(e) {
     const p = new V(e.x, e.y, e.z), d = new V(e.dx, 0, e.dz), lv = e.lv, q = this.q;
-    const th = { g: 1, u: 2, s: 3, c: 4 }[e.move[0]] || 0, A = [C.hot, C.lilac, C.aqua, C.pink, C.lime][th], B = [lv >= 3 ? C.red : C.orange, C.violet, C.teal, C.orange, C.green][th], G = [C.gold, C.lilac, C.aqua, C.peach, C.lime][th], up = e.react === 'launch';
+    const kv = VIEWS[MOVES[e.move]?.kit], th = kv ? 9 : { g: 1, u: 2, s: 3, c: 4 }[e.move[0]] || 0, A = kv ? kv.tint[0] : [C.hot, C.lilac, C.aqua, C.pink, C.lime][th], B = kv ? kv.tint[1] : [lv >= 3 ? C.red : C.orange, C.violet, C.teal, C.orange, C.green][th], G = kv ? kv.tint[2] || A : [C.gold, C.lilac, C.aqua, C.peach, C.lime][th], up = e.react === 'launch';
     if (up) d.set(e.dx * .5, 1, e.dz * .5).normalize();
     // เอียงวงคลื่นเข้าหากล้อง จะได้เห็นเป็นวง ไม่ใช่เส้นบางๆ
     const face = this.cam.position.clone().sub(p).setY(0).normalize().multiplyScalar(.75).add(d).normalize();
     const S = [0, .52, .85, 1.15, 1.6][lv], T_ = th ? .72 : 1;
+    kv?.hitFx?.(this, e, { p, d, face, S, lv, q });
     if (th === 1) { this.add({ k: 'glass', p, w: S * .9, h: S * .9, w1: S * 1.35, h1: S * 1.35, life: .20 + lv * .07, rot: rnd(6.28), ca: C.lilac, cb: C.violet, z: 8.5, pull: .5 }); }
     if (th === 2) for (let i = 0; i < 1 + lv; i++) this.add({ k: 'brush', p, n: face.clone().add(t1.set(rnd(-.5, .5), rnd(-.4, .4), rnd(-.5, .5))).normalize(), mode: 'wall', w: S * .5, h: S * .5, w1: S * rnd(1.2, 2), h1: S * rnd(1.2, 2), life: rnd(.26, .42), t: -i * .025, ca: i % 2 ? C.white : C.aqua, cb: C.teal, z: 8.5 });
     if (th === 3) for (let i = 0; i < 1 + (lv > 1); i++) this.add({ k: 'eq', p, w: S * .6, h: S * .6, w1: S * (1.5 + i * .5), h1: S * (1.5 + i * .5), life: .26 + lv * .05, t: -i * .05, rot: rnd(6.28), ca: i ? C.peach : C.pink, cb: C.orange, z: 8.5, pull: .5 });
@@ -248,7 +252,7 @@ export class FX {
   swirl(x, y, z, r, life = .35) { this.add({ k: 'brush', p: new V(x, y, z), mode: 'ground', a: 2, rot: rnd(6), dr: 9, w: r * .8, h: r * .8, w1: r, h1: r, life, ca: rnd() < .5 ? C.white : C.aqua, cb: C.teal, z: 5 }); }
   crumble(R) { const a = rnd(6.28), x = Math.sin(a) * (R + .3), z = Math.cos(a) * (R + .3); this.add({ k: 'smoke', p: new V(x, .05, z), v: new V(x * .06, -.8, z * .06), g: 3, w: .1, h: .1, w1: rnd(.2, .4), h1: rnd(.2, .4), rot: rnd(6), life: .6, ca: C.cream, cb: C.dust, z: 2, fps: 20 }); this.add({ k: 'shard', p: new V(x, 0, z), v: new V(x * .12, rnd(0, 2), z * .12), w: rnd(.1, .22), h: rnd(.1, .24), rot: rnd(6), dr: rnd(-6, 6), life: .8, ca: C.cream, cb: C.crack, z: 2 }); }
   // พลังรวมเข้ากำปั้นระหว่างง้างหมัดหนัก
-  gather(p, big, th) { const col = [0, C.lilac, C.aqua, C.pink, C.lime][th], col2 = [0, C.violet, C.teal, C.orange, C.green][th]; const o = new V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), l = rnd(.6, 1.1); this.add({ k: 'streak', p: p.clone().addScaledVector(o, l), v: o.clone().multiplyScalar(-l / .16), w: .2, h: .022 + big * .01, life: .15, mode: 'along', ca: col || C.gold, cb: col2 || C.red, z: 7 }); }
+  gather(p, big, th, tint) { const col = tint ? tint[0] : [0, C.lilac, C.aqua, C.pink, C.lime][th], col2 = tint ? tint[1] : [0, C.violet, C.teal, C.orange, C.green][th]; const o = new V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), l = rnd(.6, 1.1); this.add({ k: 'streak', p: p.clone().addScaledVector(o, l), v: o.clone().multiplyScalar(-l / .16), w: .2, h: .022 + big * .01, life: .15, mode: 'along', ca: col || C.gold, cb: col2 || C.red, z: 7 }); }
   charge(p, A = C.gold, B = C.red) { this.add({ k: 'cross', p, w: 1.1, h: .6, life: .16, rot: rnd(6), ca: C.white, cb: A, z: 10, pull: .5 }); this.add({ k: 'ring', p, w: 1.2, h: 1.2, w1: .1, h1: .1, life: .16, ca: A, cb: B, z: 6 }); }
   smokeTrail(x, y, z) { this.add({ k: 'smoke', p: new V(x + rnd(-.15, .15), y + rnd(-.1, .2), z + rnd(-.15, .15)), v: new V(0, rnd(.2, .7), 0), w: .12, h: .12, w1: rnd(.2, .34), h1: rnd(.2, .34), rot: rnd(6), life: rnd(.25, .42), ca: C.cream, cb: C.dust, z: 2, fps: 20 }); }
 }

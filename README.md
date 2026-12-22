@@ -10,6 +10,7 @@
 - `js/sim.js`, `js/moves.js` กติกาและตารางท่า แยกจากภาพ เดิน 60 ครั้งต่อวินาที
 - `js/bot.js` บอต
 - `js/main.js`, `js/fx.js`, `js/zones.js`, `js/rig.js`, `js/pose.js`, `js/world.js`, `js/look.js`, `js/sound.js` ภาพและเสียง
+- `js/kits/` ของรุ่นใหม่ หนึ่งชิ้นหนึ่งไฟล์ วิธีเพิ่มและด่านคุณภาพอยู่ใน `docs/kits.md`
 - `js/net.js`, `js/room.js`, `js/online.js`, `js/dmath.js`, `js/fakeroom.js` สู้กับเพื่อนผ่านเน็ต (กำลังทดสอบ)
 - `vendor/` three.js 0.180.0 (MIT)
 - `tools/` สคริปต์วัดสมดุลและถ่ายภาพท่า
