@@ -139,6 +139,7 @@ const RING = {
       if (up && !ok && d < 5 && d > 1.4 && R() < L.rate * 1.6) { q.skill = true; go(-nx, -nz); return true; } // หลังติดขอบ: พ่นออกนอกสนาม พุ่งเข้าหาเขา
       if (up && d > 1.9 && d < 4.6 && s.st !== 'guard' && R() < L.rate * (L.block > .6 ? .5 : .16)) { q.skill = true; go(-nx, -nz); return true; }
       if (up && ok && d > 1.8 && d < FARS[lv] + .6 && R() < L.rate * 1.4) { q.skill = true; go(nx * .5, nz * .5); return true; }
+      if (L.block > .6 && d > 3 && ['cam', 'amp', 'seal', 'kite'].includes(o.item) && !(s.st === 'atk' && s.t > 14)) { go(nx, nz, true); return true; } // เจอสายยิง: ยืนอัดไฟเป็นเป้านิ่ง วิ่งเข้าหาก่อน อัดเฉพาะตอนเขาเพิ่งยิงไป
       if (up && d > 3.2 && d < 6.8 && Math.hypot(me.x - nx * 2.7, me.z - nz * 2.7) < w.R - .5 && R() < L.rate * .55) { b.load = k.a > 0 ? 40 : 60; q.skill = true; go(nx * .5, nz * .5); return true; }
       if (d < 2.4 && d > 1.2 && R() < L.rate * .25) { q.jump = true; return true; }
       if (d > 2.4 && d < 3.8 && me.st !== 'run' && R() < L.rate * .5) { go(nx, nz, true); return true; }
