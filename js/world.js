@@ -33,6 +33,7 @@ export function createWorldView(scene) {
       vec3 cc = mix(vec3(.98, .63, .52), vec3(1., .95, .84), smoothstep(-e, e, puff(p + vec2(.10, -.16), 1.7) * .34 - abs(h - base) * (h < base ? 5. : 1.7) - .055 + (h - base) * .8));
       c = mix(c, cc, smoothstep(.02 - e, .02 + e, n));
     }
+    if (uMood > .01) { vec2 q = vec2(az * 22., h * 26.); vec2 i_ = floor(q); float tw = step(.93, hash2(i_)) * smoothstep(.16, .05, length(fract(q) - .3 - .4 * vec2(hash2(i_ + 3.), hash2(i_ + 7.)))) * (.6 + .4 * sin(uTime * 2. + hash2(i_) * 50.)); c = mood(c * (1. - .42 * uMood * smoothstep(.02, .5, h)), 1.); c = mix(c, uHi, tw * smoothstep(.12, .35, h) * uMood); }
     gl_FragColor = vec4(c, 1.);
   }`, { side: T.BackSide, depthWrite: false }); sky.renderOrder = -10;
 
@@ -63,6 +64,9 @@ export function createWorldView(scene) {
     c = mix(c, mix(vec3(.17, .13, .21), vec3(1., .74, .16), st), inb);
     c = mix(c, vec3(.17, .13, .21), max(band(r, R - .62, .035), smoothstep(R + .02, R + .04, r)));
     float shade = smoothstep(2., 9., r) * .10; c = mix(c, c * vec3(.95, .72, .76), shade * 3. * step(length(fract(p * 7.) - .5), shade * 3.));
+    c = mix(c, mood(c, 1.), .72);
+    // น้ำแข็ง: พื้นเงา รอยไถล และแสงวาบเฉียง
+    if (uIce > .01) { float sh = noise(p * 1.3) * .6 + noise(p * 3.1 + 5.) * .4, vein = smoothstep(.035, .0, abs(noise(p * .9 + 11.) - .5)) * .7, gl = smoothstep(.72, .95, sin((p.x * .8 + p.y) * 1.1 + sh * 2.2 + cameraPosition.x * .6)); c = mix(c, mix(vec3(.55, .84, .95), vec3(.86, .97, 1.), smoothstep(.42, .60, sh)), uIce * .66 * (1. - inb)); c = mix(c, vec3(1.), max(vein, gl * .55) * uIce * (1. - inb)); }
     gl_FragColor = vec4(c, 1.);
   }`, {}, { uR: land });
 
@@ -92,12 +96,12 @@ export function createWorldView(scene) {
   for (const [g, o] of [[b.done(), ''], [base.done(), SQ]]) {
   add(g, VS(o), `varying vec3 vN, vC, vW; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.);
     if (abs(uInk) > .5) { float k = inkWorld(); float body = step(.1, d); vec3 bg = vec3(uInk > 0. ? 1. : 0.); gl_FragColor = vec4(mix(abs(bg - .78 * (1. - body)), 1. - bg, k), 1.); return; }
-    vec3 c = toon(vC, d, rim * .8, vW.y); float dist = length(cameraPosition - vW);
-    c = mix(c, ${HAZE}, clamp((dist - 22.) / 95., 0., .62)); c = mix(c, vec3(.98, .66, .52), smoothstep(-1.5, -10., vW.y) * .8);
+    vec3 c = mood(toon(vC, d, rim * .8, vW.y), .8); float dist = length(cameraPosition - vW);
+    c = mix(c, mood(${HAZE} * (1. - .35 * uMood), 1.), clamp((dist - 22.) / 95., 0., .62)); c = mix(c, mood(vec3(.98, .66, .52), 1.), smoothstep(-1.5, -10., vW.y) * .8);
     gl_FragColor = vec4(c, 1.); }`, {}, { uR: land });
   // เส้นขอบเฉพาะของในฉาก ใช้การขยายผิวแบบเดียวกับตัวละคร
   add(g, `attribute vec3 sn; varying float vD; uniform vec2 uRes; uniform float uR; void main(){ vec3 q = position; ${o} vec4 p = projectionMatrix * viewMatrix * vec4(q, 1.); vec2 d = (projectionMatrix * viewMatrix * vec4(sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 2.4 / uRes * 2. * min(p.w, 16.); vD = p.w; gl_Position = p; }`,
-    `varying float vD; void main(){ vec3 c = mix(vec3(.25, .12, .22), ${HAZE}, clamp((vD - 16.) / 80., 0., .7)); gl_FragColor = vec4(uInk > .5 ? vec3(0.) : uInk < -.5 ? vec3(1.) : c, 1.); }`, { side: T.BackSide }, { uR: land });
+    `varying float vD; void main(){ vec3 c = mix(vec3(.25, .12, .22), mood(${HAZE} * (1. - .35 * uMood), 1.), clamp((vD - 16.) / 80., 0., .7)); gl_FragColor = vec4(uInk > .5 ? vec3(0.) : uInk < -.5 ? vec3(1.) : c, 1.); }`, { side: T.BackSide }, { uR: land });
   }
 
   return { set R(v) { land.value = v; } };

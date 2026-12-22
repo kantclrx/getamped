@@ -208,6 +208,16 @@ export class FX {
     for (let i = 0; i < 16 * this.q; i++) { const a = round ? rnd(6.28) : face + rnd(-.6, .6), d = t1.set(Math.sin(a), rnd(-.05, .25), Math.cos(a)); this.add({ k: 'streak', p: new V(x, y + rnd(-.6, .6), z).addScaledVector(d, rnd(.3, 1)), v: d.clone().multiplyScalar(rnd(9, 17)), drag: 4, w: rnd(.3, .6), h: rnd(.018, .035), life: rnd(.18, .34), mode: 'along', ca: C.white, cb: C.aqua, z: 6 }); }
     this.dust(x + (round ? 0 : f.x), z + (round ? 0 : f.z), round ? 10 : 6, round ? 6 : 7, .28, round ? undefined : face);
   }
+  // ลูกวาร์ป: ลูกแก้วม่วงแตกร้าว กลิ้งเลียดพื้น ทิ้งรอยฉีกไว้ข้างหลัง เงาวงบอกว่าโดนตรงไหน
+  ball(s, r) {
+    const y = .62 + Math.abs(Math.sin(s.t * .16)) * .16, p = new V(s.x, y, s.z), v = new V(s.dx, 0, s.dz).multiplyScalar(7.2), R = r * 1.9;
+    this.add({ k: 'glass', p, v, w: R * 1.35, h: R * 1.35, life: .06, rot: s.t * .11, ca: C.lilac, cb: C.violet, z: 7 });
+    if (s.t % 2) this.add({ k: 'ring', p, v, w: R * 1.15, h: R * 1.15, life: .07, rot: s.t * -.2, ca: C.white, cb: C.violet, z: 8 });
+    if (s.t % 6 === 1) this.add({ k: 'star', p, v, w: R * .5, h: R * .5, w1: R * .9, h1: R * .9, life: .14, rot: rnd(6), ca: C.white, cb: C.lilac, z: 8.5, fps: 30 });
+    if (s.t % 3 === 0) this.add({ k: 'shard', p: p.clone().add(t1.set(rnd(-.2, .2), rnd(-.2, .2), rnd(-.2, .2))), v: new V(-s.dx * 2 + rnd(-1, 1), rnd(.5, 2.4), -s.dz * 2 + rnd(-1, 1)), g: 7, w: .10, h: .15, dr: 9, life: .42, ca: C.white, cb: C.violet, z: 4 });
+    if (s.t % 5 === 0) this.add({ k: 'rift', p: p.clone().setY(.5), w: .16, h: .55, life: .3, rot: rnd(-.5, .5), ca: C.lilac, cb: C.violet, z: 3 });
+    if (s.t % 4 === 0) this.add({ k: 'ring', p: new V(s.x, .05, s.z), v, mode: 'ground', w: r * 2.2, h: r * 2.2, life: .1, ca: C.white, cb: C.violet, z: 1 });
+  }
   // คลื่นเสียง: วงแหวนซ้อนกันพุ่งไปข้างหน้า ลูกใหญ่มีแท่งเสียงนำ
   wave(s, r, big) {
     // เอียงวงเข้าหากล้องเสมอ มองจากด้านข้างจึงยังเห็นเป็นคลื่น ไม่ใช่เส้นบาง

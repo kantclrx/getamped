@@ -26,11 +26,15 @@ export function think(w, id, b, level) {
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
   if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; } }
   // ต่อคอมโบเมื่อหมัดโดน
-  if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = true; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
+  if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
   if (me.st === 'jump') { if (me.t > 12) q[R() < .5 ? 'atk' : 'skill'] = R() < .12; go(nx, nz); return q; }
   if (busy(me)) return q;
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
   const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, R, go, mad }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
+
+  // หินกำลังตกใส่: เห็นเงาช้าเท่าคน แล้วเดินออก
+  const rock = w.rocks?.find(k => k.t > L.see + 8 && Math.hypot(k.x - me.x, k.z - me.z) < 1.9);
+  if (rock) { let ax = me.x - rock.x, az = me.z - rock.z, l = Math.hypot(ax, az); if (l < .2) { ax = -me.z / r; az = me.x / r; l = 1; } go(ax / l, az / l, true); return q; }
 
   // คลื่นเสียงที่พุ่งมา: ตัดสินใจครั้งเดียวต่อลูก
   const inc = w.shots.find(s => s.by !== id && s.t > L.see * .5 && (me.x - s.x) * s.dx + (me.z - s.z) * s.dz > 0 && Math.hypot(me.x - s.x, me.z - s.z) < 2.4);
@@ -59,6 +63,13 @@ export function think(w, id, b, level) {
   const open = s.st === 'lower' || s.st === 'stun' || (s.st === 'atk' && s.t > (MOVES[s.move].to || MOVES[s.move].parry?.win || 0) + 2);
   if (b.plan === 'wait' && w.tick < b.until) { if (d < 1.6) go(-nx * .6, -nz * .6); return q; }
   if (b.plan === 'back' && w.tick < b.until) { go(-nx, -nz); return q; }
+  if (me.item === 'glove') {
+    // ลูกวาร์ป: ปล่อยตอนห่าง แล้วสลับไปหาลูกเมื่อมันเลยหลังคู่ต่อสู้และยังอยู่ในสนาม
+    const s = w.shots.find(s => s.by === id && s.move === 'gb');
+    if (s) { if (s.t > 14 && Math.hypot(s.x, s.z) < w.R - .4 && Math.hypot(s.x - o.x, s.z - o.z) < 1.7 && (s.x - o.x) * s.dx + (s.z - o.z) * s.dz > .4 && R() < .25 * L.spice) { q.skill = true; return q; } }
+    else if (d > 3 && d < 7 && !(o.mark > 0) && R() < .022 * L.spice) { b.ball = true; q.skill = q.skillHeld = true; return q; }
+    b.ball = false;
+  }
   if (o.mark > 0 && o.markBy === id && d > 3 && R() < .03 * L.spice) { q.skill = true; q.skillHeld = true; return q; }
 
   // ป้ายหลอก: อ้อมไป ไม่เดินชน

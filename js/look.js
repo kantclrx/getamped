@@ -6,12 +6,14 @@ T.ColorManagement.enabled = false;
 export const shared = {
   uInk: { value: 0 }, uHit: { value: new T.Vector2() }, uSeed: { value: 0 }, uTime: { value: 0 },
   uRes: { value: new T.Vector2(1, 1) }, uOut: { value: 3 },
+  uMood: { value: 0 }, uIce: { value: 0 }, uLo: { value: new T.Color('#160a33') }, uMi: { value: new T.Color('#6a2c8a') }, uHi: { value: new T.Color('#ffb27a') }, // ย้อมสีฉากตามห้องที่ล่า ไม่ย้อมตัวคน
 };
 export const LIGHT = 'vec3(.4364, .7928, .4256)';
 export const LIGHT_V = new T.Vector3(.4364, .7928, .4256);
 
 export const INK = `
-uniform vec2 uHit, uRes; uniform float uSeed, uTime;
+uniform vec2 uHit, uRes; uniform float uSeed, uTime, uMood, uIce; uniform vec3 uLo, uMi, uHi;
+vec3 mood(vec3 c, float k){ float l = clamp(dot(c, vec3(.34, .52, .14)) * 1.12 - .06, 0., 1.); return mix(c, l < .5 ? mix(uLo, uMi, l * 2.) : mix(uMi, uHi, l * 2. - 1.), uMood * k); }
 float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
