@@ -2,9 +2,11 @@
 import kite from './kite.view.js';
 import clock from './clock.view.js';
 import seal from './seal.view.js';
+import soul from './soul.view.js';
 const list = [
   kite,
   clock,
   seal,
+  soul,
 ];
 export const VIEWS = Object.fromEntries(list.map(v => [v.id, v]));

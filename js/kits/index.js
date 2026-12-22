@@ -3,9 +3,11 @@
 import kite from './kite.js';
 import clock from './clock.js';
 import seal from './seal.js';
+import soul from './soul.js';
 const list = [
   kite,
   clock,
   seal,
+  soul,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
