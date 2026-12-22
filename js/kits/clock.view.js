@@ -173,7 +173,7 @@ function field({ i, scene, add, PLAIN }) {
 }
 
 export default {
-  id: 'clock', colors: [GOLD, NAVY, CREAM], dark: DEEP, trail: { width: .16, kind: 0 }, reach: 1.32, poses, gear, weapon, field,
+  id: 'clock', portrait: 0, colors: [GOLD, NAVY, CREAM], dark: DEEP, trail: { width: .16, kind: 0 }, reach: 1.32, poses, gear, weapon, field,
   particles: {
     // หน้าปัด: แถบกรมท่า ขีดชั่วโมงสีทอง เข็มหมุนไล่ แล้วขาดเป็นท่อนตามเข็ม
     clock_dial: `float w = fract(an / 6.28318 + s), gone = step(smoothstep(.35, 1., t), w); float o = sm(r - .98) * sm(.80 - r); float tk = abs(fract(an / 6.28318 * 12.) - .5), lg = step(mod(floor(an / 6.28318 * 12. + .001), 3.), .5); float tick = step(.5 - mix(.05, .10, lg), tk) * step(mix(.86, .82, lg), r) * step(r, .95);

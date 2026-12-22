@@ -2,8 +2,10 @@
 // ไฟล์ในกลุ่มนี้ห้าม import อะไรที่เกี่ยวกับภาพ และห้ามใช้ Math ตรงๆ ให้ใช้ S.Math
 import kite from './kite.js';
 import clock from './clock.js';
+import soul from './soul.js';
 const list = [
   kite,
   clock,
+  soul,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
