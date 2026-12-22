@@ -5,7 +5,7 @@ import { Duel } from './net.js';
 import { getRoom, Table, Lobby, ROOMS } from './room.js';
 const $ = id => document.getElementById(id), HOW = 'เลือกห้องเดียวกันทั้งสองเครื่อง แล้วเกมจะเริ่มเอง';
 export class Online {
-  // hooks: item() start(โลก) end() resume() home(อยู่ในห้องต่อไหม) full()
+  // hooks: item() start(โลก) end() resume() home() full()
   constructor(hooks) {
     Object.assign(this, { hooks, api: undefined, table: null, lobby: null, duel: null, room: 0, open: false, moved: false, ended: false, sentAt: 0, note: '', put: {}, last: [{}, {}] });
     $('r-list').append(...Array.from({ length: ROOMS }, (_, i) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.className = 'room'; n.textContent = `ห้อง ${i + 1}`; b.append(n, s); b.onclick = () => this.join(i + 1); return b; }));
@@ -27,9 +27,9 @@ export class Online {
     this.table = new Table(this.api, 'duel-' + n, { onpair: me => this.pair(me), onmessage: m => this.guard(() => this.duel?.receive(m)) }); this.table.open(); if (document.hidden) this.table.set({ h: 1 }); this.paint();
   }
   leaveRoom(note = '') { this.table?.close(); this.table = this.duel = null; this.room = 0; this.ended = this.broken = false; this.note = note; this.lobby?.tell(0); $('lost').hidden = $('ping').hidden = true; this.paint(); }
-  close() { if (!this.open) return; this.leaveRoom(); this.open = false; this.lobby?.close(); this.lobby = null; clearInterval(this.timer); this.timer = 0; $('rooms').hidden = true; }
+  close() { if (!this.open || this.stay) return; this.leaveRoom(); this.open = false; this.lobby?.close(); this.lobby = null; clearInterval(this.timer); this.timer = 0; $('rooms').hidden = true; }
   // เพื่อนเดิมไปแล้ว รอคนใหม่ในห้องเดิม
-  again() { this.duel = null; this.ended = this.broken = false; $('lost').hidden = $('ping').hidden = true; this.hooks.home(true); $('rooms').hidden = false; if (this.table.state === 'gone') this.table.renew(); else { const n = this.room; this.leaveRoom(); this.join(n); } this.paint(); }
+  again() { this.duel = null; this.ended = this.broken = false; $('lost').hidden = $('ping').hidden = true; this.stay = true; this.hooks.home(); this.stay = false; $('rooms').hidden = false; if (this.table.state === 'gone') this.table.renew(); else { const n = this.room; this.leaveRoom(); this.join(n); } this.paint(); }
   pair(me) { const d = this.duel = new Duel({ me }); d.onstart = () => this.start(); d.ready(this.hooks.item()); this.table.set({ lk: this.hooks.look() }); this.send(); }
   start() { this.ended = false; this.last = [{}, {}]; this.put = {}; $('rooms').hidden = $('lost').hidden = true; $('ping').hidden = false; this.hooks.start(this.duel.view()); }
   ready(item) { this.duel.ready(item); this.send(); }
@@ -58,7 +58,7 @@ export class Online {
       const n = this.lobby?.counts();
       [...$('r-list').children].forEach((b, i) => { const c = n?.[i + 1] || 0; b.disabled = !this.api || (this.room > 0 && this.room !== i + 1); b.setAttribute('aria-pressed', this.room === i + 1); const s = !this.api || !n ? '' : this.room === i + 1 ? 'คุณอยู่ห้องนี้' : c === 0 ? 'ว่าง' : c === 1 ? 'มีคนรออยู่ 1 คน' : 'เต็ม'; if (b.lastChild.textContent !== s) b.lastChild.textContent = s; });
       this.text('r-back', this.room ? 'ออกจากห้อง' : 'หน้าแรก');
-      this.text('r-say', !this.room ? this.note || (this.api === undefined ? 'กำลังต่อเน็ต...' : HOW) : state === 'full' ? `ห้อง ${this.room} เต็ม มีคนเล่นอยู่ครบสองคนแล้ว ลองห้องอื่น หรือรอตรงนี้จนกว่าจะว่าง` : state === 'old' ? 'เกมสองเครื่องเป็นคนละรุ่น ให้โหลดหน้าใหม่ทั้งสองเครื่อง' : state === 'denied' ? 'บัญชีนี้เข้าห้องไม่ได้ ต้องล็อกอิน Claude และได้รับสิทธิ์เปิดเกมนี้ก่อน' : state === 'error' ? 'เข้าห้องไม่สำเร็จ ลองออกแล้วเข้าใหม่' : state === 'join' ? 'กำลังเข้าห้อง...' : `รอเพื่อนเข้าห้อง ${this.room} ... ให้เพื่อนกด "สู้กับเพื่อน" แล้วเลือกห้อง ${this.room}`);
+      this.text('r-say', !this.room ? this.note || (this.api === undefined ? 'กำลังต่อเน็ต...' : HOW) : state === 'full' ? `ห้อง ${this.room} เต็ม มีคนเล่นครบสองคนแล้ว รอตรงนี้จนว่าง หรือออกไปเลือกห้องอื่น` : state === 'old' ? 'เกมสองเครื่องเป็นคนละรุ่น ให้โหลดหน้าใหม่ทั้งสองเครื่อง' : state === 'denied' ? 'บัญชีนี้เข้าห้องไม่ได้ ต้องล็อกอิน Claude และได้รับสิทธิ์เปิดเกมนี้ก่อน' : state === 'error' ? 'เข้าห้องไม่สำเร็จ ลองออกแล้วเข้าใหม่' : state === 'join' ? 'กำลังเข้าห้อง...' : `รอเพื่อนเข้าห้อง ${this.room} ... ให้เพื่อนกด "สู้กับเพื่อน" แล้วเลือกห้อง ${this.room}`);
       return;
     }
     const quiet = performance.now() - D.heard, gone = state === 'gone' || state === 'error' || state === 'denied', why = this.broken ? ['ต่อกันไม่ติด', 'ข้อมูลจากอีกเครื่องผิดปกติ ลองเริ่มใหม่'] : state === 'gone' ? ['เพื่อนออกไปแล้ว', 'จะรอคนใหม่ในห้องเดิม หรือกลับหน้าแรกก็ได้'] : gone ? ['หลุดจากห้อง', 'ห้องปิดการเชื่อมต่อ ลองเข้าใหม่อีกครั้ง'] : T.cut ? ['เน็ตของคุณหลุด', 'กำลังต่อใหม่ให้ เกมหยุดรออยู่'] : T.away && !D.done ? ['เพื่อนสลับไปหน้าอื่น', 'เกมหยุดรออยู่ กลับมาแล้วเล่นต่อได้เลย'] : quiet > 3000 ? ['สัญญาณเพื่อนหายไป', 'กำลังรออยู่ ถ้ากลับมาจะเล่นต่อได้เลย'] : null;

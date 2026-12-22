@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>นวม ร่ม ลำโพง กล้อง</title>
-<meta name="claude:search" content="นวม ร่ม ลำโพง (glove, umbrella, speaker) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Fight a bot in best-of-three rounds on a floating arena that shrinks, using dimension-swapping gloves, a storm umbrella or a bass speaker that fires sound waves and can be left in the arena, each with its own skills, counters and ultimate. Includes practice drills and simulated network lag. Works with on-screen controls on phones and with the keyboard on computers.">
+<meta name="claude:search" content="นวม ร่ม ลำโพง กล้อง (glove, umbrella, speaker, camera) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Fight a bot in best-of-three rounds on a floating arena that shrinks, using dimension-swapping gloves, a storm umbrella or a bass speaker that fires sound waves and can be left in the arena, each with its own skills, counters and ultimate. Includes practice drills and simulated network lag. Works with on-screen controls on phones and with the keyboard on computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,800&display=swap" rel="stylesheet">
@@ -151,8 +151,9 @@ body:not(.touch) .t-only{display:none}
     <p id="how">เหลือรอดคนสุดท้ายชนะยก ชนะ 2 ยกก่อนชนะตา ระวังตกฉาก</p>
     <div id="pick" class="cards" role="radiogroup" aria-label="เลือกของ"></div>
     <div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div>
-    <div class="line"><button class="main" id="go">สู้กับบอต</button><button class="main" id="friend">สู้กับเพื่อน</button>
+    <div class="line"><button class="main" id="go">สู้กับบอต</button>
       <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
+      <button class="main" id="friend">สู้กับเพื่อน</button>
       <button class="plain" id="train">ซ้อมก่อน</button><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
   </div>
   <div id="between" class="sheet" hidden>
@@ -193,7 +194,7 @@ body:not(.touch) .t-only{display:none}
     <div class="line"><button class="main" id="l-again">รอคนใหม่</button><button class="plain" id="l-home">หน้าแรก</button></div>
   </div>
 </div>
-<script>addEventListener('error',e=>{if(!document.body.classList.contains('ready')){document.getElementById('how').textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'โหลดไฟล์ไม่ครบ')+' ลองโหลดหน้าใหม่ หรือเปิดด้วย Chrome รุ่นล่าสุด'}},true)</script>
+<script>addEventListener('error',e=>{if(e.target?.tagName!=='LINK'&&!document.body.classList.contains('ready')){document.getElementById('how').textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'โหลดไฟล์ไม่ครบ')+' ลองโหลดหน้าใหม่ หรือเปิดด้วย Chrome รุ่นล่าสุด'}},true)</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -1,9 +1,13 @@
 // ห้องออนไลน์: จับคู่สองเครื่องในห้องเดียวกัน แล้วส่งข้อความผ่าน presence ของแพลตฟอร์ม
 // ข้อมูลของคนอื่นไม่น่าเชื่อถือ ตรวจชนิดก่อนใช้ทุกครั้ง และไม่เอาไปใส่ HTML
-import { MOVES, ITEMS } from './sim.js';
+import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack } from './net.js';
 export const ROOMS = 3;
-// รุ่นของเกม: ถ้าตารางท่าไม่เหมือนกัน เดินกติกาด้วยกันไม่ได้
-const VERSION = (() => { let h = 1; for (const c of JSON.stringify([MOVES, ITEMS])) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return 'a' + h.toString(36); })();
+// รุ่นของเกม: ลองเดินกติกาจริงทุกชิ้นสั้นๆ แล้วเอาผลมาเป็นลายนิ้วมือ แก้กติกาหรือตารางท่าเมื่อไรเลขก็เปลี่ยนเอง
+let version = ''; const ruleset = () => {
+  if (version) return version; let h = 1; const add = t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; }, K = Object.keys(ITEMS); add(JSON.stringify([MOVES, ITEMS]));
+  K.forEach((k, n) => { const w = createWorld({ items: [k, K[(n + 1) % K.length]], seed: 77 + n }), r = { n: 9 + n }, q = [0, 0], roll = () => r.n = Math.imul(r.n, 1103515245) + 12345 >>> 0; for (const f of w.f) f.ult = 100;
+    for (let t = 0; t < 1500; t++) { for (const i of [0, 1]) if (t % 9 === i * 4) q[i] = roll() >>> 8 & 0x1ffff; step(w, q.map(unpack)); } add(String(hashWorld(w))); }); return version = 'a' + h.toString(36);
+};
 const code = () => Math.random().toString(36).slice(2, 10) + 'x';
 
 export async function getRoom() {
@@ -15,7 +19,7 @@ export async function getRoom() {
 // คู่กันเมื่อต่างฝ่ายต่างชี้หากัน (vs) เท่านั้น จึงไม่มีจังหวะที่เข้าใจไม่ตรงกัน
 export class Table {
   constructor(room, name, { now = () => performance.now(), onpair = () => {}, onmessage = () => {} } = {}) { Object.assign(this, { room, name, now, onpair, onmessage, state: 'join', friend: null, c: null, closed: false, away: false, off: 0 }); this.renew(); }
-  renew() { Object.assign(this, { s: code(), born: this.now(), vs: null, vsAt: 0, friend: null, crowd: '', crowdAt: this.now(), alone: 0, miss: 0, seen: null, away: false, elder: 0 }); if (this.c) { this.state = 'wait'; this.set({ v: VERSION, s: this.s, vs: null, old: 0, m: null }); } }
+  renew() { Object.assign(this, { s: code(), born: this.now(), vs: null, vsAt: 0, friend: null, crowd: '', crowdAt: this.now(), alone: 0, miss: 0, seen: null, away: false, elder: 0 }); if (this.c) { this.state = 'wait'; this.set({ v: ruleset(), s: this.s, vs: null, old: 0, m: null }); } }
   async open() {
     try { this.c = await this.room.join(this.name); } catch (e) { this.fail(e?.code); return; }
     if (this.closed) { this.c.leave(); return; } this.renew();
@@ -33,7 +37,7 @@ export class Table {
       if (!f) { if (this.off) this.miss = 0; else { this.miss ||= t; if (t - this.miss > 2000) this.state = 'gone'; } return; }
       this.miss = 0; this.away = f.presence.h === 1; if (f.presence !== this.seen) { this.seen = f.presence; this.onmessage(f.presence.m); } return;
     }
-    const good = others.filter(p => p.presence.v === VERSION), free = good.filter(p => !good.some(o => o !== p && points(p, o.peer, o.presence.s) && points(o, p.peer, p.presence.s)));
+    const good = others.filter(p => p.presence.v === ruleset()), free = good.filter(p => !good.some(o => o !== p && points(p, o.peer, o.presence.s) && points(o, p.peer, p.presence.s)));
     const crowd = others.map(p => p.peer).sort().join(); if (crowd !== this.crowd) { this.crowd = crowd; this.crowdAt = t; }
     if (!this.elder && t - this.born > 2500) this.set({ old: this.elder = 1 }); // คนที่รออยู่ก่อนได้สิทธิ์ก่อน
     let pick = this.vs && t - this.vsAt < 4000 && free.find(p => p.peer === this.vs[0] && p.presence.s === this.vs[1]);

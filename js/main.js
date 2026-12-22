@@ -303,7 +303,7 @@ function loop(now) {
 /* ---------- ลำดับของตา ---------- */
 const cards = box => { box.innerHTML = Object.entries(ITEMS).map(([k, v]) => `<label class="card" data-k="${k}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><b>${v.name}</b><em>${v.style}</em><small>${v.quirk}</small></span></label>`).join(''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
 function choose() { for (const b of ['pick', 'again']) $(`${b}-${opt.item}`).checked = true; list(opt.item); }
-function reset(o, keep) { w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
+function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 const full = async () => { if (document.body.classList.contains('touch') && !document.fullscreenElement) try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* เล่นในหน้าต่างเดิมได้ */ } };
 function show(practice) {
@@ -324,14 +324,15 @@ function endRound() {
     const lost = r === 0, bot = Math.random() < (lost ? .6 : .2) ? other(w.f[1].item) : w.f[1].item; nextRound(w, [opt.item, bot]); prev = snap(); brain = newBrain(); fx.list.length = 0; last_ = {}; input.clear(); dress(); slow.hold = 0; slow.k = 1; show(false); call('ยก ' + w.round);
   };
 }
-function home(stay) { if (stay !== true) net.close(); names('บอต'); input.lag = opt.lag; playing = false; paused = false; input.on = false; mode = 'demo'; drill = null; reset({ items: ['cam', 'umb'], practice: true }); $('between').hidden = $('hud').hidden = $('menu').hidden = true; $('intro').hidden = false; choose(); }
+function home() { playing = false; paused = false; input.on = false; mode = 'demo'; drill = null; reset({ items: ['cam', 'umb'], practice: true }); $('between').hidden = $('hud').hidden = $('menu').hidden = true; $('intro').hidden = false; choose(); }
 
 /* ---------- สู้กับเพื่อน ---------- */
-function names(n) { $('nm1').textContent = n; $('bar1').setAttribute('aria-label', 'พลังของ' + n); }
+function names(on) { const n = on ? 'เพื่อน' : 'บอต', lag = document.querySelector('#menu fieldset'); $('nm1').textContent = n; $('bar1').setAttribute('aria-label', 'พลังของ' + n); $('open').textContent = on ? 'เมนู' : 'หยุด'; lag.hidden = lag.nextElementSibling.hidden = on; }
+function offline() { net.close(); names(false); input.lag = opt.lag; } // เปิดโลกใหม่ที่ไม่ใช่ของออนไลน์ = ออกจากห้อง
 const lock = v => { for (const r of $('again').querySelectorAll('input')) r.disabled = v; $('b-go').disabled = v; };
 const net = new Online({
   item: () => opt.item, look: () => opt.look, full, home,
-  start(v) { mode = 'net'; drill = null; reset({}, v); names('เพื่อน'); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
+  start(v) { mode = 'net'; drill = null; reset({}, v); names(true); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
   resume() { $('between').hidden = true; paused = false; input.on = true; },
   end() {
     const over = matchOver(w), r = w.winner; input.on = false; paused = true; $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; }
@@ -341,7 +342,7 @@ const net = new Online({
     more = () => { net.ready(opt.item); lock(true); this.wait(true, false); };
   },
   // บอกว่าใครพร้อมแล้ว แต่ไม่บอกว่าเพื่อนเลือกอะไร
-  wait(me, friend) { $('b-go').textContent = me ? 'รอเพื่อน...' : matchOver(w) ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = me ? 'พร้อมแล้ว รอเพื่อนเลือกของและกดพร้อม' : friend ? 'เพื่อนพร้อมแล้ว เลือกของแล้วกดได้เลย' : `เพื่อนเพิ่งใช้${ITEMS[w.f[1].item].name} เลือกของแล้วกดพร้อม`; },
+  wait(me, friend) { $('b-go').textContent = me ? 'รอเพื่อน...' : matchOver(w) ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = me ? 'พร้อมแล้ว รอเพื่อนเลือกของและกดพร้อม' : friend ? 'เพื่อนพร้อมแล้ว เลือกของแล้วกดได้เลย' : matchOver(w) ? 'เล่นต่อได้เลย ตาใหม่เริ่มเมื่อกดครบทั้งสองคน' : `เพื่อนเพิ่งใช้${ITEMS[w.f[1].item].name} เลือกของแล้วกดพร้อม`; },
 });
 $('friend').onclick = () => { $('intro').hidden = true; net.show(); };
 

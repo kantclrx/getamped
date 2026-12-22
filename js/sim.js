@@ -1,8 +1,8 @@
 // กติกาการต่อสู้ล้วนๆ ไม่มีภาพ ไม่มีเสียง เดินทีละ 1/60 วินาที
 // แยกไว้เพื่อให้ทดสอบอัตโนมัติได้ และย้ายไปรันบนเซิร์ฟเวอร์ได้ในด่าน 2
 import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js';
-import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 export { MOVES, ITEMS };
+import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
 export const SHRINK_AT = 45 * HZ, SHRINK_FOR = 35 * HZ, SMALL = 2.4;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
