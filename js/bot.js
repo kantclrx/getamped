@@ -22,7 +22,8 @@ function watch(w, b, s, L) {
   if (w.tick - h.at > 480) h.rep = 0; return h;
 }
 function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
-  const h = b.hab, n = h.mv.length; if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
+  const h = b.hab, n = h.mv.length;
+  if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
   // T = ท่านั้นเดินมากี่ tick แล้ว   ใกล้ครบรอบก็นับถอยหลังรอท่าถัดไป (ติดลบ)
   let T = w.tick - h.at, id = h.mv[n - 1]; const lost = T > h.gap + 24, next = !lost && T > h.gap - 16; if (lost && w.tick - h.at > MOVES[id].len + 6 && s.st === 'atk') return false; if (next) { T -= h.gap; id = h.mv[n - 1] === h.mv[n - 2] || n < 2 ? id : h.mv[n - 2]; }
   const key = h.at + (next ? 1 : 0) + (lost ? 2 + Math.floor(w.tick / 50) : 0), m = MOVES[id]; if (h.key !== key) { h.key = key; h.use = R() < Math.min(.97, L.block + .5, L.block * .8 + .15 * h.rep) * L.learn; h.par = R() < Math.min(.35, L.parry + .1); } if (!h.use || me.st === 'guard') return false;
@@ -36,7 +37,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   if (m.chain && L.learn === 1 && !['down', 'stun', 'hurt', 'air'].includes(s.st)) { // รัวชุดตีเบา: กันค้างจนมันมาถึง แล้วสวนทันที ไม่ต้องเดาจังหวะ
     if (d < m.reach + 1) { b.held = 20; q.guard = true; return true; } if (d < m.reach + 2) { go(nx * .8, nz * .8); return true; } return false;
   }
-  if (m.air && !m.drop && !m.float && m.kind === 'light') { // พ่นจากบนฟ้า: อย่ายืนกันอยู่ข้างใต้ เดินออก แล้วเข้าตีตอนลงพื้น
+  if (m.air && !m.drop && !m.float && !m.reach && m.kind === 'light') { // พ่นจากบนฟ้า: อย่ายืนกันอยู่ข้างใต้ เดินออก แล้วเข้าตีตอนลงพื้น
     if (s.st === 'atk' && s.move === id && s.y < .25 && s.t > m.to && d < my.reach + 2) return strike();
     if (s.y > .25 && d < 2.4) { const c = r > w.R - 3 ? 1.1 : .3; go(-nx + nz * side * .7 - me.x / (r || 1) * c, -nz - nx * side * .7 - me.z / (r || 1) * c, true); return true; } return false;
   }
@@ -190,7 +191,7 @@ export function think(w, id, b, level) {
   const near = KITS[me.item]?.bot?.near ?? (me.item === 'umb' ? 2.3 : 1.7);
   if (d < near) {
     if (open && R() < .5) { q[s.st === 'stun' ? 'skill' : 'atk'] = true; return q; }
-    if (R() < L.rate * 1.3) { const x = R(); if (s.st === 'guard' && x < .75) q.skill = true; else if (x < .62) q.atk = true; else if (x < .80) { if (me.item === 'umb' || open) q.skill = true; else b.held = 18; } else if (x < .9) q.jump = true; else b.held = 24; return q; }
+    if (R() < L.rate * 1.3) { const x = R(); if (s.st === 'guard' && x < .75) q.skill = true; else if (x < .62) q.atk = true; else if (x < .80) { if (me.item === 'umb' ? Math.hypot(o.x + nx * 3.4, o.z + nz * 3.4) > w.R || s.st === 'guard' : open) q.skill = true; else b.held = 18; } else if (x < .9) q.jump = true; else b.held = 24; return q; }
     if (w.tick > b.until) { b.strafe = R() < .5 ? -1 : 1; b.until = w.tick + 30 + R() * 40; b.plan = ''; }
     go((nz * b.strafe - nx * .25) * .6, (-nx * b.strafe - nz * .25) * .6); return q;
   }
@@ -199,6 +200,6 @@ export function think(w, id, b, level) {
   else if (b.plan === 'rush') { go(nx, nz, true); if (me.st === 'run' && d < 3.8 && R() < .12) { q[R() < .55 || r > w.R - 3 ? 'atk' : 'skill'] = true; } else if (me.st === 'run' && d < 3.4 && R() < .02) q.jump = true; }
   else if (b.plan === 'circle' && d < 4.5) go(nz * b.strafe * .7 + nx * .2, -nx * b.strafe * .7 + nz * .2);
   else go(nx * .9, nz * .9);
-  if (me.item === 'umb' && d < 3.6 && R() < L.rate * .35) q.skill = true;
+  if (me.item === 'umb' && d < 3.6 && (Math.hypot(o.x + nx * 3.4, o.z + nz * 3.4) > w.R || s.st === 'guard') && !['down', 'rise', 'air'].includes(s.st) && R() < L.rate * 2) q.skill = true; // ลมมีไว้เป่าตกขอบกับเปิดการ์ด
   return q;
 }
