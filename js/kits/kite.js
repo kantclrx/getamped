@@ -137,8 +137,8 @@ export default {
       if (r > w.R - 3.2 && d > 2.2 && R() < .8) { const x = -me.x / r + nz * b.strafe * .5, z = -me.z / r - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); if (me.st === 'run' && R() < .05) q.jump = true; return true; } // กลับเข้ากลางก่อน ค่อยลากว่าว
       if (c.s.st === 'atk' && d > 2.4 && R() < .85) { go(nz * b.strafe, -nx * b.strafe, r < w.R - 2); return true; } // เขากำลังออกท่า อย่าเพิ่งยืนนิ่งลากว่าว
       if (me.st === 'run' && d < 5.5 && R() < rate * .7) { q.skill = true; return true; }
-      if (d < 3.8 && c.s.st === 'run') return R() < .5 ? back(true) : false;
-      if (d > 2.4 && R() < rate * 2) { b.load = k.st !== 'up' || Math.hypot(k.x - o.x, k.z - o.z) > .9 || R() < .5; q.skill = true; return true; } // เขาวิ่งเข้ามาใกล้: อย่าเพิ่งลาก
+      if (d < 3.8 && c.s.st === 'run') return R() < .5 ? back(true) : false; // เขาวิ่งเข้ามาใกล้: อย่าเพิ่งลาก
+      if (d > 2.4 && R() < rate * 2) { b.load = k.st !== 'up' || Math.hypot(k.x - o.x, k.z - o.z) > .9 || R() < .5; q.skill = true; return true; }
       return d < 3.4 && R() < .6 ? back(d < 2.8) : false;
     },
     // ลากเงาไปดักหน้า แล้วปล่อยเมื่อทับตัว

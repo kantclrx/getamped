@@ -1,6 +1,7 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
 import { NONE, MOVES, nearest, rng, busy, PULSE } from './sim.js';
 import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js';
+const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
 // learn = จับทางคนกดท่าเดิมซ้ำได้เร็วแค่ไหน บอตง่ายแทบไม่จับ มือใหม่จะได้รัวปุ่มสนุก
 export const LEVELS = {
   easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35, learn: .35 },
@@ -28,7 +29,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   const my = MOVES[slotsOf(me).atk], safeR = r > w.R - 2.2, side = me.x * nz - me.z * nx > 0 ? -1 : 1; // หลบไปทางกลางสนาม
   const dodge = run => { if (h.dk !== h.at) { h.dk = h.at; const a = KITS[o.item]?.bot?.from?.(o, id); let ax = nx, az = nz, sd = side; // อันตรายไม่ได้มาจากตัวเขาเสมอไป (ว่าว)
     if (a) { const l = Math.hypot(a.x - me.x, a.z - me.z); if (l > .3) { ax = (a.x - me.x) / l; az = (a.z - me.z) / l; sd = me.x * az - me.z * ax > 0 ? -1 : 1; } } h.dx = az * sd; h.dz = -ax * sd; if (!a && !m.air && m.reach >= 1.8 && r < w.R - 2) { h.dx = h.dx * .25 - nx; h.dz = h.dz * .25 - nz; } else if (!a && !m.air && m.reach && m.to - m.from < 8 && r < w.R - 3) { h.dx = h.dx * .6 - nx * .8; h.dz = h.dz * .6 - nz * .8; } } const e = safeR ? .9 : 0; go(h.dx - me.x / (r || 1) * e, h.dz - me.z / (r || 1) * e, run); return true; }; // เลือกทางแล้วไปให้สุด   ท่ากว้างไกลให้ถอยพ้นระยะ ท่าต่อยกว้างให้เฉียงถอย ท่าพุ่งยาวให้หลบข้างอย่างเดียว
-  const wide = !m.air && m.reach >= 1.8 && m.kind === 'skill' && d < m.reach + 2.4, keep = () => { if (r > w.R - 3.2 && me.x * nx + me.z * nz < 0) return strike(); go(-nx + nz * side * .35, -nz - nx * side * .35, s.st === 'run' || s.st === 'atk'); return true; }; // ท่ากว้างไกล: ถอยให้พ้นระยะไว้ก่อน   หลังชนขอบแล้วถอยไม่ได้ ชิงตีก่อนตอนเขาง้าง
+  const wide = !m.air && m.reach >= 1.8 && m.reach < 3 && m.kind === 'skill' && d < m.reach + 2.4, keep = () => { if (r > w.R - 3.2 && me.x * nx + me.z * nz < 0) return strike(); go(-nx + nz * side * .35, -nz - nx * side * .35, s.st === 'run' || s.st === 'atk'); return true; }; // ท่ากว้างไกล: ถอยให้พ้นระยะไว้ก่อน   หลังชนขอบแล้วถอยไม่ได้ ชิงตีก่อนตอนเขาง้าง
   const strike = () => { if (d < my.reach + .75) { q.atk = true; go(nx, nz); } else { go(nx, nz, true); if (me.st === 'run' && d < 3) q.atk = true; } return true; };
   const walk = Math.max(0, d - my.reach - .4) * 9.5 + (d > my.reach + .75 ? 9 : 0); // กี่ tick กว่าจะเข้าถึงตัว รวมช่วงออกตัววิ่ง
   if (lost && m.parry && T < 170 && d < 4 && s.st !== 'atk') { const e = d < 2 ? .5 : 0; go((nz * side - nx * e) * .7, (-nx * side - nz * e) * .7); return true; } // คนชอบปัด: รอดูก่อนว่าจะปัดอีกไหม
@@ -55,7 +56,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
     if (d > 2.8 && !(fat && T > m.from - 5)) { if (T > m.from - 6) { const c = safeR ? .7 : 0; go(nz * side + nx * .5 - me.x / (r || 1) * c, -nx * side + nz * .5 - me.z / (r || 1) * c, true); } else go(nx, nz); return true; }
     if (m.from - T < (fat ? 5 : 12)) { b.held = Math.ceil(Math.max(6, m.from - T + fly)); q.guard = true; return true; }
   }
-  const far = !m.air && !m.shot && m.reach && d > m.reach + 1.7; if (far && m.kind === 'light') return false; // ฟาดลมอยู่ไกลๆ ไม่ต้องกลัว
+  const far = !m.air && !m.shot && m.reach && d > m.reach + (id === slotsOf(o).dash ? 3 : 1.7); if (far && m.kind === 'light') return false; // ฟาดลมอยู่ไกลๆ ไม่ต้องกลัว แต่ท่าวิ่งตีพุ่งมาถึง
   if (!m.shot && !m.toss && !m.recall && T >= after - (drop ? 1 : my.from) && (T > last || drop || d > m.reach + 1.7)) { // ท่าจบแล้ว ลงโทษ   ไม่ทันแล้วก็คุมระยะรอ ไม่รีบปัดเก้อ
     if (T + my.from + walk < end - 1) return strike(); if (wide && s.st !== 'atk') return keep(); if (m.kind !== 'skill' || d > 4.5 || d < 1.7) return false; const e = d < 3 ? .6 : 0, c = safeR ? .7 : 0; go(nz * side - nx * e - me.x / (r || 1) * c, -nx * side - nz * e - me.z / (r || 1) * c); return true;
   }
@@ -77,7 +78,7 @@ export function think(w, id, b, level) {
   if (me.st === 'atk' && me.move === 'cs') b.fired = w.tick; else if (b.fired > w.tick - 4 && ['hurt', 'air'].includes(me.st)) { b.fired = 0; b.wary = w.tick + 420; }
   if (o.st === 'atk' && o.move === 'bq2' && ['hurt', 'air'].includes(me.st)) b.careful = w.tick + 420; // เพิ่งโดนสวนหนัก: ใช้ท่าหนักน้อยลงพักหนึ่ง
   b.log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (b.log.length > 30) b.log.shift();
-  const lv = LEVELS[level] || LEVELS.mid, slow = KITS[me.item]?.bot?.slow?.[level], L = slow ? { ...lv, see: lv.see + slow } : lv, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
+  const lv = LEVELS[level] || LEVELS.mid, slow = (KITS[me.item]?.bot?.slow || SLOW[me.item])?.[level], L = slow ? { ...lv, see: lv.see + slow } : lv, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
   const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || .01, r = Math.hypot(me.x, me.z), R = () => rng(w), nx = dx / d, nz = dz / d;
   const go = (x, z, run) => { q.x = x; q.z = z; q.run = !!run; };
 
@@ -89,6 +90,7 @@ export function think(w, id, b, level) {
 
   if (me.st === 'air') { if (r > 3) go(-me.x / r, -me.z / r); return q; }
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
+  if (b.held > 0 && s.st === 'atk') { const m = MOVES[s.move]; if (m.kind === 'skill' && m.hold === undefined && !m.parry && !m.ult && m.from - s.t - L.see > 10 && R() < L.block * .4) b.held = 0; } // กันค้างอยู่แล้วเห็นว่าเขาง้างสกิล: กันไม่อยู่ รีบเลิกกัน
   if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; } }
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3 && !['down', 'rise'].includes(s.st)) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
@@ -161,7 +163,7 @@ export function think(w, id, b, level) {
       const B = me.box, bx = B.x - me.x, bz = B.z - me.z, l = Math.hypot(bx, bz) || 1, a = (dx * bx + dz * bz) / l, side = Math.abs(dx * bz - dz * bx) / l;
       if (B.st === 'set' && B.t > BEAT && a > 0 && a < l && side < .8 && R() < L.rate * 1.6) { q.skill = true; return q; }
     } else if (d < 2.4 && r < w.R - 3 && R() < .07 && !s.st.startsWith('hurt')) { go(-nx, -nz, true); return q; } // สายไกล: ถอยออกมายิง
-    else if (d > 2.4 && d < 6.5 && R() < L.rate * .9) { q.skill = true; b.load = d > 3.6 && R() < .3; return q; }
+    else if (d > 2.4 && d < 6.5 && !(s.st === 'run' && d < 4 && b.hab?.rep > 1) && R() < L.rate * .9) { q.skill = true; b.load = d > 3.6 && R() < .3; return q; }
   }
   if (KITS[me.item]?.bot?.think?.({ ...kit, open })) return q;
   const near = KITS[me.item]?.bot?.near ?? (me.item === 'umb' ? 2.3 : 1.7);
