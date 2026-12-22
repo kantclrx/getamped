@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>นวม ร่ม ลำโพง กล้อง</title>
+<meta name="claude:search" content="นวม ร่ม ลำโพง (glove, umbrella, speaker) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Fight a bot in best-of-three rounds on a floating arena that shrinks, using dimension-swapping gloves, a storm umbrella or a bass speaker that fires sound waves and can be left in the arena, each with its own skills, counters and ultimate. Includes practice drills and simulated network lag. Works with on-screen controls on phones and with the keyboard on computers.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#1d1226;--cream:#fff3dc;--red:#e3243b;--gold:#ffc526}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#f0966b;color:var(--ink);font:400 16px/1.5 Kanit,"Noto Sans Thai",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#stage{position:relative;height:100%;touch-action:none;outline:0;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s}.ready #c{opacity:1}
+button,label{font:inherit;touch-action:manipulation;cursor:pointer}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
+
+/* หน้าเริ่ม และหน้าคั่นยก */
+.sheet{position:absolute;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:12px;padding:clamp(14px,3.2vmin,40px) max(16px,calc(50vw - 430px))}
+.sheet::before{content:"";margin-top:auto}
+#intro{background:linear-gradient(#1d122600,#1d1226e6 62%)}#between{background:linear-gradient(#1d122640,#1d1226eb 60%)}
+h1,.big{margin:0;font:italic 800 clamp(34px,10vmin,72px)/1.15 Kanit,sans-serif;color:var(--cream)}
+.sheet p{margin:0;color:var(--cream)}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.card input{position:absolute;opacity:0;width:1px;height:1px}
+.card span{display:block;height:100%;padding:10px 14px 12px;background:#33234a;color:var(--cream);border-left:8px solid var(--c)}
+.card[data-k=glove]{--c:#8a45ff}.card[data-k=umb]{--c:#1fb6cf}.card[data-k=amp]{--c:#ff4f8b}.card[data-k=cam]{--c:#2fc46c}
+.card b{font-size:20px;font-weight:600;margin-right:10px}.card em{font-style:normal;white-space:nowrap;font-size:14px;color:#d9c6e6}
+.card small{display:block;font-size:14px;line-height:1.4;color:#d9c6e6}
+.card input:checked+span{background:var(--c);color:#fff}.card[data-k=umb] input:checked+span{background:#0d7f96}.card[data-k=amp] input:checked+span{background:#c2255c}.card[data-k=cam] input:checked+span{background:#0b7a3d}.card input:checked+span :is(em,small){color:#fff}
+#looks{justify-self:start;align-self:flex-start}#looks span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px}#looks i{flex:none;width:14px;height:14px;border-radius:50%;outline:2px solid #fff6e6}
+#b-score{color:var(--gold);margin-left:14px}
+.main{border:0;background:var(--red);color:#fff;font-weight:600;font-size:20px;min-height:54px;padding:6px 34px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.main:active{background:#b91430}
+.plain{border:0;background:#4a3560;color:var(--cream);min-height:48px;padding:4px 18px}
+body:not(.ready) :is(.main,.cards,.line,#looks){visibility:hidden}
+
+/* สู้กับเพื่อน */
+#friend{background:#7a35f0}#friend:active{background:#5d20c4}.main:disabled{background:#6b5a7d}
+#rooms{background:linear-gradient(#1d122640,#1d1226eb 60%)}#lost{background:#1d1226d9}
+.room{border:0;text-align:left;min-height:64px;padding:8px 16px;background:#33234a;color:var(--cream);border-left:8px solid #7a35f0}
+.room b{display:block;font-size:20px;font-weight:600;line-height:1.3}.room small{display:block;font-size:14px;color:#d9c6e6;min-height:21px}
+.room[aria-pressed=true]{background:#7a35f0;opacity:1}.room[aria-pressed=true] small{color:#fff}.room:disabled{opacity:.45;cursor:default}
+#ping{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;line-height:20px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
+#ping[data-q="1"]{background:var(--gold)}#ping[data-q="2"]{background:var(--red);color:#fff}
+
+/* ป้ายระหว่างเล่น */
+#hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.side{position:absolute;top:10px;left:14px;width:calc(50% - 62px);max-width:460px;color:var(--ink);font-size:14px}
+.side.r{left:auto;right:14px;text-align:right}
+.side p,#task,#sub,#clock{paint-order:stroke fill;-webkit-text-stroke:4px #ffe9c9}.side p{margin:0 0 2px;padding:0 3px;line-height:1.25;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{position:relative;height:20px;background:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.r .bar{clip-path:polygon(0 0,100% 0,100% 100%,10px 100%)}
+.bar i{position:absolute;inset:4px}.bar i>span{position:absolute;inset:0 0 0 auto;width:100%}.r .bar i>span{inset:0 auto 0 0}
+.lag{background:var(--cream);transition:width .45s .28s ease-in}.hp{background:var(--red)}.r .hp{background:#ffb81c}
+.gauge{height:8px;width:62%;margin-top:3px;background:var(--ink);padding:2px}.r .gauge{margin-left:auto}
+.gauge span{display:block;height:100%;width:0;background:#7fd6e8}.r .gauge span{margin-left:auto}.gauge[data-full="1"] span{background:var(--gold)}
+.under{display:flex;gap:10px;align-items:center;margin-top:4px;height:20px}.r .under{flex-direction:row-reverse}
+.wins,.chg{display:flex;gap:5px}.wins::before,.wins::after{content:"";width:16px;height:12px;background:#1d122666;transform:skewX(-14deg)}
+.wins[data-n="1"]::before,.wins[data-n="2"]::before,.wins[data-n="2"]::after{background:var(--gold);outline:2px solid var(--ink)}
+.chg u{width:10px;height:10px;border-radius:50%;background:#1d122666}.chg:not([data-n="0"]) u:nth-child(1),.chg:is([data-n="2"],[data-n="3"]) u:nth-child(2),.chg[data-n="3"] u:nth-child(3){background:#12b8b0;outline:2px solid var(--ink)}.chg[data-k=cam] u{border-radius:0;width:9px;height:12px}.chg[data-k=cam]:not([data-n="0"]) u:nth-child(1),.chg[data-k=cam]:is([data-n="2"],[data-n="3"]) u:nth-child(2),.chg[data-k=cam][data-n="3"] u:nth-child(3){background:#c8ff4a}
+#ready{font-weight:600;font-size:14px;line-height:20px;background:var(--gold);padding:0 8px}
+#mid{position:absolute;top:8px;left:50%;translate:-50%;width:92px;text-align:center;color:var(--ink)}
+#clock{font:italic 800 32px/1.1 Kanit,sans-serif;font-variant-numeric:tabular-nums;min-height:35px}
+#open{pointer-events:auto;min-height:44px;min-width:64px;padding:2px 12px;border:0;background:var(--ink);color:var(--cream);font-size:15px;font-weight:600}
+#hint{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
+#combo{position:absolute;right:max(5vw,20px);top:25%;color:var(--cream);font:italic 800 26px/1 Kanit,sans-serif;opacity:0;transform:rotate(var(--tilt,-6deg));paint-order:stroke fill;-webkit-text-stroke:7px var(--ink)}
+.touch #combo{right:auto;left:max(5vw,20px)}
+#combo span{font-size:clamp(54px,13vmin,96px);color:var(--gold);margin-right:6px}
+#combo.pop{animation:pop 1.3s both}
+@keyframes pop{0%{opacity:1;scale:1.9}9%{scale:.92}15%,78%{opacity:1;scale:1}100%{opacity:0;scale:1}}
+#call{position:absolute;left:50%;top:26%;translate:-50%;opacity:0;font:italic 800 clamp(58px,19vmin,140px)/1.4 Kanit,sans-serif;color:var(--red);paint-order:stroke fill;-webkit-text-stroke:14px var(--cream);white-space:nowrap}
+#call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px;top:30%}
+#call.pop{animation:ko 1.25s both}
+@keyframes ko{0%{opacity:0;scale:2.6;rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
+#tag{position:absolute;left:0;top:0;opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0 -3em}
+#tag[data-good="1"]{-webkit-text-stroke-color:#0a6f86}#tag.pop{animation:tag .75s both}
+@keyframes tag{0%{opacity:1;scale:1.5}16%,70%{opacity:1;scale:1}100%{opacity:0}}
+#keys{position:absolute;left:50%;bottom:12px;translate:-50%;margin:0;padding:5px 16px;background:var(--ink);color:var(--cream);font-size:14px;white-space:nowrap}
+#keys b{color:var(--gold);font-weight:600;margin-left:10px}
+#prac{position:absolute;left:14px;right:calc(50% + 56px);top:10px;max-width:520px}
+#drills{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto}#drills button{border:0;background:var(--ink);color:var(--cream);min-height:44px;padding:2px 14px;font-size:15px}#drills [aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
+#say{position:absolute;right:14px;top:10px;left:calc(50% + 56px);text-align:right;color:var(--ink)}#task{font-weight:600;font-size:24px;line-height:1.2;margin:0}#sub{margin:2px 0 0;font-size:14px;line-height:1.35}
+[data-mode=practice] :is(.side,#clock){display:none}[data-mode=fight] :is(#prac,#say){display:none}
+
+#stick,.btn{display:none}
+.touch #stick,.touch .btn{display:grid;place-items:center}.touch #keys{display:none}
+#stick{position:absolute;left:104px;top:calc(100% - 112px);width:116px;height:116px;margin:-58px;border-radius:50%;border:3px solid #1d122699;background:#fff3dc40}
+#stick[data-run="1"]{border-color:var(--red);background:#e3243b40}
+#knob{width:54px;height:54px;border-radius:50%;background:var(--cream);border:3px solid var(--ink)}
+.btn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:4px solid var(--ink);font-weight:600;color:#fff;padding:0;width:80px;height:80px;font-size:20px}
+.btn::after{content:"";position:absolute;inset:-13px;border-radius:50%}.btn[data-down]{scale:.88;filter:brightness(1.25)}
+.btn[data-ctr="1"]{background:var(--gold)!important;color:var(--ink)}#skill[data-ctr="1"]{font-size:16px}
+#atk{right:22px;bottom:24px;width:100px;height:100px;background:var(--red);font-size:27px}
+#skill{right:136px;bottom:14px;background:#7a35f0}
+#guard{right:116px;bottom:104px;background:#0d7f96}
+#jump{right:22px;bottom:138px;background:var(--cream);color:var(--ink);font-size:17px}
+#ult{right:212px;bottom:92px;background:var(--gold);color:var(--ink)}
+.touch #ult:not([data-ready="1"]){display:none}.touch.edit #ult{display:grid}#ult[data-ready="1"]{animation:beat .7s infinite alternate}
+@keyframes beat{to{box-shadow:0 0 0 9px #ffc52680}}
+#arr{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;background:var(--ink);color:var(--cream);pointer-events:auto}#arr span{flex:1 1 200px}
+
+/* ตั้งค่า */
+#menu{position:absolute;inset:0;overflow:auto;touch-action:pan-y;background:#1d1226f2;color:var(--cream);padding:14px max(16px,calc(50vw - 430px)) 24px}
+#menu header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}#menu header h2{margin-right:auto}
+h2{margin:0;font-size:26px;line-height:1.2;font-weight:600}h3{margin:0 0 6px;font-size:18px;font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 44px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:50px}
+.row small,.note{display:block;font-size:14px;line-height:1.4;color:#d9c6e6;margin:0}
+fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}fieldset .seg{display:grid}
+.seg input,.row input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:grid;place-items:center;min-height:48px;padding:0 16px;background:#4a3560;color:var(--cream)}fieldset .seg span{padding:0 4px}.seg input:checked+span{background:var(--gold);color:var(--ink);font-weight:600}
+.row input+span{flex:none;width:54px;height:30px;background:#4a3560;position:relative}.row input+span::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;background:#a892a8;transition:left .12s}
+.row input:checked+span{background:var(--red)}.row input:checked+span::after{left:28px;background:#fff}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 14px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.dim{color:#a996b8;font-weight:400}
+body:not(.touch) .t-only{display:none}
+@media(max-width:600px){#looks{align-self:stretch}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards{grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
+@media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px}}
+@media(prefers-reduced-motion:reduce){#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+</style>
+</head>
+<body>
+<div id="stage" tabindex="-1">
+  <canvas id="c" aria-label="สนามต่อสู้ 3 มิติ"></canvas>
+  <div id="hud" hidden>
+    <div class="side"><p>คุณ · <span id="it0"></span></p>
+      <div class="bar" id="bar0" role="meter" aria-label="พลังของคุณ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i><span class="lag" id="lag0"></span><span class="hp" id="hp0"></span></i></div>
+      <div class="gauge" id="ug0"><span id="ul0"></span></div>
+      <div class="under"><span class="wins" id="wn0" role="img"></span><span class="chg" id="ch0"><u></u><u></u><u></u></span><span id="ready" hidden>อัลติพร้อม</span></div></div>
+    <div class="side r"><p><span id="nm1">บอต</span> · <span id="it1"></span></p>
+      <div class="bar" id="bar1" role="meter" aria-label="พลังของบอต" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i><span class="lag" id="lag1"></span><span class="hp" id="hp1"></span></i></div>
+      <div class="gauge" id="ug1"><span id="ul1"></span></div>
+      <div class="under"><span class="wins" id="wn1" role="img"></span><span class="chg" id="ch1"><u></u><u></u><u></u></span></div></div>
+    <div id="prac"><div id="drills"><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div></div>
+    <div id="say" aria-live="polite"><p id="task"></p><p id="sub"></p></div>
+    <div id="mid"><div id="clock"></div><button id="open">หยุด</button></div>
+    <p id="hint" hidden></p><p id="ping" hidden></p>
+    <div id="combo"><span id="n">2</span>ฮิต</div><div id="call"></div><div id="tag"></div>
+    <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
+    <div id="stick"><div id="knob"></div></div>
+    <button class="btn" id="ult">อัลติ</button><button class="btn" id="jump">โดด</button><button class="btn" id="guard">กัน</button><button class="btn" id="skill">สกิล</button><button class="btn" id="atk">ตี</button>
+    <div id="arr" hidden><span>ลากปุ่มไปวางตรงที่ถนัด ให้ปุ่มกันอยู่ติดกับตีและสกิล</span><button class="plain" id="a-reset">คืนค่าเดิม</button><button class="main" id="a-ok">เสร็จ</button></div>
+  </div>
+  <div id="intro" class="sheet">
+    <h1>นวม ร่ม ลำโพง กล้อง</h1>
+    <p id="how">เหลือรอดคนสุดท้ายชนะยก ชนะ 2 ยกก่อนชนะตา ระวังตกฉาก</p>
+    <div id="pick" class="cards" role="radiogroup" aria-label="เลือกของ"></div>
+    <div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div>
+    <div class="line"><button class="main" id="go">สู้กับบอต</button><button class="main" id="friend">สู้กับเพื่อน</button>
+      <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
+      <button class="plain" id="train">ซ้อมก่อน</button><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
+  </div>
+  <div id="between" class="sheet" hidden>
+    <div class="big"><span id="b-title"></span><span id="b-score"></span></div>
+    <p id="b-note"></p>
+    <div id="again" class="cards" role="radiogroup" aria-label="เลือกของ"></div>
+    <div class="line"><button class="main" id="b-go">สู้ต่อ</button><button class="plain" id="b-home">หน้าแรก</button></div>
+  </div>
+  <div id="rooms" class="sheet" hidden>
+    <div class="big">สู้กับเพื่อน</div>
+    <p id="r-say" aria-live="polite"></p>
+    <div id="r-list" class="cards"></div>
+    <div class="line"><button class="plain" id="r-back">หน้าแรก</button></div>
+  </div>
+  <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
+    <header><h2>ท่าและตั้งค่า</h2><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
+    <div class="cols">
+      <div><h3 id="l-name"></h3><dl id="list"></dl>
+        <p class="note">ท่าที่ขึ้นต้นด้วยกัน: กดกันค้างแล้วกดต่อ<span class="t-only"> หรือกดกันแล้วปัดนิ้วไปทางปุ่มนั้น ไม่ต้องลากให้ถึง (ปัดจากปุ่มโดดได้เหมือนกัน)</span> กันแล้วไม่มีใครตีจะเสียจังหวะ</p></div>
+      <div>
+        <fieldset><legend>จำลองเน็ตหน่วง</legend><div class="seg">
+          <label><input type="radio" name="lag" id="lag-0" value="0"><span>ปิด</span></label><label><input type="radio" name="lag" id="lag-60" value="60"><span>60 ms</span></label><label><input type="radio" name="lag" id="lag-100" value="100"><span>100 ms</span></label><label><input type="radio" name="lag" id="lag-150" value="150"><span>150 ms</span></label></div></fieldset>
+        <p class="note">ทำให้ปุ่มออกท่าช้าลงเท่าเวลาไปกลับของเน็ต</p>
+        <button class="plain t-only" id="move" style="margin:10px 0 4px">จัดตำแหน่งปุ่ม</button>
+        <label class="row"><span>ภาพแวบขาวดำ<small>ปิดได้ถ้าไวต่อแสงกะพริบ</small></span><input type="checkbox" id="o-flash"><span></span></label>
+        <label class="row"><span>จอสั่นและซูม</span><input type="checkbox" id="o-shake"><span></span></label>
+        <label class="row"><span>เสียง</span><input type="checkbox" id="o-sound"><span></span></label>
+        <label class="row"><span>เครื่องสั่น<small>ใช้ได้เฉพาะเครื่องและแอปที่รองรับ</small></span><input type="checkbox" id="o-buzz"><span></span></label>
+        <label class="row"><span>ช้าลง 4 เท่า<small>ไว้ดูเอฟเฟกต์ชัดๆ</small></span><input type="checkbox" id="o-slow"><span></span></label>
+        <h3 style="margin-top:14px">ความลื่น</h3>
+        <dl><dt>เฉลี่ย (เฟรมต่อวินาที)</dt><dd id="m-fps"></dd><dt>เวลาที่ต่ำกว่า 50</dt><dd id="m-low"></dd><dt>เล่นมาแล้ว</dt><dd id="m-time"></dd><dt>ความละเอียดภาพ</dt><dd id="m-res"></dd></dl>
+        <button class="plain" id="reset">เริ่มวัดใหม่</button>
+      </div>
+    </div>
+  </div>
+  <div id="lost" class="sheet" hidden role="alert">
+    <div class="big" id="l-title"></div><p id="l-text"></p>
+    <div class="line"><button class="main" id="l-again">รอคนใหม่</button><button class="plain" id="l-home">หน้าแรก</button></div>
+  </div>
+</div>
+<script>addEventListener('error',e=>{if(!document.body.classList.contains('ready')){document.getElementById('how').textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'โหลดไฟล์ไม่ครบ')+' ลองโหลดหน้าใหม่ หรือเปิดด้วย Chrome รุ่นล่าสุด'}},true)</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+// สีและสูตรลงสีที่ทุกอย่างในฉากใช้ร่วมกัน
+// uInk: 0 = ปกติ, 1 = impact frame พื้นขาว, -1 = impact frame พื้นดำ
+import * as T from '../vendor/three.module.min.js';
+T.ColorManagement.enabled = false;
+
+export const shared = {
+  uInk: { value: 0 }, uHit: { value: new T.Vector2() }, uSeed: { value: 0 }, uTime: { value: 0 },
+  uRes: { value: new T.Vector2(1, 1) }, uOut: { value: 3 },
+};
+export const LIGHT = 'vec3(.4364, .7928, .4256)';
+export const LIGHT_V = new T.Vector3(.4364, .7928, .4256);
+
+export const INK = `
+uniform vec2 uHit, uRes; uniform float uSeed, uTime;
+float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + 1.), f.x), f.y); }
+// ลิ่มหมึกพุ่งออกจากจุดที่โดน: n = จำนวนลิ่ม, r0 = เริ่มห่างจากจุดโดนแค่ไหน
+float wedge(vec2 p, float n, float r0, float fat, float seed){
+  float r = length(p), a = (atan(p.y, p.x) / 6.28318 + .5) * n, i = floor(a), f = abs(fract(a) - .5) * 2.;
+  float h = hash(i + seed * 17.), s = r0 + h * h * .75, w = (r - s) * fat * (.35 + hash(i * 3.1 + seed));
+  float aa = n / (6.28318 * max(r, .01)) * 3. / uRes.y;
+  return smoothstep(-aa, aa, min(w, .98) - f) * step(s, r);
+}
+vec2 fromHit(){ vec2 p = gl_FragCoord.xy / uRes * 2. - 1. - uHit; p.x *= uRes.x / uRes.y; return p; }
+float inkWorld(){ vec2 p = fromHit(); return max(wedge(p, 96., .62, .95, uSeed), wedge(p, 34., .95, .75, uSeed + 5.)); }
+`;
+
+export const SHADE = `
+vec3 inkBody(vec3 c, float d, float rim){
+  float lit = step(.52, d), edge = step(.70, rim);
+  bool pos = uInk > 0.;
+  vec3 v = pos ? vec3(.04) : vec3(1.);
+  if (lit + edge > .5) v = pos ? vec3(1.) : vec3(.04);
+  // สีแดงยังอยู่ เป็นสีเดียวที่เหลือในภาพ
+  if (c.r > .8 && c.g < .4 && lit < .5) v = vec3(.95, .08, .16);
+  return v;
+}
+vec3 toon(vec3 c, float d, float rim, float y){
+  float aa = fwidth(d) + .004;
+  float k = smoothstep(.06 - aa, .06 + aa, d), hi = smoothstep(.86 - aa, .86 + aa, d);
+  vec3 dark = c * vec3(.60, .47, .66) + vec3(.03, .0, .06);
+  vec3 o = mix(dark, c, k);
+  o = mix(o, min(vec3(1.), c * 1.12 + .10), hi);
+  float e = smoothstep(.70, .73, rim);
+  o = mix(o, mix(o * 1.25 + vec3(.05, .12, .14), vec3(1., .97, .86), k), e * .62);
+  return o;
+}`;

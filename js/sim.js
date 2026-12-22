@@ -1,0 +1,460 @@
+// กติกาการต่อสู้ล้วนๆ ไม่มีภาพ ไม่มีเสียง เดินทีละ 1/60 วินาที
+// แยกไว้เพื่อให้ทดสอบอัตโนมัติได้ และย้ายไปรันบนเซิร์ฟเวอร์ได้ในด่าน 2
+import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js';
+import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
+export { MOVES, ITEMS };
+export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
+export const SHRINK_AT = 45 * HZ, SHRINK_FOR = 35 * HZ, SMALL = 2.4;
+export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
+const BUFFER = 11, GRAV = 24, MAX_COMBO = 4;
+const ticks = ms => Math.max(1, Math.round(ms * HZ / 1000));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
+const BUTTONS = ['atk', 'skill', 'jump', 'ult'];
+export const NONE = { x: 0, z: 0, run: false, atk: false, skill: false, jump: false, ult: false, guard: false, skillHeld: false };
+
+const mk = (id, item) => ({
+  id, item, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, st: 'idle', t: 0, serial: 0, move: '', hits: [], stop: 0, hp: HP, ult: 0,
+  buf: { atk: 0, skill: 0, jump: 0, ult: 0 }, held: false, guardT: 99, ctr: 0, blocked: 0, didBlock: false, charge: 0, mark: 0, markBy: -1,
+  stun: 0, react: '', bounce: 0, combo: 0, comboDmg: 0, ledge: 0, out: false, inv: 0, gait: 0, port: 0, tx: 0, tz: 0, stormT: 0, seq: 0, dealt: 0, ran: 0, box: null,
+  film: FILM, shade: null, cut: null,
+});
+// ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
+export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
+
+export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7 } = {}) {
+  const w = { tick: 0, seed, events: [], practice, R: ARENA, time: 0, phase: 'ready', pt: 0, round: 1, wins: items.map(() => 0), winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], shotN: 0, f: items.map((it, i) => mk(i, it)) };
+  place(w); return w;
+}
+function place(w) {
+  const n = w.f.length;
+  w.f.forEach((f, i) => { const a = Math.PI * 2 * i / n - Math.PI / 2, keep = { ult: f.ult, dealt: f.dealt, serial: f.serial + 1 }; Object.assign(f, mk(i, f.item), keep, { x: Math.sin(a) * 2.1, z: Math.cos(a) * 2.1 }); f.face = Math.atan2(-f.x, -f.z); });
+  Object.assign(w, { R: ARENA, time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [] });
+}
+export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
+
+const set = (f, st) => { f.st = st; f.t = 0; f.serial++; };
+const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gj' && f.t > 8 && f.t < 28) || (f.move === 'gr' && f.t >= 12 && f.t <= 22)));
+export const busy = f => !['idle', 'walk', 'run', 'guard', 'jump'].includes(f.st);
+const foes = (w, f) => w.f.filter(o => o !== f && !o.out);
+export function nearest(w, f) { let b = null, d = 1e9; for (const o of foes(w, f)) { const q = hyp(o.x - f.x, o.z - f.z); if (q < d) { d = q; b = o; } } return b; }
+const dirTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+const emit = (w, type, o) => w.events.push({ type, ...o });
+
+export function step(w, inputs) {
+  w.tick++; w.events.length = 0; w.pt++;
+  if (w.phase === 'ready' && w.pt >= 75) { w.phase = 'fight'; w.pt = 0; emit(w, 'go', {}); }
+  const live = w.phase === 'fight';
+  if (w.phase === 'over' && w.pt > 45) for (const f of w.f) if (!f.out && f.st === 'idle') set(f, 'win');
+  if (live && !w.practice) {
+    w.time++;
+    if (w.time === SHRINK_AT) emit(w, 'shrink', {});
+    if (w.time > SHRINK_AT) { const u = Math.min(1, (w.time - SHRINK_AT) / SHRINK_FOR); w.R = ARENA + (SMALL - ARENA) * u; }
+  }
+  const held = w.f.map(f => f.stop > 0), strikes = [];
+  w.f.forEach((f, i) => {
+    const q = live ? inputs[i] || NONE : NONE;
+    for (const b of BUTTONS) if (q[b]) f.buf[b] = BUFFER;
+    f.held = !!q.skillHeld; f.guardT = q.guard ? 0 : f.guardT + 1;
+    if (f.out) return;
+    if (held[i]) { f.stop--; return; }
+    if (f.stop > 0) return;
+    stepFighter(w, f, q);
+    if (f.st === 'atk' && !f.out) strikes.push(f);
+  });
+  zones(w); things(w);
+  // ตัดสินหลังทุกคนขยับแล้ว ใครอยู่ลำดับไหนจึงไม่ได้เปรียบ
+  for (const f of strikes) if (f.st === 'atk' && f.stop === 0) tryHit(w, f, MOVES[f.move]);
+  separate(w); judge(w);
+  return w.events;
+}
+
+/* ---------- เลือกท่าจากปุ่ม ---------- */
+function begin(w, f, id, q) {
+  const m = MOVES[id]; set(f, 'atk'); f.move = id; f.hits = []; f.blocked = 0; f.didBlock = false; f.landed = false; f.buf.atk = f.buf.skill = 0; f.seq++;
+  const want = hyp(q.x, q.z) > .3 ? Math.atan2(q.x, q.z) : f.face; f.face = want;
+  const o = nearest(w, f);
+  if (o) {
+    const far = hyp(o.x - f.x, o.z - f.z), to = dirTo(f, o), aim = m.shot || m.flash, free = hyp(q.x, q.z) <= .3, R = m.warp || m.ult || aim ? 99 : m.wind ? 5 : m.step > 6 || m.ride || m.through ? 5 : 3.1;
+    if (!safe(o) && far < R && (m.air || m.parry || m.sub || (aim && free) || Math.abs(wrap(to - want)) < 1.9)) f.face = to;
+    // ลำโพงของคู่ต่อสู้อยู่ใกล้กว่าตัวเขา ให้หันไปตีลำโพง
+    if (o.box?.st === 'set' && !m.parry) { const d = hyp(o.box.x - f.x, o.box.z - f.z), a = dirTo(f, o.box); if (d < 2 && d < far && Math.abs(wrap(a - want)) < 1.2) f.face = a; }
+  }
+  if (m.ult) { f.ult = 0; if (f.box) { f.box = null; emit(w, 'boxhome', { id: f.id }); } }
+  if (m.air && m.drop) { f.vy = Math.max(f.vy, m.id === 'gj' ? 2 : 3.2); }
+  emit(w, 'swing', { id: f.id, move: id, lv: m.lv });
+}
+function choose(w, f, q, air) {
+  const s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
+  if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
+  if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
+  // กันแล้วสวน: ถ้าเพิ่งกันสำเร็จ ออกหมัดสวนได้ทันที
+  if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
+  if (b.skill > 0) {
+    if (f.item === 'cam' && !f.film) { begin(w, f, 'cl', q); return true; }
+    if (ran && s.rskill) begin(w, f, s.rskill, q);
+    else if (s.skill === 'us' && f.charge >= 3) { f.charge = 0; begin(w, f, 'uS', q); }
+    else begin(w, f, s.skill, q);
+    return true;
+  }
+  if (b.atk > 0) { begin(w, f, ran ? s.dash : s.atk, q); return true; }
+  return false;
+}
+
+/* ---------- หนึ่งตัวละคร หนึ่ง tick ---------- */
+function stepFighter(w, f, q) {
+  f.t++;
+  for (const b of BUTTONS) if (f.buf[b] > 0) f.buf[b]--;
+  for (const k of ['ctr', 'inv', 'port', 'stormT', 'ran']) if (f[k] > 0) f[k]--;
+  if (f.mark > 0 && --f.mark === 0) f.markBy = -1;
+  const move = () => { f.x += f.vx / HZ; f.z += f.vz / HZ; }, drag = k => { f.vx *= k; f.vz *= k; };
+  const mag = Math.min(1, hyp(q.x, q.z)), ix = mag ? q.x / mag : 0, iz = mag ? q.z / mag : 0;
+  const edge = () => hyp(f.x, f.z) > w.R;
+  const clampEdge = () => { const r = hyp(f.x, f.z), l = w.R - .1; if (r > l && r < l + .8) { f.x *= l / r; f.z *= l / r; } };
+
+  switch (f.st) {
+    case 'idle': case 'walk': case 'run': {
+      f.combo = 0; f.comboDmg = 0;
+      const top = mag < .12 ? 0 : q.run ? 7 : 1.6 + 2.2 * mag, k = top ? .24 : .3;
+      f.vx += (ix * top - f.vx) * k; f.vz += (iz * top - f.vz) * k;
+      if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * .3);
+      const sp = hyp(f.vx, f.vz), st = sp < .4 ? 'idle' : sp > 4.7 ? 'run' : 'walk';
+      if (st !== f.st) set(f, st); if (st === 'run') f.ran = 8; // ผ่อนจอยตอนเอื้อมไปกดปุ่ม ยังนับเป็นวิ่งอีกนิด
+      const old = f.gait; f.gait += sp / HZ * (st === 'run' ? 2.35 : 3.3);
+      if (st === 'run' && Math.floor(old / Math.PI) !== Math.floor(f.gait / Math.PI)) emit(w, 'step', { x: f.x, z: f.z, dx: f.vx, dz: f.vz });
+      move(); if (st !== 'run' && !edge()) f.wasIn = true; if (st !== 'run') clampEdge();
+      if (choose(w, f, q, false)) break;
+      if (f.buf.jump > 0) { f.buf.jump = 0; set(f, 'jump'); f.vy = 8.4; emit(w, 'jump', { id: f.id, x: f.x, z: f.z }); }
+      else if (q.guard) { set(f, 'guard'); f.didBlock = false; const o = nearest(w, f); if (o && hyp(o.x - f.x, o.z - f.z) < 6) f.face = dirTo(f, o); }
+      break;
+    }
+    case 'jump': {
+      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); if (s > 7) drag(7 / s);
+      f.vy -= GRAV / HZ; f.y += f.vy / HZ; move();
+      if (choose(w, f, q, true)) break;
+      if (f.y <= 0 && f.vy < 0 && !edge()) { f.y = 0; f.vy = 0; set(f, 'idle'); emit(w, 'land', { x: f.x, z: f.z, f: 4 }); }
+      break;
+    }
+    case 'guard': {
+      drag(.7); move(); clampEdge();
+      const o = nearest(w, f); if (o && f.t < 6) f.face = dirTo(f, o);
+      if (choose(w, f, q, false)) break;
+      if (!q.guard && f.t >= 12) { f.didBlock ? set(f, 'idle') : set(f, 'lower'); }
+      break;
+    }
+    // แตะกันแล้วย้ายนิ้วไปปุ่มถัดไปไม่ทัน ยังนับเป็นกัน+ปุ่มนั้น
+    case 'lower': drag(.7); move(); if (f.t <= 9 && (f.buf.atk > 0 || f.buf.skill > 0)) { begin(w, f, slotsOf(f)[f.buf.skill > 0 ? 'gskill' : 'gatk'], q); break; } if (f.t >= 11) set(f, 'idle'); break; // กันแล้วไม่มีใครตี = เสียจังหวะ
+    case 'atk': stepAttack(w, f, q, MOVES[f.move], { ix, iz, mag, move, drag, clampEdge, edge }); break;
+    case 'hurt': case 'stun': drag(.88); move(); clampEdge(); // หมัดที่ไม่ได้ซัดให้ลอย ดันตกฉากไม่ได้
+      if (f.t >= f.stun) set(f, 'idle'); break;
+    case 'air': {
+      f.vy -= GRAV / HZ; f.y += f.vy / HZ; f.vx += ix * mag * .13; f.vz += iz * mag * .13; move(); // ดันจอยฝืนตอนปลิวได้
+      if (f.y <= 0 && f.vy < 0 && !edge()) {
+        const v = -f.vy; f.y = 0; emit(w, 'land', { id: f.id, x: f.x, z: f.z, f: v, hurt: 1 });
+        if (v > 5.5 && f.bounce < 1 && f.hp > 0) { f.bounce++; f.vy = v * .34; drag(.55); } else { f.vy = 0; set(f, 'down'); }
+      }
+      break;
+    }
+    case 'down': drag(.86); move(); clampEdge(); if (f.hp <= 0) { if (f.t === 1) eliminate(w, f, 'ko'); } else if (f.t > 24) set(f, 'rise'); break;
+    case 'rise': f.vx = f.vz = 0; if (f.t > 24) { set(f, 'idle'); f.inv = 14; } break;
+    case 'fall': {
+      f.vy -= GRAV / HZ; f.y += f.vy / HZ; drag(.96); move();
+      const r = hyp(f.x, f.z);
+      if (f.y < -.9 && !f.ledge && f.hp > 0 && r < w.R + 3.2) { f.ledge = 1; const l = (w.R + .28) / r; f.x *= l; f.z *= l; f.y = -1.18; f.vx = f.vy = f.vz = 0; f.face = Math.atan2(-f.x, -f.z); set(f, 'ledge'); emit(w, 'grab', { id: f.id, x: f.x, z: f.z }); }
+      else if (f.y < -7) eliminate(w, f, 'fall');
+      break;
+    }
+    case 'ledge': { const r = hyp(f.x, f.z), l = (w.R + .28) / r; f.x *= l; f.z *= l; if ((f.t > 14 && (f.buf.jump > 0 || f.buf.atk > 0)) || f.t > 60) { f.buf.jump = f.buf.atk = 0; set(f, 'climb'); } break; }
+    case 'climb': { const u = f.t / 16, r = hyp(f.x, f.z), l = (w.R + .28 - Math.max(0, u - .4) * 2.1) / r; f.x *= l; f.z *= l; f.y = Math.min(0, -1.18 + u * 1.7); if (f.t >= 16) { f.y = 0; f.inv = 30; set(f, 'idle'); } break; }
+    case 'spawn': f.vy -= GRAV / HZ; f.y += f.vy / HZ; if (f.y <= 0) { f.y = 0; emit(w, 'land', { x: f.x, z: f.z, f: 14, spawn: 1 }); set(f, 'rise'); } break;
+    case 'win': break;
+  }
+  if (edge() && f.y <= 0 && !['fall', 'ledge', 'climb'].includes(f.st) && !f.out) { f.vy = Math.min(f.vy, 0); set(f, 'fall'); emit(w, 'slip', { id: f.id, x: f.x, z: f.z }); }
+}
+
+function stepAttack(w, f, q, m, u) {
+  const fx = Math.sin(f.face), fz = Math.cos(f.face);
+  // กดตีกับกันแทบพร้อมกัน แต่ตีไปถึงก่อน ก็ยังนับเป็นกัน+ตี
+  if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to) { begin(w, f, to, q); return; } }
+  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].warp || w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out)) && (!MOVES[m.hold].pull || shaded(w, f))) { begin(w, f, m.hold, q); f.t = 4; return; }
+  if (f.landed) { u.drag(.7); u.move(); u.clampEdge(); if (f.t >= m.len) { f.landed = false; set(f, 'idle'); } return; }
+  if (m.air) {
+    if (m.float) {                                   // ร่มลอยตัว: ตกช้าและบังคับทิศได้
+      f.vy = f.t < 10 ? 3 : Math.max(f.vy - .35, -1.15); f.vx += u.ix * u.mag * .5; f.vz += u.iz * u.mag * .5; u.drag(.94);
+      if (f.t > 12 && f.buf.atk > 0) { begin(w, f, slotsOf(f).jatk, q); return; }
+      if (f.hits.length && f.t % m.multi === 0) f.hits = [];
+    } else if (m.drop) {
+      if (m.id === 'gj') {                           // หายตัว แล้วโผล่เหนือเป้าหมาย
+        f.vx = f.vz = 0; if (f.t < 28) f.vy = f.t < 8 ? 1 : 0;
+        if (f.t === 14) { const o = nearest(w, f), can = o && (hyp(o.x - f.x, o.z - f.z) < 6 || (o.mark > 0 && o.markBy === f.id)); f.tx = can ? o.x : f.x + fx * 2; f.tz = can ? o.z : f.z + fz * 2; const r = hyp(f.tx, f.tz), l = w.R - .3; if (r > l) { f.tx *= l / r; f.tz *= l / r; } emit(w, 'aim', { x: f.tx, z: f.tz }); }
+        if (f.t === 26) { emit(w, 'rift', { x: f.tx, y: 2.7, z: f.tz }); f.x = f.tx; f.z = f.tz; f.y = 2.3; f.serial++; }
+        if (f.t >= 28) f.vy = Math.min(f.vy, -15);
+      } else { u.drag(.85); if (f.t >= m.from) f.vy = -17; else f.vy = 1.6; }
+    }
+    if (m.down && f.t === m.from && f.film > 0) { // ถ่ายลงพื้นข้างหน้า แรงถีบดันคนถ่ายถอยหลัง
+      f.film--; const x = f.x + fx * m.down.at, z = f.z + fz * m.down.at; emit(w, 'photo', { id: f.id, x, z, r: m.down.r }); f.vx = -fx * 5; f.vz = -fz * 5; f.vy = 4.5;
+      for (const o of foes(w, f)) { const dx = o.x - x, dz = o.z - z; if (hyp(dx, dz) < m.down.r + .2 && o.y < .6 && !safe(o)) land(w, f, o, m, fx, fz, true); }
+    }
+    if (!m.float && !(m.drop && f.vy < -14)) f.vy -= GRAV / HZ;
+    f.y += f.vy / HZ; u.move();
+    if (f.y <= 0 && !u.edge()) {
+      f.y = 0; f.vy = 0;
+      if (m.drop && f.t >= m.from) { emit(w, 'slam', { id: f.id, move: m.id, x: f.x, z: f.z }); tryHit(w, f, m); if (f.stop) f.stop = Math.min(f.stop, 5); }
+      else emit(w, 'land', { x: f.x, z: f.z, f: 4 });
+      f.stun = m.land || 6; f.vx *= .3; f.vz *= .3; set(f, 'recover');
+      f.st = 'atk'; f.t = m.len - f.stun;                // ค้างท่าลงพื้นไว้ให้โดนลงโทษได้
+      f.landed = true;
+    } else if (f.t >= m.len) set(f, 'jump');
+    return;
+  }
+  if (m.parry) { u.drag(.7); u.move(); if (f.t >= m.len) set(f, 'idle'); return; }
+
+  if (m.ride) {
+    if (f.t < 8) u.drag(.8); else if (f.t <= m.to) { if (u.mag > .2) f.face = wrap(f.face + Math.max(-.045, Math.min(.045, wrap(Math.atan2(u.ix, u.iz) - f.face)))); f.vx = Math.sin(f.face) * m.ride; f.vz = Math.cos(f.face) * m.ride; } else u.drag(.86);
+  } else if (m.through) {
+    if (f.t < 10) u.drag(.7); else if (f.t <= 22) { f.vx = fx * 21; f.vz = fz * 21; } else u.drag(.4);
+    if (f.t === 10) emit(w, 'rift', { x: f.x, y: 1, z: f.z }); if (f.t === 23) { emit(w, 'rift', { x: f.x, y: 1, z: f.z }); const o = nearest(w, f); if (o) f.face = dirTo(f, o); }
+  } else if (m.glide) {
+    if (f.t < 9) u.drag(.75); else if (f.t <= 24) { const a = u.mag > .3 ? Math.atan2(u.ix, u.iz) : f.face; f.vx = Math.sin(a) * m.glide; f.vz = Math.cos(a) * m.glide; } else u.drag(.78);
+  } else if (m.step && f.t <= m.from + 1) {
+    const o = nearest(w, f), late = m.from > 16, wait = late && f.t < m.from - 6; let v = wait ? -.4 : m.step;
+    if (o && !safe(o)) {
+      const ahead = (o.x - f.x) * fx + (o.z - f.z) * fz, side = Math.abs((o.x - f.x) * fz - (o.z - f.z) * fx);
+      if (side < .9 && ahead > 0 && !wait) v = Math.max(-1, Math.min(m.lv === 1 ? 11 : 16, (ahead - m.reach * .86) * HZ / Math.max(1, m.from - f.t + 1)));
+    }
+    f.vx = fx * v; f.vz = fz * v;
+  } else u.drag(.8);
+  u.move(); if (!m.ride) u.clampEdge();
+
+  if (m.warp && f.t === m.from) { const o = w.f.find(o => o.mark > 0 && o.markBy === f.id && !o.out); if (o && !['fall', 'ledge', 'climb', 'rise'].includes(o.st)) { swap(w, f, o); const g = o.st === 'guard'; o.mark = 0; o.markBy = -1; if (!g && o.y < .1 && o.st !== 'down') { set(o, 'hurt'); o.stun = 22; o.react = 'spin'; } f.face = dirTo(f, o); } else emit(w, 'fizz', { x: f.x, z: f.z }); }
+  // คนยิงหันตามเป้าระหว่างง้าง แล้วล็อกทิศก่อนยิง 0.1 วินาที เดินเฉียงตอนนั้นจึงหลบได้
+  if ((m.shot && f.t < m.from - 6) || (m.flash && f.t < m.from - 9)) { const o = nearest(w, f); if (o) { const a = wrap(dirTo(f, o) - f.face); if (Math.abs(a) < 1.6) f.face = wrap(f.face + Math.max(-.09, Math.min(.09, a))); } }
+  if (m.ult && f.t === m.from) cast(w, f, m.ult);
+  if (m.shot && f.t === m.from) { w.shots.push({ n: ++w.shotN, by: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz, t: 0, k: 1, port: 0, hits: [] }); f.vx = -fx * (m.lv > 2 ? 5 : 2); f.vz = -fz * (m.lv > 2 ? 5 : 2); emit(w, 'shot', { id: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz }); }
+  if (m.flash && f.t === m.from) flash(w, f, m, fx, fz);
+  if (m.pull && f.t === m.from) { const o = shaded(w, f); if (o) pull(w, f, o); else emit(w, 'click', { id: f.id }); }
+  if (m.reload && f.t === m.from) { f.film = FILM; emit(w, 'reload', { id: f.id }); }
+  if (m.cut && f.t === m.from && f.film > 0) { f.film--; f.cut = { x: f.x, z: f.z, face: f.face, t: 0 }; emit(w, 'cut', { id: f.id, x: f.x, z: f.z }); }
+  if (m.toss && f.t === m.from && !f.box) f.box = { st: 'fly', t: 0, x: f.x + fx * .5, y: 1.2, z: f.z + fz * .5, vx: fx * 7.4, vy: 4.2, vz: fz * 7.4, hot: 1, hits: [] };
+  if (m.recall && f.t === m.from && f.box && f.box.st !== 'back') { Object.assign(f.box, { st: 'back', t: 0, hot: 1, hits: [] }); emit(w, 'boxback', { id: f.id, x: f.box.x, z: f.box.z }); }
+
+  const landed = f.hits.length > 0 && !f.blocked, end = m.len + f.blocked;
+  if (f.t >= (landed ? m.next : end)) {
+    if (landed && m.chain && f.buf.atk > 0) return begin(w, f, m.chain, q);
+    if (f.buf.jump > 0 && landed) { set(f, 'idle'); return; }
+    if (landed && (f.buf.skill > 0 || f.buf.atk > 0)) { f.st = 'idle'; if (choose(w, f, q, false)) return; f.st = 'atk'; }
+  }
+  if (f.t >= end) set(f, 'idle');
+}
+
+/* ---------- โดนหรือไม่โดน ---------- */
+function tryHit(w, f, m) {
+  if (m.parry || !m.reach || f.landed || f.t < m.from || f.t > m.to) return;
+  if (m.drop && ((m.id === 'sd' && f.y > .2) || (m.id !== 'gj' && f.y > 1.6))) return;
+  // หมัดที่ต่อยเข้าประตูมิติจะไปโผล่ที่อีกบาน
+  const from = [[f.x, f.z, f.face]]; if (w.gates && m.shape !== 'round') { const p = through(w, f); if (p) from.push(p); }
+  // ตีลำโพงที่วางอยู่ ให้กระเด็นกลับไปหาเจ้าของ
+  for (const o of w.f) if (o !== f && o.box?.st === 'set') { const dx = o.box.x - f.x, dz = o.box.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .5 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + .15))) { Object.assign(o.box, { st: 'back', t: 0, hot: 0 }); f.stop = Math.max(f.stop, 4); emit(w, 'boxhit', { id: f.id, to: o.id, x: o.box.x, y: .5, z: o.box.z, dx: fx, dz: fz }); } }
+  // ตีโดนป้ายหลอก ป้ายแตกใส่คนตี
+  for (const o of w.f) if (o !== f && o.cut?.t > 8) { const dx = o.cut.x - f.x, dz = o.cut.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .4 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side))) { boom(w, o); if (f.st !== 'atk') return; } }
+  for (const o of w.f) {
+    if (o === f || safe(o) || f.hits.includes(o.id) || Math.abs(o.y - f.y) > (m.drop || m.float ? 3 : 1.5)) continue;
+    for (const [px, pz, face] of from) {
+      const fx = Math.sin(face), fz = Math.cos(face), dx = o.x - px, dz = o.z - pz, d = hyp(dx, dz), ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      const ok = m.shape === 'round' ? d < m.reach + BODY : m.shape === 'cone' ? d < m.reach + BODY && (d < .9 || Math.abs(wrap(Math.atan2(dx, dz) - face)) < m.ang) : ahead > -.1 && ahead < m.reach + BODY && side < m.side;
+      if (!ok) continue;
+      f.hits.push(o.id); const r = d || 1; land(w, f, o, m, m.shape ? dx / r : fx, m.shape ? dz / r : fz); break;
+    }
+  }
+}
+// far = โดนจากของที่ปล่อยไว้ (คลื่น ลำโพง จังหวะ) คนปล่อยจึงไม่หยุดและไม่กระเด้ง
+function land(w, f, o, m, dx, dz, far) {
+  const front = Math.abs(wrap(Math.atan2(-dx, -dz) - o.face)) < 1.75, P = o.st === 'atk' && MOVES[o.move].parry;
+  const at = { x: o.x - dx * .28, y: Math.max(.5, o.y + m.y), z: o.z - dz * .28, dx, dz, id: f.id, to: o.id, move: m.id };
+  if (!far && P && o.t <= P.win && front && (m.kind === 'light' || P.heavy)) {
+    emit(w, 'parry', { ...at, by: o.move }); gain(o, 14); f.mark = 0;
+    if (P.swap) swap(w, o, f);
+    f.vx = f.vz = 0; if (f.y > 0) { f.y = 0; f.vy = 0; } f.landed = false; set(f, 'hurt'); f.stun = 34; f.react = 'headL'; f.combo = 0;
+    o.face = dirTo(o, f); begin(w, o, P.to, NONE); f.stop = o.stop = 7; return;
+  }
+  if (o.st === 'guard' && o.t >= 2 && front) {
+    if (m.kind === 'light') {
+      o.didBlock = true; o.ctr = 26; if (!far) f.blocked = 9; gain(o, 6); if (o.item === 'umb') { o.charge = Math.min(3, o.charge + 1); if (o.charge === 3) emit(w, 'charged', { id: o.id }); }
+      o.vx = dx * 3; o.vz = dz * 3; o.stop = 4; if (!far) { f.vx = -dx * 3; f.vz = -dz * 3; f.stop = 4; } emit(w, 'block', at); return;
+    }
+    emit(w, 'break', at);
+  }
+  const broke = o.st === 'guard' && front;
+  o.combo++; const cap = o.combo >= MAX_COMBO;
+  const dmg = Math.max(1, Math.round(m.dmg * (broke ? .6 : 1) * Math.max(.5, 1.1 - o.combo * .1)));
+  if (!w.practice) o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg; f.dealt += dmg;
+  gain(f, dmg * 1.7); gain(o, dmg * 1.2);
+  const ko = o.hp <= 0, lv = ko ? 4 : m.lv, stop = ticks(STOP_MS[lv]); if (!far) f.stop = Math.max(f.stop, stop); o.stop = stop; o.landed = false;
+  const air = o.y > .1 || o.st === 'air';
+  // ยิ่งเจ็บยิ่งปลิวไกล: ต้นยกจึงไม่ตกฉากง่าย ปลายยกโดนทีเดียวอาจร่วง
+  let up = m.up || 0, push = m.push * (m.up ? .5 + .55 * (1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
+  o.face = Math.atan2(-dx, -dz); o.vx = dx * push; o.vz = dz * push; o.react = m.react;
+  if (up) { set(o, 'air'); o.vy = up; o.y = Math.max(o.y, .05); o.bounce = 0; }
+  else if (broke) { set(o, 'stun'); o.stun = 46; }
+  else { set(o, 'hurt'); o.stun = m.stun; }
+  if (m.film) f.film = Math.min(FILM, f.film + 1);
+  if (m.shade && !ko && !o.shade?.hot) stamp(w, f, o, m.shade);
+  if (m.mark && !ko) { o.mark = m.mark; o.markBy = f.id; }
+  emit(w, 'hit', { ...at, lv, ko, dmg, combo: o.combo, react: m.react, up, stop, broke });
+  if (m.swap && !ko) { swap(w, f, o); f.face = dirTo(f, o); o.face = dirTo(o, f); }
+}
+const gain = (f, v) => { f.ult = Math.min(100, f.ult + v); };
+function swap(w, a, b) {
+  emit(w, 'swap', { a: a.id, b: b.id, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z });
+  [a.x, b.x] = [b.x, a.x]; [a.z, b.z] = [b.z, a.z]; a.serial++; b.serial++;
+}
+
+/* ---------- อัลติ ---------- */
+function cast(w, f, k) {
+  if (k === 'photo') { w.photo = { t: 0, by: f.id }; for (const o of foes(w, f)) stamp(w, f, o, 999, 1); emit(w, 'pose', { id: f.id }); return; }
+  if (k === 'beat') { w.beat = { t: 0, n: 4, by: f.id }; emit(w, 'concert', { id: f.id }); return; }
+  if (k === 'storm') { w.storm = { t: 0, len: 5 * HZ, by: f.id }; emit(w, 'storm', {}); return; }
+  const o = nearest(w, f) || f, a = dirTo(f, o), inside = (x, z) => { const r = hyp(x, z), l = Math.min(1, (w.R - 1) / (r || 1)); return [x * l, z * l]; };
+  const A = inside(f.x + Math.sin(a) * 1.9, f.z + Math.cos(a) * 1.9), d = hyp(o.x - f.x, o.z - f.z);
+  let B = inside(o.x + Math.sin(a) * 2.6, o.z + Math.cos(a) * 2.6); if (hyp(B[0] - A[0], B[1] - A[1]) < 3 || d < .1) B = inside(-A[0] * 1.2 - Math.cos(a) * 3, -A[1] * 1.2 + Math.sin(a) * 3);
+  w.gates = { t: 0, len: 8 * HZ, by: f.id, a: A, b: B, face: a }; emit(w, 'gates', { a: A, b: B });
+}
+function through(w, f) {
+  const g = w.gates; for (const [p, q] of [[g.a, g.b], [g.b, g.a]]) { const dx = p[0] - f.x, dz = p[1] - f.z, d = hyp(dx, dz); if (d < 1.7 && dx * Math.sin(f.face) + dz * Math.cos(f.face) > 0) return [q[0], q[1], f.face]; } return null;
+}
+function zones(w) {
+  const g = w.gates, s = w.storm;
+  if (g) {
+    if (++g.t > g.len) { w.gates = null; emit(w, 'gone', {}); }
+    else for (const f of w.f) { if (f.out || f.port > 0 || f.stop > 0 || ['ledge', 'climb', 'fall'].includes(f.st)) continue; for (const [p, q] of [[g.a, g.b], [g.b, g.a]]) if (hyp(f.x - p[0], f.z - p[1]) < .55 && f.y < 2) { const v = hyp(f.vx, f.vz), k = v > .3 ? 1 / v : 0, dx = k ? f.vx * k : Math.sin(f.face), dz = k ? f.vz * k : Math.cos(f.face); emit(w, 'port', { id: f.id, x: f.x, z: f.z, x2: q[0], z2: q[1] }); f.x = q[0] + dx * .7; f.z = q[1] + dz * .7; f.port = 40; f.serial++; break; } }
+  }
+  if (s) {
+    if (++s.t > s.len) { w.storm = null; return; }
+    for (const f of w.f) {
+      if (f.out || f.stop > 0 || safe(f)) continue; const r = hyp(f.x, f.z) || .01, k = f.st === 'guard' ? .35 : 1, p = Math.min(1, s.t / 40) * (4.4 - Math.min(2, r * .22)) * k / HZ;
+      // ดูดเข้าและเหวี่ยงวน วิ่งหนีออกได้ แต่เดินหนีไม่พ้น
+      f.x += (-f.x / r * p) + (-f.z / r) * p * .55; f.z += (-f.z / r * p) + (f.x / r) * p * .55;
+      if (r < 1.1 && f.stormT === 0 && f.st !== 'air' && s.t > 20) {
+        const a = Math.atan2(f.x, f.z) + 1.2; f.stormT = 90; f.combo = 0; if (!w.practice) f.hp = Math.max(0, f.hp - 12); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 3]);
+        f.vx = Math.sin(a) * 6; f.vz = Math.cos(a) * 6; f.vy = 9.5; f.y = .1; f.react = 'launch'; f.bounce = 0; f.landed = false; set(f, 'air'); f.stop = stop;
+        emit(w, 'hit', { x: f.x, y: 1.1, z: f.z, dx: Math.sin(a), dz: Math.cos(a), id: s.by, to: f.id, move: 'uu', lv: ko ? 4 : 3, ko, dmg: 12, combo: 1, react: 'launch', up: 9, stop, zone: 1 });
+      }
+    }
+  }
+}
+
+/* ---------- คลื่นเสียง ลำโพงในสนาม และจังหวะ ---------- */
+export const PULSE = 2.3; // รัศมีที่ลำโพงกระแทกพื้น
+const grounded = o => o.y < .25 && !safe(o) && o.st !== 'air';
+function things(w) {
+  w.shots = w.shots.filter(s => {
+    const m = MOVES[s.move], S = m.shot, v = S.v * s.k / HZ; if (++s.t > S.len) return false;
+    s.x += s.dx * v; s.z += s.dz * v; if (s.port > 0) s.port--; if (hyp(s.x, s.z) > w.R + 2) return false;
+    if (w.gates && !s.port) for (const [p, q] of [[w.gates.a, w.gates.b], [w.gates.b, w.gates.a]]) if (hyp(s.x - p[0], s.z - p[1]) < .7) { s.x = q[0]; s.z = q[1]; s.port = 30; emit(w, 'port', { id: -1, x: p[0], z: p[1], x2: q[0], z2: q[1] }); break; }
+    const r = S.r + S.grow * s.t / S.len;
+    for (const o of w.f) {
+      if (o.id === s.by || s.hits.includes(o.id) || safe(o) || o.y > S.over) continue;
+      const dx = o.x - s.x, dz = o.z - s.z; if (Math.abs(dx * s.dx + dz * s.dz) > .5 || Math.abs(dx * s.dz - dz * s.dx) > r + .2) continue;
+      const P = o.st === 'atk' && MOVES[o.move].parry, front = Math.abs(wrap(Math.atan2(-s.dx, -s.dz) - o.face)) < 1.75, at = { x: s.x, y: 1, z: s.z, dx: s.dx, dz: s.dz, id: s.by, to: o.id };
+      if (P && o.t <= P.win && front) {
+        gain(o, 12);
+        // ร่มหมุนส่งคลื่นกลับไปหาคนยิง ชิ้นอื่นแค่ปัดทิ้ง
+        if (o.move === 'up') { const f = w.f[s.by], a = dirTo(o, f); Object.assign(s, { by: o.id, dx: Math.sin(a), dz: Math.cos(a), t: 0, k: 1.35, hits: [] }); emit(w, 'reflect', at); return true; }
+        set(o, 'idle'); emit(w, 'absorb', at); return false;
+      }
+      s.hits.push(o.id); land(w, w.f[s.by], o, m, s.dx, s.dz, true); if (!S.pierce) return false;
+    }
+    return true;
+  });
+  for (const f of w.f) if (f.box) stepBox(w, f, f.box);
+  shades(w);
+  const c = w.beat; if (c) {
+    c.t++; if (c.t % BEAT === 0) {
+      const n = c.t / BEAT, f = w.f[c.by], m = MOVES[n === c.n ? 'sB' : 'sb']; emit(w, 'beat', { n, last: n === c.n, id: c.by });
+      for (const o of w.f) if (o !== f && !o.out && grounded(o)) { const a = dirTo(f, o); land(w, f, o, m, Math.sin(a), Math.cos(a), true); }
+      if (n === c.n) w.beat = null;
+    }
+  }
+}
+function stepBox(w, f, b) {
+  b.t++; const hit = (id, r) => { if (b.hot) for (const o of w.f) { const dx = o.x - b.x, dz = o.z - b.z, d = hyp(dx, dz) || .01; if (o !== f && !b.hits.includes(o.id) && !safe(o) && d < r && Math.abs(o.y + .6 - b.y) < 1.1) { b.hits.push(o.id); const v = hyp(b.vx, b.vz) || 1; land(w, f, o, MOVES[id], b.vx / v, b.vz / v, true); } } };
+  if (b.st === 'fly') {
+    b.vy -= GRAV / HZ; b.x += b.vx / HZ; b.y += b.vy / HZ; b.z += b.vz / HZ; hit('st', .8);
+    const r = hyp(b.x, b.z), l = w.R - .7; if (r > l) { b.x *= l / r; b.z *= l / r; }
+    if (b.y <= 0) { b.y = 0; b.st = 'set'; b.t = 12; emit(w, 'boxset', { id: f.id, x: b.x, z: b.z }); }
+  } else if (b.st === 'set') {
+    if (b.t % BEAT === 0) {
+      emit(w, 'pulse', { id: f.id, x: b.x, z: b.z });
+      for (const o of w.f) { const dx = o.x - b.x, dz = o.z - b.z, d = hyp(dx, dz) || .01; if (o !== f && !o.out && grounded(o) && d < PULSE) land(w, f, o, MOVES.sz, dx / d, dz / d, true); }
+    }
+    if (b.t > BEAT * 5 + 4 || hyp(b.x, b.z) > w.R - .4) Object.assign(b, { st: 'back', t: 0, hot: 0 });
+  } else {
+    const dx = f.x - b.x, dz = f.z - b.z, d = hyp(dx, dz) || .01, v = Math.min(17, 5 + b.t * .9); b.vx = dx / d * v; b.vz = dz / d * v; b.x += b.vx / HZ; b.z += b.vz / HZ; b.y += (f.y + .9 - b.y) * .2; hit('sr', .85);
+    if (d < .6 || f.out) { f.box = null; emit(w, 'boxhome', { id: f.id }); }
+  }
+}
+
+/* ---------- กล้อง: เงาค้าง ป้ายหลอก และภาพหมู่ ---------- */
+export const COUNT = 48; // นับถอยหลังภาพหมู่ทีละ 0.8 วินาที
+const shaded = (w, f) => w.f.find(o => o.shade && o.shade.by === f.id && !o.shade.hot && !o.out);
+function stamp(w, f, o, len, hot = 0) { const r = hyp(o.x, o.z), l = Math.min(1, (w.R - .4) / (r || 1)); o.shade = { x: o.x * l, z: o.z * l, face: o.face, t: 0, len, by: f.id, arm: 0, hot }; emit(w, 'stamp', { id: f.id, to: o.id, x: o.shade.x, z: o.shade.z, hot }); }
+// ดึงเจ้าตัวกลับไปที่เงา ถ้ากันอยู่จะแค่ย้ายที่ ไม่เสียจังหวะ
+function toShade(w, f, o) { const s = o.shade, r = hyp(s.x, s.z), l = Math.min(1, (w.R - .4) / (r || 1)); emit(w, 'pull', { id: f.id, to: o.id, x: o.x, y: o.y, z: o.z, x2: s.x * l, z2: s.z * l, hot: s.hot }); o.x = s.x * l; o.z = s.z * l; o.vx = o.vz = 0; o.serial++; o.shade = null; }
+function pull(w, f, o) {
+  if (['fall', 'ledge', 'climb', 'rise', 'down'].includes(o.st)) { emit(w, 'click', { id: f.id }); return; }
+  toShade(w, f, o); if (o.st !== 'guard' && o.y < 1.6 && o.st !== 'air') { o.y = 0; o.vy = 0; o.landed = false; set(o, 'hurt'); o.stun = 32; o.react = 'spin'; f.hits.push(o.id); if (!w.practice) o.hp = Math.max(1, o.hp - MOVES.ch.dmg); f.dealt += MOVES.ch.dmg; } f.face = dirTo(f, o);
+}
+function flash(w, f, m, fx, fz) {
+  if (!f.film) return; f.film--; const F = m.flash; emit(w, 'flash', { id: f.id, x: f.x, z: f.z, dx: fx, dz: fz }); f.vx = -fx * 2; f.vz = -fz * 2;
+  for (const o of foes(w, f)) {
+    const dx = o.x - f.x, dz = o.z - f.z, a = dx * fx + dz * fz; if (a < 0 || a > F.len + BODY || Math.abs(dx * fz - dz * fx) > F.w + F.k * a + .25 || o.y > F.over || safe(o)) continue;
+    const P = o.st === 'atk' && MOVES[o.move].parry, front = Math.abs(wrap(Math.atan2(-fx, -fz) - o.face)) < 1.75, at = { x: o.x - fx * .5, y: 1, z: o.z - fz * .5, dx: fx, dz: fz, id: f.id, to: o.id };
+    if (P && o.t <= P.win && front) {
+      gain(o, 12); if (o.move === 'up') { emit(w, 'reflect', at); if (!safe(f)) land(w, o, f, { ...m, shade: 0 }, -fx, -fz, true); } else { set(o, 'idle'); emit(w, 'absorb', at); }
+    } else land(w, f, o, m, fx, fz, true);
+  }
+}
+function boom(w, f) {
+  const c = f.cut; f.cut = null; emit(w, 'boom', { id: f.id, x: c.x, z: c.z });
+  for (const o of foes(w, f)) { const dx = o.x - c.x, dz = o.z - c.z, d = hyp(dx, dz) || .01; if (d < 2.2 && o.y < 1.4 && !safe(o)) land(w, f, o, MOVES.cx, dx / d, dz / d, true); }
+}
+function shades(w) {
+  for (const o of w.f) {
+    const s = o.shade; if (!s) continue; const d = hyp(o.x - s.x, o.z - s.z);
+    if (++s.t > s.len || w.f[s.by].out || o.out) { o.shade = null; if (!o.out) emit(w, 'fade', { x: s.x, z: s.z }); continue; }
+    // ออกห่างแล้วเดินกลับมาแตะเงาตัวเอง = ล้างเงาได้
+    if (d > 1.3) s.arm = 1; else if (s.arm && d < .65 && o.y < .4 && !busy(o)) { o.shade = null; gain(o, 8); emit(w, 'wash', { id: o.id, x: s.x, z: s.z }); }
+  }
+  for (const f of w.f) {
+    const c = f.cut; if (!c) continue; if (++c.t > 210 || hyp(c.x, c.z) > w.R) { f.cut = null; emit(w, 'fade', { x: c.x, z: c.z }); continue; }
+    const s = w.shots.find(s => s.by !== f.id && hyp(s.x - c.x, s.z - c.z) < .8); if (s) { f.cut = null; emit(w, 'fade', { x: c.x, z: c.z }); continue; }
+    if (c.t > 14 && foes(w, f).some(o => o.y < 1 && !safe(o) && hyp(o.x - c.x, o.z - c.z) < .75)) boom(w, f);
+  }
+  const p = w.photo; if (!p) return; const f = w.f[p.by]; p.t++;
+  if (p.t % COUNT) return; const n = 3 - p.t / COUNT; emit(w, 'count', { n, id: p.by }); if (n) return;
+  w.photo = null; for (const o of w.f) if (o.shade?.hot) { if (safe(o)) { o.shade = null; continue; } toShade(w, f, o); const a = dirTo(f, o); land(w, f, o, MOVES.cu2, Math.sin(a), Math.cos(a), true); }
+}
+
+/* ---------- ตกรอบ และตัดสินยก ---------- */
+function eliminate(w, f, how) {
+  if (f.out) return;
+  if (w.practice) { emit(w, 'reset', { id: f.id }); const s = f.x > 0 ? -1 : 1; Object.assign(f, { x: s * 2, z: 0, y: 9, vx: 0, vz: 0, vy: -4, ledge: 0, combo: 0, mark: 0, shade: null }); set(f, 'spawn'); return; }
+  f.out = true; f.outBy = how; emit(w, 'out', { id: f.id, how, x: f.x, z: f.z });
+}
+function judge(w) {
+  if (w.phase !== 'fight' || w.practice) return;
+  const alive = w.f.filter(f => !f.out);
+  // คนที่พลังหมดแล้วแต่ยังลอยอยู่ถือว่าตกรอบแน่นอน รอแค่ให้ตกถึงพื้น
+  if (alive.length > 1) return;
+  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) f.shade = f.cut = null;
+  if (alive.length === 1) { w.winner = alive[0].id; w.wins[w.winner]++; emit(w, 'round', { winner: w.winner, match: w.wins[w.winner] >= 2 }); }
+  else emit(w, 'round', { winner: -1, match: false });
+}
+export const matchOver = w => w.wins.some(n => n >= 2);
+
+function separate(w) {
+  for (let i = 0; i < w.f.length; i++) for (let j = i + 1; j < w.f.length; j++) {
+    const a = w.f[i], b = w.f[j]; if (safe(a) || safe(b) || Math.abs(a.y - b.y) > 1.1) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, r = hyp(dx, dz) || .001, min = BODY * 2; if (r >= min) continue;
+    const k = (min - r) / r * .5; if (!a.stop) { a.x -= dx * k; a.z -= dz * k; } if (!b.stop) { b.x += dx * k; b.z += dz * k; }
+  }
+}
