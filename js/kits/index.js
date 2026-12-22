@@ -5,11 +5,13 @@ import clock from './clock.js';
 import seal from './seal.js';
 import soul from './soul.js';
 import ring from './ring.js';
+import flip from './flip.js';
 const list = [
   kite,
   clock,
   seal,
   soul,
   ring,
+  flip,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
