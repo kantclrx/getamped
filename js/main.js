@@ -327,10 +327,12 @@ function loop(now) {
 }
 
 /* ---------- ลำดับของตา ---------- */
-const cards = box => { box.innerHTML = Object.entries(ITEMS).map(([k, v]) => { const on = have(k); return `<label class="card" data-k="${k}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"${on ? '' : ' disabled'}><span><img alt="" src="${faces.get(k, on ? opt.look : THIEF, on ? '' : '#6b5a7d')}"><b>${on ? v.name : 'ยังไม่เจอ'}</b></span></label>`; }).join(''); box.style.setProperty('--n', Object.keys(ITEMS).length); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
+const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${k}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look)}"><b>${v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
 const have = k => opt.all || hunt.owns(k);
 function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
-function choose() { for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; } list(opt.item); }
+// เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
+function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
+function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; reveal(b); } list(opt.item); }
 function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
@@ -373,7 +375,7 @@ function endRound() {
   $('b-title').textContent = over ? (r === 0 ? 'คุณชนะ' : 'บอตชนะ') : r === 0 ? 'ยกนี้คุณชนะ' : r === 1 ? 'ยกนี้บอตชนะ' : 'ตกรอบพร้อมกัน';
   $('b-score').textContent = `${w.wins[0]} - ${w.wins[1]}`;
   $('b-note').textContent = over ? `รอบนี้เล่นไปแล้ว ${played} ตา ชนะ ${won}` : `บอตเพิ่งใช้${ITEMS[w.f[1].item].name} เปลี่ยนของไปแก้ทางได้`;
-  $('b-go').textContent = over ? 'อีกตา' : 'สู้ต่อ'; $('b-home').hidden = !over; choose(); $('between').hidden = false; $('b-go').focus();
+  $('b-go').textContent = over ? 'อีกตา' : 'สู้ต่อ'; $('b-home').hidden = !over; $('between').hidden = false; choose(); $('b-go').focus();
   more = over ? fight : () => {
     const lost = r === 0, bot = Math.random() < (lost ? .6 : .2) ? other(w.f[1].item) : w.f[1].item; nextRound(w, [opt.item, bot]); prev = snap(); brain = newBrain(); fx.list.length = 0; last_ = {}; input.clear(); dress(); slow.hold = 0; slow.k = 1; show(false); call('ยก ' + w.round);
   };
