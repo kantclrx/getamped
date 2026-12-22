@@ -14,7 +14,7 @@
 - `js/loot.js` กติกาการล่าของและคลัง, `js/hunt.js` หน้าจอล่าของ, `js/portrait.js` รูปของแต่ละชิ้น
 - `js/net.js`, `js/room.js`, `js/online.js`, `js/dmath.js`, `js/fakeroom.js` สู้กับเพื่อนผ่านเน็ต (กำลังทดสอบ)
 - `vendor/` three.js 0.180.0 (MIT)
-- `tools/` สคริปต์วัดสมดุลและถ่ายภาพท่า
+- `tools/` สคริปต์วัดสมดุล ถ่ายภาพท่า และ `tools/all.cjs` เปิดเกมแบบมีของครบทุกชิ้น
 
 ## ทดสอบ
 `node --test test/*.mjs`
