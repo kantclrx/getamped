@@ -31,7 +31,8 @@ export default {
   bait(S, w, owner, hitter) {},     // คืน {x, z} ของในสนามที่อีกฝ่ายหันไปตีได้
   cast(S, w, f) {},                 // อัลติ เรียกตอน t === from ของท่าที่มี ult: 1
   drill(f, o) {},                   // จัดฉากให้โหมด "ท่าตามสั่ง" กดท่าค้างได้
-  bot: { near, range: true, think(c) {}, atk(c) {}, fear(c) {} }, // fear = คนที่สู้กับชิ้นนี้ควรหลบยังไง คืน true = ตัดสินใจแล้ว
+  weak: [{ text /* ไม่เกิน 70 ตัว */, on: [ท่า], cue }], // วิธีเอาชนะชิ้นนี้ 3 ข้อ เรียงจากได้ผลสุด
+  bot: { near, range: true, think(c) {}, atk(c) {}, busy(c) {}, fear(c) {} }, // busy = ตอนบอตขยับไม่ได้ เช่นกำลังร่วง  fear = คนที่สู้กับชิ้นนี้ควรหลบยังไง คืน true = ตัดสินใจแล้ว
 };
 ```
 ช่องข้อมูลในท่าที่มีให้ใช้ ดู `js/moves.js` และเพิ่มอีก: `inv: [a, b]` ช่วงที่โดนไม่ได้, `aim: 1` หันหาเป้าจากไกล, `reflect: 1` ปัดแล้วส่งของที่ยิงมากลับ, `quiet: 1` ไม่ต้องมีประกายรวมพลัง, `notrail: 1` ไม่ต้องมีเส้นตามมือ
@@ -47,7 +48,7 @@ export default {
   gear(b, G) {},                    // รูปทรงของในมือ กระดูก 15 (มือขวา) และ 16 (ชิ้นที่ขยับเอง)
   weapon(actor, P) {},              // วางกระดูก 15 16 ใหม่ทุกเฟรม (P.k = f.k ของเฟรมนี้)
   particles: { kite_x: 'GLSL ที่ตั้งค่า a กับ c' }, hitFx(fx, e, p) {},
-  ev: { bolt(V, e) {} }, swing(V, e, m) {}, move(V, f, actor, t, id) {}, tick(V, f, actor) {}, hit(V, e) {},
+  ev: { bolt(V, e) {} }, swing(V, e, m) {}, move(V, f, actor, t, id) {}, slam(V, e) {} /* ท่า drop กระแทกพื้น แทนลมหมุนพื้นฐาน */, tick(V, f, actor) {}, hit(V, e) {},
   glow(color, f, t, time) {}, hidden(f) {}, pips(f) {}, // pips 0-3 ขีดใต้หลอดพลัง
   field({ T, i, scene, cam, shared, add, PLAIN }) { return { update(f, seen, c) {}, hide() {} }; }, // ของค้างในสนาม
   photo: {}, // ฉากสำหรับ tools/photo-moves.cjs
