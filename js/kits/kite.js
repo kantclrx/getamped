@@ -46,7 +46,7 @@ export default {
     kite_up: { skill: 1, lv: 1, name: 'ปล่อยว่าว', from: 10, to: 10, next: 99, len: 26, dmg: 0, hold: 'kite_fly' },
     kite_zap: { light: 1, name: 'ฟ้าผ่าใต้เงา', lv: 2, from: 23, to: 23, next: 99, len: 44, dmg: 9, r: 1.3, push: 6, up: 6, react: 'launch', hold: 'kite_fly' },
     kite_fly: { skill: 1, name: 'ลากเงาว่าว', from: 150, to: 150, next: 999, len: 170, dmg: 0, quiet: 1 },
-    kite_big: { skill: 1, sub: 1, name: 'ฟ้าผ่าเต็มแรง', lv: 3, from: 17, to: 17, next: 99, len: 38, dmg: 18, r: 1.6, push: 9, up: 6.5, react: 'launch' },
+    kite_big: { skill: 1, sub: 1, name: 'ฟ้าผ่าเต็มแรง', lv: 3, from: 17, to: 17, next: 99, len: 38, dmg: 15, r: 1.6, push: 9, up: 6.5, react: 'launch' },
     kite_w: { light: 1, sub: 1, name: 'กรอสายเก็บว่าว', from: 26, to: 26, next: 99, len: 36, dmg: 0, quiet: 1 },
     kite_d: { light: 1, name: 'สไลด์เกี่ยวขา', from: 8, to: 17, next: 99, len: 42, dmg: 7, lv: 2, reach: 1.15, y: .5, step: 10, push: 4, up: 5.6, react: 'launch' },
     kite_r: { skill: 1, name: 'ว่าวโฉบ', from: 19, to: 19, next: 99, len: 38, dmg: 11, push: 9, up: 5, react: 'blast' },
@@ -115,10 +115,14 @@ export default {
   // โดนตีถึงตัวตอนมือกำลังคุมว่าว (ปล่อย ลาก สั่งผ่า) สายขาด   โดนยิงจากไกลหรือโดนตอนอื่น ว่าวแค่สะบัดกลับมาใกล้ตัว
   hurt(S, w, f, by) { const k = f.k; if (k.w && S.hyp(by.x - f.x, by.z - f.z) < 2.6) lose(S, w, f, by.id, 'kite.cut'); else if (k.st === 'up') { k.vx = (f.x - k.x) * 1.5; k.vz = (f.z - k.z) * 1.5; } },
   // กระโดดตบว่าวร่วงได้ ตอนว่าวโฉบต่ำตีจากพื้นก็โดน
-  touch(S, w, f, by, m, arc) { const k = f.k; if ((k.st === 'up' && by.y > .35 && arc(k.x, k.z, .7)) || (k.st === 'dive' && k.t > 2 && k.t < 26 && arc(k.x, k.z, .5))) { lose(S, w, f, by.id, 'kite.swat'); by.stop = S.Math.max(by.stop, 4); } },
+  touch(S, w, f, by, m, arc) { const k = f.k;
+    if (m.snip && k.st === 'up') for (let i = 1; i < 6; i++) if (arc(f.x + (k.x - f.x) * i / 6, f.z + (k.z - f.z) * i / 6, .3)) { lose(S, w, f, by.id, 'kite.cut'); by.stop = S.Math.max(by.stop, 4); return; } // ของมีคมวิ่งฟันผ่านสาย: ขาด
+    if ((k.st === 'up' && by.y > .35 && arc(k.x, k.z, .7)) || (k.st === 'dive' && k.t > 2 && k.t < 26 && arc(k.x, k.z, .5))) { lose(S, w, f, by.id, 'kite.swat'); by.stop = S.Math.max(by.stop, 4); } },
   bait(S, w, f, by) { const k = f.k; return k.st === 'up' && by.y > .35 ? k : null; },
   bot: {
     near: 1.9, range: true,
+    from: (f, id) => id === 'kite_r' && f.k.st === 'up' ? f.k : null, // ว่าวโฉบมาจากตัวว่าว ไม่ใช่จากเจ้าของ
+    till: { kite_r: 34 }, // ว่าวยังพุ่งต่อหลังมือปล่อยแล้ว
     think(c) {
       const { me, o, q, L, d, nx, nz, R, go, w, b, r } = c, k = me.k, rate = .04 + L.rate * .45, tired = ['down', 'rise', 'ledge', 'climb', 'air'].includes(o.st);
       // ถอยแบบโค้งเข้ากลางสนาม ไม่วิ่งตกขอบ
@@ -165,7 +169,7 @@ export default {
       if (s.st === 'atk' && s.move === 'kite_fly' && k.c >= FULL - 8 && ds < 1.5 && b.hop !== s.seq) { b.hop = s.seq; if (R() < (L.block - .35) * .55) { q.jump = true; go(nx, nz, true); return true; } }
       // เห็นลากว่าวอยู่ = มือไม่ว่าง
       if (s.st === 'atk' && (s.move === 'kite_fly' || (s.move === 'kite_zap' && d < 6)) && d > 1.7) { const a = (Math.floor(w.tick / 20) % 2 ? .8 : -.8) * (1 - L.block); go(nx + nz * a, nz - nx * a, true); // วิ่งตรงเข้าหาคือคำตอบที่ดีสุด ยิ่งเก่งยิ่งส่ายน้อย
-         if (me.st === 'run' && d < 3.6 && R() < .08 + L.block * .14) q[R() < .25 ? 'skill' : 'atk'] = true; return true; }
+         if (me.st === 'run' && d < 3.6 && R() < .08 + L.block * .14) q[R() < (c.rush ?? .25) ? 'skill' : 'atk'] = true; return true; }
       if (k.st === 'up' && ds < .8 && R() < L.rate * .25) { q.jump = true; return true; }
       return false;
     },

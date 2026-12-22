@@ -51,8 +51,8 @@ const CLOCK = {
     clock_e: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, lv: 2, dmg: 7, push: 5, up: 5.4, react: 'launch' },
     clock_m: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, dmg: 3, push: 3, stun: 22, react: 'gut' },
     clock_r: { light: 1, name: 'ย้อนรอยเดิม', from: 6, to: 19, next: 99, len: 33, dmg: 7, lv: 2, push: 6, up: 4.6, react: 'launch', inv: [1, 19], quiet: 1, notrail: 1 },
-    clock_d: { light: 1, name: 'ฟันผ่านวินาที', from: 11, to: 20, next: 99, len: 42, dmg: 5, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
-    clock_a: { skill: 1, name: 'ปักเวลาไว้', from: 11, to: 22, next: 99, len: 40, dmg: 6, reach: 1.0, side: .8, push: 4, up: 5, react: 'launch' },
+    clock_d: { light: 1, name: 'ฟันผ่านวินาที', snip: 1, from: 11, to: 20, next: 99, len: 42, dmg: 6, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
+    clock_a: { skill: 1, name: 'ปักเวลาไว้', snip: 1, from: 11, to: 22, next: 99, len: 40, dmg: 6, reach: 1.0, side: .8, push: 4, up: 5, react: 'launch' },
     clock_j: { light: 1, name: 'ลูกตุ้มติ๊กต็อก', air: 1, from: 7, to: 32, next: 99, len: 70, dmg: 4, shape: 'round', reach: 1.35, push: 3, stun: 25, react: 'headR', land: 10 },
     clock_v: { skill: 1, name: 'หยุดกลางฟ้าแล้วปัก', air: 1, from: 20, to: 70, next: 99, len: 96, dmg: 10, shape: 'round', reach: 1.5, push: 5, up: 6, react: 'launch', drop: 1, land: 36 },
     clock_p: { light: 1, name: 'ระฆังสวน', parry: { win: 14, to: 'clock_q' }, len: 46 },
@@ -137,7 +137,7 @@ const CLOCK = {
   cast(S, w, f) { f.k.u = RUSH; f.k.s = FULL; S.emit(w, 'clock.rush', { id: f.id, x: f.x, z: f.z }); },
   drill(f) { f.k.s = FULL; },
   bot: {
-    near: 1.75,
+    near: 1.75, rush: .65, // วิ่งเข้าหา: ชอบปักเวลา (ทะลุกัน) มากกว่าฟันผ่าน
     think({ w, me, o, q, b, L, s, d, nx, nz, R, go }) {
       const k = me.k, full = k.s >= FULL, on = full && onTrail(me, o); b.load = false;
       // ของที่ยิงมากำลังจะถึง: ฟันให้ขาด (ตัดสินใจครั้งเดียวต่อลูก)

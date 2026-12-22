@@ -295,7 +295,7 @@ function stepAttack(w, f, q, m, u) {
 /* ---------- โดนหรือไม่โดน ---------- */
 function tryHit(w, f, m) {
   if (m.parry || !m.reach || f.landed || f.t < m.from || f.t > m.to) return;
-  if (m.drop && ((m.id === 'sd' && f.y > .2) || (m.id !== 'gj' && f.y > 1.6))) return;
+  if (m.drop && f.y > (m.id === 'sd' ? .2 : m.id === 'gj' ? .8 : 1.6)) return; // หายตัวลงมา: โดนตอนถึงพื้น เห็นเป้าแล้ววิ่งหนีจึงทัน
   // หมัดที่ต่อยเข้าประตูมิติจะไปโผล่ที่อีกบาน
   const from = [[f.x, f.z, f.face]]; if (w.gates && m.shape !== 'round') { const p = through(w, f); if (p) from.push(p); }
   // ตีลำโพงที่วางอยู่ ให้กระเด็นกลับไปหาเจ้าของ

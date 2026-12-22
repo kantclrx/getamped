@@ -48,7 +48,7 @@ export const MOVES = {
   ss: { ...L, name: 'ยิงเบส', lv: 2, from: 17, to: 17, next: 99, len: 46, dmg: 7, push: 6, stun: 23, react: 'gut', shot: { v: 13, len: 32, r: .65, grow: .35, over: .55 }, hold: 'sh' },
   sh: { ...S, name: 'อัดเบสเต็มลำ', lv: 3, from: 46, to: 46, next: 99, len: 78, dmg: 12, push: 12, up: 4.2, react: 'blast', shot: { v: 11.5, len: 44, r: 1.05, grow: .5, over: .95, pierce: 1 } },
   st: { ...S, name: 'ทิ้งลำโพง', from: 13, to: 13, next: 99, len: 38, dmg: 5, push: 4, up: 5, react: 'launch', toss: 1 },
-  sr: { ...L, name: 'เรียกลำโพงกลับ', lv: 2, from: 9, to: 9, next: 99, len: 30, dmg: 9, push: 7, up: 6, react: 'launch', recall: 1 },
+  sr: { ...L, name: 'เรียกลำโพงกลับ', lv: 2, from: 9, to: 9, next: 99, len: 38, dmg: 9, push: 7, up: 6, react: 'launch', recall: 1 },
   sz: { ...L, name: 'ลำโพงกระแทกจังหวะ', sub: 1, dmg: 7, push: 2.5, up: 6.4, react: 'launch' },
   sd: { ...S, name: 'ดรอปเบส', air: 1, from: 11, to: 60, next: 99, len: 90, dmg: 10, shape: 'round', reach: 2.0, push: 7, up: 7, react: 'launch', drop: 1, land: 28 },
   sp: { ...L, name: 'เสียงหอนสวน', parry: { win: 17, to: 'sp2' }, len: 40 },
