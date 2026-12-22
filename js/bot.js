@@ -1,10 +1,11 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
 import { NONE, MOVES, nearest, rng, busy, PULSE } from './sim.js';
 import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js';
+// learn = จับทางคนกดท่าเดิมซ้ำได้เร็วแค่ไหน บอตง่ายแทบไม่จับ มือใหม่จะได้รัวปุ่มสนุก
 export const LEVELS = {
-  easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35 },
-  mid:  { name: 'ปกติ', see: 17, block: .45, parry: .24, rate: .06, combo: .85, spice: .6 },
-  hard: { name: 'เก่ง', see: 12, block: .68, parry: .46, rate: .10, combo: .97, spice: .8 },
+  easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35, learn: .35 },
+  mid:  { name: 'ปกติ', see: 17, block: .45, parry: .24, rate: .06, combo: .85, spice: .6, learn: 1 },
+  hard: { name: 'เก่ง', see: 12, block: .68, parry: .46, rate: .10, combo: .97, spice: .8, learn: 1 },
 };
 export const newBrain = () => ({ log: [], plan: '', until: 0, strafe: 1, held: 0, seen: -1, react: '', jumpAt: 0, seq: 0, shot: 0, load: false, hp: 0, mad: 0, hab: null });
 
@@ -23,7 +24,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   const h = watch(w, b, s, L), n = h.mv.length; if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
   // T = ท่านั้นเดินมากี่ tick แล้ว   ใกล้ครบรอบก็นับถอยหลังรอท่าถัดไป (ติดลบ)
   let T = w.tick - h.at, id = h.mv[n - 1]; const lost = T > h.gap + 24, next = !lost && T > h.gap - 16; if (lost && w.tick - h.at > MOVES[id].len + 6 && s.st === 'atk') return false; if (next) { T -= h.gap; id = h.mv[n - 1] === h.mv[n - 2] || n < 2 ? id : h.mv[n - 2]; }
-  const key = h.at + (next ? 1 : 0) + (lost ? 2 + Math.floor(w.tick / 50) : 0), m = MOVES[id]; if (h.key !== key) { h.key = key; h.use = R() < Math.min(.97, L.block + .5, L.block * .8 + .15 * h.rep); h.par = R() < Math.min(.35, L.parry + .1); } if (!h.use || me.st === 'guard') return false;
+  const key = h.at + (next ? 1 : 0) + (lost ? 2 + Math.floor(w.tick / 50) : 0), m = MOVES[id]; if (h.key !== key) { h.key = key; h.use = R() < Math.min(.97, L.block + .5, L.block * .8 + .15 * h.rep) * L.learn; h.par = R() < Math.min(.35, L.parry + .1); } if (!h.use || me.st === 'guard') return false;
   const my = MOVES[slotsOf(me).atk], safeR = r > w.R - 2.2, side = me.x * nz - me.z * nx > 0 ? -1 : 1; // หลบไปทางกลางสนาม
   const dodge = run => { if (h.dk !== h.at) { h.dk = h.at; const a = KITS[o.item]?.bot?.from?.(o, id); let ax = nx, az = nz, sd = side; // อันตรายไม่ได้มาจากตัวเขาเสมอไป (ว่าว)
     if (a) { const l = Math.hypot(a.x - me.x, a.z - me.z); if (l > .3) { ax = (a.x - me.x) / l; az = (a.z - me.z) / l; sd = me.x * az - me.z * ax > 0 ? -1 : 1; } } h.dx = az * sd; h.dz = -ax * sd; if (!a && !m.air && m.reach && m.to - m.from < 8 && r < w.R - 3) { h.dx = h.dx * .6 - nx * .8; h.dz = h.dz * .6 - nz * .8; } } const e = safeR ? .9 : 0; go(h.dx - me.x / (r || 1) * e, h.dz - me.z / (r || 1) * e, run); return true; }; // เลือกทางแล้วไปให้สุด   ท่าต่อยกว้างให้เฉียงถอย ท่าพุ่งยาวให้หลบข้างอย่างเดียว
