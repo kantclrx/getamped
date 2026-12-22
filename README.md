@@ -19,6 +19,7 @@
 ## ทดสอบ
 `node --test test/*.mjs`
 วัดสมดุล: `node tools/balance.mjs cam umb hard hard`
+ตรวจของชิ้นใหม่ ว่าท่าไหนมีประโยชน์: `node tools/review.mjs <ชิ้น>` (ผลรอบแรกอยู่ใน `docs/review.md`)
 
 ## สถานะ
 - ด่าน 1 (สู้กับบอต) ผ่านแล้ว: นวม ร่ม ลำโพง
