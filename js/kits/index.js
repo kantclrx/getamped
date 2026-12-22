@@ -7,6 +7,7 @@ import soul from './soul.js';
 import ring from './ring.js';
 import flip from './flip.js';
 import hero from './hero.js';
+import hook from './hook.js';
 const list = [
   kite,
   clock,
@@ -15,5 +16,6 @@ const list = [
   ring,
   flip,
   hero,
+  hook,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
