@@ -2,7 +2,8 @@ import { createWorld, step, ITEMS, MOVES, NONE } from '../../js/sim.js'; import 
 // ท่าลูกที่ไม่มีใครกด (ของที่ทิ้งไว้ในสนาม) เครื่องมือเดาเองไม่ได้ ต้องบอก
 export const FAMILY = { sz: 'st', cx: 'cd', cu2: 'cu', sb: 'su', sB: 'su', clock_e: 'clock_s', clock_m: 'clock_u', soul_x: 'soul_S', soul_y: 'soul_u',
   ...Object.fromEntries(['ring_f0', 'ring_f1', 'ring_f2', 'ring_f3'].map(m => [m, ['ring_s', 'ring_h', 'ring_b']])), // หลายท่าปล่อยของชิ้นเดียวกัน ใส่เป็นรายการ
-  ...Object.fromEntries(['flip_f1', 'flip_f2', 'flip_f3', 'flip_f4', 'flip_t'].map(m => [m, ['flip_s', 'flip_h', 'flip_r', 'flip_v', 'flip_c']])), flip_f5: 'flip_u', flip_f6: 'flip_u' };
+  ...Object.fromEntries(['flip_f1', 'flip_f2', 'flip_f3', 'flip_f4', 'flip_t'].map(m => [m, ['flip_s', 'flip_h', 'flip_r', 'flip_v', 'flip_c']])), flip_f5: 'flip_u', flip_f6: 'flip_u',
+  hero_b1: ['hero_s', 'hero_h', 'hero_r', 'hero_v', 'hero_x'], hero_b3: ['hero_s', 'hero_h'], ...Object.fromEntries([1, 2, 3].map(n => ['hero_n' + n, ['hero_x', 'hero_r', 'hero_v']])), hero_uk: 'hero_u', hero_uf: 'hero_u' };
 export const CAUGHT = ['flip_f4', 'flip_f5']; // ของคนอื่นที่แค่กดกันก็รับแล้วส่งกลับได้ ไม่ใช่ผลงานของท่าไหน
 
 // ท่าปลอมที่รู้คำตอบล่วงหน้า ไว้ตรวจตัวเครื่องมือ ใส่ในหน่วยความจำเท่านั้น ไม่แตะไฟล์เกม
@@ -21,6 +22,7 @@ export const DUMMIES = {
 const to = (f, o, run = true, side = 0) => { const dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d - dz / d * side, z: dz / d + dx / d * side, run }; }, dist = (f, o) => Math.hypot(o.x - f.x, o.z - f.z);
 const free = f => ['idle', 'walk', 'run', 'guard'].includes(f.st), lost = f => ['hurt', 'stun', 'air', 'down', 'fall', 'ledge'].includes(f.st);
 const tapAfter = (keys, then) => (i, f, o, w, m) => lost(f) ? null : i < 3 ? keys : then ? then(i, f, o, w, m) : f.st === 'atk' && i < 90 ? {} : null; // กดหนึ่งครั้ง แล้วรอท่าจบ
+const hero = (n = 0, t = 390) => f => Object.assign(f.k, { h: 1, t, n, ft: n ? 300 : 0 }), both2 = (...g) => (f, o, w) => { for (const x of g) x(f, o, w); }, stun = n => (f, o) => { o.st = 'stun'; o.stun = n; }, lie = (f, o) => { o.st = 'down'; o.t = 0; }, turned = (f, o) => { f.face = Math.atan2(f.x - o.x, f.z - o.z); }, holdOn = (i, f, o) => lost(f) || i > 130 ? null : i < 3 ? { skill: true, skillHeld: true } : f.st === 'atk' ? { skillHeld: true } : null;
 const guarding = (f, o) => { o.st = 'guard'; o.t = 3; }, knife = (f, o, past) => { const d = dist(f, o), x = (o.x - f.x) / d, z = (o.z - f.z) / d; f.k.m = [[f.x + x * (d + past), f.z + z * (d + past), x, z, 1, 60]]; };
 const shoe = (f, o, past) => { const d = dist(f, o); Object.assign(f.k, { st: 3, t: 20, x: o.x + (o.x - f.x) / d * past, z: o.z + (o.z - f.z) / d * past }); };
 const jumpTap = b => (i, f, o, w, m) => lost(f) || i > 110 ? null : i < 2 ? { ...to(f, o), jump: true } : f.st === 'jump' && f.t > 6 && !m.s ? (m.s = 1, { ...to(f, o), [b]: true }) : free(f) && m.s ? null : to(f, o);
@@ -100,11 +102,38 @@ export const SCENES = [
   { item: 'flip', move: 'flip_j', far: 1.8, text: 'เขาเพิ่งพลาด โดดทิ้งส้นแตะ', set: (f, o) => { o.st = 'lower'; o.t = 0; }, play: jumpTap('atk') },
   { item: 'flip', move: 'flip_v', far: 4, text: 'เขาวิ่งเข้ามา โดดปาดักพื้นให้เหยียบลื่น', set: (f, o) => { o.st = 'run'; }, play: jumpTap('skill') },
   { item: 'flip', move: 'flip_u', ult: 1, len: 540, far: 4.5, text: 'เขาเพิ่งพลาดอยู่ไกล เรียกแม่เปิดตู้รองเท้า', set: (f, o) => { o.st = 'stun'; o.stun = 46; }, play: tapAfter({ ult: true }, (i, f) => f.st === 'atk' ? {} : null) },
+  // เข็มขัดฮีโร่ ร่างคน
+  { item: 'hero', move: 'hero_s', far: 2.4, text: 'เขาล้มอยู่ใกล้ (มีคนดู) รีบโพสหนึ่งฉาก', set: lie, play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_s', far: 2.4, text: 'เขายืนว่างอยู่ใกล้ (มีคนดู) โพสต่อหน้า', play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_s', far: 7.5, at: 4, text: 'เขาอยู่ไกล ไม่มีคนดู โพสหนึ่งฉาก', play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_s', far: 2.4, text: 'มีสองฉากแล้ว เขาเพิ่งพลาด โพสฉากสุดท้ายให้แปลงร่าง', set: both2(f => { f.k.s = 2; }, stun(40)), play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_h', far: 2.6, text: 'เขาล้มอยู่ใกล้ (มีคนดู) กดค้างเล่นยาวสามฉาก', set: lie, play: holdOn },
+  { item: 'hero', move: 'hero_h', far: 7.5, at: 4, text: 'เขาอยู่ไกล ไม่มีคนดู กดค้างเล่นยาว', play: holdOn },
+  { item: 'hero', move: 'hero_p', far: 5, text: 'กางเกงหลุด เขาอยู่ไกล กดดึงขึ้น', set: f => { f.k.d = 50; }, play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_d', far: 3.6, text: 'เขาเพิ่งพลาด พุ่งบินใส่', set: stun(46), play: runTap('atk') },
+  { item: 'hero', move: 'hero_j', far: 1.6, text: 'เขาเพิ่งพลาด โดดทิ้งพุง', set: stun(46), play: jumpTap('atk') },
+  { item: 'hero', move: 'hero_r', far: 3.4, text: 'เขาเพิ่งพลาด ไถลเข่าผ่านแล้วระเบิดข้างหลัง', set: stun(50), play: runTap('skill') },
+  { item: 'hero', move: 'hero_v', far: 1.8, text: 'เขาวิ่งไล่ข้างหลัง เราโดดหนีแล้วโพสกลางฟ้า', set: (f, o) => { turned(f, o); o.st = 'run'; }, play: (i, f, o, w, m) => { if (lost(f) || i > 110) return null; const p = to(f, o), q = { x: -p.x, z: -p.z }; return i < 2 ? { ...q, jump: true } : f.st === 'jump' && f.t > 6 && !m.s ? (m.s = 1, { ...q, skill: true }) : free(f) && m.s ? null : q; } },
+  { item: 'hero', move: 'hero_v', far: 1.5, at: 7.6, text: 'โดนต้อนริมขอบ โดดข้ามหัวเขาแล้วโพสกลางฟ้า ระเบิดดันกลับเข้ากลาง', play: jumpTap('skill') },
+  { item: 'hero', move: 'hero_j', far: 1.6, text: 'เขายืนกันอยู่ใกล้ โดดทิ้งพุง', set: guarding, play: jumpTap('atk') },
+  // ร่างฮีโร่
+  { item: 'hero', move: 'hero_v', far: 1.8, text: 'ร่างฮีโร่ ติดพลุครบสาม เขาอยู่ข้างหลัง โดดโพสกลางฟ้า', set: both2(hero(3), turned), play: (i, f, o, w, m) => { if (lost(f) || i > 110) return null; const p = to(f, o), q = { x: -p.x, z: -p.z }; return i < 2 ? { ...q, jump: true } : f.st === 'jump' && f.t > 6 && !m.s ? (m.s = 1, { ...q, skill: true }) : free(f) && m.s ? null : q; } },
+  { item: 'hero', move: 'hero_e', far: 4.4, text: 'ร่างฮีโร่ เขาเพิ่งพลาดอยู่ไกล พุ่งทะลุแล้วตีข้ามหัวต่อ', set: both2(hero(), stun(50)), play: runTap('atk', { atk: true }) },
+  { item: 'hero', move: 'hero_jh', far: 1.8, text: 'ร่างฮีโร่ เขายืนกันอยู่ใกล้ โดดตอกพลุใส่การ์ด', set: both2(hero(), guarding), play: jumpTap('atk') },
+  { item: 'hero', move: 'hero_a1', far: 1.5, text: 'ร่างฮีโร่ เขาเพิ่งพลาด ตีข้ามหัวติดพลุสามดอกแล้วหันหลังโพส', set: both2(hero(), stun(40)), play: (i, f, o, w, m) => lost(f) || i > 170 ? null : m.x ? (f.st === 'atk' ? {} : null) : f.st === 'atk' && f.move === 'hero_x' ? (m.x = 1, {}) : f.k.n >= 3 || (i > 70 && f.k.n) ? { skill: true } : i > 110 ? null : { ...to(f, o, false), atk: i % 5 === 0 } },
+  { item: 'hero', move: 'hero_a1', far: 1.5, text: 'ร่างฮีโร่ เขาเพิ่งพลาด ตีรัวอย่างเดียวไม่โพสเลย', set: both2(hero(), stun(40)), play: (i, f, o) => lost(f) || i > 170 ? null : { ...to(f, o, false), atk: i % 5 === 0 } },
+  { item: 'hero', move: 'hero_a1', far: 1.5, text: 'ร่างฮีโร่ เขายืนกันอยู่ ตีใส่การ์ด', set: both2(hero(), guarding), play: tapAfter({ atk: true }) },
+  { item: 'hero', move: 'hero_x', far: 1.8, text: 'ร่างฮีโร่ ติดพลุครบสาม เขาอยู่ข้างหลัง โพสเลย', set: both2(hero(3), turned), play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_x', far: 1.8, text: 'ร่างฮีโร่ ติดพลุครบสาม แต่เขายืนอยู่ข้างหน้าและว่าง โพสต่อหน้า', set: hero(3), play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_x', far: 1.8, text: 'ร่างฮีโร่ ไม่มีพลุเลย เขาอยู่ข้างหลัง โพสเปล่า', set: both2(hero(0), turned), play: tapAfter({ skill: true }) },
+  { item: 'hero', move: 'hero_e', far: 4.4, text: 'ร่างฮีโร่ เขาง้างท่าหนักจากไกล พุ่งทะลุไปอยู่ข้างหลัง', set: both2(hero(), foeMove('skill')), play: runTap('atk') },
+  { item: 'hero', move: 'hero_jh', far: 1.8, text: 'ร่างฮีโร่ เขาเพิ่งพลาด โดดตอกพลุ', set: both2(hero(), stun(46)), play: jumpTap('atk') },
+  { item: 'hero', move: 'hero_u', ult: 1, len: 540, far: 4, text: 'เขาเพิ่งพลาด ปิดม่านคลุมหัว', set: stun(50), play: tapAfter({ ult: true }, (i, f) => f.st === 'atk' ? {} : null) },
   // ท่าปลอมก็ต้องผ่านขั้นตอนเดียวกับท่าจริง คือมีฉากหนึ่งฉาก (ใช้เฉพาะตอน --selftest)
   ...['zdud', 'zstr', 'zhid'].map(move => ({ item: 'glove', move, far: 4, text: 'เขาเพิ่งพลาด วิ่งไปใช้ท่าปลอมใส่', set: (f, o) => { o.st = 'stun'; o.stun = 50; }, play: runTap('skill') })),
   // ท่าสวน: เขาเริ่มออกท่าแล้ว เรากดตอนอีก 8 tick จะโดน (มือใหม่กดช้ากว่านี้ ผลจริงจะต่ำกว่า)
-  ...[['glove', 'gp', 'gatk'], ['umb', 'up', 'gatk'], ['amp', 'sp', 'gatk'], ['cam', 'cp', 'gatk'], ['kite', 'kite_g', 'gatk'], ['seal', 'seal_g', 'gatk'], ['clock', 'clock_p', 'gatk'], ['soul', 'soul_p', 'gatk'], ['ring', 'ring_g', 'gatk'], ['flip', 'flip_g', 'gatk']].map(([item, move, s]) => ({ item, move, far: 1.5, text: 'เขาวิ่งมาตี กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('dash'), play: parry(s) })),
-  ...[['glove', 'gq'], ['clock', 'clock_k'], ['soul', 'soul_k'], ['ring', 'ring_k'], ['flip', 'flip_k']].map(([item, move]) => ({ item, move, far: 1.7, foes: ['glove', 'umb', 'clock', 'soul'], text: 'เขาง้างท่าหนักใส่ กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('skill'), play: parry('gskill') })),
+  ...[['glove', 'gp', 'gatk'], ['umb', 'up', 'gatk'], ['amp', 'sp', 'gatk'], ['cam', 'cp', 'gatk'], ['kite', 'kite_g', 'gatk'], ['seal', 'seal_g', 'gatk'], ['clock', 'clock_p', 'gatk'], ['soul', 'soul_p', 'gatk'], ['ring', 'ring_g', 'gatk'], ['flip', 'flip_g', 'gatk'], ['hero', 'hero_g', 'gatk']].map(([item, move, s]) => ({ item, move, far: 1.5, text: 'เขาวิ่งมาตี กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('dash'), play: parry(s) })),
+  ...[['glove', 'gq'], ['clock', 'clock_k'], ['soul', 'soul_k'], ['ring', 'ring_k'], ['flip', 'flip_k'], ['hero', 'hero_k']].map(([item, move]) => ({ item, move, far: 1.7, foes: ['glove', 'umb', 'clock', 'soul'], text: 'เขาง้างท่าหนักใส่ กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('skill'), play: parry('gskill') })),
 ];
 
 const look = o => ({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed });
