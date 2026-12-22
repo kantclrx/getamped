@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>จอมโจรข้ามมิติ</title>
 <meta name="claude:search" content="จอมโจรข้ามมิติ (Dimension Thief) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Hunt a phantom thief alone through rooms with odd rules (ice, low gravity, wind, falling rocks) to win new items for your collection, fight a bot, or fight a friend online. Every item has its own skills, counters and ultimate. Works with on-screen controls on phones and with the keyboard on computers.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ink:#1d1226;--cream:#fff3dc;--red:#e3243b;--gold:#ffc526}
+:root{--sx:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);color-scheme:dark;--ink:#1d1226;--cream:#fff3dc;--red:#e3243b;--gold:#ffc526}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:#f0966b;color:var(--ink);font:400 16px/1.5 Kanit,"Noto Sans Thai",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -19,7 +19,7 @@ button,label{font:inherit;touch-action:manipulation;cursor:pointer}
 button:focus-visible,input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
 
 /* หน้าเริ่ม และหน้าคั่นยก */
-.sheet{position:absolute;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:12px;padding:clamp(14px,3.2vmin,40px) max(16px,calc(50vw - 430px))}
+.sheet{position:absolute;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:12px;--p:clamp(14px,3.2vmin,40px);padding:calc(var(--p) + var(--st)) max(16px + var(--sx),calc(50vw - 430px)) calc(var(--p) + var(--sb))}
 .sheet::before{content:"";margin-top:auto}
 #intro{background:linear-gradient(#1d122600,#1d1226e6 62%)}#between{background:linear-gradient(#1d122640,#1d1226eb 60%)}
 h1,.big{margin:0;font:italic 800 clamp(34px,10vmin,72px)/1.15 Kanit,sans-serif;color:var(--cream)}
@@ -66,7 +66,8 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #ping[data-q="1"]{background:var(--gold)}#ping[data-q="2"]{background:var(--red);color:#fff}
 
 /* ป้ายระหว่างเล่น */
-#hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* ฉากวาดถึงขอบจอจริง แต่ปุ่มและป้ายหลบรูกล้องกับมุมจอ */
+#hud{position:absolute;inset:var(--st) var(--sx) var(--sb);pointer-events:none;overflow:hidden}
 .side{position:absolute;top:10px;left:14px;width:calc(50% - 62px);max-width:460px;color:var(--ink);font-size:14px}
 .side.r{left:auto;right:14px;text-align:right}
 .side p,#task,#sub,#clock{paint-order:stroke fill;-webkit-text-stroke:4px #ffe9c9}.side p{margin:0 0 2px;padding:0 3px;line-height:1.25;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -94,7 +95,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px;top:30%}
 #call.pop{animation:ko 1.25s both}
 @keyframes ko{0%{opacity:0;scale:2.6;rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
-#tag{position:absolute;left:0;top:0;opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0 -3em}
+#tag{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0 -3em}
 #tag[data-good="1"]{-webkit-text-stroke-color:#0a6f86}#tag.pop{animation:tag .75s both}
 @keyframes tag{0%{opacity:1;scale:1.5}16%,70%{opacity:1;scale:1}100%{opacity:0}}
 #keys{position:absolute;left:50%;bottom:12px;translate:-50%;margin:0;padding:5px 16px;background:var(--ink);color:var(--cream);font-size:14px;white-space:nowrap}
@@ -122,7 +123,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #arr{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;background:var(--ink);color:var(--cream);pointer-events:auto}#arr span{flex:1 1 200px}
 
 /* ตั้งค่า */
-#menu{position:absolute;inset:0;overflow:auto;touch-action:pan-y;background:#1d1226f2;color:var(--cream);padding:14px max(16px,calc(50vw - 430px)) 24px}
+#menu{position:absolute;inset:0;overflow:auto;touch-action:pan-y;background:#1d1226f2;color:var(--cream);padding:calc(14px + var(--st)) max(16px + var(--sx),calc(50vw - 430px)) calc(24px + var(--sb))}
 #menu header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}#menu header h2{margin-right:auto}
 h2{margin:0;font-size:26px;line-height:1.2;font-weight:600}h3{margin:0 0 6px;font-size:18px;font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 44px}
@@ -140,6 +141,8 @@ body:not(.touch) .t-only{display:none}
 @media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px;padding:6px 22px}.line{gap:8px 8px}#intro .seg span{padding:0 11px}.plain{padding:4px 12px}#g-foe{width:88px;height:88px}#g-road li{line-height:22px}}
 @media(prefers-reduced-motion:reduce){#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 body:not(.touch) #hunt-law{bottom:56px}
+@media(max-height:360px){.ready #how{display:none}.sheet{gap:6px;--p:8px}#intro .kit img{height:52px;object-fit:contain}h1,.big{font-size:28px}#looks span{min-height:40px}}
+claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;--claude-radius:0px;--claude-height:48px}
 </style>
 </head>
 <body>
@@ -165,7 +168,7 @@ body:not(.touch) #hunt-law{bottom:56px}
     <div id="arr" hidden><span>ลากปุ่มไปวางตรงที่ถนัด ให้ปุ่มกันอยู่ติดกับตีและสกิล</span><button class="plain" id="a-reset">คืนค่าเดิม</button><button class="main" id="a-ok">เสร็จ</button></div>
   </div>
   <div id="intro" class="sheet">
-    <h1>จอมโจรข้ามมิติ</h1>
+    <div class="head"><h1>จอมโจรข้ามมิติ</h1><div class="line"><button class="plain" id="full" hidden>เต็มจอ</button><claude-share></claude-share><claude-comment></claude-comment></div></div>
     <p id="how">ล่าจอมโจรเอาของแปลกมาเก็บ แล้วเอาไปสู้กับเพื่อน</p>
     <div id="pick" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div>
     <p id="pick-i"></p>
@@ -216,6 +219,7 @@ body:not(.touch) #hunt-law{bottom:56px}
         <fieldset><legend>จำลองเน็ตหน่วง</legend><div class="seg">
           <label><input type="radio" name="lag" id="lag-0" value="0"><span>ปิด</span></label><label><input type="radio" name="lag" id="lag-60" value="60"><span>60 ms</span></label><label><input type="radio" name="lag" id="lag-100" value="100"><span>100 ms</span></label><label><input type="radio" name="lag" id="lag-150" value="150"><span>150 ms</span></label></div></fieldset>
         <p class="note">ทำให้ปุ่มออกท่าช้าลงเท่าเวลาไปกลับของเน็ต</p>
+        <div class="row t-only"><span>เต็มจอ<small id="full-say"></small></span><button class="plain" id="full-2">เปิด</button></div>
         <button class="plain t-only" id="move" style="margin:10px 0 4px">จัดตำแหน่งปุ่ม</button>
         <label class="row"><span>ภาพแวบขาวดำ<small>ปิดได้ถ้าไวต่อแสงกะพริบ</small></span><input type="checkbox" id="o-flash"><span></span></label>
         <label class="row"><span>จอสั่นและซูม</span><input type="checkbox" id="o-shake"><span></span></label>

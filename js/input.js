@@ -8,14 +8,14 @@ export class Input {
     const press = n => { if (!this.on) return; if (n !== 'guard') this.edge[n] = true; this.onpress(n); }; this.press = press;
     stage.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || !this.on || id !== null || e.clientX > innerWidth * .5) return;
-      id = e.pointerId; const b = stage.getBoundingClientRect(); ox = e.clientX; oy = e.clientY;
+      id = e.pointerId; const b = stick.parentElement.getBoundingClientRect(); ox = e.clientX; oy = e.clientY;
       stick.style.left = ox - b.left + 'px'; stick.style.top = oy - b.top + 'px'; stick.style.bottom = 'auto'; e.preventDefault();
     });
     addEventListener('pointermove', e => {
       if (e.pointerId !== id) return;
       let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
       // นิ้วเลยขอบจอยไป ให้ฐานจอยไหลตาม จะได้กลับทิศได้ทันที
-      if (l > R * 1.25) { const k = (l - R * 1.25) / l; ox += dx * k; oy += dy * k; dx -= dx * k; dy -= dy * k; const b = stage.getBoundingClientRect(); stick.style.left = ox - b.left + 'px'; stick.style.top = oy - b.top + 'px'; }
+      if (l > R * 1.25) { const k = (l - R * 1.25) / l; ox += dx * k; oy += dy * k; dx -= dx * k; dy -= dy * k; const b = stick.parentElement.getBoundingClientRect(); stick.style.left = ox - b.left + 'px'; stick.style.top = oy - b.top + 'px'; }
       const m = Math.min(1, l / R), s = m < .14 ? 0 : m / Math.max(1, Math.hypot(dx, dy)); this.v.x = dx * s; this.v.y = dy * s; this.run = m >= RUN_AT;
       const c = Math.min(R, l) / Math.max(1, l); knob.style.transform = `translate(${dx * Math.min(1, c * 1.1)}px,${dy * Math.min(1, c * 1.1)}px)`; stick.dataset.run = this.run ? 1 : 0;
     });

@@ -328,7 +328,21 @@ function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); c
 function choose() { for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; } list(opt.item); }
 function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
-const full = async () => { if (document.body.classList.contains('touch') && !document.fullscreenElement) try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* เล่นในหน้าต่างเดิมได้ */ } };
+// เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
+let refused = false;
+const isFull = () => !!document.fullscreenElement;
+async function full() {
+  if (!document.body.classList.contains('touch') || isFull()) return;
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); refused = false; } catch { refused = true; }
+  if (isFull()) try { await screen.orientation.lock('landscape'); } catch { /* หมุนเครื่องเองได้ */ }
+  fullSay();
+}
+function fullSay() {
+  const on = isFull(), can = document.fullscreenEnabled && !refused; $('full').hidden = on || !can || !document.body.classList.contains('touch'); $('full-2').hidden = on || !can;
+  $('full-say').textContent = (on ? 'เปิดอยู่' : can ? 'ซ่อนแถบของเบราว์เซอร์' : 'แอปที่เปิดเกมอยู่ไม่ให้เต็มจอ ลองเปิดลิงก์นี้ใน Chrome') + ` (ใช้พื้นที่ ${innerWidth} × ${innerHeight} จากจอ ${Math.max(screen.width, screen.height)} × ${Math.min(screen.width, screen.height)})`;
+}
+document.addEventListener('fullscreenchange', fullSay); addEventListener('resize', fullSay);
+document.addEventListener('click', async e => { if (!e.target.closest?.('.main,#full,#full-2')) return; await full(); if (refused && e.target.id === 'full') $('pick-i').textContent = $('full-say').textContent; });
 // สีของฉากตามห้องที่ล่า [มืด กลาง สว่าง]
 const MOOD = { boss: ['#12082b', '#5a2a86', '#ffcf70'], ice: ['#0a1c3f', '#2f86b8', '#e9fbff'], moon: ['#0b0a2e', '#4a3fa8', '#e6d6ff'], wind: ['#06302e', '#2f9a78', '#f4ffcf'], rain: ['#240a14', '#a83230', '#ffc06a'], sumo: ['#35103c', '#d4508c', '#ffe0d0'], glass: ['#0b2b35', '#5bbcae', '#fbfff2'] };
 function mood() { const on = mode === 'hunt', m = on && MOOD[room.boss ? 'boss' : room.laws[0]]; shared.uMood.value = on ? 1 : 0; shared.uIce.value = on && room.laws.includes('ice') ? 1 : 0; if (m) [shared.uLo, shared.uMi, shared.uHi].forEach((u, i) => u.value.set(m[i])); $('hud').dataset.hunt = on ? 1 : ''; if (!on) delete $('hud').dataset.hunt; $('hunt-law').innerHTML = on ? room.laws.map(l => `<i class="law" style="--l:${LAWS[l].color}">${LAWS[l].name}</i>`).join('') : ''; }
@@ -379,12 +393,12 @@ const net = new Online({
   // บอกว่าใครพร้อมแล้ว แต่ไม่บอกว่าเพื่อนเลือกอะไร
   wait(me, friend) { $('b-go').textContent = me ? 'รอเพื่อน...' : matchOver(w) ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = me ? 'พร้อมแล้ว รอเพื่อนเลือกของและกดพร้อม' : friend ? 'เพื่อนพร้อมแล้ว เลือกของแล้วกดได้เลย' : matchOver(w) ? 'เล่นต่อได้เลย ตาใหม่เริ่มเมื่อกดครบทั้งสองคน' : `เพื่อนเพิ่งใช้${ITEMS[w.f[1].item].name} เลือกของแล้วกดพร้อม`; },
 });
-$('hunting').onclick = () => { $('intro').hidden = true; snd.unlock(); full(); hunt.show(); };
+$('hunting').onclick = () => { $('intro').hidden = true; snd.unlock(); hunt.show(); };
 $('friend').onclick = () => { $('intro').hidden = true; net.show(); };
 
 /* ---------- เมนู ---------- */
 const touch = () => document.body.classList.add('touch');
-if (matchMedia('(pointer: coarse)').matches) touch();
+if (matchMedia('(pointer: coarse)').matches) touch(); fullSay();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(); snd.unlock(); }, true); addEventListener('keydown', () => snd.unlock(), true);
 function list(item) { $('l-name').textContent = 'ท่าของ' + ITEMS[item].name; $('list').innerHTML = SLOTS.map(([k, n]) => { const id = ITEMS[item].slots[k], b = isBase(item, k); return `<dt>${n}</dt><dd${id && !b ? '' : ' class="dim"'}>${id ? MOVES[id].name + (b ? ' (ท่าพื้นฐาน)' : '') : 'ไม่มีท่านี้'}</dd>`; }).join(''); }
 document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(VIEWS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
@@ -399,7 +413,7 @@ for (const r of document.querySelectorAll('[name=lag]')) r.onchange = () => { op
 for (const r of document.querySelectorAll('[name=level]')) r.onchange = () => { opt.level = r.value; save(); };
 function menu(open) {
   if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden)) return;
-  $('menu').hidden = !open; sync(); last = performance.now(); if (playing) { paused = open && !net.on; input.on = !open; input.clear(); }
+  $('menu').hidden = !open; sync(); fullSay(); last = performance.now(); if (playing) { paused = open && !net.on; input.on = !open; input.clear(); }
   $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || mode === 'hunt' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : 'ปิด';
   if (!open) { $('stage').focus({ preventScroll: true }); return; } list(playing ? w.f[0].item : opt.item);
   const ok = perf.t > 3; $('m-fps').textContent = ok ? Math.round(perf.n / perf.t) : 'รอข้อมูล'; $('m-low').textContent = ok ? (perf.low / perf.t * 100).toFixed(1) + '%' : 'รอข้อมูล'; $('m-time').textContent = Math.floor(perf.t / 60) + ':' + String(Math.floor(perf.t % 60)).padStart(2, '0'); $('m-res').textContent = `${shared.uRes.value.x} × ${shared.uRes.value.y}`; $('menu').scrollTop = 0; $('close').focus();
@@ -411,10 +425,11 @@ addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('menu').hid
 document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && playing && ['fight', 'hunt'].includes(mode) && !paused) menu(true); });
 
 // ย้ายปุ่มได้เอง จำเป็นระยะจากมุมขวาล่าง จึงใช้ได้แม้จอเปลี่ยนขนาด
-function layout() { for (const k in pads) { const p = opt.pad[k]; pads[k].style.right = p ? clamp(p[0], 0, innerWidth - 60) + 'px' : ''; pads[k].style.bottom = p ? clamp(p[1], 0, innerHeight - 60) + 'px' : ''; } }
+const safe = () => { const b = $('hud').getBoundingClientRect(); return b.width ? b : { right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight }; };
+function layout() { const s = safe(); for (const k in pads) { const p = opt.pad[k]; pads[k].style.right = p ? clamp(p[0], 0, s.width - 60) + 'px' : ''; pads[k].style.bottom = p ? clamp(p[1], 0, s.height - 60) + 'px' : ''; } }
 for (const k in pads) {
   let from = null; const el = pads[k];
-  el.addEventListener('pointerdown', e => { if (!input.edit) return; e.preventDefault(); e.stopPropagation(); const b = el.getBoundingClientRect(); from = [e.clientX, e.clientY, innerWidth - b.right, innerHeight - b.bottom]; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointerdown', e => { if (!input.edit) return; e.preventDefault(); e.stopPropagation(); const b = el.getBoundingClientRect(), s = safe(); from = [e.clientX, e.clientY, s.right - b.right, s.bottom - b.bottom]; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (!input.edit || !from) return; opt.pad[k] = [Math.round(from[2] - e.clientX + from[0]), Math.round(from[3] - e.clientY + from[1])]; layout(); });
   for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { if (from) save(); from = null; });
 }
