@@ -139,6 +139,7 @@ const RING = {
       if (up && !ok && d < 5 && d > 1.4 && R() < L.rate * 1.6) { q.skill = true; go(-nx, -nz); return true; } // หลังติดขอบ: พ่นออกนอกสนาม พุ่งเข้าหาเขา
       if (up && d > 1.9 && d < 4.6 && s.st !== 'guard' && R() < L.rate * (L.block > .6 ? .5 : .16)) { q.skill = true; go(-nx, -nz); return true; }
       if (up && ok && d > 1.8 && d < FARS[lv] + .6 && R() < L.rate * 1.4) { q.skill = true; go(nx * .5, nz * .5); return true; }
+      if (L.block > .6 && d > 3 && ['cam', 'amp', 'seal', 'kite'].includes(o.item) && !(s.st === 'atk' && s.t > 14)) { go(nx, nz, true); return true; } // เจอสายยิง: ยืนอัดไฟเป็นเป้านิ่ง วิ่งเข้าหาก่อน อัดเฉพาะตอนเขาเพิ่งยิงไป
       if (up && d > 3.2 && d < 6.8 && Math.hypot(me.x - nx * 2.7, me.z - nz * 2.7) < w.R - .5 && R() < L.rate * .55) { b.load = k.a > 0 ? 40 : 60; q.skill = true; go(nx * .5, nz * .5); return true; }
       if (d < 2.4 && d > 1.2 && R() < L.rate * .25) { q.jump = true; return true; }
       if (d > 2.4 && d < 3.8 && me.st !== 'run' && R() < L.rate * .5) { go(nx, nz, true); return true; }
@@ -158,6 +159,10 @@ const RING = {
       if (s.st === 'atk' && (s.move === 'ring_s' || s.move === 'ring_h') && !k.go && o.st === 'atk' && me.item !== 'clock' && me.item !== 'soul') {
         if (b.duck !== s.seq) { b.duck = s.seq; const x = R(); if (me.item === 'umb') { b.duckDo = 0; b.spin = x < .36 ? s.seq : 0; } else b.duckDo = x < L.block * .55 ? 1 : x < L.block * .55 + .25 ? 2 : 0; b.side = R() < .5 ? 1 : -1; }
         if (b.duckDo === 1 && d > 1.6) { go(nz * b.side, -nx * b.side, true); return true; } if (b.duckDo === 2) { go(nx, nz, true); if (d < 1.7) q.atk = true; return true; }
+      }
+      if (me.item === 'clock' && s.st === 'atk' && (s.move === 'ring_s' || s.move === 'ring_h') && !k.go && o.st === 'atk') { // ชิ้นมีคม: ใกล้พอพุ่งฟันตัดหน้า ไกลไปยืนรอฟันไฟทิ้ง ไม่วิ่งไปรับเต็มหน้า
+        if (b.duck !== s.seq) { b.duck = s.seq; b.duckDo = R() < .72 ? 3 : 0; } if (b.duckDo !== 3) return false;
+        if (d < 3.9) { go(nx, nz, true); if (d < 1.9 || (me.st === 'run' && d < 3.4)) q.atk = true; } else if (d < 5) go(-nx * .7, -nz * .7); return true;
       }
       if (s.st === 'atk' && s.move === 'ring_b' && b.ram !== s.seq) { b.ram = s.seq; const x = R(); if (x < .34) { b.held = 24; q.guard = true; return true; } if (x < .52) { go(nz, -nx, true); return true; } } // หันก้นให้เรา = จะพุ่งมา ยกการ์ดรอ
       if (me.item === 'umb' && b.spin && w.shots.some(p => p.by === o.id && Math.hypot(me.x - p.x, me.z - p.z) < 2.9)) { b.spin = 0; q.guard = q.atk = true; return true; } // ร่มหมุนส่งแพะกลับบ้าน

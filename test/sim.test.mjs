@@ -139,3 +139,12 @@ test('บอทจับทางคนกดท่าเดิมซ้ำ: ป
   let win = 0; const N = 24; for (let s = 1; s <= N; s++) { const w = createWorld({ items: ['glove', 'glove'], seed: s * 313 }), b = newBrain(); for (let t = 0; t < 5400 && w.phase !== 'over'; t++) step(w, [{ ...NONE, ...(['idle', 'walk'].includes(w.f[0].st) ? { guard: true, atk: true } : {}) }, think(w, 1, b, 'mid')]); if (w.winner === 0) win++; }
   assert.ok(win <= N * .3, `${win}/${N}`);
 });
+test('บอทเลิกกันค้างเมื่อเห็นว่าเบสอัดเต็มลำกำลังมา: กดค้างอย่างเดียวชนะบอทกลางไม่ได้บ่อย', () => {
+  let win = 0; const N = 24; for (let s = 1; s <= N; s++) { const w = createWorld({ items: ['amp', 'umb'], seed: s * 313 }), b = newBrain(); for (let t = 0; t < 5400 && w.phase !== 'over'; t++) step(w, [{ ...NONE, skill: ['idle', 'walk'].includes(w.f[0].st), skillHeld: true }, think(w, 1, b, 'mid')]); if (w.winner === 0) win++; }
+  assert.ok(win <= N * .3, `${win}/${N}`);
+});
+test('มือใหม่เดินเข้าหาแล้วรัวตีเบา ชนะบอทง่ายได้เกินครึ่ง', async () => {
+  const { beginner } = await import('../tools/masher.mjs'); let win = 0, n = 0;
+  for (const it of ['glove', 'umb', 'amp', 'cam']) for (let s = 1; s <= 10; s++) { const w = createWorld({ items: [it, 'umb'], seed: s * 613 }), p = beginner('atk', s), b = newBrain(); for (let t = 0; t < 5400 && w.phase !== 'over'; t++) step(w, [p(w), think(w, 1, b, 'easy')]); n++; if (w.winner === 0) win++; }
+  assert.ok(win >= n * .5, `${win}/${n}`);
+});

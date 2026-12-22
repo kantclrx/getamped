@@ -1,6 +1,6 @@
 // ว่าวสายฟ้า: ปล่อยว่าวขึ้นฟ้า ฟ้าผ่าลงตรงเงาของว่าว ใครยืนพื้นในวงโดนหมด รวมทั้งเจ้าของ ใครลอยอยู่ไม่โดน
 // สถานะว่าว: hand = อยู่กับตัว, up = ลอยอยู่ (x z คือตำแหน่งเงา), dive = กำลังโฉบ, lost = สายขาด รอปลิวกลับ
-export const LINE = 7.4, BACK = 95, SNIP = 110, FULL = 34, STORM = 9, GAP = 30, FUSE = 32, FLY_MAX = 130; // สายยาวสุด / เวลาที่ว่าวกลับมาเอง / ลากนานเท่านี้ฟ้าเต็มแรง / อัลติ: จำนวนครั้ง ช่วงห่าง เวลาเตือน
+export const LINE = 7.4, BACK = 80, SNIP = 110, FULL = 34, STORM = 9, GAP = 30, FUSE = 32, FLY_MAX = 130; // สายยาวสุด / เวลาที่ว่าวกลับมาเอง / ลากนานเท่านี้ฟ้าเต็มแรง / อัลติ: จำนวนครั้ง ช่วงห่าง เวลาเตือน
 const BASE = { dash: 'kite_d', atk: 'kite_1', jatk: 'kite_k', gatk: 'kite_g', gskill: 'bq', ult: 'kite_u', rskill: 'kite_r', jskill: 'kite_s' };
 const UP = { ...BASE, skill: 'kite_zap', hold: 'kite_fly' }, GONE = { ...BASE, skill: 'kite_w', rskill: 'kite_w', jskill: 'kick', jatk: 'kick' };
 const HANDS = ['kite_up', 'kite_zap', 'kite_fly', 'kite_big', 'kite_r', 'kite_s'];
@@ -120,7 +120,7 @@ export default {
     if ((k.st === 'up' && by.y > .35 && arc(k.x, k.z, .7)) || (k.st === 'dive' && k.t > 2 && k.t < 26 && arc(k.x, k.z, .5))) { lose(S, w, f, by.id, 'kite.swat'); by.stop = S.Math.max(by.stop, 4); } },
   bait(S, w, f, by) { const k = f.k; return k.st === 'up' && by.y > .35 ? k : null; },
   bot: {
-    near: 1.9, range: true,
+    near: 1.9, slow: { hard: 2 }, range: true,
     from: (f, id) => id === 'kite_r' && f.k.st === 'up' ? f.k : null, // ว่าวโฉบมาจากตัวว่าว ไม่ใช่จากเจ้าของ
     till: { kite_r: 34 }, // ว่าวยังพุ่งต่อหลังมือปล่อยแล้ว
     think(c) {
@@ -137,6 +137,7 @@ export default {
       if (r > w.R - 3.2 && d > 2.2 && R() < .8) { const x = -me.x / r + nz * b.strafe * .5, z = -me.z / r - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); if (me.st === 'run' && R() < .05) q.jump = true; return true; } // กลับเข้ากลางก่อน ค่อยลากว่าว
       if (c.s.st === 'atk' && d > 2.4 && R() < .85) { go(nz * b.strafe, -nx * b.strafe, r < w.R - 2); return true; } // เขากำลังออกท่า อย่าเพิ่งยืนนิ่งลากว่าว
       if (me.st === 'run' && d < 5.5 && R() < rate * .7) { q.skill = true; return true; }
+      if (d < 3.8 && c.s.st === 'run') return R() < .5 ? back(true) : false; // เขาวิ่งเข้ามาใกล้: อย่าเพิ่งลาก
       if (d > 2.4 && R() < rate * 2) { b.load = k.st !== 'up' || Math.hypot(k.x - o.x, k.z - o.z) > .9 || R() < .5; q.skill = true; return true; }
       return d < 3.4 && R() < .6 ? back(d < 2.8) : false;
     },

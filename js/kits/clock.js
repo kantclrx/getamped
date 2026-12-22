@@ -137,7 +137,7 @@ const CLOCK = {
   cast(S, w, f) { f.k.u = RUSH; f.k.s = FULL; S.emit(w, 'clock.rush', { id: f.id, x: f.x, z: f.z }); },
   drill(f) { f.k.s = FULL; },
   bot: {
-    near: 1.75, rush: .4, // วิ่งเข้าหา: ชอบปักเวลา (ทะลุกัน) มากกว่าฟันผ่าน
+    near: 1.75, slow: { hard: 3 }, rush: .4, // วิ่งเข้าหา: ชอบปักเวลา (ทะลุกัน) มากกว่าฟันผ่าน
     think({ w, me, o, q, b, L, s, d, nx, nz, R, go }) {
       const k = me.k, full = k.s >= FULL, on = full && onTrail(me, o), rate = .05 + L.rate * .2; b.load = false; // ความถี่ใช้ท่าต่างกันตามระดับแค่นิดเดียว
       // ของที่ยิงมากำลังจะถึง: ฟันให้ขาด (ตัดสินใจครั้งเดียวต่อลูก)
