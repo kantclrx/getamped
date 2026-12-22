@@ -1,9 +1,10 @@
 // นาฬิกาย้อนเวลา: ตัวเราเมื่อ 1.5 วินาทีก่อนเดินตามหลังมาตลอด เห็นได้ทั้งสองฝ่าย
 // - ท่าหนักทุกท่าจะเกิดซ้ำที่เดิมอีกครั้ง เมื่อ "ตัวอดีต" เดินมาถึงจุดนั้น
 // - ลานเต็มแล้วย้อนได้: พุ่งถอยหลังตามรอยเท้าตัวเอง ชนทุกคนที่ยืนทับรอย แล้วไปโผล่ที่ตัวอดีต
+// - โดนขัดตอนง้างตวัดแรก: อดีตฟันต่อให้จบตรงที่เดิม เสียลานหนึ่งในสี่ คนขัดกันไว้หรือออกข้างก็พ้น
 // - ย้อนแล้วคืนแต่ที่ยืน ไม่คืนพลัง และขาไปถึงมีช่วงโล่งให้คนที่ไปดักรอตีได้
 import { DMath as Math_ } from '../dmath.js';
-export const PAST = 90, STEP = 6, SEG = PAST / STEP, FULL = 360, PINNED = 180, RUSH = 240, MAXP = 32, CUT = 90;
+export const PAST = 90, STEP = 6, SEG = PAST / STEP, FULL = 360, PINNED = 180, RUSH = 240, MAXP = 32, CUT = 90, SLIP = 90, LATE = 32; // SLIP = ลานที่เสียตอนอดีตฟันต่อ LATE = กี่ tick หลังโดนขัด
 const HANG = .4; // แรงพยุงตอนหยุดกลางฟ้า
 const lerp = (a, b, u) => a + (b - a) * u;
 // จุดบนรอยเท้าเมื่อ ago tick ก่อน (px pz เก็บทุก STEP tick ตัวท้ายสุดใหม่สุด)
@@ -28,7 +29,7 @@ function rewind(S, w, f) {
   k.s = out ? -FULL / 2 : 0; k.y0 = f.y; S.emit(w, 'clock.back', { id: f.id, x: f.x, y, z: f.z, jump: out ? 1 : 0 });
 }
 function strike(S, w, f, e) {
-  const m = S.MOVES[e[4] > 1 ? 'clock_m' : 'clock_e'], s = S.Math.sin(e[3]), c = S.Math.cos(e[3]);
+  const m = S.MOVES[e[4] === 3 ? 'clock_f' : e[4] > 1 ? 'clock_m' : 'clock_e'], s = S.Math.sin(e[3]), c = S.Math.cos(e[3]);
   S.emit(w, 'clock.echo', { id: f.id, x: e[1], z: e[2], dx: s, dz: c, kind: e[4] });
   for (const o of S.foes(w, f)) {
     if (o.y > 1.5 || !inZone(S, e, o)) continue; const dx = o.x - e[1], dz = o.z - e[2], d = S.hyp(dx, dz) || 1, r = e[4] === 1;
@@ -38,7 +39,7 @@ function strike(S, w, f, e) {
 
 const CLOCK = {
   id: 'clock',
-  item: { name: 'นาฬิกาย้อนเวลา', style: 'สายล่อให้พลาด', range: 'ใกล้', quirk: 'ตัวเราเมื่อครู่เดินตามมาเสมอ และตีท่าหนักซ้ำให้ ลานเต็มแล้วกดสกิลค้างเพื่อย้อนไปหา',
+  item: { name: 'นาฬิกาย้อนเวลา', style: 'สายล่อให้พลาด', range: 'ใกล้', quirk: 'ตัวเราเมื่อครู่เดินตามมาเสมอ ตีท่าหนักซ้ำ และฟันต่อให้ตอนโดนขัด ลานเต็มแล้วกดสกิลค้างเพื่อย้อนไปหา',
     slots: { atk: 'clock_1', skill: 'clock_s', hold: 'clock_r', dash: 'clock_d', rskill: 'clock_a', jatk: 'clock_j', jskill: 'clock_v', gatk: 'clock_p', gskill: 'clock_k', ult: 'clock_u' } },
   moves: {
     clock_1: { light: 1, name: 'เข็มสั้นปัด', from: 8, to: 10, next: 15, len: 31, dmg: 3, reach: 1.42, side: .9, step: 3, push: 3, stun: 22, react: 'headR', chain: 'clock_2' },
@@ -50,6 +51,7 @@ const CLOCK = {
     clock_o: { skill: 1, name: 'เข็มฝืด', sub: 1, from: 36, to: 39, next: 99, len: 72, dmg: 7, reach: 1.9, side: .72, step: 3, push: 6, up: 5, react: 'launch' },
     clock_e: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, lv: 2, dmg: 7, push: 5, up: 5.4, react: 'launch' },
     clock_m: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, dmg: 3, push: 3, stun: 22, react: 'gut' },
+    clock_f: { light: 1, name: 'อดีตฟันต่อ', sub: 1, dmg: 3, push: 3, stun: 26, react: 'gut' },
     clock_r: { light: 1, name: 'ย้อนรอยเดิม', from: 6, to: 19, next: 99, len: 33, dmg: 7, lv: 2, push: 6, up: 4.6, react: 'launch', inv: [1, 19], quiet: 1, notrail: 1 },
     clock_d: { light: 1, name: 'ฟันผ่านวินาที', snip: 1, from: 11, to: 20, next: 99, len: 42, dmg: 5, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
     clock_a: { skill: 1, name: 'ปักเวลาไว้', snip: 1, from: 11, to: 22, next: 99, len: 40, dmg: 6, reach: 1.0, side: .8, push: 4, up: 5, react: 'launch' },
@@ -68,11 +70,12 @@ const CLOCK = {
     { text: 'เห็นเขาปักหมุดเวลา รีบไปตีหมุดทิ้ง ลานจะหายไปครึ่ง', on: ['clock_a'], cue: 'ตีหมุด!' },
   ],
   // s = ลาน, n = กี่ tick แล้วตั้งแต่เก็บรอยล่าสุด, px pz = รอยเท้า, pin = ปักเวลาอยู่อีกกี่ tick, e = ท่าที่รอเกิดซ้ำ [อีกกี่ tick, x, z, ทิศ, ชนิด], u = อัลติเหลือกี่ tick
-  state() { return { s: FULL, n: 0, px: [], pz: [], pin: 0, e: [], u: 0, v: 0, y0: 0, q: -1 }; },
+  state() { return { s: FULL, n: 0, px: [], pz: [], pin: 0, e: [], u: 0, v: 0, y0: 0, q: -1, j: -1, jf: 0 }; }, // j jf = กำลังง้างตวัดแรกอยู่ ท่าที่เท่าไร หันไปทางไหน
   pick(S, w, f, id) { return id === 'clock_s' && !f.k.u && f.k.e.some(e => e[4] === 0) ? 'clock_o' : id; },
   hold(S, w, f) { return ready(f); },
   act(S, w, f, q, m, u) {
     const k = f.k, M = S.Math, s = M.sin(f.face), c = M.cos(f.face), id = m.id;
+    if (id === 'clock_1') { k.j = f.t < m.from ? f.seq : -1; k.jf = f.face; }
     if (id === 'clock_r') {
       if (ready(f)) { k.s = 0; k.v = 0; k.y0 = f.y; S.emit(w, 'clock.back', { id: f.id, x: f.x, y: f.y, z: f.z, jump: 0 }); } if (k.v) f.y = M.max(f.y, .06);
       if (f.t > 5 && f.t <= m.to) { // วิ่งถอยตามรอยเท้า ใช้เวลาเท่ากันไม่ว่ารอยจะยาวแค่ไหน
@@ -130,6 +133,11 @@ const CLOCK = {
     }
   },
   hit(S, w, f, o, m, r) { if (m.id === 'clock_l' && !r.ko) f.k.e.push([26, f.x, f.z, f.face, 0]); if (f.k.s < FULL && m.id !== 'clock_r') f.k.s = S.Math.min(FULL, f.k.s + 14 * r.lv); },
+  // โดนขัดก่อนเข็มถึง: เวลาของตวัดนั้นยังเดินต่อ
+  hurt(S, w, f, o, m, r) {
+    const k = f.k; if (k.j !== f.seq) return; k.j = -1; if (r.ko || k.s < SLIP || S.hyp(o.x - f.x, o.z - f.z) > 2.6) return;
+    k.s -= SLIP; k.e.push([LATE, f.x, f.z, k.jf, 3]); S.emit(w, 'clock.slip', { id: f.id, x: f.x, z: f.z });
+  },
   parried(S, w, f, o, m) { f.k.s = S.Math.min(FULL, f.k.s + 150); },
   // หมุดเวลาที่ปักไว้ตีให้หลุดได้ ลานหายไปครึ่งหนึ่ง
   touch(S, w, f, o, m, arc) { const k = f.k; if (k.pin > 0 && arc(k.px[0], k.pz[0], .4)) { S.emit(w, 'clock.snap', { id: f.id, to: o.id, x: k.px[0], z: k.pz[0] }); k.pin = 0; k.px = [f.x]; k.pz = [f.z]; k.n = 0; k.s = S.Math.max(0, S.Math.min(k.s, FULL) - FULL / 2); o.stop = S.Math.max(o.stop, 4); } },
