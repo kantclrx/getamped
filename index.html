@@ -101,7 +101,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #keys{position:absolute;left:50%;bottom:12px;translate:-50%;margin:0;padding:5px 16px;background:var(--ink);color:var(--cream);font-size:14px;white-space:nowrap}
 #keys b{color:var(--gold);font-weight:600;margin-left:10px}
 #prac{position:absolute;left:14px;right:calc(50% + 56px);top:10px;max-width:520px}
-#drills{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto}#drills button{border:0;background:var(--ink);color:var(--cream);min-height:44px;padding:2px 14px;font-size:15px}#drills [aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
+#drills,#then{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto}#drills button,#then button{border:0;background:var(--ink);color:var(--cream);min-height:44px;padding:2px 9px;font-size:15px}#drills [aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
 #say{position:absolute;right:14px;top:10px;left:calc(50% + 56px);text-align:right;color:var(--ink)}#task{font-weight:600;font-size:24px;line-height:1.2;margin:0}#sub{margin:2px 0 0;font-size:14px;line-height:1.35}
 [data-mode=practice] :is(.side,#clock){display:none}[data-mode=fight] :is(#prac,#say){display:none}
 
@@ -143,6 +143,7 @@ body:not(.touch) .t-only{display:none}
 body:not(.touch) #hunt-law{bottom:56px}
 @media(max-height:360px){.ready #how{display:none}.sheet{gap:6px;--p:8px}#intro .kit img{height:52px;object-fit:contain}h1,.big{font-size:28px}#looks span{min-height:40px}}
 claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;--claude-radius:0px;--claude-height:48px}
+#then[data-done="1"] #t-bot{background:var(--red);color:#fff;font-weight:600}
 </style>
 </head>
 <body>
@@ -157,7 +158,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
       <div class="bar" id="bar1" role="meter" aria-label="พลังของบอต" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i><span class="lag" id="lag1"></span><span class="hp" id="hp1"></span></i></div>
       <div class="gauge" id="ug1"><span id="ul1"></span></div>
       <div class="under"><span class="wins" id="wn1" role="img"></span><span class="chg" id="ch1"><u></u><u></u><u></u></span></div></div>
-    <div id="prac"><div id="drills"><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div></div>
+    <div id="prac"><div id="drills"><button data-k="try">ไล่ลองท่า</button><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div><div id="then" hidden><button id="t-bot">เอาไปสู้บอต</button><button id="t-hunt">ล่าต่อ</button></div></div>
     <div id="say" aria-live="polite"><p id="task"></p><p id="sub"></p></div>
     <div id="mid"><div id="clock"></div><button id="open">หยุด</button></div>
     <p id="hunt-law"></p><p id="hint" hidden></p><p id="ping" hidden></p>
@@ -202,7 +203,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
   </div>
   <div id="found" class="sheet" hidden>
     <div id="f-top"><img id="f-pic" alt=""><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
-    <div class="line"><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-try">ลองของใหม่</button><button class="plain" id="f-home">หน้าแรก</button></div>
+    <div class="line"><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
   </div>
   <div id="rooms" class="sheet" hidden>
     <div class="big">สู้กับเพื่อน</div>

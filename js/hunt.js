@@ -61,6 +61,6 @@ export class Hunt {
     this.run = null; this.got = got ? o.item : ''; $('f-title').textContent = got ? `ได้${ITEMS[o.item].name}แล้ว!` : o ? 'ล้มโจรร่างโหดได้!' : 'จอมโจรหนีไปได้';
     $('f-pic').src = this.h.pic(o ? o.item : q.foe, o ? this.h.look() : q.boss ? THIEF : -1, o || !q.boss || this.owns(q.foe) ? '' : INK); $('found').dataset.win = o ? 1 : 0;
     $('f-text').textContent = got ? ITEMS[o.item].quirk : o ? 'ยังไม่มีของรางวัลสำหรับโจรร่างโหดในรุ่นนี้' : hint ? 'รู้จุดอ่อนเพิ่ม: ' + hint : 'เบาะแสยังอยู่ ลองเส้นทางอื่นได้';
-    $('f-try').hidden = !got; $('f-count').textContent = `คลังของคุณ ${this.s.own.length} จาก ${ALL.length} ชิ้น`; this.only('found'); this.h.found(got ? o.item : null, !!o); $('f-again').focus({ preventScroll: true });
+    $('f-try').hidden = !got; $('f-again').className = got ? 'plain' : 'main'; $('f-count').textContent = `คลังของคุณ ${this.s.own.length} จาก ${ALL.length} ชิ้น`; this.only('found'); this.h.found(got ? o.item : null, !!o); $(got ? 'f-try' : 'f-again').focus({ preventScroll: true });
   }
 }
