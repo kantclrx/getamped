@@ -15,7 +15,8 @@ const JOB = {
   ablate: C.ablate, perUse: C.perUse, moments: C.moments, spam: C.spam, scenes: runScenes,
 };
 
-async function pool(jobs, size = 2) {
+let JOBS = 2; // จำนวนลูกมือ ลดได้ด้วย --jobs 1 ตอนเครื่องมีคนอื่นใช้
+async function pool(jobs, size = JOBS) {
   const out = new Array(jobs.length); let next = 0, done = 0;
   await new Promise((ok, bad) => { if (!jobs.length) ok(); for (let i = 0; i < Math.min(size, jobs.length); i++) {
     const p = fork(fileURLToPath(import.meta.url), ['--worker']), give = () => { if (next < jobs.length) { p.send({ id: next, ...jobs[next] }); next++; } else p.disconnect(); };
@@ -68,7 +69,7 @@ async function review(item, { n = 1, dummy = '', foes = Object.keys(ITEMS).filte
 // คำตัดสิน อ่านตามลำดับ ข้อแรกที่เข้าคือคำตอบ
 export function judge(t) {
   const good = sure(t.ban) > 0 || sure(t.per) > 0, sit = t.best && sure(t.best.e) > 0, sc = t.scene.some(s => s.ok), why = [];
-  const mash = t.spam && lo(t.spam.mid) > 25 && lo(t.spam.hard) > 25, noAnswer = t.worst && t.worst.p < 40 && t.hit > 50 && good, rival = t.best?.rival && sure(t.best.rival.e) > 0;
+  const mash = t.spam && lo(t.spam.mid) > 25 && lo(t.spam.hard) > 25, noAnswer = t.worst && t.worst.p + Z * Math.sqrt(Math.max(.02, t.worst.p / 100 * (1 - t.worst.p / 100)) / t.worst.n) * 100 < 40 && t.hit > 50 && good, rival = t.best?.rival && sure(t.best.rival.e) > 0;
   if (t.spam && lo(t.spam.mid) > 25 && !mash) why.push(`กดรัวชนะบอตปกติ ${t.spam.mid.m.toFixed(0)}% แต่บอตเก่งแก้ได้`); if (sure(t.ban) < 0) why.push('ห้ามใช้แล้วชนะมากขึ้น'); if (rival) why.push(`ในจังหวะที่ดีที่สุดของมัน ${MOVES[t.best.rival.r].name} ดีกว่า`);
   if (mash) return { verdict: 'แรงไปหรือกดซ้ำได้', why: [`กดซ้ำอย่างเดียวชนะ ${t.spam.mid.m.toFixed(0)}% (บอตเก่ง ${t.spam.hard.m.toFixed(0)}%)`, ...why] };
   if (noAnswer) return { verdict: 'แรงไปหรือกดซ้ำได้', why: [`${ITEMS[t.worst.foe].name}แทบไม่มีทางแก้`, ...why] };
@@ -97,14 +98,14 @@ function table(R) {
 }
 
 async function main() {
-  const arg = process.argv.slice(2), opt = k => { const i = arg.indexOf(k); return i < 0 ? null : arg.splice(i, 2)[1]; }, n = +(opt('--n') || 1);
+  const arg = process.argv.slice(2), opt = k => { const i = arg.indexOf(k); return i < 0 ? null : arg.splice(i, 2)[1]; }, n = +(opt('--n') || 1); JOBS = +(opt('--jobs') || 2);
   if (arg[0] === '--fit') return fit(); const out = new URL('../out/review/', import.meta.url); mkdirSync(out, { recursive: true });
   const md = arg.includes('--md'), sc = arg.includes('--scenes'); for (const k of ['--md', '--scenes']) if (arg.includes(k)) arg.splice(arg.indexOf(k), 1);
   if (arg[0] === '--selftest') {
     for (const [id, d] of Object.entries(DUMMIES)) { if (arg[1] && arg[1] !== id) continue; d.put(MOVES, ITEMS); C.MUTE.id = d.mute ? d.move : ''; const R = await review(d.item, { n, dummy: id, foes: ['glove', 'umb', 'amp', 'cam'].filter(x => x !== d.item) }); d.undo(MOVES, ITEMS); C.MUTE.id = ''; const t = R.table.find(t => t.r === d.move); show({ ...R, table: [t] }); console.log(`${d.want.includes(t.verdict) ? 'ผ่าน' : 'ไม่ผ่าน'} ${id}: ${d.about} ควรได้ "${d.want.join('" หรือ "')}" ได้ "${t.verdict}"`); }
     return;
   }
-  const list = arg[0] === 'all' ? Object.keys(ITEMS) : arg.length ? arg : ['']; if (list.some(i => !ITEMS[i])) { console.log('ใช้: node tools/review.mjs <' + Object.keys(ITEMS).join('|') + '|all> [--n เท่าของตัวอย่าง]'); process.exitCode = 1; return; }
+  const list = arg[0] === 'all' ? Object.keys(ITEMS) : arg.length ? arg : ['']; if (list.some(i => !ITEMS[i])) { console.log('ใช้: node tools/review.mjs <' + Object.keys(ITEMS).join('|') + '|all> [--n เท่าของตัวอย่าง] [--jobs ลูกมือ]'); process.exitCode = 1; return; }
   if (md || sc) { for (const item of list) { const f = new URL(item + '.json', out), R = JSON.parse(readFileSync(f)); if (sc) { const S = (await pool([{ kind: 'scenes', item, seeds: 120 }]))[0]; for (const t of R.table) t.scene = S.filter(x => x.move === t.r); }
     R.table = R.table.map(t => ({ ...t, ...judge(t) })); if (sc) { writeFileSync(f, JSON.stringify(R, null, 1)); show(R); } if (md) table(R); } return; }
   for (const item of list) { const t = Date.now(), R = await review(item, { n }); R.secs = Math.round((Date.now() - t) / 1000); show(R); writeFileSync(new URL(item + '.json', out), JSON.stringify(R, null, 1)); }

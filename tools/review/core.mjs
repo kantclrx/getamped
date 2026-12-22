@@ -2,7 +2,9 @@
 // คำที่ใช้: ราก (root) = ท่าที่ผู้เล่นตั้งใจกด   ลูก = ท่าที่ตามมาเองหรือกดต่อ (คอมโบ สวนติด ของที่ทิ้งไว้) นับรวมกับราก
 import { createWorld, step, nextRound, matchOver, MOVES, ITEMS, NONE } from '../../js/sim.js';
 import { SLOTS, isBase } from '../../js/moves.js'; import { think, newBrain, LEVELS } from '../../js/bot.js';
-import { FAMILY } from './scenes.mjs';
+import { FAMILY, CAUGHT } from './scenes.mjs';
+// ของที่ปล่อยออกไปซึ่งมาจากได้หลายท่า: ยกให้ท่าที่เพิ่งใช้ล่าสุดในกลุ่ม   กับท่าของชิ้นอื่นที่ปัดหรือรับมาได้
+const MANY = Object.fromEntries(Object.entries(FAMILY).filter(([, v]) => Array.isArray(v))), kitOf = m => m.includes('_') ? m.split('_')[0] : '', isOf = (D, m, r) => D.root[m] === r || !!MANY[m]?.includes(r);
 
 export const T = 240, LONG = 540; // มองผลต่อไปอีก 4 วินาทีหลังใช้ท่า (อัลติ 9 วินาที เพราะหลายชิ้นอยู่ในสนามนาน)
 export const K = 20;        // แปลงพลังที่ต่างกันเป็นโอกาสชนะยก: 1/(1+e^(-ต่าง/K)) ค่านี้ได้จาก node tools/review.mjs --fit
@@ -26,10 +28,11 @@ export function discover(item, foes) {
     while (g.next()) for (const e of g.w.events) {
       if (e.type === 'swing' && e.id === g.me) { const o = after[e.move] ||= {}, from = g.was.st === 'atk' && !g.was.hits ? (MOVES[g.was.move].hold && g.was.t >= 11 ? '' : g.was.move) : ''; o[from] = (o[from] || 0) + 1; last = e.move; seen.add(e.move); }
       if (e.type === 'swing' && e.id !== g.me) theirs.add(e.move);
-      if (e.type === 'hit' && e.id === g.me && !seen.has(e.move) && MOVES[e.move]) { const o = after[e.move] ||= {}; o[last] = (o[last] || 0) + 1; if (theirs.has(e.move)) back.add(e.move); }
+      if (e.type === 'hit' && e.id === g.me && kitOf(e.move) && kitOf(e.move) !== item) { if (!CAUGHT.includes(e.move)) back.add(e.move); }
+      else if (e.type === 'hit' && e.id === g.me && !seen.has(e.move) && MOVES[e.move]) { const o = after[e.move] ||= {}; o[last] = (o[last] || 0) + 1; if (theirs.has(e.move)) back.add(e.move); }
     }
   }
-  for (const id in FAMILY) if (root[FAMILY[id]] || after[FAMILY[id]]) root[id] ??= FAMILY[id];
+  for (const id in FAMILY) { const p = [FAMILY[id]].flat()[0]; if (root[p] || after[p]) root[id] ??= p; }
   for (const id in after) { link(); if (root[id] || back.has(id) || ['dash', 'kick', 'bq', 'bq2'].includes(id)) continue; const m = MOVES[id]; if (!m.sub) { root[id] = id; continue; }
     const twin = Object.keys(root).find(r => root[r] === r && MOVES[r].name === m.name); if (twin) { root[id] = twin; continue; }
     const [from] = Object.entries(after[id]).sort((a, b) => b[1] - a[1])[0]; root[id] = from && from !== id ? root[from] || from : id; }
@@ -89,13 +92,13 @@ export function ablate({ item, foe, seeds, D, holds }) {
   for (const r of D.roots) { out.d[r] = []; if (holds.includes(r)) out.dTap[r] = []; }
   const play = (seed, o) => { const g = game(item, foe, seed, o); while (g.next()); const [a, b] = [g.w.wins[g.me], g.w.wins[1 - g.me]]; return { s: a + b ? a / (a + b) : .5, a, n: g.w.round }; };
   for (const seed of seeds) {
-    const g = game(item, foe, seed), { me } = g, used = new Set(); let alias = {}, cur = null, lastHit = null, lastMine = null, gotHit = -999, lastHitRoot = '';
+    const g = game(item, foe, seed), { me } = g, used = new Set(); for (const k in uses) delete uses[k]; let alias = {}, cur = null, lastHit = null, lastMine = null, gotHit = -999, lastHitRoot = '';
     const close = () => { cur = null; };
     while (g.next()) {
       const w = g.w, now = g.ticks, f = w.f[me];
       for (const e of w.events) {
         if (e.type === 'hit' || e.type === 'parry') {
-          if (e.type === 'hit' && e.id === me && e.to !== me) { let r = D.root[e.move]; r = alias[r] || r; if (st[r]) { st[r].dmg += e.dmg; out.dmg += e.dmg; const u = lastMine?.r === r ? lastMine : uses[r]; if (u && !u.hit) { u.hit = 1; st[r].hit++; } if (e.ko) { st[r].ko++; out.outs++; } } else { out.dmg += e.dmg; if (e.ko) out.outs++; } lastHit = now; lastHitRoot = r; }
+          if (e.type === 'hit' && e.id === me && e.to !== me) { let r = D.root[e.move]; r = alias[r] || r; const from = MANY[e.move]?.filter(x => uses[x]).sort((a, b) => uses[b].at - uses[a].at)[0]; if (from) r = from; if (st[r]) { st[r].dmg += e.dmg; out.dmg += e.dmg; const u = lastMine?.r === r ? lastMine : uses[r]; if (u && !u.hit) { u.hit = 1; st[r].hit++; } if (e.ko) { st[r].ko++; out.outs++; } } else { out.dmg += e.dmg; if (e.ko) out.outs++; } lastHit = now; lastHitRoot = r; }
           if ((e.type === 'hit' && e.to === me) || (e.type === 'parry' && e.id === me)) { gotHit = now; if (cur && !cur.pun) { cur.pun = 1; st[cur.r].pun++; } }
         }
         if (e.type === 'out' && e.how === 'fall') {
@@ -145,7 +148,7 @@ export function perUse({ item, foe, seeds, D, want }) {
       // ทางแก้: เฉพาะตอนที่อีกฝ่ายยังขยับได้ และถ้ายืนเฉยจะโดน
       const v = g.w.f[1 - me], A = ans[r]; if (A.n < want / 2 && ['idle', 'walk', 'run', 'guard'].includes(v.st) && MOVES[r].id && !MOVES[r].parry) {
         // ก่อนเห็นท่า เขาเดินต่อแบบเดิม แล้วกดทันที หรือรอจังหวะอีก 6 หรือ 12 tick   ท่าที่ออกเร็วกว่าที่คนเห็นทัน = ต้องเดาล่วงหน้า
-        const p = q[1 - me], still = { ...NONE, x: p.x, z: p.z, run: p.run }, run = (kind, late) => { const w = clone(g.w), B = g.B.map(cloneBrain); for (let i = 0; i < (MOVES[r].len || 60) + 45 && w.phase === 'fight'; i++) { const a = think(w, me, B[me], g.lv), b = kind && i >= late ? answer(kind, w, me, i - late) : still; for (const e of step(w, me ? [b, a] : [a, b])) if (e.type === 'hit' && e.id === me && e.to !== me && D.root[e.move] === r) return true; } return false; };
+        const p = q[1 - me], still = { ...NONE, x: p.x, z: p.z, run: p.run }, run = (kind, late) => { const w = clone(g.w), B = g.B.map(cloneBrain); for (let i = 0; i < (MOVES[r].len || 60) + 45 && w.phase === 'fight'; i++) { const a = think(w, me, B[me], g.lv), b = kind && i >= late ? answer(kind, w, me, i - late) : still; for (const e of step(w, me ? [b, a] : [a, b])) if (e.type === 'hit' && e.id === me && e.to !== me && isOf(D, e.move, r)) return true; } return false; };
         if (run('', 0)) { A.n++; A.late = REACT * (MOVES[r].from >= REACT); for (const k in ANSWERS) for (const wait of [0, 6, 12]) if (!run(k, A.late + wait)) A.ok[k + wait] = (A.ok[k + wait] || 0) + 1; }
       }
       const n = span(r), a = rollout(clone(g.w), g.B.map(cloneBrain), g.lv, me, n), b = rollout(deny(old, q, me), bs, g.lv, me, n); val[r].push(a - b);
