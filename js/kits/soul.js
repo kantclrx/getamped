@@ -37,7 +37,7 @@ const SOUL = {
     soul_s: { skill: 1, name: 'ข่วนฟ้า', from: 24, to: 27, next: 40, len: 60, dmg: 11, reach: 1.95, side: .75, step: 5, push: 7, up: 5.5, react: 'launch', hold: 'soul_c' },
     soul_c: { skill: 1, name: 'เรียกแมวออกมา', from: CALL, to: CALL, next: 99, len: 60, dmg: 0, quiet: 1 },
     soul_d: { light: 1, name: 'พุ่งตะครุบ', from: 9, to: 14, next: 99, len: 41, dmg: 6, lv: 2, reach: 1.9, side: .55, step: 9.5, push: 7, up: 4, react: 'blast' },
-    soul_r: { skill: 1, name: 'ดาบลากเจ้าของ', from: 14, to: 36, next: 99, len: 54, dmg: 7, reach: 1.35, side: .7, push: 6, up: 6, react: 'launch' },
+    soul_r: { skill: 1, name: 'ดาบลากเจ้าของ', from: 14, to: 36, next: 99, len: 62, dmg: 7, reach: 1.35, side: .7, push: 6, up: 6, react: 'launch' },
     soul_j: { light: 1, name: 'แมวม้วนตัว', air: 1, from: 6, to: 22, next: 99, len: 60, dmg: 6, shape: 'round', reach: 1.4, push: 4, stun: 28, react: 'headL', land: 10 },
     soul_v: { skill: 1, name: 'ขี่ดาบเด้ง', air: 1, from: 14, to: 60, next: 99, len: 90, dmg: 7, shape: 'round', reach: 1.25, push: 4, up: 5, react: 'launch', drop: 1, land: 30 },
     soul_p: { light: 1, name: 'ศอกกลับ', parry: { win: 15, to: 'soul_q' }, len: 45 },
