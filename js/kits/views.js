@@ -6,6 +6,7 @@ import soul from './soul.view.js';
 import ring from './ring.view.js';
 import flip from './flip.view.js';
 import hero from './hero.view.js';
+import hook from './hook.view.js';
 const list = [
   kite,
   clock,
@@ -14,5 +15,6 @@ const list = [
   ring,
   flip,
   hero,
+  hook,
 ];
 export const VIEWS = Object.fromEntries(list.map(v => [v.id, v]));
