@@ -14,8 +14,11 @@ export const MOVES = {
   g1: { ...L, name: 'หมัดรัว', from: 4, to: 6, next: 10, len: 20, dmg: 4, reach: 1.20, step: 3.2, push: 2.4, stun: 24, react: 'headL', chain: 'g2' },
   g2: { ...L, name: 'หมัดรัว', sub: 1, from: 5, to: 7, next: 12, len: 23, dmg: 5, reach: 1.24, step: 3.6, push: 2.6, stun: 27, react: 'headR', chain: 'g3' },
   g3: { ...L, name: 'หมัดแปะตรา', sub: 1, from: 8, to: 10, next: 99, len: 32, dmg: 7, lv: 2, reach: 1.20, step: 4, push: 5, stun: 26, react: 'gut', mark: 240 },
-  gs: { ...S, name: 'หมัดฉีกมิติ', from: 27, to: 30, next: 40, len: 52, dmg: 13, reach: 1.50, step: 7, push: 0, stun: 32, react: 'spin', swap: 1, hold: 'gh' },
+  gs: { ...S, name: 'หมัดฉีกมิติ', from: 27, to: 30, next: 40, len: 52, dmg: 13, reach: 1.50, step: 7, push: 0, stun: 32, react: 'spin', swap: 1, hold: 'gb' },
   gh: { ...S, name: 'สลับที่ทางไกล', from: 22, to: 22, next: 30, len: 40, dmg: 0, warp: 1 },
+  // ลูกวาร์ป: โดนใคร เจ้าของสลับที่กับคนนั้นทันที ไม่ว่าเจ้าของจะอยู่ตรงไหน แม้กำลังร่วงจากขอบ
+  gb: { ...S, name: 'ลูกวาร์ป', from: 24, to: 24, next: 99, len: 42, dmg: 4, lv: 2, push: 0, stun: 26, react: 'spin', shot: { v: 7.2, len: 104, r: .42, grow: 0, over: 1.15, ball: 1 } },
+  gx: { ...S, name: 'สลับที่กับลูก', from: 4, to: 4, next: 99, len: 18, dmg: 0 },
   gr: { ...S, name: 'พุ่งทะลุตัว', from: 12, to: 24, next: 34, len: 46, dmg: 7, reach: .85, push: 0, stun: 34, react: 'spin', through: 1 },
   gj: { ...S, name: 'หายตัวลงมาต่อย', air: 1, from: 28, to: 60, next: 99, len: 90, dmg: 9, shape: 'round', reach: 1.25, push: 5, up: 5, react: 'launch', drop: 1, land: 22 },
   gp: { ...L, name: 'ปัดแล้วสวน', parry: { win: 16, to: 'gp2' }, len: 38 },
@@ -83,7 +86,7 @@ export const SLOTS = [
 ];
 const BASE = { dash: 'dash', jatk: 'kick', gskill: 'bq' };
 export const ITEMS = {
-  glove: { name: 'นวมสลับร่าง', style: 'สายหลอก', quirk: 'หมัดที่ 3 แปะตราไว้ 4 วินาที กดสกิลค้างเพื่อสลับที่กับคนติดตรา', slots: { ...BASE, atk: 'g1', skill: 'gs', hold: 'gh', rskill: 'gr', jskill: 'gj', gatk: 'gp', gskill: 'gq', ult: 'gu' } },
+  glove: { name: 'นวมสลับร่าง', style: 'สายหลอก', quirk: 'กดสกิลค้างปล่อยลูกวาร์ป โดนใครสลับที่กับคนนั้น กดซ้ำสลับที่กับลูก ถ้ามีคนติดตราสลับได้ทันที', slots: { ...BASE, atk: 'g1', skill: 'gs', hold: 'gb', rskill: 'gr', jskill: 'gj', gatk: 'gp', gskill: 'gq', ult: 'gu' } },
   umb: { name: 'ร่มพายุ', style: 'สายคุมพื้นที่', quirk: 'กันสำเร็จครบ 3 ครั้ง ร่มจะเรืองแสง แล้วสกิลครั้งถัดไปจะเป่ารอบตัว', slots: { ...BASE, atk: 'u1', skill: 'us', dash: 'ud', rskill: 'ur', jatk: 'uj', jskill: 'uf', gatk: 'up', ult: 'uu' } },
 };
 ITEMS.amp = { name: 'ลำโพงระเบิดเบส', style: 'สายจังหวะ', quirk: 'วิ่ง+สกิลทิ้งลำโพงไว้ มันจะกระแทกพื้นทุกจังหวะ กดสกิลอีกครั้งเรียกกลับมาชน', slots: { ...BASE, atk: 's1', skill: 'ss', hold: 'sh', rskill: 'st', jskill: 'sd', gatk: 'sp', ult: 'su' } };

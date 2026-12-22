@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>นวม ร่ม ลำโพง กล้อง</title>
-<meta name="claude:search" content="นวม ร่ม ลำโพง กล้อง (glove, umbrella, speaker, camera) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Fight a bot in best-of-three rounds on a floating arena that shrinks, using dimension-swapping gloves, a storm umbrella or a bass speaker that fires sound waves and can be left in the arena, each with its own skills, counters and ultimate. Includes practice drills and simulated network lag. Works with on-screen controls on phones and with the keyboard on computers.">
+<title>จอมโจรข้ามมิติ</title>
+<meta name="claude:search" content="จอมโจรข้ามมิติ (Dimension Thief) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Hunt a phantom thief alone through rooms with odd rules (ice, low gravity, wind, falling rocks) to win new items for your collection, fight a bot, or fight a friend online. Every item has its own skills, counters and ultimate. Works with on-screen controls on phones and with the keyboard on computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,800&display=swap" rel="stylesheet">
@@ -26,6 +26,8 @@ h1,.big{margin:0;font:italic 800 clamp(34px,10vmin,72px)/1.15 Kanit,sans-serif;c
 .sheet p{margin:0;color:var(--cream)}
 .line{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cards.kit{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px;max-width:calc(var(--n,8)*136px)}.cards.kit .card span{position:relative;padding:4px 4px 6px;text-align:center;border-left:0;border-bottom:6px solid var(--c)}.kit img{display:block;width:100%;height:clamp(52px,17vmin,104px);object-fit:contain}.cards.kit b{display:block;margin:0;font-size:14px;line-height:1.25}.cards.kit em{position:absolute;right:0;top:0;padding:0 8px;background:var(--gold);color:var(--ink)!important;font-size:13px;font-weight:600}.card input:disabled+span{opacity:.6;border-color:#6b5a7d;cursor:default}
+.info{min-height:3em}
 .card input{position:absolute;opacity:0;width:1px;height:1px}
 .card span{display:block;height:100%;padding:10px 14px 12px;background:#33234a;color:var(--cream);border-left:8px solid var(--c)}
 .card[data-k=glove]{--c:#8a45ff}.card[data-k=umb]{--c:#1fb6cf}.card[data-k=amp]{--c:#ff4f8b}.card[data-k=cam]{--c:#2fc46c}
@@ -37,7 +39,22 @@ h1,.big{margin:0;font:italic 800 clamp(34px,10vmin,72px)/1.15 Kanit,sans-serif;c
 .main{border:0;background:var(--red);color:#fff;font-weight:600;font-size:20px;min-height:54px;padding:6px 34px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
 .main:active{background:#b91430}
 .plain{border:0;background:#4a3560;color:var(--cream);min-height:48px;padding:4px 18px}
-body:not(.ready) :is(.main,.cards,.line,#looks){visibility:hidden}
+body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
+
+/* ล่าของ */
+#hunt,#gate,#found{background:linear-gradient(#1d122699,#1d1226ee 55%)}.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 20px}
+#h-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.offer{border:0;padding:0;text-align:left;display:flex;flex-direction:column;background:#33234a;color:var(--cream)}.offer img,#g-foe{background:linear-gradient(115deg,var(--l) 50%,var(--m) 50.4%)}.offer img{width:100%;height:clamp(96px,30vmin,190px);object-fit:contain}
+.offer span{display:block;padding:8px 14px 12px}.offer b{display:block;font-size:20px;font-weight:600;line-height:1.35}.offer small{display:block;font-size:14px;color:#d9c6e6;margin-top:4px}.offer:active{background:#4a3560}
+.offer:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.law{display:inline-block;font-style:normal;font-size:14px;font-weight:600;line-height:24px;padding:0 8px;margin:2px 6px 2px 0;background:var(--l);color:var(--ink)}
+#h-own,#g-road,#g-weak{list-style:none;margin:0;padding:0}#h-own{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:4px}#h-own li{text-align:center;font-size:13px;line-height:1.3;color:var(--cream)}#h-own img{display:block;width:100%;height:62px;object-fit:contain}#h-own .no{color:#a996b8}
+#g-road{display:flex;gap:6px}#g-road li{padding:2px 18px;background:#4a3560;color:#d9c6e6;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}#g-road .done{background:#0d7f96;color:#fff}#g-road [aria-current]{background:var(--gold);color:var(--ink);font-weight:600}
+#g-hearts{display:flex;gap:5px}#g-hearts u{width:24px;height:22px;background:var(--red);clip-path:path("M12 21C2 14 0 9 0 6.5 0 1 8-1 12 4 16-1 24 1 24 6.5 24 9 22 14 12 21Z")}#g-hearts .off{background:#6b5a7d}
+#g-top{display:flex;gap:18px;align-items:center}#g-top>div{flex:1}#g-foe{width:clamp(104px,30vmin,190px);height:clamp(104px,30vmin,190px);object-fit:contain;flex:none}#g-weak li{color:var(--cream);border-left:6px solid var(--gold);padding-left:10px;margin-top:4px}
+#f-top{display:flex;gap:24px;align-items:center}#f-pic{width:clamp(130px,44vmin,300px);height:clamp(130px,44vmin,300px);object-fit:contain;flex:none}[data-win="1"] #f-pic{background:repeating-conic-gradient(from 0deg,#ffc526 0 7.5deg,#ff9a2e 0 15deg);animation:get .5s cubic-bezier(.2,1.6,.4,1) both}[data-win="0"] #f-pic{background:#4a3560}
+@keyframes get{0%{scale:.2;rotate:-30deg}100%{scale:1;rotate:0deg}}
+[data-hunt="1"] .wins{visibility:hidden}#hud[data-hunt] #hunt-law{display:block}#hunt-law{display:none;position:absolute;left:50%;bottom:10px;translate:-50%;white-space:nowrap;margin:0}
 
 /* สู้กับเพื่อน */
 #friend{background:#7a35f0}#friend:active{background:#5d20c4}.main:disabled{background:#6b5a7d}
@@ -119,9 +136,10 @@ fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .row input:checked+span{background:var(--red)}.row input:checked+span::after{left:28px;background:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 14px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.dim{color:#a996b8;font-weight:400}
 body:not(.touch) .t-only{display:none}
-@media(max-width:600px){#looks{align-self:stretch}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards{grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
-@media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px}}
+@media(max-width:600px){#hunt-law{bottom:auto!important;top:96px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{align-self:stretch}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
+@media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px;padding:6px 22px}.line{gap:8px 8px}#intro .seg span{padding:0 11px}.plain{padding:4px 12px}#g-foe{width:88px;height:88px}#g-road li{line-height:22px}}
 @media(prefers-reduced-motion:reduce){#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+body:not(.touch) #hunt-law{bottom:56px}
 </style>
 </head>
 <body>
@@ -139,7 +157,7 @@ body:not(.touch) .t-only{display:none}
     <div id="prac"><div id="drills"><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div></div>
     <div id="say" aria-live="polite"><p id="task"></p><p id="sub"></p></div>
     <div id="mid"><div id="clock"></div><button id="open">หยุด</button></div>
-    <p id="hint" hidden></p><p id="ping" hidden></p>
+    <p id="hunt-law"></p><p id="hint" hidden></p><p id="ping" hidden></p>
     <div id="combo"><span id="n">2</span>ฮิต</div><div id="call"></div><div id="tag"></div>
     <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
     <div id="stick"><div id="knob"></div></div>
@@ -147,20 +165,41 @@ body:not(.touch) .t-only{display:none}
     <div id="arr" hidden><span>ลากปุ่มไปวางตรงที่ถนัด ให้ปุ่มกันอยู่ติดกับตีและสกิล</span><button class="plain" id="a-reset">คืนค่าเดิม</button><button class="main" id="a-ok">เสร็จ</button></div>
   </div>
   <div id="intro" class="sheet">
-    <h1>นวม ร่ม ลำโพง กล้อง</h1>
-    <p id="how">เหลือรอดคนสุดท้ายชนะยก ชนะ 2 ยกก่อนชนะตา ระวังตกฉาก</p>
-    <div id="pick" class="cards" role="radiogroup" aria-label="เลือกของ"></div>
+    <h1>จอมโจรข้ามมิติ</h1>
+    <p id="how">ล่าจอมโจรเอาของแปลกมาเก็บ แล้วเอาไปสู้กับเพื่อน</p>
+    <div id="pick" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div>
+    <p id="pick-i"></p>
     <div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div>
-    <div class="line"><button class="main" id="go">สู้กับบอต</button>
+    <div class="line"><button class="main" id="hunting">ล่าของ</button><button class="main" id="friend">สู้กับเพื่อน</button><button class="main" id="go">สู้กับบอต</button>
       <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
-      <button class="main" id="friend">สู้กับเพื่อน</button>
       <button class="plain" id="train">ซ้อมก่อน</button><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
   </div>
   <div id="between" class="sheet" hidden>
     <div class="big"><span id="b-title"></span><span id="b-score"></span></div>
     <p id="b-note"></p>
-    <div id="again" class="cards" role="radiogroup" aria-label="เลือกของ"></div>
+    <div id="again" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div>
+    <p id="again-i"></p>
     <div class="line"><button class="main" id="b-go">สู้ต่อ</button><button class="plain" id="b-home">หน้าแรก</button></div>
+  </div>
+  <div id="hunt" class="sheet" hidden>
+    <div class="head"><div class="big">ล่าจอมโจร</div><p id="h-n"></p></div>
+    <p id="h-say"></p>
+    <div id="h-list"></div>
+    <p id="h-count"></p>
+    <ul id="h-own"></ul>
+    <div class="line"><button class="plain" id="h-back">หน้าแรก</button></div>
+  </div>
+  <div id="gate" class="sheet" hidden>
+    <div class="line"><ul id="g-road"></ul><div id="g-hearts" role="img"></div></div>
+    <div id="g-top"><img id="g-foe" alt=""><div><div class="big" id="g-title"></div><p id="g-text"></p><ul id="g-weak"></ul></div></div>
+    <p id="g-ask"></p>
+    <div id="g-pick" class="cards kit" role="radiogroup" aria-labelledby="g-ask"></div>
+    <p id="g-info"></p>
+    <div class="line"><button class="main" id="g-go"></button><button class="plain" id="g-home">เลิกล่ารอบนี้</button></div>
+  </div>
+  <div id="found" class="sheet" hidden>
+    <div id="f-top"><img id="f-pic" alt=""><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
+    <div class="line"><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-try">ลองของใหม่</button><button class="plain" id="f-home">หน้าแรก</button></div>
   </div>
   <div id="rooms" class="sheet" hidden>
     <div class="big">สู้กับเพื่อน</div>
@@ -183,6 +222,7 @@ body:not(.touch) .t-only{display:none}
         <label class="row"><span>เสียง</span><input type="checkbox" id="o-sound"><span></span></label>
         <label class="row"><span>เครื่องสั่น<small>ใช้ได้เฉพาะเครื่องและแอปที่รองรับ</small></span><input type="checkbox" id="o-buzz"><span></span></label>
         <label class="row"><span>ช้าลง 4 เท่า<small>ไว้ดูเอฟเฟกต์ชัดๆ</small></span><input type="checkbox" id="o-slow"><span></span></label>
+        <label class="row"><span>ยืมของทุกชิ้น<small>สำหรับทดสอบ: ใช้ของที่ยังไม่ได้ล่าในโหมดอื่นได้</small></span><input type="checkbox" id="o-all"><span></span></label>
         <h3 style="margin-top:14px">ความลื่น</h3>
         <dl><dt>เฉลี่ย (เฟรมต่อวินาที)</dt><dd id="m-fps"></dd><dt>เวลาที่ต่ำกว่า 50</dt><dd id="m-low"></dd><dt>เล่นมาแล้ว</dt><dd id="m-time"></dd><dt>ความละเอียดภาพ</dt><dd id="m-res"></dd></dl>
         <button class="plain" id="reset">เริ่มวัดใหม่</button>

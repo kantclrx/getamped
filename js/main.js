@@ -1,10 +1,10 @@
 // ประกอบทุกอย่างเข้าด้วยกัน: เดินกติกา -> วาดภาพ -> ใส่แรงกระแทก
 import * as T from '../vendor/three.module.min.js';
 import { shared } from './look.js';
-import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, SHRINK_AT, SHRINK_FOR, PULSE } from './sim.js';
+import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, SHRINK_AT, SHRINK_FOR, PULSE, ROCK, ROCK_R } from './sim.js';
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js';
-import { Actor, heroGeometry, dummyGeometry, LOOKS } from './rig.js';
+import { Actor, heroGeometry, dummyGeometry, LOOKS, THIEF } from './rig.js';
 import { createWorldView } from './world.js';
 import { Zones } from './zones.js';
 import { FX } from './fx.js';
@@ -12,6 +12,9 @@ import { Sound } from './sound.js';
 import { Input } from './input.js';
 import { Online } from './online.js';
 import { KITS } from './kits/index.js';
+import { Hunt } from './hunt.js';
+import { LAWS } from './loot.js';
+import { Portraits } from './portrait.js';
 import { VIEWS } from './kits/views.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
@@ -19,7 +22,7 @@ const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 
 /* ---------- ค่าที่ผู้เล่นตั้งเอง ---------- */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const opt = { flash: !calm, shake: !calm, sound: true, buzz: true, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', pad: {} };
+const opt = { flash: !calm, shake: !calm, sound: true, buzz: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', pad: {} };
 try { const o = JSON.parse(localStorage.getItem('punch-lab') || '{}'); for (const k in opt) if (typeof o[k] === typeof opt[k] && o[k] !== null) opt[k] = o[k]; opt.slow = false; if (!ITEMS[opt.item]) opt.item = 'glove'; if (!LOOKS[opt.look]) opt.look = 0; if (!['easy', 'mid', 'hard'].includes(opt.level)) opt.level = 'mid'; if (![0, 60, 100, 150].includes(opt.lag)) opt.lag = 0; } catch { /* ใช้ค่าเริ่มต้น */ }
 const save = () => { try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
 
@@ -29,7 +32,7 @@ const gl = new T.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPr
 gl.outputColorSpace = T.LinearSRGBColorSpace; gl.toneMapping = T.NoToneMapping;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 260), geos = {};
 const looks = [opt.look, -1]; // -1 = หุ่นบอต
-const geo = (i, item) => geos[looks[i] + item] ||= looks[i] < 0 ? dummyGeometry(item) : heroGeometry(item, looks[i]);
+const skin = (look, item) => geos[look + item] ||= look < 0 ? dummyGeometry(item) : heroGeometry(item, look), geo = (i, item) => skin(looks[i], item), faces = new Portraits(gl, skin);
 const view = createWorldView(scene), acts = [new Actor(scene, geo(0, 'glove')), new Actor(scene, geo(1, 'umb'))], fx = new FX(scene, cam), ghosts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), cuts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), zones = new Zones(scene, cam), snd = new Sound();
 snd.on = opt.sound;
 let ratio = Math.min(devicePixelRatio || 1, 2);
@@ -43,12 +46,12 @@ new ResizeObserver(size).observe(canvas); size();
 /* ---------- สถานะ ---------- */
 const pads = { atk: $('atk'), skill: $('skill'), guard: $('guard'), jump: $('jump'), ult: $('ult') };
 const input = new Input($('stage'), $('stick'), $('knob'), pads); input.lag = opt.lag;
-let w = createWorld({ items: [opt.item, 'umb'], practice: true }), mode = 'demo', brain = newBrain(), bots = [newBrain(), newBrain()], drill = null, after = 0, played = 0, won = 0;
+let w = createWorld({ items: [opt.item, 'umb'], practice: true }), mode = 'demo', brain = newBrain(), bots = [newBrain(), newBrain()], drill = null, room = null, after = 0, played = 0, won = 0;
 const snap = () => w.f.map(f => ({ x: f.x, y: f.y, z: f.z, t: f.t, face: f.face, serial: f.serial, box: f.box && { x: f.box.x, y: f.box.y, z: f.box.z } }));
 let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = snap();
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
 const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = m => VIEWS[MOVES[m]?.kit], TH = m => MOVES[m]?.kit ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
-const dress = () => { looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : -1; zones.lift = opt.look ? .34 : 0; w.f.forEach((f, i) => { for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(geo(i, f.item), f.item); }); };
+const dress = () => { looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; w.f.forEach((f, i) => { for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(geo(i, f.item), f.item); }); };
 
 // จำกัดแสงวาบทั้งจอไม่เกิน 3 ครั้งในทุกช่วง 1 วินาที
 function flashFrames(list) {
@@ -62,7 +65,11 @@ const shake = v => { if (opt.shake) C.trauma = Math.max(C.trauma, v); };
 // เครื่องมือที่ไฟล์ภาพของแต่ละชิ้นใช้ได้
 const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tag: (...a) => tag(...a), call: (...a) => call(...a) };
 const EV = {
-  swing(e) { const m = MOVES[e.move]; drillSwing(e); const v = KV(e.move); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
+  // ห้องล่า
+  steal(e) { const f = w.f[e.a], o = w.f[e.b]; dress(); for (const q of [f, o]) { fx.dust(q.x, q.z, 16, 5, .34); for (let i = 0; i < 7; i++) fx.smokeTrail(q.x, .4 + i * .22, q.z); fx.crash({ x: q.x, y: 1.1, z: q.z, dx: 0, dz: 0 }, true); } acts[e.a].flash = acts[e.b].flash = 1; snd.pop(); snd.rewind(); shake(.6); buzz([0, 30, 40, 30]); hitAt.set(o.x, 1.4, o.z); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[-1, 60]]); call('ขอยืมหน่อยนะ!', 1); tag({ x: f.x, y: 1.5, z: f.z }, `คุณได้${ITEMS[e.his].name}มาแทน`, 1); },
+  gust(e) { snd.wind(false); call('ลมกำลังมา', 1); }, rock(e) { fx.aim(e.x, e.z, .3, fxC.orange, fxC.pink, 1.5); snd.ping(); },
+  crash(e) { fx.land({ ...e, f: 15 }); fx.crash({ x: e.x, y: .6, z: e.z, dx: 0, dz: 0 }, false); for (let i = 0; i < 8; i++) fx.add({ k: 'shard', p: new V(e.x, .4, e.z), v: new V((Math.random() - .5) * 9, 3 + Math.random() * 5, (Math.random() - .5) * 9), g: 15, w: .16, h: .2, dr: 9, life: .6, ca: fxC.orange, cb: fxC.violet, z: 3 }); snd.land(14); snd.crack(); shake(.5); },
+  swing(e) { const m = MOVES[e.move]; drillSwing(e); if (e.id === 1 && mode === 'hunt') { const c = hunt.cue(e.move), o = w.f[1]; if (c) tag({ x: o.x, y: 2, z: o.z }, c, 1); } const v = KV(e.move); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
   step(e) { snd.step(); fx.dust(e.x, e.z, 2, 1.6, .16, Math.atan2(-e.dx, -e.dz)); },
   jump(e) { snd.jump(); fx.dust(e.x, e.z, 4, 2, .18); },
   land(e) { fx.land(e); snd.land(e.f); if (e.id !== undefined) acts[e.id].squash = Math.min(.28, e.f * .02); if (e.f > 7) shake(e.spawn ? .3 : .32); },
@@ -77,7 +84,10 @@ const EV = {
   charged(e) { snd.charged(); const f = w.f[e.id]; fx.swirl(f.x, 1, f.z, 1.3, .5); if (!e.id) tag({ x: f.x, y: 2, z: f.z }, 'ร่มชาร์จเต็ม', 1); },
   gates(e) { snd.gate(); for (const p of [e.a, e.b]) fx.rift(p[0], 1.2, p[1], 1.8); shake(.6); fx.lines.v = 1; fx.lines.fall = 2; hitAt.set(e.a[0], 1.2, e.a[1]); flashFrames([[-1, 60]]); },
   storm() { snd.storm(); fx.gust(0, 1, 0, 0, true); shake(.7); hitAt.set(0, 1.4, 0); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[1, 60]]); },
-  shot(e) { const big = MOVES[e.move].lv > 2; fx.muzzle(e.x, 1.05, e.z, e.dx, e.dz, big); snd.shot(big); shake(big ? .6 : .22); acts[e.id].thump = 1.4; if (big && !e.id) buzz(40); },
+  // สลับด้วยลูกวาร์ป: รอดจากขอบหรือพาตัวเองตกฉาก ต้องได้ขำทั้งคู่
+  traded(e) { fx.rift(e.x, 1, e.z, 1.7); snd.glass(1.2); shake(.5); if (e.save) { tag({ x: e.x, y: 2.1, z: e.z }, 'ฝากตกแทนที!', 1); buzz(60); } else if (e.oops) tag({ x: e.x, y: 1.6, z: e.z }, 'ผิดแผน!', 1); },
+  ballswap(e) { fx.rift(e.x, e.y + 1, e.z, 1.25); fx.rift(e.x2, e.y + 1, e.z2, 1.5); snd.tear(); acts[e.id].flash = Math.max(acts[e.id].flash, .6); if (e.oops) tag({ x: e.x2, y: 1.6, z: e.z2 }, 'ลูกเลยขอบไปแล้ว!', 1); },
+  shot(e) { if (MOVES[e.move].shot.ball) { fx.rift(e.x, .7, e.z, .9); snd.swing(2); snd.glass(.7); shake(.2); return; } const big = MOVES[e.move].lv > 2; fx.muzzle(e.x, 1.05, e.z, e.dx, e.dz, big); snd.shot(big); shake(big ? .6 : .22); acts[e.id].thump = 1.4; if (big && !e.id) buzz(40); },
   reflect(e) { fx.crash(e, true); fx.gust(e.x, 1, e.z, Math.atan2(-e.dx, -e.dz), false); snd.parry(); snd.wind(false); shake(.35); tag(e, 'ส่งกลับ!', 1); },
   absorb(e) { fx.crash(e, true); snd.block(); tag(e, 'ปัดทิ้ง', 1); },
   boxset(e) { fx.land({ ...e, f: 12 }); snd.land(11); shake(.3); acts[e.id].thump = 1; },
@@ -114,7 +124,7 @@ const EV = {
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
 const fire = e => { const d = e.type.indexOf('.'); if (d < 0) EV[e.type]?.(e); else VIEWS[e.type.slice(0, d)]?.ev?.[e.type.slice(d + 1)]?.(VK, e); };
-const JUMPS = { hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1 };
+const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, ballswap: 1, traded: 1 };
 
 /* ---------- ป้ายบนจอ ---------- */
 let comboT, last_ = {};
@@ -127,7 +137,7 @@ function tag(e, text, good) { tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; 
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
 function hud() {
   w.f.forEach((f, i) => {
-    put('hp' + i, f.hp, v => { $('hp' + i).style.width = v + '%'; $('lag' + i).style.width = v + '%'; $('bar' + i).setAttribute('aria-valuenow', v); });
+    put('hp' + i, mode === 'hunt' && i ? Math.round(f.hp / room.hp * 100) : f.hp, v => { $('hp' + i).style.width = v + '%'; $('lag' + i).style.width = v + '%'; $('bar' + i).setAttribute('aria-valuenow', v); });
     put('ul' + i, Math.round(f.ult), v => { $('ul' + i).style.width = v + '%'; $('ug' + i).dataset.full = v >= 100 ? 1 : 0; if (!i) { pads.ult.dataset.ready = v >= 100 ? 1 : 0; $('ready').hidden = v < 100; } });
     put('it' + i, f.item, v => { $('it' + i).textContent = ITEMS[v].name; });
     put('wn' + i, w.wins[i], v => { $('wn' + i).dataset.n = v; $('wn' + i).setAttribute('aria-label', `ชนะ ${v} ยก`); });
@@ -169,7 +179,7 @@ function drillTick() {
     if (d.open) { if (d.pend > 0 && --d.pend === 0) return answer(false); if (--d.left <= 0) answer(false); return; }
     if (d.wait > 0) { d.wait--; return; }
     if (!['idle', 'walk', 'run'].includes(f.st) || !['idle', 'walk'].includes(o.st)) return;
-    const k = d.list[d.n]; f.ult = k === 'ult' ? 100 : 0; if (k === 'hold' && f.item === 'glove') { o.mark = 239; o.markBy = 0; } o.shade = k === 'hold' && f.item === 'cam' ? { x: 0, z: 0, face: o.face, t: 0, len: 480, by: 0, arm: 0, hot: 0 } : null; if (o.shade) EV.stamp({ to: 1, x: 0, z: 0 }); f.film = 3; f.k = KITS[f.item]?.state?.() ?? null; if (k === 'hold') KITS[f.item]?.drill?.(f, o); f.cut = w.photo = null; f.box = null; w.shots = []; w.gates = w.storm = w.beat = null; d.open = true; d.left = 5 * HZ + Math.round(opt.lag * .06); task();
+    const k = d.list[d.n]; f.ult = k === 'ult' ? 100 : 0; o.shade = k === 'hold' && f.item === 'cam' ? { x: 0, z: 0, face: o.face, t: 0, len: 480, by: 0, arm: 0, hot: 0 } : null; if (o.shade) EV.stamp({ to: 1, x: 0, z: 0 }); f.film = 3; f.k = KITS[f.item]?.state?.() ?? null; if (k === 'hold') KITS[f.item]?.drill?.(f, o); f.cut = w.photo = null; f.box = null; w.shots = []; w.gates = w.storm = w.beat = null; d.open = true; d.left = 5 * HZ + Math.round(opt.lag * .06); task();
   }
 }
 
@@ -241,7 +251,7 @@ function moveFx(f, a) {
 const fxC = Object.fromEntries(Object.entries({ white: '#fffdf2', lilac: '#d3a6ff', violet: '#6a1fe0', aqua: '#4fe3d2', teal: '#0c7f9c', pink: '#ff3d86', orange: '#ff7a1f', lime: '#c8ff4a', green: '#0fa052' }).map(([k, v]) => [k, new T.Color(v)]));
 function tickWorld() {
   prev = snap(); if (net.on) return netTick(); const mine = playing ? input.read(C.yaw) : think(w, 0, bots[0], 'mid');
-  const level = mode === 'fight' ? opt.level : mode === 'counter' ? (drill.done ? 'still' : 'heavy') : mode === 'demo' ? 'mid' : 'still';
+  const level = mode === 'fight' ? opt.level : mode === 'hunt' ? room.level : mode === 'counter' ? (drill.done ? 'still' : 'heavy') : mode === 'demo' ? 'mid' : 'still';
   react(step(w, [mine, think(w, 1, brain, level)]).slice()); drillTick();
   if (w.phase === 'over' && after > 0 && --after === 0) endRound();
 }
@@ -257,7 +267,10 @@ function react(ev, by) {
     for (const g of by ? by.steps(f, i) : [f]) moveFx(g, acts[i]); const b = f.box; if (!b) return;
     if (b.st === 'set' && b.t % BEAT === BEAT / 2) snd.hat(); if (b.st !== 'set' && b.t % 2 === 0) fx.add({ k: 'ring', p: new V(b.x, b.y + .3, b.z), w: .35, h: .35, w1: .6, h1: .6, life: .2, ca: fxC.white, cb: fxC.pink, z: 4 });
   });
-  for (const s of w.shots) { const S = MOVES[s.move].shot; fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); }
+  // ลมและหินของห้องล่า
+  const g = w.gust; if (g) { const on = g.t > 80, n = on ? 2 : w.tick % 4 ? 0 : 1; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * w.R; fx.add({ k: on && i ? 'streak' : 'streak', p: new V(Math.sin(a) * r - g.x * 2, on ? .2 + Math.random() * 2.2 : .08, Math.cos(a) * r - g.z * 2), v: new V(g.x, 0, g.z).multiplyScalar(on ? 15 : 5), w: on ? 1.0 : .5, h: on ? .035 : .05, life: on ? .4 : .5, mode: 'along', ca: fxC.white, cb: fxC.aqua, z: 5 }); } if (g.t === 80) { snd.wind(true); snd.wind(false); } }
+  for (const r of w.rocks || []) { const u = r.t / ROCK; if (r.t % 6 === 0) fx.add({ k: 'ring', p: new V(r.x, .05, r.z), mode: 'ground', w: ROCK_R * 1.15, h: ROCK_R * 1.15, w1: ROCK_R * (1.15 - .8 * u), h1: ROCK_R * (1.15 - .8 * u), life: .2, ca: fxC.orange, cb: fxC.pink, z: 1 }); if (r.t > ROCK - 16) { const y = (ROCK - r.t) * .75; fx.add({ k: 'smoke', p: new V(r.x + y * .3, y + .4, r.z - y * .2), w: .5, h: .5, w1: .2, h1: .2, life: .3, rot: Math.random() * 6, ca: fxC.orange, cb: fxC.pink, z: 2 }); fx.add({ k: 'star', p: new V(r.x + y * .3, y, r.z - y * .2), w: .7, h: .7, life: .05, rot: Math.random() * 6, ca: fxC.white, cb: fxC.orange, z: 6 }); } }
+  for (const s of w.shots) { const S = MOVES[s.move].shot; if (S.ball) { fx.ball(s, S.r); } else fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); }
   if (w.beat && w.beat.t % BEAT === BEAT / 2) snd.hat(.22);
   if (w.f.some(f => f.item === 'amp' && !f.box) && w.tick % BEAT === 0) w.f.forEach((f, i) => { if (f.item === 'amp' && !f.box) acts[i].thump = Math.max(acts[i].thump, .45); });
   if (w.time > SHRINK_AT && w.time < SHRINK_AT + SHRINK_FOR && w.phase === 'fight' && w.tick % 5 === 0) fx.crumble(w.R);
@@ -309,19 +322,33 @@ function loop(now) {
 }
 
 /* ---------- ลำดับของตา ---------- */
-const cards = box => { box.innerHTML = Object.entries(ITEMS).map(([k, v]) => `<label class="card" data-k="${k}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><b>${v.name}</b><em>${v.style}</em><small>${v.quirk}</small></span></label>`).join(''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
-function choose() { for (const b of ['pick', 'again']) $(`${b}-${opt.item}`).checked = true; list(opt.item); }
-function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
+const cards = box => { box.innerHTML = Object.entries(ITEMS).map(([k, v]) => { const on = have(k); return `<label class="card" data-k="${k}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"${on ? '' : ' disabled'}><span><img alt="" src="${faces.get(k, on ? opt.look : THIEF, on ? '' : '#6b5a7d')}"><b>${on ? v.name : 'ยังไม่เจอ'}</b></span></label>`; }).join(''); box.style.setProperty('--n', Object.keys(ITEMS).length); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
+const have = k => opt.all || hunt.owns(k);
+function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
+function choose() { for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; } list(opt.item); }
+function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 const full = async () => { if (document.body.classList.contains('touch') && !document.fullscreenElement) try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { /* เล่นในหน้าต่างเดิมได้ */ } };
+// สีของฉากตามห้องที่ล่า [มืด กลาง สว่าง]
+const MOOD = { boss: ['#12082b', '#5a2a86', '#ffcf70'], ice: ['#0a1c3f', '#2f86b8', '#e9fbff'], moon: ['#0b0a2e', '#4a3fa8', '#e6d6ff'], wind: ['#06302e', '#2f9a78', '#f4ffcf'], rain: ['#240a14', '#a83230', '#ffc06a'], sumo: ['#35103c', '#d4508c', '#ffe0d0'], glass: ['#0b2b35', '#5bbcae', '#fbfff2'] };
+function mood() { const on = mode === 'hunt', m = on && MOOD[room.boss ? 'boss' : room.laws[0]]; shared.uMood.value = on ? 1 : 0; shared.uIce.value = on && room.laws.includes('ice') ? 1 : 0; if (m) [shared.uLo, shared.uMi, shared.uHi].forEach((u, i) => u.value.set(m[i])); $('hud').dataset.hunt = on ? 1 : ''; if (!on) delete $('hud').dataset.hunt; $('hunt-law').innerHTML = on ? room.laws.map(l => `<i class="law" style="--l:${LAWS[l].color}">${LAWS[l].name}</i>`).join('') : ''; }
 function show(practice) {
   $('intro').hidden = true; $('between').hidden = true; $('hud').hidden = false; $('hud').dataset.mode = practice ? 'practice' : 'fight'; playing = true; paused = false; input.on = true; last = performance.now(); snd.unlock(); $('stage').focus({ preventScroll: true });
   full();
 }
 function fight() { mode = 'fight'; drill = null; reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item] }); show(false); call('ยก 1'); }
-function practice(kind = 'still') { reset({ items: [opt.item, opt.item === 'glove' ? 'umb' : 'glove'], practice: true }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
+function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
+// หนึ่งห้องของการล่า: ยกเดียวจบ
+function enterRoom(q) {
+  mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.boss ? 1 : 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
+}
+const hunt = new Hunt({ item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d) => faces.get(k, l, d), start: enterRoom, home: () => home(), tryout: () => practice(),
+  // ได้ของแล้ว ตัวละครถือของใหม่โชว์อยู่ข้างหลัง
+  found(item, win) { recard(); paused = false; last = performance.now(); snd.end(win); if (item) { w.f[0].item = item; w.f[0].k = KITS[item]?.state?.() ?? null; dress(); snd.charged(); buzz([0, 40, 60, 40, 60, 120]); } },
+});
 let more = null;
 function endRound() {
+  if (mode === 'hunt') { input.on = false; paused = true; $('hud').hidden = true; hunt.done(w.winner); return; }
   const over = matchOver(w), r = w.winner; input.on = false; paused = true;
   if (over) { played++; if (r === 0) won++; snd.end(r === 0); }
   $('b-title').textContent = over ? (r === 0 ? 'คุณชนะ' : 'บอตชนะ') : r === 0 ? 'ยกนี้คุณชนะ' : r === 1 ? 'ยกนี้บอตชนะ' : 'ตกรอบพร้อมกัน';
@@ -332,12 +359,12 @@ function endRound() {
     const lost = r === 0, bot = Math.random() < (lost ? .6 : .2) ? other(w.f[1].item) : w.f[1].item; nextRound(w, [opt.item, bot]); prev = snap(); brain = newBrain(); fx.list.length = 0; last_ = {}; input.clear(); dress(); slow.hold = 0; slow.k = 1; show(false); call('ยก ' + w.round);
   };
 }
-function home() { playing = false; paused = false; input.on = false; mode = 'demo'; drill = null; reset({ items: ['cam', 'umb'], practice: true }); $('between').hidden = $('hud').hidden = $('menu').hidden = true; $('intro').hidden = false; choose(); }
+function home() { playing = false; paused = false; input.on = false; mode = 'demo'; drill = null; reset({ items: ['cam', 'umb'], practice: true }); $('between').hidden = $('hud').hidden = $('menu').hidden = true; hunt.hide(); hunt.run = null; $('intro').hidden = false; choose(); }
 
 /* ---------- สู้กับเพื่อน ---------- */
 function names(on) { const n = on ? 'เพื่อน' : 'บอต', lag = document.querySelector('#menu fieldset'); $('nm1').textContent = n; $('bar1').setAttribute('aria-label', 'พลังของ' + n); $('open').textContent = on ? 'เมนู' : 'หยุด'; lag.hidden = lag.nextElementSibling.hidden = on; }
 function offline() { net.close(); names(false); input.lag = opt.lag; } // เปิดโลกใหม่ที่ไม่ใช่ของออนไลน์ = ออกจากห้อง
-const lock = v => { for (const r of $('again').querySelectorAll('input')) r.disabled = v; $('b-go').disabled = v; };
+const lock = v => { for (const r of $('again').querySelectorAll('input')) r.disabled = v || !have(r.value); $('b-go').disabled = v; };
 const net = new Online({
   item: () => opt.item, look: () => opt.look, full, home,
   start(v) { mode = 'net'; drill = null; reset({}, v); names(true); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
@@ -352,6 +379,7 @@ const net = new Online({
   // บอกว่าใครพร้อมแล้ว แต่ไม่บอกว่าเพื่อนเลือกอะไร
   wait(me, friend) { $('b-go').textContent = me ? 'รอเพื่อน...' : matchOver(w) ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = me ? 'พร้อมแล้ว รอเพื่อนเลือกของและกดพร้อม' : friend ? 'เพื่อนพร้อมแล้ว เลือกของแล้วกดได้เลย' : matchOver(w) ? 'เล่นต่อได้เลย ตาใหม่เริ่มเมื่อกดครบทั้งสองคน' : `เพื่อนเพิ่งใช้${ITEMS[w.f[1].item].name} เลือกของแล้วกดพร้อม`; },
 });
+$('hunting').onclick = () => { $('intro').hidden = true; snd.unlock(); full(); hunt.show(); };
 $('friend').onclick = () => { $('intro').hidden = true; net.show(); };
 
 /* ---------- เมนู ---------- */
@@ -360,26 +388,27 @@ if (matchMedia('(pointer: coarse)').matches) touch();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(); snd.unlock(); }, true); addEventListener('keydown', () => snd.unlock(), true);
 function list(item) { $('l-name').textContent = 'ท่าของ' + ITEMS[item].name; $('list').innerHTML = SLOTS.map(([k, n]) => { const id = ITEMS[item].slots[k], b = isBase(item, k); return `<dt>${n}</dt><dd${id && !b ? '' : ' class="dim"'}>${id ? MOVES[id].name + (b ? ' (ท่าพื้นฐาน)' : '') : 'ไม่มีท่านี้'}</dd>`; }).join(''); }
 document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(VIEWS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
-cards($('pick')); cards($('again')); choose();
-$('looks').innerHTML = LOOKS.map((l, i) => `<label><input type="radio" name="look" value="${i}"${i === opt.look ? ' checked' : ''}><span><i style="background:${l.color}"></i>${l.name}</span></label>`).join(''); $('looks').onchange = e => { opt.look = +e.target.value; save(); dress(); };
+recard();
+$('looks').innerHTML = LOOKS.map((l, i) => `<label><input type="radio" name="look" value="${i}"${i === opt.look ? ' checked' : ''}><span><i style="background:${l.color}"></i>${l.name}</span></label>`).join(''); $('looks').onchange = e => { opt.look = +e.target.value; save(); dress(); recard(); };
 $('go').onclick = fight; $('train').onclick = () => practice(); $('b-go').onclick = () => more?.(); $('b-home').onclick = home;
-for (const b of document.querySelectorAll('#drills button')) b.onclick = () => practice(b.dataset.k);
-const ctl = { flash: $('o-flash'), shake: $('o-shake'), sound: $('o-sound'), buzz: $('o-buzz'), slow: $('o-slow') };
+for (const b of document.querySelectorAll('#drills button')) b.onclick = () => practice(b.dataset.k, w.practice ? w.f[0].item : opt.item);
+const ctl = { flash: $('o-flash'), shake: $('o-shake'), sound: $('o-sound'), buzz: $('o-buzz'), slow: $('o-slow'), all: $('o-all') };
 const sync = () => { for (const k in ctl) ctl[k].checked = opt[k]; $('lag-' + opt.lag).checked = true; $('lv-' + opt.level).checked = true; $('hint').hidden = !opt.lag || net.on; $('hint').textContent = `จำลองเน็ตหน่วง ${opt.lag} ms`; };
-for (const k in ctl) ctl[k].onchange = () => { opt[k] = ctl[k].checked; if (k === 'sound') snd.mute(!opt.sound); save(); };
+for (const k in ctl) ctl[k].onchange = () => { opt[k] = ctl[k].checked; if (k === 'sound') snd.mute(!opt.sound); if (k === 'all') recard(); save(); };
 for (const r of document.querySelectorAll('[name=lag]')) r.onchange = () => { opt.lag = +r.value; input.lag = net.on ? 0 : opt.lag; save(); sync(); task(); };
 for (const r of document.querySelectorAll('[name=level]')) r.onchange = () => { opt.level = r.value; save(); };
 function menu(open) {
-  if (open && !$('between').hidden) return;
+  if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden)) return;
   $('menu').hidden = !open; sync(); last = performance.now(); if (playing) { paused = open && !net.on; input.on = !open; input.clear(); }
-  $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : 'ปิด';
+  $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || mode === 'hunt' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : 'ปิด';
   if (!open) { $('stage').focus({ preventScroll: true }); return; } list(playing ? w.f[0].item : opt.item);
   const ok = perf.t > 3; $('m-fps').textContent = ok ? Math.round(perf.n / perf.t) : 'รอข้อมูล'; $('m-low').textContent = ok ? (perf.low / perf.t * 100).toFixed(1) + '%' : 'รอข้อมูล'; $('m-time').textContent = Math.floor(perf.t / 60) + ':' + String(Math.floor(perf.t % 60)).padStart(2, '0'); $('m-res').textContent = `${shared.uRes.value.x} × ${shared.uRes.value.y}`; $('menu').scrollTop = 0; $('close').focus();
 }
 $('open').onclick = $('more').onclick = () => menu(true); $('close').onclick = () => menu(false); $('reset').onclick = () => { perf.t = perf.n = perf.low = 0; menu(true); }; $('quit').onclick = home;
-$('swap').onclick = () => { const k = Object.keys(ITEMS); opt.item = k[(k.indexOf(w.f[0].item) + 1) % k.length]; save(); $('menu').hidden = true; practice(mode); };
+// ในห้องซ้อมลองได้ทุกชิ้นแม้ยังไม่มี แต่ไม่ถือว่าเลือกไปสู้
+$('swap').onclick = () => { const k = Object.keys(ITEMS), it = k[(k.indexOf(w.f[0].item) + 1) % k.length]; if (have(it)) { opt.item = it; save(); } $('menu').hidden = true; practice(mode, it); };
 addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('menu').hidden) menu(false); else if (playing) menu(true); } });
-document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && playing && mode === 'fight' && !paused) menu(true); });
+document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && playing && ['fight', 'hunt'].includes(mode) && !paused) menu(true); });
 
 // ย้ายปุ่มได้เอง จำเป็นระยะจากมุมขวาล่าง จึงใช้ได้แม้จอเปลี่ยนขนาด
 function layout() { for (const k in pads) { const p = opt.pad[k]; pads[k].style.right = p ? clamp(p[0], 0, innerWidth - 60) + 'px' : ''; pads[k].style.bottom = p ? clamp(p[1], 0, innerHeight - 60) + 'px' : ''; } }
@@ -399,4 +428,4 @@ for (const m of [fx.lines.mesh, ...fx.trails.map(t => t.m)]) m.visible = true; f
 gl.compile(scene, cam); home(); C.trauma = 0;
 document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop);
 // ช่องทางทดสอบอัตโนมัติ
-window.punchLab = { net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared };
+window.punchLab = { hunt, faces, net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared };

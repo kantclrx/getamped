@@ -117,6 +117,7 @@ export function heroGeometry(item, look = 0) {
 }
 
 /* ---------- หน้าตาผู้เล่นอีกสามแบบ: กระดูกและขนาดตัวเดิม ต่างกันแค่หน้าตา ---------- */
+export const THIEF = 4;
 export const LOOKS = [
   { id: 'red', name: 'หมัดแดง', color: '#e3243b' },
   { id: 'knight', name: 'อัศวิน', color: '#2f5cf0' },
@@ -268,6 +269,34 @@ const OUTFIT = {
     b.add(orb, white, { bone: 1, at: [0, .43, -.19], scale: [.065, .06, .05] });
     b.add(sweep([[0, .43, -.18], [-.05, .50, -.36], [-.08, .43, -.58], [-.16, .50, -.84], [-.24, .64, -1.08]], [[.035, .03], [.08, .022], [.105, .022], [.125, .022], [.01, .006]], { seg: 14, n: 8, up: [.88, .47, 0] }), white, { bone: 1 });
     b.add(sweep([[0, .42, -.18], [.07, .37, -.34], [.11, .24, -.52], [.20, .26, -.74], [.30, .38, -.92]], [[.03, .03], [.07, .022], [.09, .022], [.10, .022], [.01, .006]], { seg: 12, n: 8, up: [.88, .47, 0] }), '#cfd6e6', { bone: 1 });
+    return b.done();
+  },
+  // จอมโจร: หมวกทรงสูงเอียง หน้ากากยิ้ม ผ้าคลุมหางนกนางแอ่น  ผู้เล่นเลือกไม่ได้
+  4(item) {
+    const plum = '#3a1552', deep = '#1f0c31', gold = '#ffc93c', white = '#fff6e6', wine = '#c2185b', b = new Build();
+    limbs(b, { sleeve: plum, shoulder: deep, fore: plum, elbow: plum, thigh: deep, shin: deep, knee: deep, fist: white, fist2: '#e5d8ef', cuff: white, shoe: deep, sole: gold, shoe2: deep, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+    b.add(orb, deep, { scale: [.185, .16, .155] }).add(tube, gold, { at: [0, .085, 0], scale: [.182, .035, .150] });
+    b.add(torso([[.001, 0], [.155, .0], [.172, .10], [.235, .25], [.232, .34], [.145, .40], [.001, .43]]), plum, { bone: 1, scale: [1, 1, .74] });
+    // เสื้อกั๊ก กระดุมทอง และผ้าผูกคอ
+    b.add(orb, wine, { bone: 1, at: [0, .20, .115], rot: [-.12, 0, 0], scale: [.085, .20, .085] });
+    for (const y of [.09, .17, .25]) b.add(pip, gold, { bone: 1, at: [0, y, .188 + y * .06], scale: [.017, .017, .014] });
+    for (const s of [-1, 1]) b.add(spike, white, { bone: 1, at: [s * .055, .355, .185], rot: [0, 0, s * 1.75], scale: [.045, .11, .03] });
+    b.add(new T.OctahedronGeometry(1), gold, { bone: 1, at: [0, .36, .205], scale: [.032, .04, .022] });
+    // ผ้าคลุมแฉกสองหาง ข้างในสีไวน์
+    const on = (x, y) => y > .02 ? 1 : 0, cape = (u, v, k = 0) => { const a = lerp(1.12, 5.163, u), r = lerp(.165, .54, v ** .9) + Math.cos(u * 31) * .02 * v + k, tail = Math.abs(Math.sin(u * 6.2832)) ** .6; return [Math.sin(a) * r * 1.05, .55 - v * (.50 + .44 * tail), Math.cos(a) * r - .02 - v * v * .12]; };
+    sheet(b, cape, [24, 8], deep, wine, { pick: on, th: .014 }); sheet(b, (u, v) => cape(u, .90 + v * .11, .012), [24, 2], gold, gold, { pick: on });
+    for (const s of [-1, 1]) sheet(b, (u, v) => { const a = s * lerp(.55, 2.6, u), r = .175 + v * .10; return [Math.sin(a) * r, .40 + v * .20 * Math.sin(u * 2.6 + .3), Math.cos(a) * r - .01]; }, [9, 3], deep, wine, { bone: 1, th: .012 });
+    // หัว หน้ากากขาวยิ้มกว้าง ตาทองเป็นรอยผ่า
+    b.add(orb, deep, { bone: 2, at: [0, .25, -.02], scale: [.232, .235, .222] });
+    sheet(b, (u, v) => { const a = (u - .5) * 2.25, w = 1 - Math.abs(u - .5) * 2; return arc(a, .246 - .022 * v * v, lerp(.385, .055 - w * .055, v), w * .035 * v); }, [12, 7], white, deep, { bone: 2, th: .014 });
+    for (const s of [-1, 1]) { b.add(orb, '#1f0c31', { bone: 2, at: [s * .096, .255, .238], rot: [0, s * .4, s * .42], scale: [.066, .034, .022] }).add(pip, gold, { bone: 2, at: [s * .092, .254, .256], rot: [0, s * .4, s * .42], scale: [.036, .013, .014] }); b.add(spike, wine, { bone: 2, at: [s * .098, .185, .238], rot: [0, s * .4, Math.PI], scale: [.016, .07, .01] }); }
+    b.add(sweep([[-.115, .155, .225], [-.06, .108, .258], [0, .094, .268], [.06, .108, .258], [.115, .155, .225]], [[.004, .004], [.017, .01], [.022, .012], [.017, .01], [.004, .004]], { seg: 12, n: 6 }), wine, { bone: 2 });
+    // หมวกทรงสูงเอียง ปีกโค้ง โบทอง และขนนก
+    const H = { bone: 2, at: [.03, .385, -.02], rot: [-.14, 0, -.20] }, rim = item === 'amp' ? .30 : .345;
+    sheet(b, (u, v) => { const a = u * 6.2832, r = lerp(.15, rim, v); return [Math.sin(a) * r, .01 + v * v * .07 * Math.abs(Math.sin(a)) - v * .015, Math.cos(a) * r]; }, [24, 3], deep, plum, { ...H, th: .014 });
+    b.add(new T.LatheGeometry([[.001, .0], [.205, .0], [.195, .10], [.212, .30], [.232, .38], [.215, .40], [.001, .395]].map(p => new T.Vector2(...p)), 18), deep, H);
+    b.add(tube, gold, { ...H, at: [.042, .445, -.028], scale: [.208, .062, .208] });
+    b.add(sweep([[.20, .44, .0], [.31, .56, -.06], [.36, .72, -.15], [.32, .84, -.27]], [[.012, .012], [.055, .012], [.065, .012], [.004, .004]], { seg: 10, n: 6, up: [.6, 0, .8] }), wine, { bone: 2 });
     return b.done();
   },
 };
