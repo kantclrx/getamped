@@ -3,18 +3,21 @@
 //   node tools/review.mjs all --n 3     ทุกชิ้น ตัวอย่าง 3 เท่า ความคลาดเคลื่อนลดลง
 //   node tools/review.mjs kite --scenes ลองเฉพาะฉากใน tools/review/scenes.mjs ใหม่ แล้วตัดสินใหม่จากตัวเลขที่เก็บไว้
 //   node tools/review.mjs kite --md     พิมพ์ตารางสั้นสำหรับ docs/review.md จากตัวเลขที่เก็บไว้
+//   node tools/review.mjs kite --hints  ลองทำตามคำใบ้จุดอ่อนทุกข้อ เทียบกับยืนเฉยและยกการ์ด (ฉากอยู่ใน tools/review/hints.mjs)
+//   ... --hints --slow 8                แบบเดียวกัน แต่คนกดช้าลงอีก 8 tick รวมเป็นราว 0.43 วินาที (มือถือ)
 //   node tools/review.mjs --selftest    ตรวจตัวเครื่องมือเอง: ใส่ท่าปลอมที่รู้คำตอบ แล้วดูว่าจับได้ไหม
 //   node tools/review.mjs --fit         หาค่า K ใหม่ (เมื่อพลังหรือความยาวยกเปลี่ยนมาก)
 // บอกได้: ท่านี้ช่วยให้ชนะไหม   บอกไม่ได้: ท่านี้สนุกไหม
 import { fork } from 'node:child_process'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-import * as C from './review/core.mjs'; import { DUMMIES, runScenes } from './review/scenes.mjs';
+import * as C from './review/core.mjs'; import { DUMMIES, runScenes } from './review/scenes.mjs'; import { HINTS, KNOWN, hintsOf, runHints } from './review/hints.mjs';
 const { MOVES, ITEMS, SITS, ANSWERS } = C, Z = 2.6; // เส้นตัดสิน: ห่างศูนย์เกิน 2.6 เท่าของความคลาดเคลื่อน (หลอกตาราว 1 ใน 100 ต่อการเทียบหนึ่งครั้ง)
 
 /* ---------- ลูกมือ ---------- */
 const JOB = {
-  ablate: C.ablate, perUse: C.perUse, moments: C.moments, spam: C.spam, scenes: runScenes,
+  ablate: C.ablate, perUse: C.perUse, moments: C.moments, spam: C.spam, scenes: runScenes, hints: runHints,
 };
 
+let SLOW = 0; // --slow 8 = คนกดช้าลงอีก 8 tick (บนมือถือ)
 let JOBS = 2; // จำนวนลูกมือ ลดได้ด้วย --jobs 1 ตอนเครื่องมีคนอื่นใช้
 async function pool(jobs, size = JOBS) {
   const out = new Array(jobs.length); let next = 0, done = 0;
@@ -97,17 +100,46 @@ function table(R) {
     console.log(`| ${LABEL[t.slot] || '(ต่อเนื่อง)'}: ${t.name} | ${t.verdict} | ${say(t.ban)} | ${t.use.toFixed(1)} / ${t.hit.toFixed(0)}% | ${w.join(' · ') || '-'} |`); }
 }
 
+/* ---------- คำใบ้จุดอ่อน ---------- */
+const BRANCH = { idle: 'ยืนเฉย', guard: 'ยกการ์ด', play: 'เล่นปกติ' };
+// ใช้ได้ = ดีกว่าทั้งยืนเฉยและยกการ์ดเกินความคลาดเคลื่อน   คำใบ้ผิด = แย่กว่าอย่างใดอย่างหนึ่ง
+function judgeHint(r, t) {
+  const G = sure(r.d.guard), I = sure(r.d.idle), B = t.bad ? Object.keys(t.bad).map(k => sure(r.d[k])) : [], why = [];
+  let v = r.n < 40 ? 'ตัวอย่างไม่พอ' : t.kind === 'guard' ? (I > 0 ? 'ใช้ได้' : I < 0 ? 'คำใบ้ผิด' : 'ไม่ช่วยอะไร') : t.kind === 'dont' ? (Math.min(...B) > 0 ? 'ใช้ได้' : Math.min(...B) < 0 ? 'คำใบ้ผิด' : 'ไม่ช่วยอะไร') : G < 0 || I < 0 ? 'คำใบ้ผิด' : G > 0 ? (I > 0 ? 'ใช้ได้' : 'ไม่ดีกว่ายืนเฉย') : 'ไม่ดีกว่ายกการ์ด';
+  if (t.kind === 'guard' && G < 0) why.push('ยกการ์ดค้างไว้ตั้งแต่แรกดีกว่ารอจังหวะ'); if (r.d.any) why.push(sure(r.d.any) > 0 ? 'จังหวะนี้เปิดช่องจริง' : 'เข้าตีตอนไหนก็ได้ผลพอกัน'); for (const k of Object.keys(t.also || {})) if (sure(r.d[k]) < 0) why.push(`${k}ดีกว่า`);
+  return { verdict: v, why };
+}
+async function hints(item, n, known = -1) { const slow = SLOW;
+  const foes = Object.keys(ITEMS).filter(x => x !== item), jobs = foes.flatMap(foe => range(0, Math.ceil(n)).map(c => ({ kind: 'hints', item, foe, known, slow, want: Math.ceil(400 * n / foes.length / Math.ceil(n)), seeds: range(20001 + c * 100, 40) }))), res = await pool(jobs), all = {};
+  for (const o of res) for (const k in o) { const a = all[k] ||= { rows: [], same: [] }; a.rows.push(...o[k].rows); a.same.push(...o[k].same); }
+  const src = known < 0 ? HINTS[item] || [] : [[KNOWN[known].t]];
+  return src.flatMap((h, i) => h.map((t, j) => {
+    const { rows: R, same: S } = all[i + '.' + j], r = { hint: i + 1, name: t.name, kind: t.kind || '', fix: t.fix, n: R.length, b: {}, d: {} }; if (!R.length) return { ...r, verdict: 'ยังไม่เจอจังหวะนี้', why: [] };
+    const D = k => est(R.map(x => x.follow.v - x[k].v)); for (const k in R[0]) { const m = f => mean(R.map(x => x[k][f])); r.b[k] = { hit: m('hit') * 100, by: m('by') * 100, taken: m('taken'), dealt: m('dealt'), mark: m('mark') * 100 }; if (k !== 'follow') r.d[k] = D(k); }
+    if (S.length > 20) { const a = r.d.guard, b = est(S.map(x => x.follow.v - x.guard.v)); r.d.any = { m: a.m - b.m, se: Math.hypot(a.se, b.se), n: b.n }; }
+    return { ...r, ...judgeHint(r, t) };
+  }));
+}
+function showHints(item, H) {
+  const w = hintsOf(item); console.log(`\n== คำใบ้ของ ${item} ${ITEMS[item].name}   (แต้ม = โอกาสชนะยกที่เพิ่มขึ้นเมื่อทำตาม ± คลาดเคลื่อน)`);
+  w.forEach((x, i) => { console.log(`${i + 1}. ${x.text}${x.cue ? `   [ป้าย ${x.cue} ที่ ${(x.on || []).join(' ')}]` : ''}`); const L = H.filter(t => t.hint === i + 1); if (!L.length) console.log('   !! ยังไม่มีฉากทดสอบ เพิ่มใน tools/review/hints.mjs');
+    for (const t of L) { console.log(`   ${t.verdict.padEnd(18)} ${t.name} (n=${t.n})${t.why.length ? '  ' + t.why.join(', ') : ''}`); if (!t.n) continue; console.log(`      ตามคำใบ้ ${Object.keys(t.d).map(k => `${k === 'any' ? 'เทียบเข้าตีตอนธรรมดา' : 'ดีกว่า' + (BRANCH[k] || k)} ${pm(t.d[k])}`).join(' | ')}`);
+      console.log(`      โดนท่านั้น/โดนตี/เสียพลัง/ทำพลัง/เหตุการณ์: ${Object.entries(t.b).map(([k, b]) => `${k === 'follow' ? 'ตาม' : BRANCH[k] || k} ${b.by.toFixed(0)}/${b.hit.toFixed(0)}%/${b.taken.toFixed(1)}/${b.dealt.toFixed(1)}/${b.mark.toFixed(0)}%`).join(' | ')}`); if (t.fix) console.log(`      เสนอ "${t.fix.text}" on ${JSON.stringify(t.fix.on || [])} cue "${t.fix.cue || ''}"`); } });
+}
+
 async function main() {
-  const arg = process.argv.slice(2), opt = k => { const i = arg.indexOf(k); return i < 0 ? null : arg.splice(i, 2)[1]; }, n = +(opt('--n') || 1); JOBS = +(opt('--jobs') || 2);
+  const arg = process.argv.slice(2), opt = k => { const i = arg.indexOf(k); return i < 0 ? null : arg.splice(i, 2)[1]; }, n = +(opt('--n') || 1); JOBS = +(opt('--jobs') || 2); SLOW = +(opt('--slow') || 0);
   if (arg[0] === '--fit') return fit(); const out = new URL('../out/review/', import.meta.url); mkdirSync(out, { recursive: true });
-  const md = arg.includes('--md'), sc = arg.includes('--scenes'); for (const k of ['--md', '--scenes']) if (arg.includes(k)) arg.splice(arg.indexOf(k), 1);
+  const md = arg.includes('--md'), sc = arg.includes('--scenes'), hi = arg.includes('--hints'); for (const k of ['--md', '--scenes', '--hints']) if (arg.includes(k)) arg.splice(arg.indexOf(k), 1);
+  if (hi && arg[0] === '--selftest') { for (const [i, k] of KNOWN.entries()) { const [t] = await hints(k.item, n * (k.n || 1), i); console.log(`${t.verdict === k.want ? 'ผ่าน' : 'ไม่ผ่าน'} ${k.about} ควรได้ "${k.want}" ได้ "${t.verdict}" (เทียบยกการ์ด ${pm(t.d.guard)} เทียบยืนเฉย ${pm(t.d.idle)} n=${t.n})`); } return; }
   if (arg[0] === '--selftest') {
     for (const [id, d] of Object.entries(DUMMIES)) { if (arg[1] && arg[1] !== id) continue; d.put(MOVES, ITEMS); C.MUTE.id = d.mute ? d.move : ''; const R = await review(d.item, { n, dummy: id, foes: ['glove', 'umb', 'amp', 'cam'].filter(x => x !== d.item) }); d.undo(MOVES, ITEMS); C.MUTE.id = ''; const t = R.table.find(t => t.r === d.move); show({ ...R, table: [t] }); console.log(`${d.want.includes(t.verdict) ? 'ผ่าน' : 'ไม่ผ่าน'} ${id}: ${d.about} ควรได้ "${d.want.join('" หรือ "')}" ได้ "${t.verdict}"`); }
     return;
   }
   const list = arg[0] === 'all' ? Object.keys(ITEMS) : arg.length ? arg : ['']; if (list.some(i => !ITEMS[i])) { console.log('ใช้: node tools/review.mjs <' + Object.keys(ITEMS).join('|') + '|all> [--n เท่าของตัวอย่าง] [--jobs ลูกมือ]'); process.exitCode = 1; return; }
-  if (md || sc) { for (const item of list) { const f = new URL(item + '.json', out), R = JSON.parse(readFileSync(f)); if (sc) { const S = (await pool([{ kind: 'scenes', item, seeds: 120 }]))[0]; for (const t of R.table) t.scene = S.filter(x => x.move === t.r); }
+  if ((md || sc) && !hi) { for (const item of list) { const f = new URL(item + '.json', out), R = JSON.parse(readFileSync(f)); if (sc) { const S = (await pool([{ kind: 'scenes', item, seeds: 120 }]))[0]; for (const t of R.table) t.scene = S.filter(x => x.move === t.r); }
     R.table = R.table.map(t => ({ ...t, ...judge(t) })); if (sc) { writeFileSync(f, JSON.stringify(R, null, 1)); show(R); } if (md) table(R); } return; }
+  if (hi) { for (const item of list) { const f = new URL(item + (SLOW ? '.slow' : '') + '.hints.json', out), H = md ? JSON.parse(readFileSync(f)).map(r => [r, HINTS[item][r.hint - 1].find(t => t.name === r.name)]).filter(([, t]) => t).map(([r, t]) => ({ ...r, fix: t.fix, ...(r.n ? judgeHint(r, t) : {}) })) : await hints(item, n); writeFileSync(f, JSON.stringify(H)); showHints(item, H); } return; }
   for (const item of list) { const t = Date.now(), R = await review(item, { n }); R.secs = Math.round((Date.now() - t) / 1000); show(R); writeFileSync(new URL(item + '.json', out), JSON.stringify(R, null, 1)); }
 }
 function fit() {
