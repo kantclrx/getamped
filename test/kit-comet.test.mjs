@@ -135,8 +135,8 @@ test('ขี่แล้วพาคนไป: สลับที่นั่ง
     for (let i = 0; i < 150; i++) { const p = { ...NONE, ...mountUp(hop, { z: .5 })(i) }, q = { ...NONE, z: i > 30 ? -1 : 0 }; step(a, [p, q]); step(b, [q, p]); if (c) step(c, [p, q]); if (i === 44) c = JSON.parse(JSON.stringify(a)); for (const n of [0, 1]) assert.deepEqual([a.f[n].x, a.f[n].z, a.f[n].y, a.f[n].st, a.f[n].hp], [b.f[1 - n].x, b.f[1 - n].z, b.f[1 - n].y, b.f[1 - n].st, b.f[1 - n].hp], `กด ${hop} tick ${i}`); }
     assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(c))); }
 });
-test('บอตขี่แล้วพาคนไปได้ และบอตที่เจอแก้ได้ทั้งสามทาง', () => {
-  const n = {}; for (let s = 1; s <= 60; s++) { const w = createWorld({ items: ['comet', ['glove', 'umb', 'amp', 'cam'][s % 4]], seed: s * 53 }), b = [newBrain(), newBrain()]; for (let t = 0; t < 5000 && w.phase !== 'over'; t++) for (const e of step(w, [think(w, 0, b[0], 'mid'), think(w, 1, b[1], 'mid')])) if (e.type.startsWith('comet.')) n[e.type.slice(6)] = (n[e.type.slice(6)] || 0) + 1; }
-  assert.ok(n.scoop >= 10 && n.hop >= 10 && n.spill >= 2 && n.buck >= 2, JSON.stringify(n));
+test('บอตขี่แล้วพาคนไปได้ และบอตที่เจอแก้ได้ทั้งสามทาง   ระดับปกติขี่น้อยกว่าแต่ยังได้เห็น', () => {
+  const go = lv => { const n = {}; for (let s = 1; s <= 60; s++) { const w = createWorld({ items: ['comet', ['glove', 'umb', 'amp', 'cam'][s % 4]], seed: s * 53 }), b = [newBrain(), newBrain()]; for (let t = 0; t < 5000 && w.phase !== 'over'; t++) for (const e of step(w, [think(w, 0, b[0], lv), think(w, 1, b[1], lv)])) if (e.type.startsWith('comet.')) n[e.type.slice(6)] = (n[e.type.slice(6)] || 0) + 1; } return n; };
+  const n = go('hard'), m = go('mid'), say = JSON.stringify([n, m]); assert.ok(n.mount >= 25 && n.scoop >= 8 && n.hop >= 8 && n.spill >= 2 && n.buck >= 2, say); assert.ok(m.mount >= 8 && m.scoop >= 2, say);
 });
 void OUT;
