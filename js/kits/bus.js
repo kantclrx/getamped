@@ -31,7 +31,7 @@ function board(S, w, f, o, side) {
 // ลงรถ: how 0 = ถึงปลายทาง เทลงเป็นกอง   1 = กดกริ่งเอง
 function alight(S, w, f, o, how) {
   const k = f.k, M = S.Math, dx = M.sin(k.a), dz = M.cos(k.a); o.y = 0; [o.x, o.z] = S.inside(w, o.x, o.z, .9); o.inv = 0; ev(S, w, how ? 'bell' : 'dump', f, { to: o.id, px: o.x, pz: o.z, own: o === f ? 1 : 0, big: k.big });
-  if (o === f) { if (how) { S.set(f, 'idle'); f.vx = dx * 4; f.vz = dz * 4; f.inv = 8; return; } if (!w.practice) f.hp = M.max(1, f.hp - 3); tumble(S, f, -dx, -dz); calm(S, w, f); return; }
+  if (o === f) { if (how) { S.set(f, 'idle'); f.vx = dx * 4; f.vz = dz * 4; f.inv = 8; return; } S.cost(w, f, 3); tumble(S, f, -dx, -dz); calm(S, w, f); return; }
   o.combo = M.min(o.combo, 2); S.touchHit(w, f, o, S.MOVES[how ? 'bus_out' : k.big ? 'bus_u2' : 'bus_end'], o.x, o.z, how ? dx : -dx, how ? dz : -dz); calm(S, w, o); // เทกลับเข้าหากลางสนาม
 }
 // สนามเหลือเล็กแค่ไหนก็กลิ้งไม่ถึงขอบอีกฝั่ง
@@ -47,7 +47,7 @@ function bump(S, w, f) {
     if (!pass && k.c > 0 && S.hyp(q, side) < FRAME) continue; // อยู่ในกรอบ รอขึ้นตรงเวลา
     k.r.hits.push(o.id); if (pass) { board(S, w, f, o, side); continue; }
     const s = side < 0 ? -1 : 1, x = M.cos(k.a) * s * .8 + M.sin(k.a) * .6, z = -M.sin(k.a) * s * .8 + M.cos(k.a) * .6; if (o !== f) { S.touchHit(w, f, o, S.MOVES.bus_b, o.x - M.sin(k.a), o.z - M.cos(k.a), x, z); continue; }
-    if (!w.practice) f.hp = M.max(1, f.hp - 3); tumble(S, f, x, z); ev(S, w, 'self', f, { px: f.x, pz: f.z });
+    S.cost(w, f, 3); tumble(S, f, x, z); ev(S, w, 'self', f, { px: f.x, pz: f.z });
   }
 }
 function arrive(S, w, f) {
@@ -81,7 +81,7 @@ const BUS = {
     { text: 'โดนรับขึ้นรถแล้ว กดกระโดดเพื่อกดกริ่ง ลงก่อนถึงริมขอบ' },
     { text: 'ไฟดับทั้งฉาก มองหาไฟหน้ารถ แล้ววิ่งออกข้างเลน', on: ['bus_u'], cue: 'ออกข้างเลน!' },
   ],
-  chase: { foes: ['glove', 'pan', 'amp', 'clock', 'umb'], laws: ['ice', 'sumo', 'wind', 'glass'], hp: [48, 40], back: 'โจรยืนโพสรอรถอยู่ในกรอบ พี่ชิดในรับขึ้นไปส่งบ้าน แล้วฝากป้ายกลับมาให้คุณ',
+  chase: { foes: ['glove', 'pan', 'amp', 'clock', 'umb'], laws: ['ice', 'sumo', 'wind', 'glass'], hp: [42, 40], back: 'โจรยืนโพสรอรถอยู่ในกรอบ พี่ชิดในรับขึ้นไปส่งบ้าน แล้วฝากป้ายกลับมาให้คุณ',
     say: [[(f, o, d) => !f.k.s && d > 1.5 && d < 4, ['bus_s', 'bus_h'], 'ป้ายเก่าขนาดนี้ กดสกิลปักไปรถก็ไม่มาหรอก'], [(f, o, d) => f.k.s > 0 && f.k.c > 40 && f.k.c < 100 && d < 2.4, ['bus_p'], 'ฉันยืนตรงนี้ปลอดภัยดี คุณไม่กล้ากดสกิลดันฉันหรอก']] },
   moves: {
     bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 9, to: 11, next: 16, len: 33, dmg: 3, reach: 1.65, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
@@ -91,8 +91,8 @@ const BUS = {
     bus_s: { skill: 1, name: 'ปักป้าย', lv: 1, from: 19, to: 21, next: 99, len: 38, dmg: 6, reach: 1.7, side: .7, push: 3, stun: 22, react: 'gut', hold: 'bus_h', quiet: 1 },
     bus_h: heavy({ name: 'ปาป้ายเลือกเลน', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
     bus_p: heavy({ name: 'ชิดในหน่อย!', lv: 2, from: 19, to: 23, next: 99, len: 46, dmg: 6, shape: 'cone', reach: 1.9, ang: .8, push: 12, stun: 34, react: 'gut' }),
-    bus_in: heavy({ name: 'รถรับ', lv: 2, dmg: 7, push: 0, stun: 20, react: 'gut' }),
-    bus_out: heavy({ name: 'ลงป้ายนี้', dmg: 2, push: 3, stun: 20, react: 'headR' }),
+    bus_in: heavy({ name: 'รถรับ', lv: 2, dmg: 8, push: 0, stun: 20, react: 'gut' }),
+    bus_out: heavy({ name: 'ลงป้ายนี้', dmg: 4, push: 3, stun: 20, react: 'headR' }),
     bus_end: heavy({ name: 'สุดสายแล้ว', lv: 3, dmg: 17, push: 3, up: 6, react: 'launch' }),
     bus_b: light({ name: 'รถชน', lv: 2, dmg: 16, push: 6, up: 5, react: 'blast' }),
     // ---------- ท่าอื่น ----------
@@ -198,7 +198,8 @@ const BUS = {
       const k = me.k, ride = k.s && b.strap === k.x && rolling(k); if (r > w.R - 1.4) go(hx, hz); else go(ride ? 0 : nx, ride ? 0 : nz);
       if (me.t > 6) { if (ride) q.skill = true; else if (d < 1.7) q.atk = R() < .25; else if (d < 3.6) q[R() < .4 ? 'skill' : 'atk'] = R() < .08; } return true;
     },
-    busy({ w, me, q, L, R }) { if (me.st === 'hurt' && w.f.some(f => f.item === 'bus' && !f.out && f.k?.hits?.includes(me.id)) && R() < L.block * .6) q.jump = true; },
+    // โดนรับขึ้นรถ: นึกออกไหมว่ากดกริ่งได้ ถามตัวเองครั้งเดียวต่อเที่ยว   ง่ายนานๆ ที ปกติครึ่งหนึ่ง เก่งเกือบทุกครั้ง
+    caught({ me, by, q, L, R }) { const k = by.k, i = k.big ? -1 : k.hits.indexOf(me.id); if (i >= 0 && k.t[i] === 3 + Math.round(L.see * .5) && R() < (L.block - .1) * 1.45) q.jump = true; },
     fear(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, ux, uz } = c, k = o.k; if (!k.s || k.e) return false; const [mq, ms] = where(k, me.x, me.z), p = front(k), key = k.x + k.z + k.big; if (b.stop !== key) { b.stop = key; b.brave = R() < L.block + (k.big ? .2 : .35); b.spin = R() < L.block * .35; b.lazy = R() * 16; }
       const tick = k.p.by === me.id && k.p.t > 0, wide = lane(k) + (tick ? .7 : .45), hot = Math.abs(ms) < wide && mq > p - 1 || !k.big && Math.hypot(mq, ms) < FRAME * (tick ? 1.8 : 1) + .35, seen = k.big ? BIG.c - k.c > L.see + b.lazy * .5 : k.c < 58 - b.lazy;

@@ -18,11 +18,12 @@ test('ปุ่ม: อัดแล้วคลายได้ค่าเดิ
 // ทุก tick: พลิกแล้วเดิน ต้องเท่ากับเดินแล้วพลิก ถ้าลืมพลิกช่องไหน ช่องนั้นหรือเหตุการณ์ชนิดนั้นจะผิดทุกครั้งที่โผล่มา
 // ผิดได้นานๆ ครั้งเมื่อทั้งคู่กระทบกันใน tick เดียว เพราะกติกาคิดลำดับ 0 ก่อนจริงๆ
 const near = (a, b, d = .3) => typeof a === 'number' && typeof b === 'number' ? a === b || (!(Number.isInteger(a) && Number.isInteger(b)) && Math.abs(a - b) < d) : typeof a !== 'object' || a === null || b === null ? a === b : Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => near(a[k], b[k], /^v[xz]$/.test(k) ? 9 : .3));
-// เกิดน้อยครั้ง และช้าไป 1 tick ได้ตามลำดับที่นั่ง (ป้ายรู้ว่าบังลูกได้ตอนถึงคิวของตัวเอง)   สองเครื่องเดินลำดับเดียวกันอยู่แล้วจึงไม่เพี้ยนจากกัน
-const LATE = { 'bus.early': .5 };
+// ลืมพลิกช่องไหนจะผิดเกือบทุกครั้ง   ส่วนลำดับที่นั่งทำให้ผิดได้นานๆ ครั้ง: รู้ตัวช้าไป 1 tick (ป้ายรถบังลูก มังกรรู้ว่าคนขี่โดนตี) หรือกระโดดสูงพอดีเส้นตอนคลื่นแม่เหล็กผ่าน
+// เหตุการณ์ที่เกิดไม่ถึง 60 ครั้งเลขแกว่งมาก ยอมถึงครึ่ง   สองเครื่องเดินลำดับเดียวกันเสมอ โลกจึงไม่หลุดจากกัน
+const ODD = n => n < 60 ? .5 : .2;
 test('มุมของแขก: พลิกแล้วเดินต่อเท่ากับเดินแล้วพลิก ทุกช่องและทุกชนิดเหตุการณ์', () => {
   const kinds = {}, fields = {}; let ticks = 0, off = 0; const line = l => l.map(e => ({ ...e })).sort((x, y) => (x.type + x.id + x.to < y.type + y.id + y.to ? -1 : 1)), count = (o, k, ok) => { const c = o[k] ||= [0, 0]; c[0]++; if (!ok) c[1]++; };
-  for (const items of PAIRS) for (let seed = 1; seed <= 6; seed++) {
+  for (const items of PAIRS) for (let seed = 1; seed <= 3; seed++) { // ยกยาวขึ้นเท่าตัว สามยกต่อคู่ได้จำนวน tick เท่าหกยกเดิม
     let a = createWorld({ items, seed: seed * 991 }); const br = [newBrain(), newBrain()]; for (const f of a.f) f.ult = 100;
     for (let k = 0; k < 6000 && !(a.phase === 'over' && a.pt > 5); k++) {
       const q = [think(a, 0, br[0], 'hard'), think(a, 1, br[1], 'hard')], b = flipWorld(a), ea = step(a, q).slice().map(flipEvent), eb = step(b, [q[1], q[0]]).slice(), fa = flipWorld(a); ticks++;
@@ -33,7 +34,7 @@ test('มุมของแขก: พลิกแล้วเดินต่อ
     assert.equal(hashWorld(flipWorld(flipWorld(a))), hashWorld(a));
   }
   console.log(`พลิกมุม: ${ticks} tick ต่างเพราะลำดับ ${off} ชนิดเหตุการณ์ (ครั้ง/ต่าง):`, Object.entries(kinds).map(([k, v]) => k + ' ' + v.join('/')).join(', ')); assert.ok(off < ticks * .01, off + '');
-  for (const [k, [n, bad]] of [...Object.entries(kinds), ...Object.entries(fields)]) assert.ok(bad <= Math.max(1, n * (LATE[k] || .2)), `${k} ${bad}/${n}`);
+  for (const [k, [n, bad]] of [...Object.entries(kinds), ...Object.entries(fields)]) assert.ok(bad <= Math.max(1, n * ODD(n)), `${k} ${bad}/${n}`);
   assert.deepEqual(flipEvent({ type: 'port', id: -1, x: 1 }), { type: 'port', id: -1, x: 1 }); assert.deepEqual(flipEvent({ type: 'parry', id: 0, to: 1, by: 'up' }), { type: 'parry', id: 1, to: 0, by: 'up' }); assert.deepEqual(flipEvent({ type: 'gates', a: [0, 1], b: [1, 0] }), { type: 'gates', a: [0, 1], b: [1, 0] });
   assert.deepEqual(flipEvent({ type: 'swap', a: 0, b: 1, ay: 1, by: 0 }), { type: 'swap', a: 1, b: 0, ay: 1, by: 0 }); assert.deepEqual(flipEvent({ type: 'round', winner: 1 }), { type: 'round', winner: 0 }); assert.equal(flipEvent({ type: 'round', winner: -1 }).winner, -1);
 });
