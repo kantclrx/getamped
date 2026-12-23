@@ -2,6 +2,7 @@
 // มุก = ทุกอย่างยิ่งใหญ่ระดับจักรวาล แต่ความผิดคือลืมล้างจาน   โรลม้วนผมของท่านเป็นดาวมีวงแหวน
 // ภาษาภาพ: ฉีกฟ้ากลางวันให้เห็นฟ้ากลางคืนข้างหลัง ขอบมุก   ทางบินเป็นริบบิ้นคู่จากปลายปีก   รอยส้นสูง = เครื่องหมายตกใจ
 // กติกาอยู่ใน flip.js เหมือนเดิมทุกอย่าง ไฟล์นี้มีแต่ภาพ ท่าทาง และเสียง จังหวะของทุกท่าต้องตรงกับร่างเดิม
+import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
 import { SHADE, LIGHT, shared } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
 const NIGHT = '#241a5e', PEARL = '#fff3e6', ROSE = '#ff6fa8', GOLD = '#ffd37a', DEEP = '#150e3a', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -223,7 +224,7 @@ export default {
     if (s) { const big = s.move === 'flip_f3', hot = big || k.st === FOE; if (n % 14 === 0) wing(V.snd, .13, .8 + s.k * .4); if (n % (big ? 3 : 6) === 0) V.fx.add({ k: n % 12 ? 'sky_blade' : 'sky_tear', p: vec(V, s.x, 1.1, s.z), v: vec(V, rnd(-.5, .5), rnd(.1, .8), rnd(-.5, .5)), g: 1.6, w: .06, h: n % 12 ? .13 : .08, life: .55, rot: rnd(0, 6), dr: 4, ca: c.p, cb: hot ? c.r : c.n, z: 3 }); if (big && n % 5 === 0) V.fx.add({ k: 'sky_moon', p: vec(V, s.x, 1.1, s.z), w: .5, h: .5, w1: .95, h1: .95, rot: s.dx > 0 ? 0 : Math.PI, life: .22, s: rnd(0, 1), ca: c.r, cb: c.n, z: 2 }); }
     if (k.st === FLOOR && k.t > HOME && n % 14 === 0) { wing(V.snd, .16, 1.7); blades(V, k.x, .3, k.z, 0, 0, 1, .3); }
     // เขาตกฉากเพราะเรา: ฟ้าประทับตรา แล้วเขากลายเป็นดาว
-    for (const o of V.w.f) if (o !== f) { const h = q.hot[o.id]; if (h?.on && n - h.at < 260 && (o.out ? o.outBy === 'fall' : o.st === 'fall' && o.y < -3.5)) { h.on = 0; mum(f.id, 1); q.flick = 1; const l = Math.hypot(o.x, o.z) || 1, x = o.x / l * (V.w.R + .4), z = o.z / l * (V.w.R + .4); beam(V, x, z, 1.0, 4.4, .8); put(V, 'sky_mark', x, 1.7, z, 1.5, .8, .95, { tall: 1.25, z: 8 }); put(V, 'sky_net', x, 1.7, z, .5, 1.9, .8, { z: 7 }); blades(V, x, .6, z, 0, 0, 14); boom(V.snd, .8); bell(V.snd, 2093, .2, 1.4, .35); V.tag({ x: x * .85, y: 1.6, z: z * .85 }, 'ไล่ออกจากบ้าน!', f.id ? 0 : 1); } if (!o.out && n % 60 === 0 && h && n - h.at > 260) h.on = 0; }
+    for (const o of V.w.f) if (o !== f) { const h = q.hot[o.id]; if (h?.on && n - h.at < 260 && (o.out ? o.outBy === 'fall' : o.st === 'fall' && o.y < -3.5)) { h.on = 0; mum(f.id, 1); q.flick = 1; const [x, z] = eyes.rim(V.w, o.x, o.z, .4); beam(V, x, z, 1.0, 4.4, .8); put(V, 'sky_mark', x, 1.7, z, 1.5, .8, .95, { tall: 1.25, z: 8 }); put(V, 'sky_net', x, 1.7, z, .5, 1.9, .8, { z: 7 }); blades(V, x, .6, z, 0, 0, 14); boom(V.snd, .8); bell(V.snd, 2093, .2, 1.4, .35); V.tag({ x: x * .85, y: 1.6, z: z * .85 }, 'ไล่ออกจากบ้าน!', f.id ? 0 : 1); } if (!o.out && n % 60 === 0 && h && n - h.at > 260) h.on = 0; }
   },
   hit(V, e) {
     const s = V.snd, q = seat(e.id); q.hot[e.to] = { at: V.w.tick, on: 1 }; tok(s, .36 + e.lv * .11, 1.15 - e.lv * .12); bell(s, note((e.combo || 1) + e.lv - 1), .10 + e.lv * .035, .3 + e.lv * .2); if (e.lv > 2) choir(s, 165, .10, .6);
@@ -323,7 +324,7 @@ export default {
           const far = P.distanceTo(cam.position), tan = far * Math.tan(cam.fov * Math.PI / 360), S = (many ? 2.5 : 3.3) * far / (far + 9.6); for (let q = 0; q < 2; q++) { eye_.copy(P).setY(P.y + .1 * S).project(cam); P.addScaledVector(off, (SPOT[many ? i % 4 : i + 4] - eye_.x) * tan * cam.aspect); P.y += ((many ? .36 : .52) - eye_.y) * tan; } P.y -= (1 - up) * 2.6 * S - Math.sin(time * .8) * .06;
           lady.rotation.set(0, yaw, 0); lady.scale.setScalar(S); lady.u.uA.value.set(k.u > 0 || me.hold > 0 ? 1 : clamp((me.up - .45) * 2, 0, 1), me.flick, k.c > 2 ? 1 : 0); }
         if (mv === 'flip_u' && f.t < 46 && star(w, i)) { cutin.visible = true; cutin.u.uA.value.set(ease((f.t - 3) / 6) * (1 - ease((f.t - 37) / 8)), ease((f.t - 22) / 6), i ? -1 : 1); }
-        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = w.R + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
+        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
         // ---------- รองเท้าทุกข้าง ----------
         rib.used = path.used = 0; let n = 0; for (const q of track.values()) q.on = false;
         const under = (x, z, s) => { const d = shade[n]; d.visible = true; d.position.set(x, .03, z); d.scale.setScalar(s); d.u.uA.value.set(0, 0, 0); };

@@ -1,6 +1,7 @@
 // แหวนเพลิงดื้อ: ในแหวนเขาแพะมีไฟแพะจอมดื้อ มันโขกไปทางหนึ่ง เจ้าของโดนถีบไปอีกทางเสมอ
 // - หงุดหงิด 3 ขั้น: พ่นแต่ละครั้งดังกว่าครั้งก่อน โดนตีก็ยิ่งหงุดหงิด   พ่นขั้นสามแล้วหอบ พ่นไม่ออกไปพักหนึ่ง
 // - ทิศที่พ่นคือทิศที่ก้านชี้ จึงใช้พ่นใส่ พ่นหลังเพื่อพุ่งชน พ่นลงเพื่อบิน และพ่นออกนอกขอบเพื่อถีบตัวกลับ
+import { eyes } from '../maps.js';
 export const PANT = 78, CALM = 130, GO = 11, FARS = [1.3, 3.4, 5, 6.6], WIDE = [.5, .62, .8, 1.05], KICK = [2.5, 6, 10, 15.5], UP = 28, DOWN = 96, SLAM = 2.45, LOCK = 16; // หอบกี่ tick / เงียบไปนานเท่านี้ค่อยหายหงุดหงิดหนึ่งขั้น / ไฟวิ่งเร็วเท่าไร / ไปไกล กว้าง และถีบเจ้าของแรงแค่ไหนในแต่ละขั้น / อัลติ: ลอยขึ้น ลงถึงพื้น รัศมี ล็อกเงาก่อนลงกี่ tick
 const BLAST = ['ring_f0', 'ring_f1', 'ring_f2', 'ring_f3'], DRAG = .905;
 export const loud = k => k.c > 0 ? 0 : k.a + 1; // ครั้งต่อไปจะดังขั้นไหน
@@ -72,7 +73,7 @@ const RING = {
   state: () => ({ a: 0, c: 0, r: 0, d: 9, go: 0, w: 0, lv: 0, tx: 0, tz: 0, v: 0 }),
   pick(S, w, f, id, q) {
     const s = S.hyp(q.x, q.z), o = S.nearest(w, f); f.k.d = s > .3 ? S.Math.atan2(q.x, q.z) : 9; f.k.go = 0;
-    if (id === 'ring_s' && o && s > .3 && S.hyp(o.x - f.x, o.z - f.z) < 5.4 && !S.safe(o) && S.Math.abs(S.wrap(f.k.d - S.dirTo(f, o))) > 2.05 && S.hyp(f.x, f.z) < w.R - .9) return 'ring_b';
+    if (id === 'ring_s' && o && s > .3 && S.hyp(o.x - f.x, o.z - f.z) < 5.4 && !S.safe(o) && S.Math.abs(S.wrap(f.k.d - S.dirTo(f, o))) > 2.05 && S.rad(w, f.x, f.z) < w.R - .9) return 'ring_b';
   },
   hold: (S, w, f, m) => m.id === 'ring_s' && f.k.c <= 0,
   act(S, w, f, q, m, u) {
@@ -118,11 +119,11 @@ const RING = {
       f.vx = f.vz = 0; if (t < UP) return true; if (t === UP) RING.cast(S, w, f); // เราคุมท่าเอง แกนจึงไม่ได้เรียก cast ให้
       if (t < DOWN - LOCK) { // เงาเลื่อนตามก้าน แต่ไฟดื้อจะแถเข้าหาเขาเองด้วย
         const o = S.nearest(w, f), dx = o ? o.x - k.tx : 0, dz = o ? o.z - k.tz : 0, d = S.hyp(dx, dz) || 1, p = o && d > .15 ? (u.mag > .3 ? 2.1 : 4.6) / S.HZ : 0; k.tx += dx / d * p + u.ix * u.mag * 4.4 / S.HZ; k.tz += dz / d * p + u.iz * u.mag * 4.4 / S.HZ;
-        const r = S.hyp(k.tx, k.tz), l = w.R + 1; if (r > l) { k.tx *= l / r; k.tz *= l / r; }
+        [k.tx, k.tz] = S.inside(w, k.tx, k.tz, -1);
       }
       if (t < DOWN - 12) f.y = M.min(11, (t - UP) * .62); else if (t < DOWN) { if (t === DOWN - 12) { f.x = k.tx; f.z = k.tz; f.serial++; S.emit(w, 'ring.dive', { id: f.id, x: f.x, z: f.z, jump: 1 }); } f.y = 11 * (DOWN - t) / 12; }
       if (t === DOWN) {
-        f.y = 0; f.vy = 0; f.x = k.tx; f.z = k.tz; const off = S.hyp(f.x, f.z) > w.R; S.emit(w, 'ring.slam', { id: f.id, x: f.x, z: f.z, off: off ? 1 : 0 }); k.a = 0; k.c = PANT; if (off) { S.set(f, 'fall'); return true; }
+        f.y = 0; f.vy = 0; f.x = k.tx; f.z = k.tz; const off = S.rad(w, f.x, f.z) > w.R; S.emit(w, 'ring.slam', { id: f.id, x: f.x, z: f.z, off: off ? 1 : 0 }); k.a = 0; k.c = PANT; if (off) { S.set(f, 'fall'); return true; }
         for (const o of S.foes(w, f)) { const dx = o.x - f.x, dz = o.z - f.z, d = S.hyp(dx, dz) || .01; if (d < SLAM && o.y < 1.3 && !S.safe(o)) S.touchHit(w, f, o, m, o.x - dx / d * .4, o.z - dz / d * .4, dx / d, dz / d); }
       }
       if (t > DOWN) f.y = 0; if (t >= m.len) S.set(f, 'idle'); return true;
@@ -134,7 +135,7 @@ const RING = {
     if (k.a > 0 && !(f.st === 'atk' && (f.move === 'ring_h' || f.move === 'ring_s')) && --k.r <= 0) { k.a--; k.r = CALM; }
     // ร่วงจากขอบ: พ่นลงถีบตัวกลับขึ้นมา ใช้แทนการคว้าขอบ ถ้ามันหงุดหงิดอยู่จะปลิวไกลเกินขอ
     if (f.buf.skill > 0 && f.hp > 0 && ((f.st === 'fall' && !f.ledge && f.y > -3.2) || (f.st === 'ledge' && f.t > 6))) {
-      const lv = S.Math.max(1, loud(k)), r = S.hyp(f.x, f.z) || 1; f.buf.skill = 0; f.ledge = 1; f.x *= S.Math.min(1, (w.R + .5) / r); f.z *= S.Math.min(1, (w.R + .5) / r); f.y = .05; S.set(f, 'jump'); f.vy = 8.6 + lv * 1.1; f.vx = -f.x / r * (2 + lv * 1.9); f.vz = -f.z / r * (2 + lv * 1.9); f.inv = 10; used(S, w, f, lv); S.emit(w, 'ring.save', { id: f.id, x: f.x, z: f.z, lv, jump: 1 });
+      const lv = S.Math.max(1, loud(k)), r = S.hyp(f.x, f.z) || 1; f.buf.skill = 0; f.ledge = 1; [f.x, f.z] = S.inside(w, f.x, f.z, -.5); const [hx, hz] = w.map === 'ring' ? [-f.x / r, -f.z / r] : S.home(w, f.x, f.z); f.y = .05; S.set(f, 'jump'); f.vy = 8.6 + lv * 1.1; f.vx = hx * (2 + lv * 1.9); f.vz = hz * (2 + lv * 1.9); f.inv = 10; used(S, w, f, lv); S.emit(w, 'ring.save', { id: f.id, x: f.x, z: f.z, lv, jump: 1 });
     }
   },
   hurt(S, w, o, f, m, r) { if (o.k.c > 0 || r.ko || r.dmg < 3 || o.k.a > 1) return; o.k.a++; o.k.r = CALM; S.emit(w, 'ring.huff', { id: o.id, x: o.x, z: o.z, n: o.k.a, hurt: 1 }); },
@@ -143,7 +144,7 @@ const RING = {
     near: 1.7, range: true,
     think(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, lv = loud(k), up = !['down', 'rise', 'ledge', 'climb', 'air', 'fall', 'spawn'].includes(o.st);
-      const bx = me.x - nx * slide(lv), bz = me.z - nz * slide(lv), ok = lv < 2 || Math.hypot(bx, bz) < w.R - .5 + Math.max(0, .68 - L.block) * 5; // บอตธรรมดากะแรงถีบพลาดบ้าง ถีบตัวเองตกฉากให้ขำ
+      const bx = me.x - nx * slide(lv), bz = me.z - nz * slide(lv), ok = lv < 2 || eyes.rad(w, bx, bz) < w.R - .5 + Math.max(0, .68 - L.block) * 5; // บอตธรรมดากะแรงถีบพลาดบ้าง ถีบตัวเองตกฉากให้ขำ
       b.load = 0;
       if (me.ult >= 100 && d < 6.5 && up && R() < L.rate * 1.2) { q.ult = true; return true; }
       if (k.c > 14) { // ไฟหอบ: ถอยออกมาก่อน หรือกันไว้
@@ -160,7 +161,7 @@ const RING = {
       if (up && d > 1.9 && d < 4.6 && s.st !== 'guard' && R() < L.rate * (L.block > .6 ? .5 : .16)) { q.skill = true; go(-nx, -nz); return true; }
       if (up && ok && d > 1.8 && d < FARS[lv] + .6 && R() < L.rate * 1.4) { q.skill = true; go(nx * .5, nz * .5); return true; }
       if (L.block > .6 && d > 3 && ['cam', 'amp', 'seal', 'kite'].includes(o.item) && !(s.st === 'atk' && s.t > 14)) { go(nx, nz, true); return true; } // เจอสายยิง: ยืนอัดไฟเป็นเป้านิ่ง วิ่งเข้าหาก่อน อัดเฉพาะตอนเขาเพิ่งยิงไป
-      if (up && d > 3.2 && d < 6.8 && Math.hypot(me.x - nx * 2.7, me.z - nz * 2.7) < w.R - .5 && R() < L.rate * .55) { b.load = k.a > 0 ? 40 : 60; q.skill = true; go(nx * .5, nz * .5); return true; }
+      if (up && d > 3.2 && d < 6.8 && eyes.rad(w, me.x - nx * 2.7, me.z - nz * 2.7) < w.R - .5 && R() < L.rate * .55) { b.load = k.a > 0 ? 40 : 60; q.skill = true; go(nx * .5, nz * .5); return true; }
       if (d < 2.4 && d > 1.2 && R() < L.rate * .25) { q.jump = true; return true; }
       if (d > 2.4 && d < 3.8 && me.st !== 'run' && R() < L.rate * .5) { go(nx, nz, true); return true; }
       if (d < 2.6 && !open && r < w.R - 3 && R() < .06) { go(-nx, -nz, true); return true; }
@@ -169,13 +170,13 @@ const RING = {
     atk({ me, o, q, b, L, nx, nz, w }) {
       if (me.move === 'ring_s') q.skillHeld = b.load > 0;
       if (me.move === 'ring_h') { q.skillHeld = me.t < b.load && !me.k.go; q.x = nx * .5; q.z = nz * .5; }
-      if (me.move === 'ring_u' && me.t > UP) { const e = L.block > .6 ? .25 : -.16, x = o.x + o.vx * e - me.k.tx, z = o.z + o.vz * e - me.k.tz, l = Math.hypot(x, z); if (l > .5) { q.x = x / l * .8; q.z = z / l * .8; } if (Math.hypot(me.k.tx, me.k.tz) > w.R - .8) { const r = Math.hypot(me.k.tx, me.k.tz); q.x = -me.k.tx / r; q.z = -me.k.tz / r; } }
+      if (me.move === 'ring_u' && me.t > UP) { const e = L.block > .6 ? .25 : -.16, x = o.x + o.vx * e - me.k.tx, z = o.z + o.vz * e - me.k.tz, l = Math.hypot(x, z); if (l > .5) { q.x = x / l * .8; q.z = z / l * .8; } if (eyes.rad(w, me.k.tx, me.k.tz) > w.R - .8) { [q.x, q.z] = eyes.home(w, me.k.tx, me.k.tz); } }
     },
     busy({ me, q, L, R }) { if (['fall', 'ledge'].includes(me.st) && !(me.st === 'fall' && me.ledge) && R() < L.rate * 1.5) q.skill = true; },
     // คนที่สู้กับไฟแพะ: หลบแนวไฟ เข้าไปตีตอนหอบ และอยู่ห่างเงาตอนมันลอยขึ้นฟ้า
     fear(c) {
-      const { w, me, o, q, b, L, s, d, nx, nz, R, go, r } = c, k = o.k;
-      if (o.st === 'atk' && o.move === 'ring_u' && o.t > UP + L.see * .6) { const x = me.x - k.tx, z = me.z - k.tz, l = Math.hypot(x, z) || 1; if (b.sky !== o.seq) { b.sky = o.seq; b.skip = R() < L.block + .25; } if (l < SLAM + 1.1 && (b.skip || o.t < DOWN - 26)) { const e = r > w.R - 1.6 ? .9 : .25; go(x / l * (1 - e) - me.x / (r || 1) * e + nz * b.strafe * .3, z / l * (1 - e) - me.z / (r || 1) * e - nx * b.strafe * .3, true); return true; } return false; }
+      const { w, me, o, q, b, L, s, d, nx, nz, R, go, r, hx, hz } = c, k = o.k;
+      if (o.st === 'atk' && o.move === 'ring_u' && o.t > UP + L.see * .6) { const x = me.x - k.tx, z = me.z - k.tz, l = Math.hypot(x, z) || 1; if (b.sky !== o.seq) { b.sky = o.seq; b.skip = R() < L.block + .25; } if (l < SLAM + 1.1 && (b.skip || o.t < DOWN - 26)) { const e = r > w.R - 1.6 ? .9 : .25; go(x / l * (1 - e) + hx * e + nz * b.strafe * .3, z / l * (1 - e) + hz * e - nx * b.strafe * .3, true); return true; } return false; }
       if (s.st === 'atk' && (s.move === 'ring_s' || s.move === 'ring_h') && !k.go && o.st === 'atk' && me.item !== 'clock' && me.item !== 'soul') {
         if (b.duck !== s.seq) { b.duck = s.seq; const x = R(); if (me.item === 'umb') { b.duckDo = 0; b.spin = x < .36 ? s.seq : 0; } else b.duckDo = x < L.block * .55 ? 1 : x < L.block * .55 + .25 ? 2 : 0; b.side = R() < .5 ? 1 : -1; }
         if (b.duckDo === 1 && d > 1.6) { go(nz * b.side, -nx * b.side, true); return true; } if (b.duckDo === 2) { go(nx, nz, true); if (d < 1.7) q.atk = true; return true; }

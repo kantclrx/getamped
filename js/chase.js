@@ -1,5 +1,6 @@
 // ได้ของแล้วไปไหนต่อ: ลูกน้องมายกซ้อมหนึ่งยก ไม่มีเดิมพัน แล้วเลือกเอง เก็บของกลับบ้าน หรือเสี่ยงปลุกพลังกับจอมโจรตัวจริง   ไฟล์นี้มีแต่กติกาและข้อมูลที่เก็บ ไม่มีภาพ จึงทดสอบได้ (ภาพอยู่ใน chase.view.js)
 // ของเป็นของผู้เล่นตั้งแต่ล่าจบแล้ว ยกซ้อมแพ้หรือข้ามก็ไม่หาย   ปลุกพลังแพ้ = ของค้างอยู่กับโจร ใช้กติกาชิงคืนของเดิมพัน (bet.js)   เก็บแยกจากคลัง (punch-hunt) ข้อมูลตรงนี้พังจึงไม่กระทบของกับเบาะแส
+import { eyes } from './maps.js';
 import { CLASH, LAWS, rand } from './loot.js';
 export const HEAD = 15 * 60, CAP = 45 * 60, ULT = 60; // นาฬิกาสนามเริ่มที่เท่าไร (สนามแคบเร็วขึ้น) / รอดครบเท่านี้ = ชนะ / เริ่มมาอัลติมีแล้วเท่าไร จะได้เห็นท่าใหญ่ของของใหม่
 
@@ -16,7 +17,7 @@ export const SPEC = {
   soul: { foes: ['umb', 'glove', 'clock', 'hero', 'amp'], laws: ['moon', 'ice', 'glass', 'rain'], hp: [50, 45], back: 'ดาบงอนโจรตั้งแต่ก้าวแรก ลอยกลับมาหาคุณเอง',
     say: [[f => f.k.m >= 100 && !f.k.rel && !f.k.off, ['soul_c'], 'แมวอารมณ์ดีเชียว อย่ากดสกิลค้างเรียกมันออกมานะ!'], [f => f.k.off > 0, ['soul_b'], 'ดาบงอนไปแล้ว กดสกิลก้มขอโทษมันสิ ฮ่าๆ']] },
   ring: { foes: ['glove', 'hero', 'clock', 'hook', 'soul'], laws: ['sumo', 'moon', 'rain', 'ice'], hp: [50, 40], back: 'โจรลองพ่นไฟดู ถีบตัวเองตกฉาก แหวนกลิ้งกลับมาหาคุณ',
-    say: [[(f, o, d, w) => f.k.a > 0 && Math.hypot(f.x, f.z) > w.R - 2.2, [], 'ยืนชิดขอบแล้วยังจะพ่นอีก เดี๋ยวก็ถีบตัวเองตกหรอก'], [(f, o, d, w) => d > 2 && d < 5 && Math.hypot(f.x, f.z) < w.R - 1.6, ['ring_b'], 'ดันจอยหนีแล้วกดสกิล มันพุ่งชนเขานะ แต่คุณคงไม่กล้า']] },
+    say: [[(f, o, d, w) => f.k.a > 0 && eyes.rad(w, f.x, f.z) > w.R - 2.2, [], 'ยืนชิดขอบแล้วยังจะพ่นอีก เดี๋ยวก็ถีบตัวเองตกหรอก'], [(f, o, d, w) => d > 2 && d < 5 && eyes.rad(w, f.x, f.z) < w.R - 1.6, ['ring_b'], 'ดันจอยหนีแล้วกดสกิล มันพุ่งชนเขานะ แต่คุณคงไม่กล้า']] },
   flip: { foes: ['cam', 'seal', 'ring', 'clock', 'amp'], laws: ['ice', 'moon', 'sumo', 'rain'], hp: [50, 42], back: 'แตะเลี้ยวกลับมาหาคุณ โดนหัวโจรไปหนึ่งทีด้วย',
     say: [[(f, o, d) => d > 2.8 && !f.k.st, ['flip_s', 'flip_h', 'flip_r'], 'ไกลขนาดนี้ กล้ากดสกิลปาแตะมาไหมล่ะ'], [f => f.k.st === 3 && f.k.t > 20, ['flip_c'], 'แตะหล่นแล้ว กดสกิลเรียกมันกลับสิ แม่ฟังอยู่']] },
   hero: { foes: ['amp', 'umb', 'clock', 'ring', 'hook'], laws: ['sumo', 'glass', 'rain', 'ice'], hp: [48, 38], back: 'โจรเผลอโพสหนึ่งที กางเกงหลุด ทิ้งเข็มขัดไว้แล้ววิ่งหนี',
@@ -81,7 +82,7 @@ export function patience(end) {
     const f = w.f[0], o = w.f[1]; if (w.phase !== 'fight') { me.flee = false; return []; } if (w.time <= end - PUSH) return []; const dx = f.x - o.x, dz = f.z - o.z, d = Math.hypot(dx, dz) || 1;
     const fought = d < NEAR && (f.st === 'guard' || ev.some(e => e.type === 'swing' && e.id === 0)) || ev.some(e => e.type === 'hit' && e.id === 0 || (e.type === 'block' || e.type === 'parry') && (e.id === 0 || e.to === 0));
     if (fought || o.out || o.hp <= 0) me.idle = 0; else if (FREE.includes(f.st) && !['down', 'rise', 'air', 'fall', 'ledge', 'climb'].includes(o.st)) me.idle++; // เขาล้มอยู่ ถอยมาตั้งหลักได้
-    if (me.flee = me.idle > GRACE) { me.end++; me.held++; if (CALM.includes(o.st) && !o.stop && d > 1.2 && Math.hypot(o.x, o.z) < w.R - .3) { o.x += dx / d * RUSH / 60; o.z += dz / d * RUSH / 60; } }
+    if (me.flee = me.idle > GRACE) { me.end++; me.held++; if (CALM.includes(o.st) && !o.stop && d > 1.2 && eyes.rad(w, o.x, o.z) < w.R - .3) { o.x += dx / d * RUSH / 60; o.z += dz / d * RUSH / 60; } }
     return cap(w, me.end);
   };
   return me;

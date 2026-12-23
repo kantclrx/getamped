@@ -2,12 +2,13 @@
 import * as T from '../vendor/three.module.min.js';
 import { Build } from './rig.js';
 import { INK, SHADE, LIGHT, shared } from './look.js';
-import { ARENA } from './sim.js';
+import { ARENA } from './sim.js'; import { Ground, boundsOf } from './ground.view.js'; import { ground } from './maps.js';
 
 const HAZE = 'vec3(.99, .80, .58)';
 export function createWorldView(scene) {
-  const U = shared, land = { value: ARENA };
+  const U = shared, land = { value: ARENA }, wide = { value: 1 }, old = [];
   const add = (g, vs, fs, o = {}, uniforms = {}) => { const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk; ${INK}${SHADE}${fs}`, uniforms: { ...U, ...uniforms }, ...o })); m.frustumCulled = false; scene.add(m); return m; };
+  const plate = new Ground(add);
 
   // ท้องฟ้า
   const sky = add(new T.SphereGeometry(150, 32, 20), `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`, `
@@ -39,7 +40,7 @@ export function createWorldView(scene) {
 
   // พื้นสนาม
   const disc = new T.CircleGeometry(ARENA + .35, 72).rotateX(-Math.PI / 2);
-  add(disc, `varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, `
+  old.push(add(disc, `varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, `
   uniform float uR; varying vec3 vW;
   float band(float r, float a, float w){ float e = fwidth(r); return smoothstep(w + e, w - e, abs(r - a)); }
   void main(){
@@ -68,7 +69,7 @@ export function createWorldView(scene) {
     // น้ำแข็ง: พื้นเงา รอยไถล และแสงวาบเฉียง
     if (uIce > .01) { float sh = noise(p * 1.3) * .6 + noise(p * 3.1 + 5.) * .4, vein = smoothstep(.035, .0, abs(noise(p * .9 + 11.) - .5)) * .7, gl = smoothstep(.72, .95, sin((p.x * .8 + p.y) * 1.1 + sh * 2.2 + cameraPosition.x * .6)); c = mix(c, mix(vec3(.55, .84, .95), vec3(.86, .97, 1.), smoothstep(.42, .60, sh)), uIce * .66 * (1. - inb)); c = mix(c, vec3(1.), max(vein, gl * .55) * uIce * (1. - inb)); }
     gl_FragColor = vec4(c, 1.);
-  }`, {}, { uR: land });
+  }`, {}, { uR: land }));
 
   // ของแข็งในฉากทั้งหมดรวมเป็นชิ้นเดียว
   const b = new Build(), base = new Build(), rock = new T.IcosahedronGeometry(1, 1), box = new T.BoxGeometry(1, 1, 1), cyl = new T.CylinderGeometry(1, 1, 1, 14), cone = new T.ConeGeometry(1, 1, 9), tor = new T.TorusGeometry(1, .1, 8, 40), ball = new T.SphereGeometry(1, 16, 12);
@@ -92,17 +93,18 @@ export function createWorldView(scene) {
   for (let i = 0; i < 16; i++) { const a = i * 2.399, r = 13 + i % 5 * 2.6, s = .35 + (i * 7 % 5) * .18; b.add(rock, i % 3 ? '#a86472' : '#d58a5c', { at: [Math.sin(a) * r, -2.5 + (i * 5 % 7) * .7, Math.cos(a) * r], scale: [s, s * 1.4, s], rot: [i, i * 2, 0] }); }
   b.add(ball, '#e8705a', { at: [46, 34, -88], scale: [8, 8, 8] }); b.add(tor, '#ffd98c', { at: [46, 34, -88], rot: [1.25, .35, 0], scale: [14, 14, 6] });
   const SQ = `q.xz *= (uR + .35) / ${(ARENA + .35).toFixed(2)};`;
-  const VS = o => `attribute vec3 color; attribute vec3 sn; varying vec3 vN, vC, vW; uniform float uOut; uniform vec2 uRes_; uniform float uR; void main(){ vN = normal; vC = color; vec3 q = position; ${o} vW = q; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`;
-  for (const [g, o] of [[b.done(), ''], [base.done(), SQ]]) {
-  add(g, VS(o), `varying vec3 vN, vC, vW; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.);
+  const VS = o => `attribute vec3 color; attribute vec3 sn; varying vec3 vN, vC, vW; uniform float uOut; uniform vec2 uRes_; uniform float uR, uWide; void main(){ vN = normal; vC = color; vec3 q = position; ${o} vW = q; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`;
+  for (const [g, o] of [[b.done(), 'if (dot(q.xz, q.xz) < 700.) q.xz *= uWide;'], [base.done(), SQ]]) { const mine = o === SQ ? old : [];
+  mine.push(add(g, VS(o), `varying vec3 vN, vC, vW; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.);
     if (abs(uInk) > .5) { float k = inkWorld(); float body = step(.1, d); vec3 bg = vec3(uInk > 0. ? 1. : 0.); gl_FragColor = vec4(mix(abs(bg - .78 * (1. - body)), 1. - bg, k), 1.); return; }
     vec3 c = mood(toon(vC, d, rim * .8, vW.y), .8); float dist = length(cameraPosition - vW);
     c = mix(c, mood(${HAZE} * (1. - .35 * uMood), 1.), clamp((dist - 22.) / 95., 0., .62)); c = mix(c, mood(vec3(.98, .66, .52), 1.), smoothstep(-1.5, -10., vW.y) * .8);
-    gl_FragColor = vec4(c, 1.); }`, {}, { uR: land });
+    gl_FragColor = vec4(c, 1.); }`, {}, { uR: land, uWide: wide }));
   // เส้นขอบเฉพาะของในฉาก ใช้การขยายผิวแบบเดียวกับตัวละคร
-  add(g, `attribute vec3 sn; varying float vD; uniform vec2 uRes; uniform float uR; void main(){ vec3 q = position; ${o} vec4 p = projectionMatrix * viewMatrix * vec4(q, 1.); vec2 d = (projectionMatrix * viewMatrix * vec4(sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 2.4 / uRes * 2. * min(p.w, 16.); vD = p.w; gl_Position = p; }`,
-    `varying float vD; void main(){ vec3 c = mix(vec3(.25, .12, .22), mood(${HAZE} * (1. - .35 * uMood), 1.), clamp((vD - 16.) / 80., 0., .7)); gl_FragColor = vec4(uInk > .5 ? vec3(0.) : uInk < -.5 ? vec3(1.) : c, 1.); }`, { side: T.BackSide }, { uR: land });
+  mine.push(add(g, `attribute vec3 sn; varying float vD; uniform vec2 uRes; uniform float uR, uWide; void main(){ vec3 q = position; ${o} vec4 p = projectionMatrix * viewMatrix * vec4(q, 1.); vec2 d = (projectionMatrix * viewMatrix * vec4(sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 2.4 / uRes * 2. * min(p.w, 16.); vD = p.w; gl_Position = p; }`,
+    `varying float vD; void main(){ vec3 c = mix(vec3(.25, .12, .22), mood(${HAZE} * (1. - .35 * uMood), 1.), clamp((vD - 16.) / 80., 0., .7)); gl_FragColor = vec4(uInk > .5 ? vec3(0.) : uInk < -.5 ? vec3(1.) : c, 1.); }`, { side: T.BackSide }, { uR: land, uWide: wide }));
   }
 
-  return { set R(v) { land.value = v; } };
+  // ฉากไหนก็ตาม: พื้นของ tick ก่อน แผ่นไหลระหว่างสอง tick   เศษหินรอบลานถอยออกไปให้พ้นพื้นที่กว้างขึ้น
+  return { set(w, was, a) { land.value = w.R; const on = plate.set(w, was, a); for (const m of old) m.visible = !on; const b = on && boundsOf(ground(w)); wide.value = on ? Math.max(1, wide.value, (Math.max(b.w + Math.abs(b.x), b.h + Math.abs(b.z)) + 4) / 13) : 1; } };
 }

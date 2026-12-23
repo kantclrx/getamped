@@ -2,7 +2,7 @@
 // ภาษาภาพ = สมุดภาพท้องฟ้า: สติกเกอร์ดาวห้าแฉก เส้นสีเทียนลากหาง วงโคจรเส้นประ   สีหางบอกความร้อน เหลืองนวล -> ส้มทอง -> ชมพูจัด
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { ARM, OUT, RING, HOME, DIZZY, RIDE, MOUNT, TRIP, LAP, LAPS, WIDE, BIG, BITE, PRAISE, VAIN, heat, span } from './comet.js';
 const LILAC = '#b9a0ff', PEACH = '#ffd9b5', LEMON = '#fff07a', HOT = '#ff5fa8', NIGHT = '#241f57', AMBER = '#ffab2e', DEEP = '#8f74e8', CREAM = '#fff8e8', TAU = 6.283;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), HANDS = [null, null, null, null]; // ตัวคนถือ ใช้หาว่ามือขวาอยู่ตรงไหน
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), HANDS = Array(8).fill(null); // ตัวคนถือ ใช้หาว่ามือขวาอยู่ตรงไหน
 
 /* ---------- ท่าทาง ---------- */
 const low = { h: [0, .52, .02], hr: [.1, 0, 0], c: [.34, 0, 0], n: [-.15, 0, 0], r: [-.28, .09, -.26], l: [.26, .09, .28], rp: .5 };

@@ -3,6 +3,7 @@
 // - ยืนในกรอบป้าย = โดนรับขึ้นรถ   ยืนขวางเลนนอกกรอบ = โดนชน   คนติดตั๋ว = รถรับกลางทางได้เลย   เจ้าของโดนเหมือนกันทุกข้อ
 // - อยู่บนรถกดกระโดดคือกดกริ่ง ลงก่อนถึงปลายทางได้   รถจอดก่อนถึงขอบเสมอ ไม่ทิ้งใครนอกฉาก
 // - ฟาดป้ายแล้วป้ายหัน รถเปลี่ยนเลนตาม ทำได้จนกว่าไฟหน้าจะติด
+import { eyes } from '../maps.js';
 export const WAIT = 180, HEAD = 40, SPEED = .3, OUT = .22, FRAME = 1.05, LANE = .95, NOTE = 300, RIDE = 48, LAST = 1.3, BELL = 5, DOOR = 4; // รถมาในกี่ tick / ไฟหน้าติดก่อนถึงกี่ tick / วิ่ง tick ละกี่เมตร ตอนเข้า ตอนออก / กรอบป้าย / ครึ่งเลน / ตั๋วติดนานแค่ไหน / นั่งนานสุด / จอดก่อนขอบ / ขึ้นไปกี่ tick ถึงกดกริ่งได้ / กดแล้วประตูเปิดในกี่ tick
 export const BIG = { c: 50, lane: 1.45, v: .37 }, REACH = 2.4, HANG = 1.05, SOON = 45, CUT = 60, NEAR = 1.6, FARTH = 4.4, THROW = 34; // เที่ยวสุดท้าย / ไหล่ดันไปหากรอบได้ไกลแค่ไหน / ห้อยข้างประตูสูงจากพื้นเท่าไร / ลูกที่ยิงมาโดนป้ายลดเวลาได้ถึงเหลือเท่านี้ ครั้งละเท่านี้ / กดแตะปักใกล้ ค้างปาไปปักไกลสุด ใช้กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
@@ -17,7 +18,7 @@ const still = u => { u.drag(.75); u.move(); u.clampEdge(); };
 const along = (S, k, x, z) => { const s = S.Math.sin(k.a), c = S.Math.cos(k.a), dx = x - k.x, dz = z - k.z; return [dx * s + dz * c, dx * c - dz * s]; };
 const spot = (S, k, p, side = 0) => { const s = S.Math.sin(k.a), c = S.Math.cos(k.a); return [k.x + s * p + c * side, k.z + c * p - s * side]; };
 // ถึงปลายทางหรือยัง: กำลังวิ่งออกและเหลือที่ก่อนขอบไม่ถึงหนึ่งช่วงตัว
-const limit = (S, w, k, p) => { const [x, z] = spot(S, k, p), r = S.hyp(x, z); return r > w.R - S.Math.min(LAST, w.R * .4) && x * S.Math.sin(k.a) + z * S.Math.cos(k.a) > 0; };
+const limit = (S, w, k, p) => { const [x, z] = spot(S, k, p), [ox, oz] = S.out(w, x, z); return S.rad(w, x, z) > w.R - S.Math.min(LAST, w.R * .4) && ox * S.Math.sin(k.a) + oz * S.Math.cos(k.a) > 0; };
 
 function plant(S, w, f, x, z, a) { const k = f.k; [k.x, k.z] = S.inside(w, x, z, .6); Object.assign(k, { s: 1, a, c: WAIT, g: 0, e: 0, big: 0, hits: [], o: [], t: [], b: [] }); k.r.hits = []; ev(S, w, 'plant', f, { n: 3 }); }
 
@@ -168,7 +169,7 @@ const BUS = {
   bot: {
     near: 2.3,
     think(c) {
-      const { w, me, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, down = ['down', 'air', 'rise'].includes(s.st);
+      const { w, me, q, b, L, s, d, r, nx, nz, R, go, ux, uz } = c, k = me.k, down = ['down', 'air', 'rise'].includes(s.st);
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = R(); if (x < .05) { q.guard = q.atk = true; return true; } if (x < .10) { q.guard = q.skill = true; return true; } }
       const shot = w.shots.find(e => e.by !== me.id && (me.x - e.x) * e.dx + (me.z - e.z) * e.dz > 0 && Math.hypot(me.x - e.x, me.z - e.z) < 3.4); if (shot && b.sign !== shot.n && me.st !== 'run') { b.sign = shot.n; if (R() < L.block * (k.s ? 1.2 : .8)) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d > 1.2 && d < 6 && !down && R() < L.rate * (s.st === 'atk' || s.st === 'lower' || s.st === 'stun' ? 2 : .7)) { q.ult = true; return true; }
@@ -181,33 +182,33 @@ const BUS = {
         const eta = (mq - p) / SPEED; if (eta > 14 && eta < 32 && Math.abs(ms) < LANE + .5 && d > 1.5 && Math.abs(nx * Math.cos(k.a) - nz * Math.sin(k.a)) < .7 && b.strap !== k.x) { b.strap = k.x; if (R() < L.spice * 1.6) { q.jump = true; return true; } }
         if (k.c > 24 && d < 2.2 && ds < REACH && way > .72 && ds > .5 && !down && R() < L.rate * 5) { q.skill = true; return true; }
         if (ds < 1 && d < 1.9 && k.c > 8) { q.atk = R() < L.rate * 3; if (!out) { go(nx * .3, nz * .3); return true; } } // เขายืนในกรอบพอดี ตรึงไว้
-        if (out && mq > p - 1.2 && R() < L.block + .45) { const g = ms >= 0 ? 1 : -1, x = Math.cos(k.a) * g, z = -Math.sin(k.a) * g, i = r > w.R - 1.6 && x * me.x + z * me.z > 0 ? -1 : 1; go(x * i, z * i, true); return true; } return false;
+        if (out && mq > p - 1.2 && R() < L.block + .45) { const g = ms >= 0 ? 1 : -1, x = Math.cos(k.a) * g, z = -Math.sin(k.a) * g, i = r > w.R - 1.6 && x * ux + z * uz > 0 ? -1 : 1; go(x * i, z * i, true); return true; } return false;
       }
       if (d < 2.2 && ds < REACH && ds > .5 && way > .76 && k.c < 82 && !down && R() < L.rate * 3) { q.skill = true; return true; }
       if (me.st === 'run' && k.c > 70 && ds > 3.4 && d < 3.4 && R() < L.rate) { q.skill = true; return true; }
-      if (k.c < 120 && d < 3.6 && ds < 3.4 && way < .7 && s.st !== 'atk') { const x = s.x - sx / ds * 1.4 - me.x, z = s.z - sz / ds * 1.4 - me.z, l = Math.hypot(x, z) || 1; if (Math.hypot(me.x + x, me.z + z) < w.R - .8) { go(x / l + nz * .2 * b.strafe, z / l - nx * .2 * b.strafe, l > 1.6); return true; } } // อ้อมไปอยู่คนละฝั่งกับป้าย
+      if (k.c < 120 && d < 3.6 && ds < 3.4 && way < .7 && s.st !== 'atk') { const x = s.x - sx / ds * 1.4 - me.x, z = s.z - sz / ds * 1.4 - me.z, l = Math.hypot(x, z) || 1; if (eyes.rad(w, me.x + x, me.z + z) < w.R - .8) { go(x / l + nz * .2 * b.strafe, z / l - nx * .2 * b.strafe, l > 1.6); return true; } } // อ้อมไปอยู่คนละฝั่งกับป้าย
       return false;
     },
     atk({ w, me, q, b, s, d, R }) {
-      const k = me.k; void w; if (me.move === 'bus_s' && me.t < 13 && k.v > 8) q.skillHeld = b.turn > 0; if (me.move === 'bus_h') { q.skillHeld = me.t < b.turn && !(d < 1.7 && s.st === 'atk'); const e = Math.hypot(s.x, s.z) || 1; q.x = s.x / e; q.z = s.z / e; }
+      const k = me.k; void w; if (me.move === 'bus_s' && me.t < 13 && k.v > 8) q.skillHeld = b.turn > 0; if (me.move === 'bus_h') { q.skillHeld = me.t < b.turn && !(d < 1.7 && s.st === 'atk'); const [x, z] = eyes.home(w, s.x, s.z); q.x = -x; q.z = -z; }
       if (me.move === 'bus_o' && k.h.by >= 0 && k.h.t > 3) { const x = s.x - me.x, z = s.z - me.z, f = x * Math.sin(me.face) + z * Math.cos(me.face), side = Math.abs(x * Math.cos(me.face) - z * Math.sin(me.face)); if (f > .3 && f < 3 && side < 1.3 || k.h.t > 7 && R() < .5) q.atk = true; }
     },
     // ลอยอยู่: รถกำลังมาก็ชูมือโหน   ไม่มีรถก็ขึ้นคันเล็กข้ามไปหา ใกล้แล้วทุ่มเสา
-    air({ me, q, b, d, nx, nz, r, w, R, go }) {
-      const k = me.k, ride = k.s && b.strap === k.x && rolling(k); if (r > w.R - 1.4) go(-me.x / r, -me.z / r); else go(ride ? 0 : nx, ride ? 0 : nz);
+    air({ me, q, b, d, nx, nz, r, w, R, go, hx, hz }) {
+      const k = me.k, ride = k.s && b.strap === k.x && rolling(k); if (r > w.R - 1.4) go(hx, hz); else go(ride ? 0 : nx, ride ? 0 : nz);
       if (me.t > 6) { if (ride) q.skill = true; else if (d < 1.7) q.atk = R() < .25; else if (d < 3.6) q[R() < .4 ? 'skill' : 'atk'] = R() < .08; } return true;
     },
     // โดนรับขึ้นรถ: นึกออกไหมว่ากดกริ่งได้ ถามตัวเองครั้งเดียวต่อเที่ยว   ง่ายนานๆ ที ปกติครึ่งหนึ่ง เก่งเกือบทุกครั้ง
     caught({ me, by, q, L, R }) { const k = by.k, i = k.big ? -1 : k.hits.indexOf(me.id); if (i >= 0 && k.t[i] === 3 + Math.round(L.see * .5) && R() < (L.block - .1) * 1.45) q.jump = true; },
     fear(c) {
-      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k; if (!k.s || k.e) return false; const [mq, ms] = where(k, me.x, me.z), p = front(k), key = k.x + k.z + k.big; if (b.stop !== key) { b.stop = key; b.brave = R() < L.block + (k.big ? .2 : .35); b.spin = R() < L.block * .35; b.lazy = R() * 16; }
+      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, ux, uz } = c, k = o.k; if (!k.s || k.e) return false; const [mq, ms] = where(k, me.x, me.z), p = front(k), key = k.x + k.z + k.big; if (b.stop !== key) { b.stop = key; b.brave = R() < L.block + (k.big ? .2 : .35); b.spin = R() < L.block * .35; b.lazy = R() * 16; }
       const tick = k.p.by === me.id && k.p.t > 0, wide = lane(k) + (tick ? .7 : .45), hot = Math.abs(ms) < wide && mq > p - 1 || !k.big && Math.hypot(mq, ms) < FRAME * (tick ? 1.8 : 1) + .35, seen = k.big ? BIG.c - k.c > L.see + b.lazy * .5 : k.c < 58 - b.lazy;
-      if (b.brave && hot && seen) { const g = ms >= 0 ? 1 : -1, x = Math.cos(k.a) * g, z = -Math.sin(k.a) * g, i = r > w.R - 1.5 && x * me.x + z * me.z > 0 ? -1 : 1; go(x * i, z * i, true); return true; }
+      if (b.brave && hot && seen) { const g = ms >= 0 ? 1 : -1, x = Math.cos(k.a) * g, z = -Math.sin(k.a) * g, i = r > w.R - 1.5 && x * ux + z * uz > 0 ? -1 : 1; go(x * i, z * i, true); return true; }
       if (b.spin && k.c > HEAD + 24 && WAIT - k.c > L.see + 10) { const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || 1; if (l < 2.6 && l < d + .4 && s.st !== 'atk') { go(x / l, z / l); if (l < 1.5) { q.atk = true; b.spin = 0; } return true; } }
       void nx; void nz; return false;
     },
     taste: (w, me, o) => { const k = me.k; if (!k?.s || k.big || k.e) return 0; return Math.hypot(o.x - k.x, o.z - k.z) < 2 ? -1.5 : 0; },
-    mend({ w, me, q }) { const k = me.k; if (!k?.s || !q.skill || me.st !== 'run') return; const l = Math.hypot(me.x + Math.sin(me.face) * 3, me.z + Math.cos(me.face) * 3); if (l > w.R - .5) q.skill = false; },
+    mend({ w, me, q }) { const k = me.k; if (!k?.s || !q.skill || me.st !== 'run') return; const l = eyes.rad(w, me.x + Math.sin(me.face) * 3, me.z + Math.cos(me.face) * 3); if (l > w.R - .5) q.skill = false; },
   },
 };
 // โหนราว: ชูมือรอรถ แล้วห้อยข้างประตูฝั่งที่เราอยู่ รถของใครก็ได้   คว้าติดแล้วไปกับรถ กดปุ่มไหนก็ปล่อยแล้วถีบ   ไม่มีรถ = คันเล็กมารับหนึ่งช่วงตัว แล้วทิ้งแบบเสียท่า
@@ -224,7 +225,7 @@ function strap(S, w, f, q, m, u) {
     if (k.h.t > 3 && (f.buf.atk > 0 || f.buf.skill > 0 || f.buf.jump > 0)) { f.buf.jump = 0; const a = b.a; S.start(w, f, 'bus_o2', S.NONE); f.face = a; f.vx = M.sin(a) * 8.5; f.vz = M.cos(a) * 8.5; f.vy = 1.6; } return true;
   }
   // คันเล็ก
-  const n = t - 24; if (n > 24) { if (n === 25) { f.vy = 1.5; f.vx *= .3; f.vz *= .3; } return; } const l = S.hyp(f.x, f.z), wall = l > w.R - .9 && f.x * M.sin(f.face) + f.z * M.cos(f.face) > 0; f.vx = wall ? 0 : M.sin(f.face) * 6.4; f.vz = wall ? 0 : M.cos(f.face) * 6.4; f.y += (.7 - f.y) * .3; f.vy = 0; u.move();
+  const n = t - 24; if (n > 24) { if (n === 25) { f.vy = 1.5; f.vx *= .3; f.vz *= .3; } return; } const [ox, oz] = S.out(w, f.x, f.z), wall = S.rad(w, f.x, f.z) > w.R - .9 && ox * M.sin(f.face) + oz * M.cos(f.face) > 0; f.vx = wall ? 0 : M.sin(f.face) * 6.4; f.vz = wall ? 0 : M.cos(f.face) * 6.4; f.y += (.7 - f.y) * .3; f.vy = 0; u.move();
   for (const o of S.foes(w, f)) if (!f.hits.includes(o.id) && !S.safe(o) && o.y < 1.4 && S.hyp(o.x - f.x - M.sin(f.face) * .4, o.z - f.z - M.cos(f.face) * .4) < .95) { f.hits.push(o.id); S.touchHit(w, f, o, S.MOVES.bus_m, f.x, f.z, M.sin(f.face), M.cos(f.face)); } return true;
 }
 for (const id of ['bus_in', 'bus_out', 'bus_end', 'bus_b', 'bus_m', 'bus_u2']) BUS.moves[id].notrail = 1;
