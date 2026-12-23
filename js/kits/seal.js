@@ -30,9 +30,9 @@ function blink(S, w, f, m, x, z, cut) {
   if (cut && d > 1.2) for (const o of S.foes(w, f)) if (!S.safe(o) && o.y < 1.6 && segDist(S, ax, az, x, z, o.x, o.z) < .85) { S.touchHit(w, f, o, m, o.x, o.z, dx / d, dz / d); f.hits.push(o.id); }
   const o = S.nearest(w, f); if (o) f.face = S.dirTo(f, o);
 }
-function use(S, w, f, i) { const k = f.k; if (i === T_TAG) { k.tag = 0; k.by = -1; } else if (i === T_HOME) k.o = 0; else k.m.splice(i, 1); }
+function use(S, w, f, i) { const k = f.k; if (i === T_TAG) { S.look(w, f, w.f[k.by]); k.tag = 0; k.by = -1; } else if (i === T_HOME) k.o = 0; else k.m.splice(i, 1); }
 function throwOne(S, w, f, face, t = 0) { const x = S.Math.sin(face), z = S.Math.cos(face); f.k.m.push([f.x + x * .6, f.z + z * .6, x, z, 0, t]); S.emit(w, 'seal.throw', { id: f.id, x: f.x + x * .6, z: f.z + z * .6, dx: x, dz: z }); }
-function stick(S, w, f, o) { const k = f.k; if (k.tag > 0) { k.tag = TAG; return; } k.tag = TAG; k.by = o.id; S.emit(w, 'seal.stick', { id: f.id, to: o.id, x: o.x, z: o.z }); }
+function stick(S, w, f, o) { const k = f.k; if (k.tag > 0 && (k.by === o.id || !S.many(w))) { k.tag = TAG; return; } k.tag = TAG; k.by = o.id; S.emit(w, 'seal.stick', { id: f.id, to: o.id, x: o.x, z: o.z }); }
 // ลำดับเส้นอัลติ: จากตัวเรา ไปเล่มใกล้สุดเรื่อยๆ แล้ววนกลับจุดเริ่ม   ไม่มีมีดเลย = เส้นเดียวพุ่งผ่านคู่ต่อสู้
 function route(S, w, f) {
   const pts = f.k.m.filter(p => p[4] === 1).map(p => [p[0], p[1]]), L = [[f.x, f.z]]; let c = L[0];
@@ -50,7 +50,7 @@ export default {
   },
   weak: [
     { text: 'เส้นแดงโผล่เมื่อไรให้ก้าวออกข้าง แล้วไปตีตรงมีดที่สว่าง', on: ['seal_w', 'seal_h'], cue: 'หลบเส้น!' },
-    { text: 'ตีมีดที่ปักอยู่ให้ไถลตกขอบ เขาวาร์ปตามไปก็ร่วงเอง' },
+    { text: 'เขามีมีดแค่สามเล่ม ปักหมดมือแล้วปาไม่ได้อีก รีบเข้าไปตีตอนนั้น' },
     { text: 'ตอนเขาคุกเข่าง้างตรา ตีให้โดนตัวก่อน เส้นทั้งหมดจะหายไป', on: ['seal_u'], cue: 'ตีเขาเลย!' },
   ],
   moves: {

@@ -7,6 +7,8 @@ export const ZONE = { hero_b1: [1.45, 1.35], hero_b3: [1.9, 2.3], hero_uf: [1.7,
 export const behind = (S, f, o) => S.Math.abs(S.wrap(S.dirTo(f, o) - f.face)) > 1.6;
 const HEROIC = { atk: 'hero_a1', skill: 'hero_x', dash: 'hero_e', rskill: 'hero_r', jatk: 'hero_jh', jskill: 'hero_v', gatk: 'hero_g', gskill: 'hero_k', ult: 'hero_u' };
 
+// คนที่มีพลุติดตัว   มีเกินสองคนต้องจำว่าใคร (k.by) ไม่ใช่คนที่ใกล้ที่สุด
+function star(S, w, f) { if (!S.many(w) || !f.k.n) return S.nearest(w, f); const o = w.f[f.k.by]; return o && !o.out ? o : null; }
 // ระเบิดหลังฉาก: ใครอยู่ในวงข้างหลังก็โดน
 function blast(S, w, f, move) {
   const [D, r] = ZONE[move], x = f.x - S.Math.sin(f.face) * D, z = f.z - S.Math.cos(f.face) * D; S.emit(w, 'hero.boom', { id: f.id, x, z, r, big: move === 'hero_b1' ? 0 : 1 });
@@ -14,13 +16,13 @@ function blast(S, w, f, move) {
 }
 // ฮีโร่ไม่หันไปมองระเบิด: พลุทำงานเฉพาะคนที่อยู่ข้างหลัง
 function boom(S, w, f) {
-  const k = f.k, o = S.nearest(w, f), n = k.n; if (!n || !o) return blast(S, w, f, 'hero_b1');
+  const k = f.k, o = star(S, w, f), n = k.n; if (!n || !o) return blast(S, w, f, 'hero_b1');
   if (S.safe(o)) { S.emit(w, 'hero.wait', { id: f.id }); return; } // เขายังไม่ลุก พลุยังอยู่
   k.n = 0; if (!behind(S, f, o)) { S.emit(w, 'hero.dud', { id: f.id, x: o.x, z: o.z, front: 1 }); return; }
   const d = S.hyp(o.x - f.x, o.z - f.z) || 1; S.emit(w, 'hero.pop', { id: f.id, x: o.x, z: o.z, n }); S.touchHit(w, f, o, S.MOVES['hero_n' + n], o.x, o.z, (o.x - f.x) / d, (o.z - f.z) / d);
 }
 function change(S, w, f, t) { const k = f.k; k.h = 1; k.t = t; k.s = 0; k.n = 0; k.d = 0; S.emit(w, 'hero.change', { id: f.id, x: f.x, z: f.z }); }
-const away = (S, w, f) => { const o = S.nearest(w, f); if (o) f.face = S.wrap(S.dirTo(f, o) + S.Math.PI); };
+const away = (S, w, f) => { const o = star(S, w, f); if (o) f.face = S.wrap(S.dirTo(f, o) + S.Math.PI); };
 
 const HERO_KIT = {
   id: 'hero',
@@ -28,7 +30,7 @@ const HERO_KIT = {
     slots: { atk: 'hero_1', skill: 'hero_s', hold: 'hero_h', dash: 'hero_d', rskill: 'hero_r', jatk: 'hero_j', jskill: 'hero_v', gatk: 'hero_g', gskill: 'hero_k', ult: 'hero_u' } },
   weak: [
     { text: 'โพสยาวหลายฉากให้วิ่งไปเตะ กางเกงหลุด ต้องถ่ายใหม่หมด โพสสั้นให้ยกการ์ด', on: ['hero_h'], cue: 'เตะเลย!' },
-    { text: 'ถอยไปไกลๆ ตอนเขาโพส ไม่มีคนดู เข็มขัดไม่ยอมนับฉากให้' },
+    { text: 'แปลงร่างแล้วอย่าหนี เข้าไปตี ทุกทีที่โดน เวลาเป็นฮีโร่จะหดลง' },
     { text: 'โดนติดพลุแล้ว พอเขาหันหลังโพสให้ยกการ์ดค้างไว้ อย่าวิ่งเข้าไป', on: ['hero_x'], cue: 'ยกการ์ด!' },
   ],
   moves: {
@@ -73,7 +75,7 @@ const HERO_KIT = {
   pick(S, w, f, id) { const k = f.k; if (k.d > 0 && (id === 'hero_s' || id === 'hero_r')) return 'hero_p'; if (id === 'hero_r' && k.r > 0) return 'hero_r2'; if (id === 'hero_v' && k.v) return k.h ? 'hero_jh' : 'hero_j'; },
   hold: (S, w, f) => !f.k.d,
   act(S, w, f, q, m, u) {
-    const k = f.k, M = S.Math, id = f.move, t = f.t, o = S.nearest(w, f), still = () => { u.drag(.75); u.move(); u.clampEdge(); };
+    let o = S.nearest(w, f); const k = f.k, M = S.Math, id = f.move, t = f.t, still = () => { u.drag(.75); u.move(); u.clampEdge(); };
     if (t === 1) { k.p = POSES.includes(id) ? 1 : 0; k.e = 0; k.g = 0; k.m = 0; if (id === 'hero_s') { k.q = 0; k.c = 0; } }
     if (id === 'hero_s' || id === 'hero_h') {
       still(); if (id === 'hero_h') k.p = k.e ? 0 : 1; if (t === (id === 'hero_h' ? 5 : 2)) away(S, w, f);
@@ -88,7 +90,7 @@ const HERO_KIT = {
     }
     if (id === 'hero_p') { still(); if (t === m.from) { k.d = 0; S.emit(w, 'hero.up', { id: f.id }); } if (t >= m.len) S.set(f, 'idle'); return true; }
     if (id === 'hero_x') { // เขาอยู่ข้างหน้าต้องหมุนตัวก่อน จึงช้ากว่า
-      still(); if (t === 1 && o && !behind(S, f, o)) k.g = 13; if (t === 6 && k.g) away(S, w, f); const T = t - k.g;
+      still(); const p = star(S, w, f); if (t === 1 && p && !behind(S, f, p)) k.g = 13; if (t === 6 && k.g) away(S, w, f); const T = t - k.g;
       if (T === m.from) { boom(S, w, f); k.p = 0; } if (T >= m.len) S.set(f, 'idle'); return true;
     }
     if (id === 'hero_r' || id === 'hero_r2') {
@@ -102,13 +104,13 @@ const HERO_KIT = {
     if (id === 'hero_u') {
       if (t < 30) { still(); if (o) f.face = S.dirTo(f, o); return true; } if (t === 30) { HERO_KIT.cast(S, w, f); k.p = 0; }
       if (t < 50) { f.vx = f.vz = 0; f.y = 1.9 * M.sin(M.min(1, (t - 29) / 14) * 1.57); if (o && t < 38) f.face = S.dirTo(f, o); if (t === 38) aim(S, w, f, o, 7.5); return true; }
-      if (t <= 60) { const r = 61 - t; f.vx = (k.x - f.x) / r * S.HZ; f.vz = (k.z - f.z) / r * S.HZ; f.y = 1.9 * (r - 1) / 11; u.move(); if (o && !k.g && !S.safe(o) && S.hyp(o.x - f.x, o.z - f.z) < 1.15 && M.abs(o.y - f.y) < 2) { k.g = 1; const h = S.touchHit(w, f, o, S.MOVES.hero_uk, o.x, o.z, M.sin(f.face), M.cos(f.face)); if (h === 'hit') { k.n = 3; k.ft = FUSE; } } if (t === 60) { f.y = 0; f.vx = f.vz = 0; k.p = 1; S.emit(w, 'hero.stand', { id: f.id, x: f.x, z: f.z }); } return true; }
-      still(); if (t === 90) { k.p = 0; const hot = k.n > 0 && o && behind(S, f, o) && !S.safe(o); k.n = 0; if (hot) { const d = S.hyp(o.x - f.x, o.z - f.z) || 1; S.emit(w, 'hero.end', { id: f.id, x: o.x, z: o.z }); S.touchHit(w, f, o, S.MOVES.hero_uf, o.x, o.z, (o.x - f.x) / d, (o.z - f.z) / d); } else blast(S, w, f, 'hero_uf'); }
+      if (t <= 60) { const r = 61 - t; f.vx = (k.x - f.x) / r * S.HZ; f.vz = (k.z - f.z) / r * S.HZ; f.y = 1.9 * (r - 1) / 11; u.move(); if (o && !k.g && !S.safe(o) && S.hyp(o.x - f.x, o.z - f.z) < 1.15 && M.abs(o.y - f.y) < 2) { k.g = 1; const h = S.touchHit(w, f, o, S.MOVES.hero_uk, o.x, o.z, M.sin(f.face), M.cos(f.face)); if (h === 'hit') { k.n = 3; k.ft = FUSE; if (S.many(w)) k.by = o.id; } } if (t === 60) { f.y = 0; f.vx = f.vz = 0; k.p = 1; S.emit(w, 'hero.stand', { id: f.id, x: f.x, z: f.z }); } return true; }
+      still(); if (t === 90) { k.p = 0; o = star(S, w, f); const hot = k.n > 0 && o && behind(S, f, o) && !S.safe(o); k.n = 0; if (hot) { const d = S.hyp(o.x - f.x, o.z - f.z) || 1; S.emit(w, 'hero.end', { id: f.id, x: o.x, z: o.z }); S.touchHit(w, f, o, S.MOVES.hero_uf, o.x, o.z, (o.x - f.x) / d, (o.z - f.z) / d); } else blast(S, w, f, 'hero_uf'); }
       if (t >= m.len) S.set(f, 'idle'); return true;
     }
   },
   cast(S, w, f) { const k = f.k, left = k.t; change(S, w, f, S.Math.max(left, 210)); S.emit(w, 'hero.finale', { id: f.id, x: f.x, z: f.z }); },
-  hit(S, w, f, o, m, r) { if (!f.k.h || !PLANT[m.id] || r.ko) return; f.k.n = S.Math.min(3, f.k.n + 1); f.k.ft = FUSE; S.emit(w, 'hero.plant', { id: f.id, to: o.id, x: o.x, z: o.z, n: f.k.n }); },
+  hit(S, w, f, o, m, r) { if (!f.k.h || !PLANT[m.id] || r.ko) return; if (S.many(w)) { if (f.k.by !== o.id) f.k.n = 0; f.k.by = o.id; } f.k.n = S.Math.min(3, f.k.n + 1); f.k.ft = FUSE; S.emit(w, 'hero.plant', { id: f.id, to: o.id, x: o.x, z: o.z, n: f.k.n }); },
   // โดนกลางโพส: คัต! เข็มขัดหลุด
   hurt(S, w, o, f, m) {
     const k = o.k; if (k.p) { k.p = 0; S.emit(w, 'hero.cut', { id: o.id, to: f.id, x: o.x, z: o.z, n: k.s }); k.s = 0; k.n = 0; if (k.h) k.t = S.Math.max(1, k.t - 120); else k.d = PANTS; }
@@ -117,11 +119,19 @@ const HERO_KIT = {
   tick(S, w, f) {
     const k = f.k, act = f.st === 'atk'; if (k.r > 0) k.r--; if (!act) k.p = 0; if (f.y <= 0 && f.st !== 'jump' && !act) k.v = 0;
     if (k.h && !(act && f.move === 'hero_u') && --k.t <= 0) { k.h = 0; k.t = 0; k.n = 0; S.emit(w, 'hero.over', { id: f.id, x: f.x, z: f.z }); }
-    if (k.n > 0 && !act && --k.ft <= 0) { const o = S.nearest(w, f) || f; k.n = 0; S.emit(w, 'hero.dud', { id: f.id, x: o.x, z: o.z, front: 0 }); }
+    if (k.n > 0 && !act && (--k.ft <= 0 || S.many(w) && !star(S, w, f))) { const o = star(S, w, f) || f; k.n = 0; S.emit(w, 'hero.dud', { id: f.id, x: o.x, z: o.z, front: 0 }); }
     if (k.d > 0) { if (--k.d === 0) S.emit(w, 'hero.up', { id: f.id }); if (f.st === 'run' || f.st === 'walk') { f.vx *= .86; f.vz *= .86; } } // กางเกงกองที่ข้อเท้า วิ่งไม่ออก
   },
   drill(f) { if (f.k) { f.k.d = 0; if (f.k.t > 1) f.k.t = 1; } },
   bot: {
+    // ตะลุมบอน: ติดพลุใครไว้ต้องไประเบิดคนนั้น   ยังไม่แปลงร่างก็รอจังหวะที่ไม่มีใครสนใจ แล้วโพสให้คนทั้งสนามดู
+    pal: me => me.k.h && me.k.n > 0 ? me.k.by : -1, taste: (w, me, o) => !me.k.h && ['down', 'air'].includes(o.st) ? -2.2 : 0,
+    chance({ w, me, q, b, R, L }) {
+      const k = me.k, foes = w.f.filter(o => o !== me && !o.out), D = o => Math.hypot(o.x - me.x, o.z - me.z), hunter = Math.min(9, ...foes.filter(o => o.tg === me.id && !['down', 'rise', 'fall', 'ledge'].includes(o.st)).map(D));
+      if (me.st === 'atk') { if ((me.move === 'hero_s' || me.move === 'hero_h') && hunter < 2.3 && k.s > 0) b.load = 0; return false; }
+      if (k.h || k.d > 0 || !['idle', 'walk', 'run'].includes(me.st) || !foes.some(o => D(o) < LOOK - .4) || hunter < 3) return false;
+      if (R() > L.rate * (hunter > 5 ? 3 : 1.3)) return false; q.x = q.z = 0; q.skill = true; b.load = hunter > 4.2 ? 90 : 34; return true;
+    },
     near: 1.75, rush: .45,
     think(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, a = Math.atan2(nx, nz) - me.face, back = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.6, down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq; b.load = 0;
@@ -158,7 +168,7 @@ const HERO_KIT = {
         if (s.t < 26) { if (d < 2) { q.atk = true; go(nx, nz); } else go(nx, nz, true); return true; } if (o.t < 60) { const e = r > w.R - 2.4 ? 1 : 0; go(nz * b.strafe - me.x / (r || 1) * e, -nx * b.strafe - me.z / (r || 1) * e, true); return true; }
         if (s.t > 58 && d < 4) { if (d < 1.75) q.atk = true; go(nx, nz, true); return true; }
       }
-      if (k.h && k.n > 1 && d < 3.4 && R() < L.block * .5) { const fx = o.x + Math.sin(o.face) * 1.3 - me.x, fz = o.z + Math.cos(o.face) * 1.3 - me.z, l = Math.hypot(fx, fz) || 1; go(fx / l, fz / l, true); return true; }
+      if (k.h && k.n > 1 && (w.f.length < 3 || k.by === me.id) && d < 3.4 && R() < L.block * .5) { const fx = o.x + Math.sin(o.face) * 1.3 - me.x, fz = o.z + Math.cos(o.face) * 1.3 - me.z, l = Math.hypot(fx, fz) || 1; go(fx / l, fz / l, true); return true; }
       return false;
     },
   },

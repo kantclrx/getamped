@@ -7,6 +7,8 @@ import ring from './ring.view.js';
 import flip from './flip.view.js';
 import hero from './hero.view.js';
 import hook from './hook.view.js';
+import pan from './pan.view.js';
+import comet from './comet.view.js';
 import mag from './mag.view.js';
 const list = [
   kite,
@@ -17,6 +19,8 @@ const list = [
   flip,
   hero,
   hook,
+  pan,
+  comet,
   mag,
 ];
 export const VIEWS = Object.fromEntries(list.map(v => [v.id, v]));

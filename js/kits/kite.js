@@ -37,7 +37,7 @@ export default {
   },
   weak: [
     { text: 'ตอนลากว่าวเขายืนนิ่ง วิ่งตรงเข้าไปตี สายจะขาด', on: ['kite_fly'], cue: 'พุ่งใส่!' },
-    { text: 'เขาชูมือเมื่อไรให้โดดทันที ตัวลอยอยู่ฟ้าผ่าไม่โดน', on: ['kite_zap', 'kite_big'], cue: 'โดด!' },
+    { text: 'เขาลากว่าวอยู่ไกลเกินจะเข้าไปตี ให้วิ่งออกข้างไม่หยุด ฟ้าผ่าตามไม่ทัน' },
     { text: 'เกาะติดตัวเขาไว้ ฟ้าผ่าเจ้าของว่าวได้เหมือนกัน', on: ['kite_u'], cue: 'เกาะเขาไว้!' },
   ],
   moves: {
@@ -95,7 +95,7 @@ export default {
     }
   },
   tick(S, w, f) {
-    const k = f.k, o = S.nearest(w, f); k.t++; k.w = f.st === 'atk' && HANDS.includes(f.move) && f.t <= S.MOVES[f.move].from + 2 ? 1 : 0;
+    const k = f.k, o = S.prey(w, f); k.t++; k.w = f.st === 'atk' && HANDS.includes(f.move) && f.t <= S.MOVES[f.move].from + 2 ? 1 : 0;
     if (k.st === 'up' && !steering(f) && !aiming(f) && !(f.st === 'atk' && ['kite_r', 'kite_k', 'kite_s'].includes(f.move))) drift(S, w, f, ...toward(S, k, o, 2.1), .05); // ปล่อยสายไว้เฉยๆ ว่าวลอยช้าๆ ไปหาคู่ต่อสู้
     else if (k.st === 'dive') {
       const v = 13.5; k.x += k.dx * v / S.HZ; k.z += k.dz * v / S.HZ; zapShots(S, w, f, k.x, k.z, 1.1);

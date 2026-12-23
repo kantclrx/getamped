@@ -1,11 +1,11 @@
 // เอฟเฟกต์: ประกาย เส้นพุ่ง ควัน คลื่น รอยแตก วาดด้วยสูตรทั้งหมด แต่ละครั้งสุ่มรูปใหม่จึงไม่ซ้ำ
 import * as T from '../vendor/three.module.min.js';
-import { INK, shared } from './look.js'; import { VIEWS } from './kits/views.js'; import { MOVES } from './moves.js';
+import { INK, shared } from './look.js'; import { SKINS, viewOf } from './kits/forms.js'; import { MOVES } from './moves.js';
 
 const MAX = 560, K = { star: 0, streak: 1, smoke: 2, ring: 3, crack: 4, shard: 5, cross: 6, glass: 7, brush: 8, rift: 9, eq: 10, frame: 11, iris: 12, photo: 13 };
 // ของรุ่นใหม่เพิ่มรูปอนุภาคของตัวเองได้ เขียนเป็น GLSL ที่ตั้งค่า a (ทึบ) กับ c (สี)
-for (const id in VIEWS) VIEWS[id].tint = VIEWS[id].colors.map(c => new T.Color(c));
-let EXTRA = ''; for (const id in VIEWS) for (const [n, src] of Object.entries(VIEWS[id].particles || {})) { K[n] = Object.keys(K).length; EXTRA += `if (abs(k - ${K[n]}.) < .5) { ${src} } else `; }
+for (const id in SKINS) SKINS[id].tint = SKINS[id].colors.map(c => new T.Color(c));
+let EXTRA = ''; for (const id in SKINS) for (const [n, src] of Object.entries(SKINS[id].particles || {})) { K[n] = Object.keys(K).length; EXTRA += `if (abs(k - ${K[n]}.) < .5) { ${src} } else `; }
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const V = T.Vector3, t1 = new V(), t2 = new V(), t3 = new V(), UP = new V(0, 1, 0);
 const outQ = u => 1 - (1 - u) ** 4;
@@ -88,9 +88,10 @@ export class FX {
     this.a = {}; for (const [n, k] of [['aP', 3], ['aR', 3], ['aU', 3], ['aA', 3], ['aB', 3], ['aT', 4]]) { const at = this.a[n] = new T.InstancedBufferAttribute(new Float32Array(MAX * k), k).setUsage(T.DynamicDrawUsage); g.setAttribute(n, at); }
     const mk = (top) => { const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: shared, transparent: true, depthWrite: false, depthTest: !top, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m; };
     this.mesh = mk(false);
-    this.trails = [this.initTrail(scene), this.initTrail(scene)]; this.initLines(scene);
+    this.scene = scene; this.trails = [this.initTrail(scene), this.initTrail(scene)]; this.initLines(scene);
   }
-  add(o) { if (this.list.length >= MAX) this.list.shift(); this.list.push({ t: 0, life: .3, s: rnd(), a: 1, w: 1, h: 1, w1: null, h1: null, drag: 0, g: 0, v: null, rot: 0, dr: 0, mode: 'face', z: 0, ...o, p: o.p.clone() }); }
+  // soft = เอฟเฟกต์ของคู่ที่เราไม่ได้สู้ด้วย: ประกายครึ่งเดียวและเล็กลง
+  add(o) { if (this.soft) { if ((o.v || o.g) && Math.random() < (this.thin || .5)) return; const k = .72; o = { ...o, w: (o.w ?? 1) * k, h: (o.h ?? 1) * k, w1: o.w1 == null ? null : o.w1 * k, h1: o.h1 == null ? null : o.h1 * k }; } if (this.list.length >= MAX) this.list.shift(); this.list.push({ t: 0, life: .3, s: rnd(), a: 1, w: 1, h: 1, w1: null, h1: null, drag: 0, g: 0, v: null, rot: 0, dr: 0, mode: 'face', z: 0, ...o, p: o.p.clone() }); }
 
   update(dt) {
     const cam = this.cam, R = t1.setFromMatrixColumn(cam.matrixWorld, 0).clone(), U = t2.setFromMatrixColumn(cam.matrixWorld, 1).clone(), F = t3.setFromMatrixColumn(cam.matrixWorld, 2).clone();
@@ -134,8 +135,9 @@ export class FX {
     const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk, uA, uK; uniform vec3 uC; varying vec2 vU; ${INK}
       void main(){ float y = abs(vU.y - .5) * 2., w = 1. - vU.x, n = noise(vec2(vU.x * 3., vU.y * 13. + uSeed)); float a = step(y, w) * step(vU.x * .95, n + .30 - (1. - uA) * .6);
         if (uK > 1.5) a = step(y, sqrt(w) * min(1., .15 + vU.x * 5.)) * step(.22 + vU.x * .55 + (1. - uA) * .5, noise(vec2(vU.x * 2., vU.y * 26. + uSeed)) + .30); else if (uK > .5) { float z = floor(vU.x * 9.), k = hash(z + 3.); a = step(y, (1. - z / 9.) * (.55 + .45 * k)) * step(vU.x, uA + .1); }
+        float rim = 0.; if (uK > 2.5) { float yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * min(1., vU.x * 9. + .25); rim = min((yy + e) * .5, (e * .82 - yy)); a = step(0., rim) * step(vU.x, .35 + uA * .65); } // เคียวดวงจันทร์: ข้างในเป็นฟ้ากลางคืน
         if (a < .5) discard;
-        vec3 c = mix(uC, vec3(1.), step(y, w * .58)); if (abs(uInk) > .5) c = y < w * .58 ? vec3(uInk > 0. ? 1. : 0.) : vec3(.95, .08, .16); gl_FragColor = vec4(c, .94); }`, transparent: true, depthWrite: false, side: T.DoubleSide }));
+        vec3 c = mix(uC, vec3(1.), step(y, w * .58)); if (uK > 2.5) { vec2 g = vec2(vU.x * 16., vU.y * 5.); c = mix(vec3(.10, .06, .34), vec3(.44, .20, .68), smoothstep(.35, .7, noise(g * .5 + uSeed))); c = mix(c, vec3(1., .96, .9), max(step(rim, .13), step(.78, hash(dot(floor(g), vec2(7., 31.)))) * step(length(fract(g) - .5), .22))); } if (abs(uInk) > .5) c = y < w * .58 ? vec3(uInk > 0. ? 1. : 0.) : vec3(.95, .08, .16); gl_FragColor = vec4(c, .94); }`, transparent: true, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m); return { m, u };
   }
   drawTrail(i_, pts, width, alpha, color, kind = 0) {
@@ -148,12 +150,12 @@ export class FX {
   /* ---- ชุดเอฟเฟกต์ตามระดับแรงกระแทก ---- */
   hit(e) {
     const p = new V(e.x, e.y, e.z), d = new V(e.dx, 0, e.dz), lv = e.lv, q = this.q;
-    const kv = VIEWS[MOVES[e.move]?.kit], th = kv ? 9 : { g: 1, u: 2, s: 3, c: 4 }[e.move[0]] || 0, A = kv ? kv.tint[0] : [C.hot, C.lilac, C.aqua, C.pink, C.lime][th], B = kv ? kv.tint[1] : [lv >= 3 ? C.red : C.orange, C.violet, C.teal, C.orange, C.green][th], G = kv ? kv.tint[2] || A : [C.gold, C.lilac, C.aqua, C.peach, C.lime][th], up = e.react === 'launch';
+    const kv = viewOf(MOVES[e.move]?.kit, e.id), th = kv ? 9 : { g: 1, u: 2, s: 3, c: 4 }[e.move[0]] || 0, A = kv ? kv.tint[0] : [C.hot, C.lilac, C.aqua, C.pink, C.lime][th], B = kv ? kv.tint[1] : [lv >= 3 ? C.red : C.orange, C.violet, C.teal, C.orange, C.green][th], G = kv ? kv.tint[2] || A : [C.gold, C.lilac, C.aqua, C.peach, C.lime][th], up = e.react === 'launch';
     if (up) d.set(e.dx * .5, 1, e.dz * .5).normalize();
     // เอียงวงคลื่นเข้าหากล้อง จะได้เห็นเป็นวง ไม่ใช่เส้นบางๆ
     const face = this.cam.position.clone().sub(p).setY(0).normalize().multiplyScalar(.75).add(d).normalize();
     const S = [0, .52, .85, 1.15, 1.6][lv], T_ = th ? .72 : 1;
-    kv?.hitFx?.(this, e, { p, d, face, S, lv, q });
+    if (kv?.hitFx?.(this, e, { p, d, face, S, lv, q }) === true) return; // true = ชิ้นนี้วาดจังหวะโดนเองทั้งหมด
     if (th === 1) { this.add({ k: 'glass', p, w: S * .9, h: S * .9, w1: S * 1.35, h1: S * 1.35, life: .20 + lv * .07, rot: rnd(6.28), ca: C.lilac, cb: C.violet, z: 8.5, pull: .5 }); }
     if (th === 2) for (let i = 0; i < 1 + lv; i++) this.add({ k: 'brush', p, n: face.clone().add(t1.set(rnd(-.5, .5), rnd(-.4, .4), rnd(-.5, .5))).normalize(), mode: 'wall', w: S * .5, h: S * .5, w1: S * rnd(1.2, 2), h1: S * rnd(1.2, 2), life: rnd(.26, .42), t: -i * .025, ca: i % 2 ? C.white : C.aqua, cb: C.teal, z: 8.5 });
     if (th === 3) for (let i = 0; i < 1 + (lv > 1); i++) this.add({ k: 'eq', p, w: S * .6, h: S * .6, w1: S * (1.5 + i * .5), h1: S * (1.5 + i * .5), life: .26 + lv * .05, t: -i * .05, rot: rnd(6.28), ca: i ? C.peach : C.pink, cb: C.orange, z: 8.5, pull: .5 });

@@ -29,7 +29,8 @@ const steer = (S, s, x, z, r) => { const a = S.Math.atan2(s.dx, s.dz), d = S.wra
 // รับกลางอากาศ: กดกันใหม่ๆ ตอนแตะเกือบถึงตัว และหันหน้าเข้าหามัน
 const catches = (S, o, s) => o.st === 'guard' && o.t <= (s.move === 'flip_f3' ? 7 : CATCH) && o.y < .5 && S.hyp(o.x - s.x, o.z - s.z) < REACH && S.Math.abs(S.wrap(S.Math.atan2(-s.dx, -s.dz) - o.face)) < 1.3;
 function grab(S, w, f, o, s) {
-  const k = f.k; w.shots = w.shots.filter(q => q !== s); S.set(o, 'atk'); Object.assign(o, { move: 'flip_y', hits: [], blocked: 0, didBlock: false, landed: false, vx: 0, vz: 0 }); o.buf.atk = o.buf.skill = 0; o.seq++; const t = o === f ? S.nearest(w, f) : f; if (t) o.face = S.dirTo(o, t); S.gain(o, 8);
+  const k = f.k; if (o === f) S.look(w, f, w.f[s.by]); // รับแล้วปาคืนคนที่ปามา
+  w.shots = w.shots.filter(q => q !== s); S.set(o, 'atk'); Object.assign(o, { move: 'flip_y', hits: [], blocked: 0, didBlock: false, landed: false, vx: 0, vz: 0 }); o.buf.atk = o.buf.skill = 0; o.seq++; const t = o === f ? S.nearest(w, f) : f; if (t) o.face = S.dirTo(o, t); S.gain(o, 8);
   k.st = HELD; k.by = o.id; k.r = S.Math.min(6, k.r + 1); k.t = 0; k.v = 0; k.x = o.x; k.z = o.z; S.emit(w, 'flip.catch', { id: f.id, to: o.id, x: o.x, z: o.z, n: k.r });
 }
 
@@ -103,7 +104,7 @@ const FLIP = {
     if (k.st === OUT || k.st === BACK || k.st === FOE) {
       if (!s) drop(S, w, f, k.x, k.z); // โดนฟัน โดนปัดทิ้ง หรือปลิวออกนอกสนาม
       else {
-        k.x = s.x; k.z = s.z; const foe = S.nearest(w, f), all = [f, foe].filter(o => o && o.id !== s.by && catches(S, o, s));
+        k.x = s.x; k.z = s.z; const foe = S.prey(w, f), all = [f, ...S.many(w) ? S.foes(w, f) : [foe]].filter(o => o && o.id !== s.by && catches(S, o, s));
         if (s.by !== f.id && k.st !== FOE) { k.st = FOE; k.t = 0; k.r = M.min(6, k.r + 1); S.emit(w, 'flip.turn', { id: f.id, x: s.x, z: s.z }); } // ร่มสะท้อน
         if (all.length) grab(S, w, f, all[0], s);
         else if (k.st === FOE) { // พุ่งใส่เจ้าของ
@@ -137,16 +138,17 @@ const FLIP = {
     if (k.u > 0) {
       if (['hurt', 'stun', 'air', 'down', 'fall', 'ledge'].includes(f.st)) { k.u = 0; S.emit(w, 'flip.mumoff', { id: f.id, x: k.ux, z: k.ud }); }
       else if (--k.uz <= 0) {
-        k.u--; const last = k.u === 0, o = S.nearest(w, f), side = last ? 0 : ((k.u * 5) % 7 - 3) * .62, a = o ? M.atan2(o.x - k.ux, o.z - k.ud) : f.face, x = k.ux + M.cos(a) * side, z = k.ud - M.sin(a) * side, b = o ? M.atan2(o.x - x, o.z - z) : a; k.uz = k.u === 1 ? 34 : GAP;
+        k.u--; const last = k.u === 0, o = S.prey(w, f), side = last ? 0 : ((k.u * 5) % 7 - 3) * .62, a = o ? M.atan2(o.x - k.ux, o.z - k.ud) : f.face, x = k.ux + M.cos(a) * side, z = k.ud - M.sin(a) * side, b = o ? M.atan2(o.x - x, o.z - z) : a; k.uz = k.u === 1 ? 34 : GAP;
         launch(S, w, f, { x, z, a: b, by: f.id, move: last ? 'flip_f6' : 'flip_f5' }); S.emit(w, 'flip.shelf', { id: f.id, x, z, dx: M.sin(b), dz: M.cos(b), last: last ? 1 : 0 });
       }
     }
     if (w.f.find(x => x.item === 'flip' && !x.out) === f) for (const s of w.shots) if (s.move === 'flip_f5' || s.move === 'flip_f6') { // แตะสองคู่ในสนาม ให้คนเดียวคุมทั้งหมด จะได้ไม่เลี้ยวซ้ำ
-      const o = S.nearest(w, w.f[s.by]); if (!o) continue;
-      if (s.hits.length) { s.t = 999; continue; } if (s.t < 30) steer(S, s, o.x, o.z, TURN[s.move]);
+      let o = S.prey(w, w.f[s.by]); if (!o) continue;
+      if (s.hits.length) { s.t = 999; continue; } if (s.t < 30) steer(S, s, o.x, o.z, TURN[s.move]); if (S.many(w)) o = S.foes(w, w.f[s.by]).find(e => catches(S, e, s)) || o;
       if (s.move === 'flip_f5' && catches(S, o, s)) { s.by = o.id; s.dx = -s.dx; s.dz = -s.dz; s.t = 0; s.hits = []; s.k = 1.15; S.gain(o, 4); S.emit(w, 'flip.bat', { id: o.id, x: s.x, z: s.z }); } // ปัดรองเท้าในตู้กลับ
     }
   },
+  gone(S, w, f) { w.shots = w.shots.filter(s => s.n !== f.k.n); }, // เจ้าของตกรอบ แตะที่คนอื่นปากลับมาก็หายด้วย
   // ใครฟาดโดนแตะก็ร่วง ฟาดแตะที่นอนอยู่ก็ไถล ตกขอบแล้วเจ้าของต้องรอข้างใหม่
   touch(S, w, owner, hitter, m, arc) {
     const k = owner.k; if (![OUT, BACK, FLOOR].includes(k.st) || !arc(k.x, k.z, .5) || (k.st === FLOOR && k.t < 8)) return; const s = mine(w, owner); if (s && (s.by !== owner.id || s.move === 'flip_f3')) return;

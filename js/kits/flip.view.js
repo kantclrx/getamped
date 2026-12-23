@@ -1,8 +1,8 @@
 // ภาพของรองเท้าแตะแม่: แตะบ้านลายจุดสีฟ้าคราม หูแดงมะเขือเทศ ติดดอกเดซี่ รอยแตะประทับ และเงาแม่ยืนเท้าเอวหลังสนาม
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BLUE = '#6d83ff', CREAM = '#fff1cf', RED = '#ff5442', COCOA = '#5b3226', YOLK = '#ffb52e', INK = '#2a1722', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
-const MUM = [{ up: 0, want: 0, arm: 0 }, { up: 0, want: 0, arm: 0 }]; // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
+const MUM = [0, 1, 2, 3].map(() => ({ up: 0, want: 0, arm: 0 })); // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
 
 /* ---------- แตะหนึ่งข้าง: นิ้วหัวแม่เท้าไปทาง +z พื้นรองเท้าหันลง ---------- */
 function slipper(b, T, bone, at = [0, 0, 0], k = 1) {
@@ -91,6 +91,10 @@ const frill = (V, x, y, z, S, life, o = {}) => { const c = paint(V); V.fx.add({ 
 const print = (V, x, z, a, s = .3, life = 1.4) => { const c = paint(V); V.fx.add({ k: 'flip_print', p: vec(V, x, .033, z), mode: 'ground', w: s * .62, h: s, rot: a, life, ca: c.b, cb: c.i, z: .4 }); };
 const mum = (id, v) => { MUM[id].want = Math.max(MUM[id].want, v); };
 
+// ใครวาดรองเท้าจากตู้ (และข้างที่ปามั่ว): คนที่ปา   ถ้าเขาไม่ได้ถือรองเท้าก็ให้เจ้าของรองเท้าคนแรก   ใช้ร่วมกันทุกร่าง
+// คนที่แตะจะเลี้ยวไปหา ตรงกับกติกา: เกินสองคนคือคนที่ล็อกไว้ ไม่ใช่คนที่ใกล้สุด
+export const prey = (w, f) => { const o = w.f.length > 2 && w.f[f.pr]; return o && !o.out ? o : nearest(w, f); };
+export const keeper = (w, s) => { const o = w.f[s.by]; return o?.item === 'flip' && !o.out ? s.by : w.f.find(q => q.item === 'flip' && !q.out)?.id; };
 export default {
   id: 'flip', colors: [CREAM, BLUE, RED], dark: '#3f51c4', portrait: -.3, poses, particles, reach: .5, trail: { width: .14, kind: 1 },
   gear(b, { T }) {
@@ -195,7 +199,7 @@ export default {
         }
         // ---------- แตะทุกข้าง ----------
         let n = 0; const mainHeld = k.st === HELD || k.st === FLOOR, spin = time * 17, fly = (x, y, z, s, ang) => { if (n > 7) return; put(shoes[n], x, y, z, ang, .22, .16, s); const d = shade[n]; d.visible = true; d.position.set(x, .03, z); d.scale.setScalar(.30 * s); d.u.uA.value.set(0, 0, 0); n++; };
-        for (const s of w.shots) { if (!s.move.startsWith('flip_f')) continue; const c = s.move[6], big = c === '6', main = '1234'.includes(c); if (main && s.n !== k.n || !main && w.f.find(o => o.item === 'flip' && !o.out)?.id !== i) continue; fly(s.x, (big ? 1.25 : 1.0 + Math.sin(s.t * .22) * .07) + (big || c === '5' ? 1.05 * (1 - ease(clamp((s.t - 6) / 18, 0, 1))) : 0), s.z, big ? 3.6 : c === '3' ? 2.2 : c === '5' ? 1.15 : 1.5, big ? Math.atan2(s.dx, s.dz) + Math.sin(time * 6) * .15 : spin * (.8 + s.k * .4) + s.n); if (big) { for (const m of shoes[n - 1]) m.rotation.x = -.5 + Math.sin(time * 9) * .1; } }
+        for (const s of w.shots) { if (!s.move.startsWith('flip_f')) continue; const c = s.move[6], big = c === '6', main = '1234'.includes(c); if (main && s.n !== k.n || !main && keeper(w, s) !== i) continue; fly(s.x, (big ? 1.25 : 1.0 + Math.sin(s.t * .22) * .07) + (big || c === '5' ? 1.05 * (1 - ease(clamp((s.t - 6) / 18, 0, 1))) : 0), s.z, big ? 3.6 : c === '3' ? 2.2 : c === '5' ? 1.15 : 1.5, big ? Math.atan2(s.dx, s.dz) + Math.sin(time * 6) * .15 : spin * (.8 + s.k * .4) + s.n); if (big) { for (const m of shoes[n - 1]) m.rotation.x = -.5 + Math.sin(time * 9) * .1; } }
         if (f.out) return;
         if (k.st === FLOOR) { const hop = k.t > HOME ? Math.abs(Math.sin(k.t * .225)) * .5 : 0, lift = k.t < 10 ? Math.sin(k.t / 10 * 3.14) * .5 : 0; put(shoes[7], k.x, .06 + hop + lift, k.z, k.t > HOME ? Math.atan2(f.x - k.x, f.z - k.z) : k.x * 3 + k.z, k.t < 10 ? k.t * .63 : -hop * .8, 0, 1.25); const d = shade[7]; d.visible = true; d.position.set(k.x, .034, k.z); d.scale.setScalar(.62); d.u.uA.value.set(2, 0, 0); }
         if (k.st === HELD) { const o = w.f[k.by]; if (o) { const v = clamp(o.t / 13, 0, 1), a = o.face - .35 - v * .5, r = .62 - v * .9; put(shoes[7], o.x + Math.sin(a) * r, 1.42 + v * .12, o.z + Math.cos(a) * r, o.face + v * 6, -1.0, 0, 1.35); } }
@@ -203,7 +207,7 @@ export default {
         const s = w.shots.find(x => x.n === k.n && '134'.includes(x.move[6]) && x.move.startsWith('flip_f')); // วงบอกจังหวะรับ หดลงมาถึงตัวพอดีตอนรับได้
         if (s && !s.hits.length) { const o = w.f.reduce((b, q) => q.id === s.by || q.out ? b : !b || Math.hypot(q.x - s.x, q.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? q : b, null), e = o ? Math.hypot(o.x - s.x, o.z - s.z) : 9, to = o && (o.x - s.x) * s.dx + (o.z - s.z) * s.dz > 0; if (to && e < 4.2) { timing.visible = true; timing.position.set(o.x, .036, o.z); timing.scale.setScalar(.55 + Math.max(0, e - REACH) * .55); timing.u.uA.value.set(1, 0, e < REACH + .7 ? 1 : 0); } }
         // ทางที่แตะจะเลี้ยวไป เป็นลายจุดบนพื้น
-        const mv = f.st === 'atk' ? f.move : '', o = w.f.find(q => q !== f && !q.out); if (o && !k.go && ((mv === 'flip_s' || mv === 'flip_r') && f.t < 17 && f.t > 3 || mv === 'flip_h')) { const big = k.c > 2, turn = big ? .095 : .050, v = (big ? 11.4 : 10.4) / 60; let x = f.x, z = f.z, a = Math.atan2(o.x - x, o.z - z) + k.e * (mv === 'flip_r' ? 1.15 : .42), j = 0; for (let q = 1; q < 80 && j < dots.length; q++) { const d = Math.atan2(Math.sin(Math.atan2(o.x - x, o.z - z) - a), Math.cos(Math.atan2(o.x - x, o.z - z) - a)); a += clamp(d, -turn, turn); x += Math.sin(a) * v; z += Math.cos(a) * v; if (Math.hypot(o.x - x, o.z - z) < .5) break; if (q % 4 === 0) { const m = dots[j++]; m.visible = q < f.t * 7; m.position.set(x, .037, z); m.scale.setScalar((big ? .19 : .145) * (1 + .3 * Math.sin(time * 12 - j))); m.u.uA.value.set(big ? 1 : 0, 0, 0); } } }
+        const mv = f.st === 'atk' ? f.move : '', o = prey(w, f); if (o && !k.go && ((mv === 'flip_s' || mv === 'flip_r') && f.t < 17 && f.t > 3 || mv === 'flip_h')) { const big = k.c > 2, turn = big ? .095 : .050, v = (big ? 11.4 : 10.4) / 60; let x = f.x, z = f.z, a = Math.atan2(o.x - x, o.z - z) + k.e * (mv === 'flip_r' ? 1.15 : .42), j = 0; for (let q = 1; q < 80 && j < dots.length; q++) { const d = Math.atan2(Math.sin(Math.atan2(o.x - x, o.z - z) - a), Math.cos(Math.atan2(o.x - x, o.z - z) - a)); a += clamp(d, -turn, turn); x += Math.sin(a) * v; z += Math.cos(a) * v; if (Math.hypot(o.x - x, o.z - z) < .5) break; if (q % 4 === 0) { const m = dots[j++]; m.visible = q < f.t * 7; m.position.set(x, .037, z); m.scale.setScalar((big ? .19 : .145) * (1 + .3 * Math.sin(time * 12 - j))); m.u.uA.value.set(big ? 1 : 0, 0, 0); } } }
       },
     };
   },

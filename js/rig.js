@@ -1,15 +1,39 @@
 // สร้างตัวละครจากรูปทรงง่ายๆ แล้วรวมเป็นชิ้นเดียว วาดครั้งเดียวต่อตัว (บวกเส้นขอบและเงา)
 import * as T from '../vendor/three.module.min.js';
 import { N, poseFor, attackPose, trailSide } from './pose.js';
-import { LIGHT, SHADE, shared } from './look.js'; import { VIEWS } from './kits/views.js'; import { MOVES } from './moves.js';
+import { LIGHT, SHADE, shared } from './look.js'; import { SKINS, skinOf } from './kits/forms.js'; import { MOVES } from './moves.js';
 
 export const BONES = 17; // 0 สะโพก 1 อก 2 หัว 3-5 แขนขวา 6-8 แขนซ้าย 9-11 ขาขวา 12-14 ขาซ้าย 15 ด้ามร่ม 16 ผ้าร่ม
 const UA = .27, FA = .27, TH = .34, SH = .34;
+
+/* ---------- ตัวเบาสำหรับตะลุมบอน ---------- */
+// ลดเหลี่ยมโดยเลือกบางแถวบางหลักของตารางจุดเดิม   TOL = ขอบเพี้ยนจากของจริงได้ไม่เกินกี่เมตร (0 = ไม่ลด)
+let TOL = 0;
+// จุดที่ไม่ได้ใช้ตัดทิ้งไปด้วย การ์ดจอจะได้ไม่ต้องคำนวณ
+function slim(geo, scale) {
+  const ix = thin(geo, scale); if (!ix) return geo; const g = new T.BufferGeometry(), map = new Map(), I = ix.map(i => { if (!map.has(i)) map.set(i, map.size); return map.get(i); });
+  for (const n of ['position', 'normal']) { const s = geo.attributes[n], a = new Float32Array(map.size * 3); for (const [i, k] of map) a.set([s.getX(i), s.getY(i), s.getZ(i)], k * 3); g.setAttribute(n, new T.BufferAttribute(a, 3)); } g.setIndex(I); return g;
+}
+export const light = (tol, fn) => { TOL = tol; try { return fn(); } finally { TOL = 0; } };
+const sides = (r, max, min = 5) => Math.min(max, Math.max(min, Math.ceil(Math.PI / Math.acos(Math.max(-1, 1 - TOL / Math.max(r, TOL)))))), picks = (n, k) => Array.from({ length: k + 1 }, (_, i) => Math.round(i * n / k));
+function thin(g, scale) {
+  const p = g.parameters, z = Math.max(...scale.map(Math.abs)), I = []; if (!p) return null;
+  const grid = (R, C, at) => { for (let r = 0; r < R.length - 1; r++) for (let c = 0; c < C.length - 1; c++) at(R[r], R[r + 1], C[c], C[c + 1]); };
+  if (g.type === 'SphereGeometry') { const W = p.widthSegments, H = p.heightSegments, k = sides(p.radius * z, W), C = picks(W, k), R = picks(H, Math.min(H, Math.max(4, Math.ceil(k * .6)))), w = W + 1; grid(R, C, (a, b, c, d) => { if (a > 0) I.push(a * w + d, a * w + c, b * w + d); if (b < H) I.push(a * w + c, b * w + c, b * w + d); }); }
+  else if (g.type === 'CapsuleGeometry') { const W = p.radialSegments, n = p.capSegments, H = n * 2 + p.heightSegments, w = W + 1, m = Math.min(n, 3), R = [...picks(n, m), ...picks(n, m).map(v => v + n + p.heightSegments)], C = picks(W, sides(p.radius * z, W)); grid(R, C, (a, b, c, d) => I.push(a * w + c, a * w + d, b * w + c, a * w + d, b * w + d, b * w + c)); if (R.at(-1) !== H) return null; }
+  else if (g.type === 'TorusGeometry') { const W = p.tubularSegments, H = p.radialSegments, w = W + 1; grid(picks(H, sides(p.tube * z, H, 4)), picks(W, sides(p.radius * z, W, 6)), (a, b, c, d) => I.push(b * w + c, a * w + c, b * w + d, a * w + c, a * w + d, b * w + d)); }
+  else if (g.type === 'LatheGeometry') { const n = p.points.length, W = p.segments; grid(picks(W, sides(Math.max(...p.points.map(q => q.x)) * z, W, 6)), picks(n - 1, n - 1), (a, b, c, d) => I.push(a * n + c, b * n + c, a * n + d, b * n + d, a * n + d, b * n + c)); }
+  else if (g.type === 'CylinderGeometry' && !p.openEnded) { const W = p.radialSegments, H = p.heightSegments, w = W + 1, C = picks(W, sides(Math.max(p.radiusTop, p.radiusBottom) * z, W)); grid([0, H], C, (a, b, c, d) => { if (p.radiusTop > 0 || a > 0) I.push(a * w + c, b * w + c, a * w + d); if (p.radiusBottom > 0 || b < H) I.push(b * w + c, b * w + d, a * w + d); });
+    let o = (H + 1) * w; for (const top of [1, 0]) { if (!(top ? p.radiusTop : p.radiusBottom)) continue; for (let j = 0; j < C.length - 1; j++) { const x = o + W + C[j], y = o + W + C[j + 1]; I.push(...(top ? [x, y, o] : [y, x, o])); } o += W * 2 + 1; } }
+  else return null;
+  return I;
+}
 
 /* ---------- รวมรูปทรง ---------- */
 export class Build {
   constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.s = []; this.i = []; }
   add(geo, color, { at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], bone = 0 } = {}) {
+    if (TOL) geo = slim(geo, scale);
     const g = geo.clone().applyMatrix4(new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...rot)), new T.Vector3(...scale)));
     const pos = g.attributes.position, nor = g.attributes.normal, col = new T.Color(color), o = this.p.length / 3;
     // เส้นขอบต้องขยายตามทิศเฉลี่ยของผิว ไม่อย่างนั้นมุมแหลมจะขาด
@@ -54,7 +78,7 @@ function limbs(b, c) {
 // ของที่ถือ: เปลี่ยนรูปทรงจริง ไม่ใช่แค่เปลี่ยนสี
 const GLOVE = { fist: '#8a45ff', fist2: '#6a2be0', cuff: '#1d1528' };
 function gear(b, item) {
-  if (VIEWS[item]) VIEWS[item].gear(b, { T, ball, cone, tube, cap, torso });
+  if (SKINS[item]) SKINS[item].gear(b, { T, ball, cone, tube, cap, torso });
   else if (item === 'glove') for (const a of [5, 8]) {
     for (const [x, z, l] of [[-.07, .05, .13], [0, .08, .17], [.07, .05, .13], [0, -.05, .12]]) b.add(cone, '#d9b8ff', { bone: a, at: [x, .21, z], rot: [z * 2, 0, -x * 3], scale: [.042, l, .042] });
     b.add(tube, '#d9b8ff', { bone: a, at: [0, -.02, 0], scale: [.115, .022, .115] });
@@ -301,8 +325,8 @@ const OUTFIT = {
   },
 };
 
-export function dummyGeometry(item) {
-  const y = '#ffb81c', k = '#2b2a33', w = '#fff3d6', b = new Build();
+export function dummyGeometry(item, y = '#ffb81c') {
+  const k = '#2b2a33', w = '#fff3d6', b = new Build();
   limbs(b, { sleeve: y, shoulder: k, fore: y, elbow: k, thigh: y, shin: y, knee: k, fist: y, fist2: y, cuff: k, shoe: k, sole: w, shoe2: y, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
   b.add(ball, k, { scale: [.20, .16, .17] });
   b.add(tube, k, { bone: 1, at: [0, .02, 0], scale: [.12, .12, .11] });
@@ -385,7 +409,7 @@ export class Actor {
     this.root = new T.Matrix4(); this.hip = new T.Matrix4(); this.chest = new T.Matrix4(); this.head = new T.Matrix4();
     this.pose = new Float32Array(N); this.from = new Float32Array(N); this.scratch = new Float32Array(N);
     this.u = { B: { value: this.m }, uFlash: { value: 0 }, uFlashC: { value: new T.Color('#ffffff') }, uGlow: { value: new T.Color(0, 0, 0) }, uGhost: { value: 0 }, uFade: { value: 1 }, ...shared };
-    this.kind = ''; this.box = null; this.thump = 0; this.serial = -1; this.wob = new T.Vector2(); this.wobV = new T.Vector2(); this.shake = 0; this.flash = 0; this.squash = 0;
+    this.kind = this.skin = ''; this.box = null; this.thump = 0; this.serial = -1; this.wob = new T.Vector2(); this.wobV = new T.Vector2(); this.shake = 0; this.flash = 0; this.squash = 0;
     const mat = (defines, o = {}) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines, ...o });
     const S = { stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp };
     this.parts = [
@@ -398,14 +422,22 @@ export class Actor {
     this.shown = true;
     this.at = new T.Vector3(); this.face = 0;
   }
-  wear(geo, item) { this.kind = item; for (const p of this.parts) p.geometry = geo; }
+  // ร่างที่ใช้จริง: ไฟล์ของชิ้นอื่นอาจก๊อปตัวละครมาแค่ kind ถ้าร่างไม่ตรงกับของ ใช้ร่างเดิม
+  get dressed() { return this.skin === this.kind || SKINS[this.skin]?.of === this.kind ? this.skin : this.kind; }
+  wear(geo, item, skin = item, shade = geo) { this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
+  // เห็นตัวเองทะลุของที่บังอยู่ (ตะลุมบอน): ลายเส้นสีเดียว วาดเฉพาะจุดที่มีอย่างอื่นบัง   บิต 128 ของ stencil = จุดที่เห็นตัวเองอยู่แล้ว
+  xray(on, color) {
+    if (!this.ray) { if (!on) return; const S = { stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128 }; this.parts.slice(1).forEach(p => Object.assign(p.material, S, { stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }));
+      const m = this.ray = new T.Mesh(this.parts[2].geometry, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: `precision highp float; uniform float uInk; uniform vec2 uRes; uniform vec3 uTint; varying vec3 vN, vC, vW; void main(){ if (abs(uInk) > .5 || abs(vW.y) < .06) discard; if (fract((gl_FragCoord.x + gl_FragCoord.y) / uRes.y * 46.) < .42) discard; gl_FragColor = vec4(uTint, .85); }`, uniforms: { ...this.u, uTint: { value: new T.Color(color) } }, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, stencilWrite: true, ...S, stencilFunc: T.NotEqualStencilFunc })); m.frustumCulled = false; m.renderOrder = 7; this.parts[0].parent.add(m); }
+    this.ray.visible = on; this.ray.geometry = this.parts[0].geometry; this.parts[1].material.stencilWrite = this.parts[2].material.stencilWrite = on; this.parts[1].renderOrder = this.parts[2].renderOrder = on ? 1 : 0; // ต้องวาดทีหลังคนที่มาบัง ไม่งั้นนับว่าเห็นอยู่
+  }
   // แรงสะบัดของหัวและตัวหลังโดนตี
   jolt(x, y) { this.wobV.x += x; this.wobV.y += y; }
 
   update(f, pos, face, t, time, dt) {
     if (f.serial !== this.serial) { this.from.set(this.pose); this.serial = f.serial; }
-    const P = poseFor(this.pose, f, t, time, this.from);
+    const P = poseFor(this.pose, f, t, time, this.from, f.item === this.kind ? this.dressed : f.item);
     const s = Math.min(dt, .033); this.dt = s; this.k = f.k; this.time = time;
     this.wobV.x += (-190 * this.wob.x - 13 * this.wobV.x) * s; this.wobV.y += (-190 * this.wob.y - 13 * this.wobV.y) * s;
     this.wob.x += this.wobV.x * s; this.wob.y += this.wobV.y * s;
@@ -443,7 +475,7 @@ export class Actor {
     }
   }
   weapon(P, R, M) {
-    if (VIEWS[this.kind]) { this.hand(P, R, M, VIEWS[this.kind]); return; }
+    const view = SKINS[this.dressed]; if (view) { this.hand(P, R, M, view); return; }
     if (this.kind === 'cam') { this.hold(P, R, M); return; }
     if (this.box) { // ลำโพงอยู่ในสนาม ไม่ได้อยู่ในมือ: หงายดอกขึ้นฟ้า และหมุนตอนลอย
       const b = this.box, c = Math.cos(b.a), s = Math.sin(b.a), k = 1.25, q = 1 + this.thump * .22; v1.set(0, 1, 0); if (b.tilt) v1.set(Math.sin(b.tilt) * s, Math.cos(b.tilt), Math.sin(b.tilt) * c);
@@ -470,7 +502,7 @@ export class Actor {
   }
   // เงาค้างหรือป้ายหลอก: ท่าแข็งค้างไว้ คำนวณครั้งเดียว   kind 2 = แบนเป็นป้ายตั้งหันหากล้อง
   freeze(src, x, z, face, kind, yaw = 0) {
-    this.pose.set(src.pose); this.kind = src.kind; this.box = null; this.thump = 0; this.wob.set(0, 0); this.squash = 0; this.at.set(x, 0, z); this.face = face; this.u.uGhost.value = kind; this.solve(this.pose);
+    this.pose.set(src.pose); this.kind = src.kind; this.skin = src.skin; this.box = null; this.thump = 0; this.wob.set(0, 0); this.squash = 0; this.at.set(x, 0, z); this.face = face; this.u.uGhost.value = kind; this.solve(this.pose);
     if (kind < 2) return; const S = new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeScale(1, 1, .10)).multiply(new T.Matrix4().makeRotationY(-yaw)); S.premultiply(new T.Matrix4().makeTranslation(x, 0, z)).multiply(new T.Matrix4().makeTranslation(-x, 0, -z)); for (const m of this.m) m.premultiply(S);
   }
   // ดอกลำโพงเด้งเข้าออกตามจังหวะ
@@ -494,9 +526,9 @@ export class Actor {
     m.makeBasis(bx.multiplyScalar(s), by.multiplyScalar(s), bz.multiplyScalar(s)).setPosition(at);
   }
   // ตำแหน่งกำปั้น (หรือปลายร่ม) ย้อนหลัง ใช้วาดเส้นตามหมัดให้โค้งเรียบแม้หมัดเร็วแค่ 2-3 เฟรม
-  fistAt(out, move, t, back) {
-    const P = attackPose(this.scratch, move, Math.max(0, t), this.from), k = trailSide(move), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
-    out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, MOVES[move].kit ? VIEWS[MOVES[move].kit].reach ?? .72 : move[0] === 's' ? .42 : .72); }
+  fistAt(out, move, t, back, id = -1) {
+    const kit = MOVES[move].kit, skin = !kit ? '' : kit === this.kind ? this.dressed : skinOf(kit, id), P = attackPose(this.scratch, move, Math.max(0, t), this.from, skin), k = trailSide(move, skin), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
+    out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, kit ? SKINS[skin].reach ?? .72 : move[0] === 's' ? .42 : .72); }
     out.applyMatrix4(this.rootAt(P, new T.Matrix4())); if (back) out.add(back); return out;
   }
 }
