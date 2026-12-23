@@ -27,7 +27,7 @@ function seesaw(S, w, f, from, to, hard) {
   if (!own) { const d = S.hyp(to.x - f.x, to.z - f.z) || 1; S.touchHit(w, f, to, S.MOVES.scale_w, to.x, to.z, (to.x - f.x) / d, (to.z - f.z) / d); return; }
   tumble(S, w, f, TUMBLE + (hard ? 1 : 0), 4);
 }
-function tumble(S, w, f, up, dmg) { if (!w.practice) f.hp = S.Math.max(1, f.hp - dmg); S.set(f, 'air'); f.vx *= .2; f.vz *= .2; f.vy = up; f.y = .06; f.react = 'launch'; f.bounce = 0; f.landed = false; f.k.a = 2; }
+function tumble(S, w, f, up, dmg) { S.cost(w, f, dmg); S.set(f, 'air'); f.vx *= .2; f.vz *= .2; f.vy = up; f.y = .06; f.react = 'launch'; f.bounce = 0; f.landed = false; f.k.a = 2; }
 // คนนี้กำลังลอยเพราะตั้งใจโดดไหม แล้วเพิ่งแตะพื้นไหม   คืน 0 ยังไม่แตะ 1 ลงเบา 2 ลงพร้อมท่า
 function foot(S, p, k, key) {
   const air = p.st === 'atk' && S.MOVES[p.move].air && !p.landed, up = p.st === 'jump' || air; if (up) { if (air || k[key] === 0) k[key] = 1; return 0; }

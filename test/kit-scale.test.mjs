@@ -43,14 +43,14 @@ test('โดดหนึ่งครั้งดีดได้หนึ่ง�
 test('โดนดีดตอนยืนเฉยๆ ไม่เจ็บ และยังออกท่ากลางอากาศได้', () => { const w = link(world(4)), ev = run(w, 90, tap('jump'), i => ({ atk: i === 58 })); assert.equal(w.f[1].hp, 100); assert.ok(of(ev, 'swing').some(e => e.id === 1)); });
 test('โดนดีดตอนกำลังออกท่า ตีลังกา   ทั้งสองฝ่าย เจ้าของเจ็บด้วย', () => {
   const a = link(world(4)), x = run(a, 60, tap('jump'), tap('skill', 32)); assert.equal(hits(x, 'scale_w').length, 1); assert.ok(a.f[1].hp < 100);
-  const b = link(world(4)), y = run(b, 60, tap('ult', 26), i => ({ jump: i === 0 })); void y; const c = link(world(4)), z = run(c, 60, tap('atk', 36), tap('jump')); assert.equal(of(z, 'scale.flip').filter(e => e.own).length, 1); assert.equal(c.f[0].hp, 96); assert.equal(c.f[0].st, 'air');
+  const b = link(world(4)), y = run(b, 60, tap('ult', 26), i => ({ jump: i === 0 })); void y; const c = link(world(4)), z = run(c, 60, tap('atk', 36), tap('jump')); assert.equal(of(z, 'scale.flip').filter(e => e.own).length, 1); assert.equal(c.f[0].hp, 98); assert.equal(c.f[0].st, 'air');
 });
 test('ยกการ์ดยันคานไว้ได้   ลอยอยู่ก็ไม่โดน', () => {
   const w = link(world(4)), a = run(w, 60, tap('jump'), () => ({ guard: true })); assert.equal(of(a, 'scale.brace').length, 1); assert.equal(of(a, 'scale.hop').length, 0); assert.equal(w.f[1].hp, 100);
   const b = run(link(world(4)), 60, tap('jump'), tap('jump', 20)); assert.equal(of(b, 'scale.hop').filter(e => !e.own).length, 0);
 });
 test('กระทืบคาน: ดีดคนที่โยงจากไกลแค่ไหนก็ถึง ทะลุการ์ด   กระโดดทันแล้ววืด', () => {
-  for (const guard of [false, true]) { const w = link(world(9)), ev = run(w, 60, tap('skill'), () => ({ guard })); assert.equal(hits(ev, 'scale_t2').length, 1); assert.ok(w.f[1].hp <= (guard ? 94 : 90), String(w.f[1].hp)); }
+  for (const guard of [false, true]) { const w = link(world(9)), ev = run(w, 60, tap('skill'), () => ({ guard })); assert.equal(hits(ev, 'scale_t2').length, 1); assert.ok(w.f[1].hp <= (guard ? 97 : 95), String(w.f[1].hp)); }
   const v = link(world(9)), b = run(v, 60, tap('skill'), tap('jump', 14)); assert.equal(hits(b, 'scale_t2').length, 0); assert.equal(of(b, 'scale.stomp')[0].ok, 0);
 });
 test('กดคานค้าง: ยิ่งค้างยิ่งสูงยิ่งเจ็บ คุมเขาไว้ไม่เกินหนึ่งวินาที   เราโดนตี เขาหลุด', () => {
@@ -70,7 +70,7 @@ test('รับลงจาน กับ คานค้ำฟ้า: สวน�
 const palm = (w, n = 0) => { Object.assign(w.f[0].k.g, { s: 1, t: n, x: w.f[1].x, z: w.f[1].z, u: w.f[0].x, v: w.f[0].z }); w.f[0].k.g.hits = []; return w; };
 test('ผู้แบกฟ้า: อยู่ในวงโดนยกแล้วทุ่ม คุมไว้ราวครึ่งวินาที   ออกทันแล้วมือดีดเจ้าของ', () => {
   const w = palm(world(4)), a = run(w, UP + 30); assert.equal(hits(a, 'scale_u1').length, 1); assert.equal(hits(a, 'scale_u2').length, 1); assert.ok(UP - GRAB <= 60); assert.equal(w.f[0].hp, 100); assert.equal(w.f[0].k.g.s, 0);
-  const v = palm(world(4)), b = run(v, UP + 30, undefined, i => ({ z: i > 16 ? 1 : 0, run: true })); assert.equal(hits(b, 'scale_u1').length, 0); assert.equal(of(b, 'scale.close')[0].own, 1); assert.equal(v.f[0].hp, 96); assert.ok(Math.hypot(v.f[1].x - 2, v.f[1].z) > PALM);
+  const v = palm(world(4)), b = run(v, UP + 30, undefined, i => ({ z: i > 16 ? 1 : 0, run: true })); assert.equal(hits(b, 'scale_u1').length, 0); assert.equal(of(b, 'scale.close')[0].own, 1); assert.equal(v.f[0].hp, 98); assert.ok(Math.hypot(v.f[1].x - 2, v.f[1].z) > PALM);
   const u = palm(world(4)), c = run(u, UP + 30, i => ({ z: i > 16 ? -1 : 0, run: true }), i => ({ z: i > 16 ? 1 : 0, run: true })); assert.equal(of(c, 'scale.close')[0].own, 0); assert.equal(u.f[0].hp, 100);
 });
 test('ท่าไม้ตายเตือนก่อนมือหุบอย่างน้อย 0.6 วินาที', () => { const w = world(4); w.f[0].ult = 100; const ev = run(w, 160, tap('ult')); assert.ok(of(ev, 'scale.close')[0].at - of(ev, 'scale.giant')[0].at >= 36); assert.equal(hits(ev, 'scale_u2').length, 1); });
