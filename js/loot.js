@@ -8,7 +8,7 @@ export const LAWS = {
   sumo:  { name: 'ตีไม่เจ็บ', text: 'พลังไม่ลด แต่ปลิวไกลมาก ต้องเตะให้ตกฉาก', color: '#ff9fc4' },
   glass: { name: 'ตัวแก้ว', text: 'ทุกคนบาง โดนทีเจ็บเกินสองเท่า ใครพลาดก่อนแพ้', color: '#d9fff2' },
 };
-const CLASH = [['sumo', 'glass']];
+export const CLASH = [['sumo', 'glass']];
 export const rand = seed => () => (seed = seed * 48271 % 2147483647) / 2147483647;
 const mix = (a, r) => a.map(x => [r(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 // สัปดาห์เริ่มวันจันทร์ตามเวลาเครื่อง
@@ -36,6 +36,8 @@ export function offers(s, all) {
   let first = mix(laws, r); s.offers = items.map((q, i) => { const a = first[i], b = mix(laws.filter(l => l !== a && !CLASH.some(c => c.includes(a) && c.includes(l))), r)[0]; return { ...q, laws: [a, b], seed: next(s) }; });
   return s.offers;
 }
+// โจรร่างโหดถือชิ้นที่เลือกเอง ไม่ใช้เบาะแส
+export function tough(s, item) { const r = rand(next(s)), laws = Object.keys(LAWS); for (let i = 0; i < 3; i++) r(); const [a] = mix(laws, r), [b] = mix(laws.filter(l => l !== a && !CLASH.some(c => c.includes(a) && c.includes(l))), r); return { item, fresh: false, laws: [a, b], seed: next(s) }; }
 // หนึ่งรอบ: สองห้อง แล้วดวลจอมโจรที่รวมกฎของทั้งสองห้อง
 export function route(s, o, all) {
   const r = rand(o.seed || 1), pool = all.filter(k => k !== o.item), foes = mix(pool, r), lend = mix(pool, r), level = s.wins ? 'hard' : 'mid';

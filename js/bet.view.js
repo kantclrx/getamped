@@ -1,6 +1,6 @@
 // หน้าจอของเดิมพัน: ถามก่อนดวล เสียแล้วโจรโค้งลา ไปชิงคืน กลับมาดวลต่อ   กติกาอยู่ใน bet.js
 import { KITS } from './kits/index.js'; import { ITEMS } from './sim.js'; import { THIEF } from './rig.js'; import { clue, route, weak, HEARTS } from './loot.js';
-import { Book, BOW, TAUNT, duel, evening, favourite, know, pair, resume, slotName, snapOf, tapes } from './bet.js';
+import { spec } from './chase.js'; import { Book, BOW, TAUNT, duel, evening, favourite, know, pair, resume, slotName, snapOf, tapes } from './bet.js';
 const $ = id => document.getElementById(id), KEY = 'punch-bet', ALL = Object.keys(ITEMS), INK = '#1d1226', nm = k => ITEMS[k].name, QUIET = 2; // ข้ามติดกันสองครั้ง เลิกถามเอง เหลือแค่ปุ่ม
 const today = () => { const d = new Date(); return evening(d.getTime(), d.getTimezoneOffset()); };
 
@@ -10,7 +10,7 @@ export class Bet {
     this.book = new Book(io, ALL, () => (hunt.sync(), hunt.s.own), Date.now() % 2147483646);
     $('b2-no').onclick = () => { this.book.skipped(); hunt.gate(); }; $('b2-yes').onclick = () => this.place(); $('g-bet').onclick = () => this.ask();
     $('b2-pick').onchange = e => { this.pick = e.target.value; $('b2-yes').disabled = false; $('b2-yes').textContent = `วาง${nm(this.pick)}`; };
-    $('f-back').onclick = () => this.back(); $('h-bet').onclick = e => { if (e.target.closest('button')) this.book.pull().live ? this.resume() : this.back(); };
+    $('f-back').onclick = () => this.back(); $('h-bet').onclick = e => { if (e.target.closest('button')) { const { live, dare } = this.book.pull(); dare ? this.t.chase.resume() : live ? this.resume() : this.back(); } };
   }
   get gone() { this.book.pull(); return this.book.gone; }
   get eye() { this.book.pull(); return this.book.eye; }
@@ -42,10 +42,10 @@ export class Bet {
     if (r.snap) { resume(w, r.snap); r.snap = null; }
     if (r.grudge && !this.set && w.phase === 'fight') { this.set = true; const q = r.rooms[0]; know(w, brain, q.slot); $('heckle-p').src = this.h.pic('hero', THIEF); $('heckle-t').textContent = TAUNT[q.slot] || TAUNT['']; $('heckle').hidden = false; this.till = w.time + 200; }
     if (r.grudge && (w.time > this.till || w.phase === 'over')) $('heckle').hidden = true;
-    if (r.bet) { const s = snapOf(w), k = s.hp.map(Math.ceil).join() + s.end; if (k !== this.hp || w.tick % 60 === 0) { this.hp = k; if (!this.book.keep(r.bet, s, this.slots)) this.lostGrip(); } }
+    if (r.bet || r.dare) { const s = snapOf(w), k = s.hp.map(Math.ceil).join() + s.end; if (k !== this.hp || w.tick % 60 === 0) { this.hp = k; if (!this.book.keep(r.bet || r.dare, s, this.slots)) this.lostGrip(); } }
   }
   // เปิดดวลเดียวกันไว้อีกหน้าต่าง หน้าต่างนี้จึงหยุด
-  lostGrip() { this.on = null; this.t.run = null; this.h.rest(); this.t.show(); $('h-say').textContent = 'ดวลเดิมพันนี้ย้ายไปอีกหน้าต่างแล้ว หน้านี้จึงหยุดไว้'; }
+  lostGrip() { this.on = null; this.t.run = null; this.h.rest(); this.t.show(); $('h-say').textContent = 'ดวลนี้ย้ายไปอีกหน้าต่างแล้ว หน้านี้จึงหยุดไว้'; }
   // จบห้องที่มีเดิมพัน   คืน false ถ้าหน้าต่างนี้หมดสิทธิ์
   round(winner) { const r = this.t.run, o = this.book.round(r.bet, winner, today()); if (!o) { this.lostGrip(); return false; } r.bet = o.key; this.end = o.won ? 'won' : o.lost ? 'lost' : ''; this.item = o.live.item; return true; }
   // กลับมาดวลต่อจากพลังเท่าเดิม   ปิดหน้าตอนรู้ผลแล้ว ผลเดิมยังอยู่
@@ -60,7 +60,7 @@ export class Bet {
     const t = this.t, r = t.run, q = r.rooms[0]; if (winner < 0) return t.gate('ตกพร้อมกัน เอาใหม่ ไม่เสียหัวใจ'); if (winner === 1) {
       const all = weak(q.foe, KITS), had = t.s.clues[q.foe] || 0; if (had < all.length) { clue(t.s, q.foe, all.length); t.save(); } if (--r.hearts > 0) return t.gate(had < all.length ? 'ได้จุดอ่อนใหม่!' : `แพ้ห้องนี้ เหลือหัวใจ ${r.hearts} ดวง`);
       this.book.learn(r.grudge, favourite(this.slots)); return this.page('still', q.foe, 'วันนี้เขายังไม่คืน', `${nm(q.foe)}ยังอยู่ดีที่บ้านโจร ใช้สู้กับเพื่อนกับบอตได้ตามเดิม`); }
-    this.book.regain(r.grudge); t.s.runs++; this.page('got', q.foe, `ได้${nm(q.foe)}คืนแล้ว!`, 'จอมโจรถอดคืนให้ดีๆ แล้วบ่นว่ากำลังเริ่มติดใจ');
+    this.book.regain(r.grudge); t.s.runs++; this.page('got', q.foe, `ได้${nm(q.foe)}คืนแล้ว!`, spec(q.foe, KITS).back || 'จอมโจรถอดคืนให้ดีๆ แล้วบ่นว่ากำลังเริ่มติดใจ');
   }
   // หน้าผลใช้หน้าเดิมร่วมกับการล่า
   page(how, item, title, text) {
@@ -73,13 +73,15 @@ export class Bet {
   after(win) {
     const how = this.end, k = this.item; this.end = ''; this.button(how === 'lost');
     if (how === 'won') { const e = this.eye; $('f-count').textContent = e.length > 1 ? `ชนะเดิมพัน! ในสมุดโจรคือ${nm(e[0])}กับ${nm(e[1])}` : e.length ? `ชนะเดิมพัน! ในสมุดโจรเหลือ${nm(e[0])}` : ''; }
-    if (how === 'lost') { $('f-title').textContent = `เขาใส่${nm(k)}กลับบ้านไปแล้ว`; $('f-text').textContent = '"' + BOW[this.book.s.tally.lost % BOW.length].replaceAll('{}', nm(k)) + '"'; $('f-count').textContent = `${nm(k)}ยังใช้สู้กับเพื่อนกับบอตได้ ขาดแค่ตอนล่า จนกว่าจะชิงคืน`; $('f-pic').src = this.h.pic(k, THIEF); $('f-bow').src = this.h.pic(k, THIEF, '', 'bow'); $('f-bow').hidden = false; $('found').dataset.bow = 1; $('f-again').className = 'plain'; $('f-back').focus({ preventScroll: true }); }
+    if (how === 'lost') this.bow(k);
     this.tally(win);
   }
+  // โจรใส่ของเดินลับไป: ใช้ทั้งแพ้เดิมพันและแพ้ตอนปลุกพลัง
+  bow(k) { $('f-title').textContent = `เขาใส่${nm(k)}กลับบ้านไปแล้ว`; $('f-text').textContent = '"' + BOW[this.book.s.n % BOW.length].replaceAll('{}', nm(k)) + '"'; $('f-count').textContent = `${nm(k)}ยังใช้สู้กับเพื่อนกับบอตได้ ขาดแค่ตอนล่า จนกว่าจะชิงคืน`; $('f-pic').src = this.h.pic(k, THIEF); $('f-bow').src = this.h.pic(k, THIEF, '', 'bow'); $('f-bow').hidden = false; $('found').dataset.bow = 1; $('f-again').className = 'plain'; $('f-back').focus({ preventScroll: true }); }
   // นับไว้ดูเองในเครื่อง ไม่ส่งไปไหน   เกณฑ์ผ่าน: เสียของแล้วไปชิงคืนเองในคืนนั้น
   tally(quiet) { const c = this.book.pull().tally; if (!quiet && c.asked) $('f-tally').textContent += `${$('f-tally').textContent ? ' · ' : 'นับในเครื่องนี้: '}เดิมพัน ถาม ${c.asked} วาง ${c.bet} ชนะ ${c.won} เสีย ${c.lost} · ไปชิงคืนเองคืนนั้น ${c.same} จาก ${c.lost} ได้คืน ${c.got}`; }
   banner() {
-    const { held, live } = this.book.pull(), b = $('h-bet'), k = (live || held)?.item; b.hidden = !k; if (!k) return; const now = live && live.snap?.hp.map(Math.ceil);
-    b.innerHTML = `<img alt="" src="${this.h.pic(live ? live.offer.item : k, THIEF, live && this.t.hid(live.offer.item) ? INK : '')}"><p>${live ? `ดวลค้างอยู่ ${nm(k)}วางอยู่บนโต๊ะ` + (now ? ` พลังคุณ ${now[0]} เขา ${now[1]}` : '') : `จอมโจรใส่${nm(k)}อยู่ เอาไปล่าไม่ได้จนกว่าจะชิงคืน`}</p><button class="main">${live ? 'ดวลต่อ' : 'ไปชิงคืน'}</button>`;
+    const { held, live, dare } = this.book.pull(), b = $('h-bet'), k = (live || dare || held)?.item; b.hidden = !k; if (!k) return; const now = (live || dare)?.snap?.hp.map(Math.ceil), hp = now ? ` พลังคุณ ${now[0]} เขา ${now[1]}` : '';
+    b.innerHTML = `<img alt="" src="${this.h.pic(live ? live.offer.item : k, THIEF, live && this.t.hid(live.offer.item) ? INK : '')}"><p>${live ? `ดวลค้างอยู่ ${nm(k)}วางอยู่บนโต๊ะ` + hp : dare ? `ปลุกพลัง${nm(k)}ค้างอยู่` + hp : `จอมโจรใส่${nm(k)}อยู่ เอาไปล่าไม่ได้จนกว่าจะชิงคืน`}</p><button class="main">${live || dare ? 'ดวลต่อ' : 'ไปชิงคืน'}</button>`;
   }
 }
