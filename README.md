@@ -13,15 +13,21 @@
 - `js/main.js`, `js/fx.js`, `js/zones.js`, `js/rig.js`, `js/pose.js`, `js/world.js`, `js/look.js`, `js/sound.js` ภาพและเสียง
 - `js/kits/` ของรุ่นใหม่ หนึ่งชิ้นหนึ่งไฟล์ วิธีเพิ่มและด่านคุณภาพอยู่ใน `docs/kits.md`
 - `js/loot.js` กติกาการล่าของและคลัง, `js/hunt.js` หน้าจอล่าของ, `js/portrait.js` รูปของแต่ละชิ้น
+- `js/chase.js` กติกาโจรตามทวง (ได้ของแล้วโจรกลับมาเอาคืน), `js/chase.view.js` หน้าจอของมัน
 - `js/net.js`, `js/room.js`, `js/online.js`, `js/dmath.js`, `js/fakeroom.js` สู้กับเพื่อนผ่านเน็ต (กำลังทดสอบ)
 - `vendor/` three.js 0.180.0 (MIT)
 - `tools/` สคริปต์วัดสมดุล ถ่ายภาพท่า และ `tools/all.cjs` เปิดเกมแบบมีของครบทุกชิ้น
+- `js/webroom.js` ห้องบนเว็บของเราเอง, `js/move.js` รหัสย้ายของ, `server/` ตัวส่งต่อข้อความ (Cloudflare หรือ Node)
+- `docs/web.md` วิธีเอาขึ้นเว็บทีละขั้น และโควตาฟรี
 
 ## ทดสอบ
 `node --test test/*.mjs`
 ตะลุมบอน: `node tools/four.mjs 4 180` (บอตสู้กันเอง) `node tools/ffa.cjs items` (ทุกชิ้นในเบราว์เซอร์ เปลี่ยน items เป็น cost, slow, flash, camera, lod, reel, hide ได้) `node tools/ffa-shots.cjs <โฟลเดอร์> 850x390` (ถ่ายภาพ)
 วัดสมดุล: `node tools/balance.mjs cam umb hard hard`
+ออนไลน์สองเบราว์เซอร์ผ่านตัวส่งต่อจริง: `node tools/online.cjs 80 0 cut` (ต้องมี playwright กับ ws) ผลของแพ็กเก็ตหาย: `node tools/tcp.mjs`
 ตรวจของชิ้นใหม่ ว่าท่าไหนมีประโยชน์: `node tools/review.mjs <ชิ้น>` (ผลรอบแรกอยู่ใน `docs/review.md`)
+
+เล่นการล่าในเบราว์เซอร์จำลอง: `node tools/hunt.cjs 850 390 touch a hunt` และ `... a chase`   มือใหม่ชนะโจรตามทวงกี่ตา: `node tools/chase-odds.mjs`
 
 ## สถานะ
 - ด่าน 1 (สู้กับบอต) ผ่านแล้ว: นวม ร่ม ลำโพง
