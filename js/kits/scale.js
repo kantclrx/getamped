@@ -129,8 +129,8 @@ const SCALE = {
       if (me.ult >= 100 && d > .8 && d < 6 && R() < L.rate * (s.st === 'down' || s.st === 'atk' || s.st === 'stun' ? 2 : .5)) { q.ult = true; return true; }
       if (p) { // โยงอยู่: เขาอยู่พื้นก็กระทืบหรือกดค้าง เขาลอยอยู่ให้ยกการ์ดรอเขาลง
         if (['jump', 'air'].includes(s.st) && s.st === 'jump' && s.vy < 0 && R() < L.block * .3) { b.held = 9; q.guard = true; return true; }
-        if (!down && s.st !== 'jump' && d > .9 && R() < L.rate * (s.st === 'atk' || s.st === 'hurt' || s.st === 'stun' ? 7 : 4.5)) { b.press = R() < .3 ? 18 + R() * 24 : 0; q.skill = true; return true; }
-        if (!k.d && !down && s.st !== 'jump' && d > 1.2 && r < w.R - 1.2 && R() < L.rate * 3) { q.jump = true; return true; }
+        if (!down && s.st !== 'jump' && d > .9 && R() < L.rate * (s.st === 'atk' || s.st === 'hurt' || s.st === 'stun' ? 8 : 6)) { b.press = R() < .2 ? 18 + R() * 24 : 0; q.skill = true; return true; }
+        if (!k.d && !down && s.st !== 'jump' && d > 1.2 && r < w.R - 1.2 && R() < L.rate * 4) { q.jump = true; return true; }
       } else {
         if (d > 1.9 && d < 4.4 && !down && s.st !== 'jump' && R() < L.rate * .8) { q.skill = true; return true; }
         if (d > 1.3 && d < 3.2 && !down && r < w.R - 1.5 && R() < L.rate * .25) { q.jump = true; return true; }
@@ -141,7 +141,7 @@ const SCALE = {
     atk({ me, q, b, d, s }) { if (me.move === 'scale_t' && me.t < 13) q.skillHeld = b.press > 0; if (me.move === 'scale_h') q.skillHeld = me.t < b.press && !(d < 1.4 && s.st === 'atk'); },
     air({ w, me, o, q, d, nx, nz, r, R, L, go, hx, hz }) {
       if (r > w.R - 1.4) go(hx, hz); else go(nx * .8, nz * .8); const p = mate(w, me);
-      if (me.t > 9 && me.vy < 4) { if (d < FAR - .4 && o.y < 1 && R() < L.rate * (p ? 1.6 : 2.6)) q.skill = true; else if ((d < 1.4 || p) && R() < L.rate * 1.4) q.atk = true; } return true;
+      if (me.t > 9 && me.vy < 4) { if (d < FAR - .4 && o.y < 1 && R() < L.rate * (p ? .5 : 2.6)) q.skill = true; else if ((d < 1.4 || p) && R() < L.rate * 1.4) q.atk = true; } return true;
     },
     // คู่ต่อสู้ของตราชั่ง: โดนโยงแล้วโดดเพื่อดีดกลับ เห็นยกเท้าก็โดดหลบ ฝ่ามือดาวขึ้นก็วิ่งออก
     fear(c) {
