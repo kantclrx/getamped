@@ -1,7 +1,7 @@
 // สร้างตัวละครจากรูปทรงง่ายๆ แล้วรวมเป็นชิ้นเดียว วาดครั้งเดียวต่อตัว (บวกเส้นขอบและเงา)
 import * as T from '../vendor/three.module.min.js';
 import { N, poseFor, attackPose, trailSide } from './pose.js';
-import { LIGHT, SHADE, shared } from './look.js'; import { VIEWS } from './kits/views.js'; import { MOVES } from './moves.js';
+import { LIGHT, SHADE, shared } from './look.js'; import { SKINS, skinOf } from './kits/forms.js'; import { MOVES } from './moves.js';
 
 export const BONES = 17; // 0 สะโพก 1 อก 2 หัว 3-5 แขนขวา 6-8 แขนซ้าย 9-11 ขาขวา 12-14 ขาซ้าย 15 ด้ามร่ม 16 ผ้าร่ม
 const UA = .27, FA = .27, TH = .34, SH = .34;
@@ -78,7 +78,7 @@ function limbs(b, c) {
 // ของที่ถือ: เปลี่ยนรูปทรงจริง ไม่ใช่แค่เปลี่ยนสี
 const GLOVE = { fist: '#8a45ff', fist2: '#6a2be0', cuff: '#1d1528' };
 function gear(b, item) {
-  if (VIEWS[item]) VIEWS[item].gear(b, { T, ball, cone, tube, cap, torso });
+  if (SKINS[item]) SKINS[item].gear(b, { T, ball, cone, tube, cap, torso });
   else if (item === 'glove') for (const a of [5, 8]) {
     for (const [x, z, l] of [[-.07, .05, .13], [0, .08, .17], [.07, .05, .13], [0, -.05, .12]]) b.add(cone, '#d9b8ff', { bone: a, at: [x, .21, z], rot: [z * 2, 0, -x * 3], scale: [.042, l, .042] });
     b.add(tube, '#d9b8ff', { bone: a, at: [0, -.02, 0], scale: [.115, .022, .115] });
@@ -409,7 +409,7 @@ export class Actor {
     this.root = new T.Matrix4(); this.hip = new T.Matrix4(); this.chest = new T.Matrix4(); this.head = new T.Matrix4();
     this.pose = new Float32Array(N); this.from = new Float32Array(N); this.scratch = new Float32Array(N);
     this.u = { B: { value: this.m }, uFlash: { value: 0 }, uFlashC: { value: new T.Color('#ffffff') }, uGlow: { value: new T.Color(0, 0, 0) }, uGhost: { value: 0 }, uFade: { value: 1 }, ...shared };
-    this.kind = ''; this.box = null; this.thump = 0; this.serial = -1; this.wob = new T.Vector2(); this.wobV = new T.Vector2(); this.shake = 0; this.flash = 0; this.squash = 0;
+    this.kind = this.skin = ''; this.box = null; this.thump = 0; this.serial = -1; this.wob = new T.Vector2(); this.wobV = new T.Vector2(); this.shake = 0; this.flash = 0; this.squash = 0;
     const mat = (defines, o = {}) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines, ...o });
     const S = { stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp };
     this.parts = [
@@ -422,7 +422,9 @@ export class Actor {
     this.shown = true;
     this.at = new T.Vector3(); this.face = 0;
   }
-  wear(geo, item, shade = geo) { this.kind = item; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
+  // ร่างที่ใช้จริง: ไฟล์ของชิ้นอื่นอาจก๊อปตัวละครมาแค่ kind ถ้าร่างไม่ตรงกับของ ใช้ร่างเดิม
+  get dressed() { return this.skin === this.kind || SKINS[this.skin]?.of === this.kind ? this.skin : this.kind; }
+  wear(geo, item, skin = item, shade = geo) { this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
   // เห็นตัวเองทะลุของที่บังอยู่ (ตะลุมบอน): ลายเส้นสีเดียว วาดเฉพาะจุดที่มีอย่างอื่นบัง   บิต 128 ของ stencil = จุดที่เห็นตัวเองอยู่แล้ว
   xray(on, color) {
@@ -435,7 +437,7 @@ export class Actor {
 
   update(f, pos, face, t, time, dt) {
     if (f.serial !== this.serial) { this.from.set(this.pose); this.serial = f.serial; }
-    const P = poseFor(this.pose, f, t, time, this.from);
+    const P = poseFor(this.pose, f, t, time, this.from, f.item === this.kind ? this.dressed : f.item);
     const s = Math.min(dt, .033); this.dt = s; this.k = f.k; this.time = time;
     this.wobV.x += (-190 * this.wob.x - 13 * this.wobV.x) * s; this.wobV.y += (-190 * this.wob.y - 13 * this.wobV.y) * s;
     this.wob.x += this.wobV.x * s; this.wob.y += this.wobV.y * s;
@@ -473,7 +475,7 @@ export class Actor {
     }
   }
   weapon(P, R, M) {
-    if (VIEWS[this.kind]) { this.hand(P, R, M, VIEWS[this.kind]); return; }
+    const view = SKINS[this.dressed]; if (view) { this.hand(P, R, M, view); return; }
     if (this.kind === 'cam') { this.hold(P, R, M); return; }
     if (this.box) { // ลำโพงอยู่ในสนาม ไม่ได้อยู่ในมือ: หงายดอกขึ้นฟ้า และหมุนตอนลอย
       const b = this.box, c = Math.cos(b.a), s = Math.sin(b.a), k = 1.25, q = 1 + this.thump * .22; v1.set(0, 1, 0); if (b.tilt) v1.set(Math.sin(b.tilt) * s, Math.cos(b.tilt), Math.sin(b.tilt) * c);
@@ -500,7 +502,7 @@ export class Actor {
   }
   // เงาค้างหรือป้ายหลอก: ท่าแข็งค้างไว้ คำนวณครั้งเดียว   kind 2 = แบนเป็นป้ายตั้งหันหากล้อง
   freeze(src, x, z, face, kind, yaw = 0) {
-    this.pose.set(src.pose); this.kind = src.kind; this.box = null; this.thump = 0; this.wob.set(0, 0); this.squash = 0; this.at.set(x, 0, z); this.face = face; this.u.uGhost.value = kind; this.solve(this.pose);
+    this.pose.set(src.pose); this.kind = src.kind; this.skin = src.skin; this.box = null; this.thump = 0; this.wob.set(0, 0); this.squash = 0; this.at.set(x, 0, z); this.face = face; this.u.uGhost.value = kind; this.solve(this.pose);
     if (kind < 2) return; const S = new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeScale(1, 1, .10)).multiply(new T.Matrix4().makeRotationY(-yaw)); S.premultiply(new T.Matrix4().makeTranslation(x, 0, z)).multiply(new T.Matrix4().makeTranslation(-x, 0, -z)); for (const m of this.m) m.premultiply(S);
   }
   // ดอกลำโพงเด้งเข้าออกตามจังหวะ
@@ -524,9 +526,9 @@ export class Actor {
     m.makeBasis(bx.multiplyScalar(s), by.multiplyScalar(s), bz.multiplyScalar(s)).setPosition(at);
   }
   // ตำแหน่งกำปั้น (หรือปลายร่ม) ย้อนหลัง ใช้วาดเส้นตามหมัดให้โค้งเรียบแม้หมัดเร็วแค่ 2-3 เฟรม
-  fistAt(out, move, t, back) {
-    const P = attackPose(this.scratch, move, Math.max(0, t), this.from), k = trailSide(move), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
-    out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, MOVES[move].kit ? VIEWS[MOVES[move].kit].reach ?? .72 : move[0] === 's' ? .42 : .72); }
+  fistAt(out, move, t, back, id = -1) {
+    const kit = MOVES[move].kit, skin = !kit ? '' : kit === this.kind ? this.dressed : skinOf(kit, id), P = attackPose(this.scratch, move, Math.max(0, t), this.from, skin), k = trailSide(move, skin), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
+    out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, kit ? SKINS[skin].reach ?? .72 : move[0] === 's' ? .42 : .72); }
     out.applyMatrix4(this.rootAt(P, new T.Matrix4())); if (back) out.add(back); return out;
   }
 }

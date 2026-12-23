@@ -91,6 +91,8 @@ const frill = (V, x, y, z, S, life, o = {}) => { const c = paint(V); V.fx.add({ 
 const print = (V, x, z, a, s = .3, life = 1.4) => { const c = paint(V); V.fx.add({ k: 'flip_print', p: vec(V, x, .033, z), mode: 'ground', w: s * .62, h: s, rot: a, life, ca: c.b, cb: c.i, z: .4 }); };
 const mum = (id, v) => { MUM[id].want = Math.max(MUM[id].want, v); };
 
+// ใครวาดรองเท้าจากตู้ (และข้างที่ปามั่ว): คนที่ปา   ถ้าเขาไม่ได้ถือรองเท้าก็ให้เจ้าของรองเท้าคนแรก   ใช้ร่วมกันทุกร่าง
+export const keeper = (w, s) => { const o = w.f[s.by]; return o?.item === 'flip' && !o.out ? s.by : w.f.find(q => q.item === 'flip' && !q.out)?.id; };
 export default {
   id: 'flip', colors: [CREAM, BLUE, RED], dark: '#3f51c4', portrait: -.3, poses, particles, reach: .5, trail: { width: .14, kind: 1 },
   gear(b, { T }) {
@@ -195,7 +197,7 @@ export default {
         }
         // ---------- แตะทุกข้าง ----------
         let n = 0; const mainHeld = k.st === HELD || k.st === FLOOR, spin = time * 17, fly = (x, y, z, s, ang) => { if (n > 7) return; put(shoes[n], x, y, z, ang, .22, .16, s); const d = shade[n]; d.visible = true; d.position.set(x, .03, z); d.scale.setScalar(.30 * s); d.u.uA.value.set(0, 0, 0); n++; };
-        for (const s of w.shots) { if (!s.move.startsWith('flip_f')) continue; const c = s.move[6], big = c === '6', main = '1234'.includes(c); if (main && s.n !== k.n || !main && w.f.find(o => o.item === 'flip' && !o.out)?.id !== i) continue; fly(s.x, (big ? 1.25 : 1.0 + Math.sin(s.t * .22) * .07) + (big || c === '5' ? 1.05 * (1 - ease(clamp((s.t - 6) / 18, 0, 1))) : 0), s.z, big ? 3.6 : c === '3' ? 2.2 : c === '5' ? 1.15 : 1.5, big ? Math.atan2(s.dx, s.dz) + Math.sin(time * 6) * .15 : spin * (.8 + s.k * .4) + s.n); if (big) { for (const m of shoes[n - 1]) m.rotation.x = -.5 + Math.sin(time * 9) * .1; } }
+        for (const s of w.shots) { if (!s.move.startsWith('flip_f')) continue; const c = s.move[6], big = c === '6', main = '1234'.includes(c); if (main && s.n !== k.n || !main && keeper(w, s) !== i) continue; fly(s.x, (big ? 1.25 : 1.0 + Math.sin(s.t * .22) * .07) + (big || c === '5' ? 1.05 * (1 - ease(clamp((s.t - 6) / 18, 0, 1))) : 0), s.z, big ? 3.6 : c === '3' ? 2.2 : c === '5' ? 1.15 : 1.5, big ? Math.atan2(s.dx, s.dz) + Math.sin(time * 6) * .15 : spin * (.8 + s.k * .4) + s.n); if (big) { for (const m of shoes[n - 1]) m.rotation.x = -.5 + Math.sin(time * 9) * .1; } }
         if (f.out) return;
         if (k.st === FLOOR) { const hop = k.t > HOME ? Math.abs(Math.sin(k.t * .225)) * .5 : 0, lift = k.t < 10 ? Math.sin(k.t / 10 * 3.14) * .5 : 0; put(shoes[7], k.x, .06 + hop + lift, k.z, k.t > HOME ? Math.atan2(f.x - k.x, f.z - k.z) : k.x * 3 + k.z, k.t < 10 ? k.t * .63 : -hop * .8, 0, 1.25); const d = shade[7]; d.visible = true; d.position.set(k.x, .034, k.z); d.scale.setScalar(.62); d.u.uA.value.set(2, 0, 0); }
         if (k.st === HELD) { const o = w.f[k.by]; if (o) { const v = clamp(o.t / 13, 0, 1), a = o.face - .35 - v * .5, r = .62 - v * .9; put(shoes[7], o.x + Math.sin(a) * r, 1.42 + v * .12, o.z + Math.cos(a) * r, o.face + v * 6, -1.0, 0, 1.35); } }

@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { INK, shared } from './look.js';
 import { PULSE, MOVES } from './sim.js';
-import { BEAT } from './moves.js'; import { VIEWS } from './kits/views.js';
+import { BEAT } from './moves.js'; import { SKINS, skinOf } from './kits/forms.js';
 export class Zones {
   constructor(scene, cam) {
     this.cam = cam;
@@ -47,10 +47,10 @@ export class Zones {
     this.grow = n => { while (this.aim.length < n) { this.aim.push(aim()); this.spot.push(spot()); this.reel.push(reel()); this.warn.push(warn()); } }; // ตะลุมบอน: คนที่ 3-4
   }
   // ภาพของค้างในสนามของของรุ่นใหม่ แยกคนละชุดต่อผู้เล่น สร้างเมื่อใช้ครั้งแรก
-  kit(i, id) { return (this.kits ||= {})[i + id] ||= VIEWS[id].field?.({ T, i, scene: this.scene, cam: this.cam, shared, add: this.add, PLAIN: this.PLAIN }) || {}; }
+  kit(i, id) { return (this.kits ||= {})[i + id] ||= SKINS[id].field?.({ T, i, scene: this.scene, cam: this.cam, shared, add: this.add, PLAIN: this.PLAIN }) || {}; }
   update(w, seen, R, time) {
-    const N = w.f.length; this.grow(N); for (let i = N; i < 4; i++) { if (this.aim[i]) this.aim[i].visible = this.spot[i].visible = this.reel[i].visible = false; for (const id in VIEWS) this.kits?.[i + id]?.hide?.(); }
-    w.f.forEach((f, i) => { for (const id in VIEWS) if (f.item === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i }); else this.kits?.[i + id]?.hide?.(); });
+    const N = w.f.length; this.grow(N); for (let i = N; i < 4; i++) { if (this.aim[i]) this.aim[i].visible = this.spot[i].visible = this.reel[i].visible = false; for (const id in SKINS) this.kits?.[i + id]?.hide?.(); }
+    w.f.forEach((f, i) => { const skin = skinOf(f.item, i); for (const id in SKINS) if (skin === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i }); else this.kits?.[i + id]?.hide?.(); });
     const q = this.cam.quaternion, g = w.gates, s = w.storm;
     this.gates.forEach((m, i) => { m.visible = !!g; if (!g) return; const p = i ? g.b : g.a, k = Math.min(1, g.t / 9) * Math.min(1, (g.len - g.t) / 14), o = 1 + .25 * Math.max(0, 1 - Math.abs(g.t - 8) / 6); m.u.uK.value = Math.max(0, k) * o; m.position.set(p[0], 1.25, p[1]); m.rotation.y = Math.atan2(this.cam.position.x - p[0], this.cam.position.z - p[1]); });
     const k = s ? Math.min(1, s.t / 22, (s.len - s.t) / 24) : 0;

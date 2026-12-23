@@ -1,6 +1,6 @@
 // ตะลุมบอน 3-4 คน ฝั่งภาพ: ใครเป็นใคร (สี + รูปทรง) ใครกำลังเล็งเรา กล้องที่เห็นครบทุกคน และป้ายพลัง
 import * as T from '../vendor/three.module.min.js';
-import { MOVES } from './sim.js';
+import { MOVES } from './sim.js'; import { skinOf } from './kits/forms.js';
 // ลำดับตรงกับหมายเลขผู้เล่น   รูปทรงใช้คู่กับสีทุกที่ คนตาบอดสีจึงแยกออก
 export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { name: 'บอตเหลือง', color: '#ffb81c', shape: 'square' }, { name: 'บอตฟ้า', color: '#2f8dff', shape: 'tri' }, { name: 'บอตขาว', color: '#f3f0ff', shape: 'gem' }];
 export const chip = (i, text = '') => `<span class="who" style="--c:${WHO[i].color}"><i class="sh ${WHO[i].shape}"></i>${text}</span>`;
@@ -84,7 +84,7 @@ export class Crew {
     const e = this.box.children[i - 1], q = s => e.querySelector(s); if (!e) return;
     put('hp' + i, f.out ? 0 : f.hp, v => { q('.hp').style.width = q('.lag').style.width = v + '%'; q('.bar').setAttribute('aria-valuenow', v); });
     put('ul' + i, Math.round(f.ult), v => { q('.gauge span').style.width = v + '%'; q('.gauge').dataset.full = v >= 100 ? 1 : 0; });
-    put('it' + i, f.item + f.out, () => { q('.nm').textContent = f.out ? 'ตกรอบ' : this.items[f.item].name; e.dataset.out = f.out ? 1 : 0; });
+    const sk = skinOf(f.item, i); put('it' + i, sk + f.out, () => { q('.nm').textContent = f.out ? 'ตกรอบ' : this.items[f.item].name + (sk === f.item ? '' : ' ✦'); e.dataset.out = f.out ? 1 : 0; });
     put('wn' + i, wins, v => { q('.wins').dataset.n = v; q('.wins').setAttribute('aria-label', `ชนะ ${v} ยก`); });
   }
 }
