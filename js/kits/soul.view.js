@@ -3,7 +3,7 @@ import * as T from '../../vendor/three.module.min.js';
 import { covers } from '../crew.js'; import SOUL, { FULLM, RELEASE, SULK, CALL, HUSH, NIGHT, FLY } from './soul.js';
 const MV = SOUL.moves, EYE = '#fff0a6', INK = '#0d0b12', PAPER = '#fbfaf4', TAU = Math.PI * 2;
 const V3 = T.Vector3, rnd = (a, b) => a + Math.random() * (b - a), C = Object.fromEntries(Object.entries({ eye: EYE, ink: INK, paper: PAPER, grey: '#5b5866' }).map(([k, v]) => [k, new T.Color(v)]));
-const look = { cam: null, acts: null, w: null }, face = [0, 1, 2, 3].map(() => ({ k: '', t: 0 })); // สีหน้าชั่วคราวของหน้าแมว (ภาพอย่างเดียว)
+const look = { cam: null, acts: null, w: null }, face = [0, 1, 2, 3, 4, 5, 6, 7].map(() => ({ k: '', t: 0 })); // สีหน้าชั่วคราวของหน้าแมว (ภาพอย่างเดียว)
 const mood = (i, k, t) => { face[i].k = k; face[i].t = t; };
 
 /* ---------- เสียง: โลหะครูดฝัก เสียงดาบบ่น และความเงียบ ---------- */

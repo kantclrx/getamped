@@ -2,7 +2,7 @@
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BLUE = '#6d83ff', CREAM = '#fff1cf', RED = '#ff5442', COCOA = '#5b3226', YOLK = '#ffb52e', INK = '#2a1722', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
-const MUM = [0, 1, 2, 3].map(() => ({ up: 0, want: 0, arm: 0 })); // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
+const MUM = [0, 1, 2, 3, 4, 5, 6, 7].map(() => ({ up: 0, want: 0, arm: 0 })); // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
 
 /* ---------- แตะหนึ่งข้าง: นิ้วหัวแม่เท้าไปทาง +z พื้นรองเท้าหันลง ---------- */
 function slipper(b, T, bone, at = [0, 0, 0], k = 1) {
