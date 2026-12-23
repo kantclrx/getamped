@@ -182,6 +182,18 @@ body:not(.touch) #hunt-law{bottom:56px}
 [data-out="1"]>:is(.btn,#stick){display:none}#hud[data-out="1"] #watch:not([hidden]){display:flex}#watch{position:absolute;left:0;right:0;bottom:16px;gap:14px;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:18px;paint-order:stroke fill;-webkit-text-stroke:5px var(--ink)}#watch button{pointer-events:auto;-webkit-text-stroke:0}
 claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;--claude-radius:0px;--claude-height:48px}
 #then[data-done="1"] #t-bot{background:var(--red);color:#fff;font-weight:600}
+/* รายการท่า และป้ายใต้ฉากสาธิต */
+#tabs{margin-right:auto}#tabs button{border:0;min-height:48px;padding:0 18px;background:#4a3560;color:var(--cream)}#tabs [aria-pressed=true],#s-slow[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
+#l-quirk{margin:2px 0 6px;padding-left:10px;border-left:6px solid var(--gold);line-height:1.45}#list section{margin:14px 0 18px}#list h3{margin:0 0 8px}#list h3 small{display:block;font-size:14px;font-weight:400;line-height:1.35;color:#ffd166}
+.mvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
+.mv{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-content:start;align-items:baseline;border:0;margin:0;padding:8px 12px 9px;min-height:48px;text-align:left;font:inherit;background:#33234a;color:var(--cream);line-height:1.4}
+.mv .k{font-size:14px;color:var(--gold);font-weight:600}.mv b{font-weight:600;font-size:14px;color:#d9c6e6;text-align:right}.mv .what,.mv .when{grid-column:1/-1;font-size:15px}.mv .when{font-size:14px;color:#d9c6e6}button.mv:active{background:#4a3560}button.mv:focus-visible{outline-offset:0}
+[data-mode=show]>:not(#call,#tag,#combo){display:none!important}
+#show{position:absolute;inset:var(--st) var(--sx) var(--sb);pointer-events:none}#show button{pointer-events:auto}#s-back,#s-slow{position:absolute;top:10px}#s-back{left:14px}#s-slow{right:14px}
+#s-card{position:absolute;left:50%;bottom:10px;translate:-50%;width:min(calc(100% - 28px),760px);display:flex;gap:10px;align-items:stretch;background:#1d1226ed;color:var(--cream);pointer-events:auto}
+#s-card>button{flex:none;width:52px;padding:0;font-size:34px;line-height:1}#s-text{flex:1;padding:8px 0 9px}#s-text p{margin:0;line-height:1.4}#s-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}#s-name{font-size:19px;font-weight:600}#s-how{color:var(--gold);font-weight:600}#s-form{font-style:normal;font-size:14px;color:#ffd166}#s-n{margin-left:auto;font-size:14px;color:#d9c6e6;font-variant-numeric:tabular-nums}#s-when{font-size:15px;color:#d9c6e6}
+#s-pads{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px!important}#s-pads i{font-style:normal;font-size:14px;line-height:24px;padding:0 10px;background:#4a3560;color:#d9c6e6}#s-pads u{text-decoration:none;font-size:12px;opacity:.8}#s-pads [data-on="1"]{background:var(--gold);color:var(--ink)}
+#sub span{display:block}#sub .what{font-weight:600}
 </style>
 </head>
 <body>
@@ -213,7 +225,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="how">ล่าจอมโจรเอาของแปลกมาเก็บ แล้วเอาไปสู้กับเพื่อน</p>
     <div id="pick" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div>
     <p id="pick-i"></p>
-    <div class="line"><div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
+    <div class="line"><div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div><button class="plain" id="more">ดูท่าทั้งหมด</button><button class="plain" id="set">ตั้งค่า</button></div>
     <div class="line"><button class="main" id="hunting">ล่าของ</button><button class="main" id="friend">สู้กับเพื่อน</button><button class="main" id="go">สู้กับบอต</button>
       <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
       <div class="seg" role="radiogroup" aria-label="สู้กันกี่คน"><label><input type="radio" name="count" id="n-2" value="2"><span>2 คน</span></label><label><input type="radio" name="count" id="n-3" value="3"><span>3 คน</span></label><label><input type="radio" name="count" id="n-4" value="4"><span>4 คน</span></label></div>
@@ -262,10 +274,13 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-back">หน้าแรก</button></div>
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
-    <header><h2>ท่าและตั้งค่า</h2><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
-    <div class="cols">
-      <div><h3 id="l-name"></h3><dl id="list"></dl>
-        <p class="note">ท่าที่ขึ้นต้นด้วยกัน: กดกันค้างแล้วกดต่อ<span class="t-only"> หรือกดกันแล้วปัดนิ้วไปทางปุ่มนั้น ไม่ต้องลากให้ถึง (ปัดจากปุ่มโดดได้เหมือนกัน)</span> กันแล้วไม่มีใครตีจะเสียจังหวะ</p></div>
+    <header><div id="tabs" class="seg"><button data-t="list" aria-pressed="true">ท่าทั้งหมด</button><button data-t="set" aria-pressed="false">ตั้งค่า</button></div><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
+    <div id="t-list">
+      <h2 id="l-name"></h2><p id="l-quirk"></p><p class="note"><span id="l-live"></span> · "ทะลุกัน" คือเขายกกันไว้ก็ยังโดน</p>
+      <div id="list"></div>
+      <p class="note">ท่าที่ขึ้นต้นด้วยกัน: กดกันค้างแล้วกดต่อ<span class="t-only"> หรือกดกันแล้วปัดนิ้วไปทางปุ่มนั้น ไม่ต้องลากให้ถึง (ปัดจากปุ่มโดดได้เหมือนกัน)</span> กันแล้วไม่มีใครตีจะเสียจังหวะ</p>
+    </div>
+    <div id="t-set" class="cols" hidden>
       <div>
         <fieldset><legend>จำลองเน็ตหน่วง</legend><div class="seg">
           <label><input type="radio" name="lag" id="lag-0" value="0"><span>ปิด</span></label><label><input type="radio" name="lag" id="lag-60" value="60"><span>60 ms</span></label><label><input type="radio" name="lag" id="lag-100" value="100"><span>100 ms</span></label><label><input type="radio" name="lag" id="lag-150" value="150"><span>150 ms</span></label></div></fieldset>
@@ -278,7 +293,8 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
         <label class="row"><span>เครื่องสั่น<small>ใช้ได้เฉพาะเครื่องและแอปที่รองรับ</small></span><input type="checkbox" id="o-buzz"><span></span></label>
         <label class="row"><span>ช้าลง 4 เท่า<small>ไว้ดูเอฟเฟกต์ชัดๆ</small></span><input type="checkbox" id="o-slow"><span></span></label>
         <label class="row"><span>ยืมของทุกชิ้น<small>สำหรับทดสอบ: ใช้ของที่ยังไม่ได้ล่าในโหมดอื่นได้</small></span><input type="checkbox" id="o-all"><span></span></label>
-        <h3 style="margin-top:14px">ความลื่น</h3>
+      </div><div>
+        <h3>ความลื่น</h3>
         <dl><dt>เฉลี่ย (เฟรมต่อวินาที)</dt><dd id="m-fps"></dd><dt>เวลาที่ต่ำกว่า 50</dt><dd id="m-low"></dd><dt>เล่นมาแล้ว</dt><dd id="m-time"></dd><dt>ความละเอียดภาพ</dt><dd id="m-res"></dd></dl>
         <button class="plain" id="reset">เริ่มวัดใหม่</button>
         <details id="v-box"><summary>ย้ายของไปเครื่องหรือเว็บอื่น</summary>
@@ -288,6 +304,12 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
           <p class="note" id="v-say" aria-live="polite"></p><p class="note" id="v-ios" hidden></p></details>
       </div>
     </div>
+  </div>
+  <div id="show" hidden role="dialog" aria-label="ดูท่า">
+    <button class="plain" id="s-back">กลับไปรายการ</button><button class="plain" id="s-slow" aria-pressed="false">ดูช้าๆ</button>
+    <div id="s-card"><button class="plain" id="s-prev" aria-label="ท่าก่อนหน้า">&#8249;</button>
+      <div id="s-text" aria-live="polite"><p id="s-head"><b id="s-name"></b><span id="s-how"></span><em id="s-form"></em><span id="s-n"></span></p><p id="s-what"></p><p id="s-when"></p><p id="s-pads" aria-hidden="true"></p></div>
+      <button class="plain" id="s-next" aria-label="ท่าถัดไป">&#8250;</button></div>
   </div>
   <div id="lost" class="sheet" hidden role="alert">
     <div class="big" id="l-title"></div><p id="l-text"></p>
