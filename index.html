@@ -116,6 +116,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 @keyframes pop{0%{opacity:1;scale:1.9}9%{scale:.92}15%,78%{opacity:1;scale:1}100%{opacity:0;scale:1}}
 #call{position:absolute;left:50%;top:26%;translate:-50%;opacity:0;font:italic 800 clamp(58px,19vmin,140px)/1.4 Kanit,sans-serif;color:var(--red);paint-order:stroke fill;-webkit-text-stroke:14px var(--cream);white-space:nowrap}
 #call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px;top:30%}
+#say{position:absolute;left:50%;top:58%;translate:-50%;margin:0;max-width:min(92%,560px);width:max-content;padding:6px 16px;text-align:center;font-size:18px;line-height:1.4;background:var(--gold);color:var(--ink);font-weight:600;pointer-events:none}
 #call.pop{animation:ko 1.25s both}
 @keyframes ko{0%{opacity:0;scale:2.6;rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
 #tag{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0 -3em}
@@ -220,7 +221,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div id="prac"><div id="drills"><button data-k="try">ไล่ลองท่า</button><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div><div id="then" hidden><button id="t-bot">เอาไปสู้บอต</button><button id="t-hunt">ล่าต่อ</button></div></div>
     <div id="say" aria-live="polite"><p id="task"></p><p id="sub"></p></div>
     <div id="mid"><div id="clock"></div><button id="open">หยุด</button><button id="c-skip">ข้าม</button></div>
-    <p id="hunt-law"></p><div id="heckle" hidden aria-live="polite"><img id="heckle-p" alt=""><span id="heckle-t"></span></div><p id="hint" hidden></p><p id="ping" hidden></p>
+    <p id="hunt-law"></p><p id="say" hidden></p><div id="heckle" hidden aria-live="polite"><img id="heckle-p" alt=""><span id="heckle-t"></span></div><p id="hint" hidden></p><p id="ping" hidden></p>
     <div id="combo"><span id="n">2</span>ฮิต</div><div id="call"></div><div id="tag"></div>
     <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
     <div id="stick"><div id="knob"></div></div>
@@ -237,6 +238,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div class="line"><button class="main" id="hunting">ล่าของ</button><button class="main" id="friend">สู้กับเพื่อน</button><button class="main" id="go">สู้กับบอต</button>
       <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
       <div class="seg" role="radiogroup" aria-label="สู้กันกี่คน"><label><input type="radio" name="count" id="n-2" value="2"><span>2 คน</span></label><label><input type="radio" name="count" id="n-3" value="3"><span>3 คน</span></label><label><input type="radio" name="count" id="n-4" value="4"><span>4 คน</span></label></div>
+      <div id="maps" class="seg" role="radiogroup" aria-label="เลือกฉาก" hidden></div>
       <button class="plain" id="train">ซ้อมก่อน</button></div>
   </div>
   <div id="between" class="sheet" hidden>
