@@ -1,6 +1,6 @@
 // กติกาของกระทะเพลิง: เสิร์ฟตอนไข่สุกแค่ไหนได้ผลตอนนั้น โยนแล้วต้องวิ่งไปรับ คนโดนโยนเหยียบกลับได้ ไหม้แล้วลวกมือตัวเอง
 import test from 'node:test'; import assert from 'node:assert/strict';
-import PAN, { RAW, GOLD, END, DROP, WET, stage } from '../js/kits/pan.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
+import PAN, { RAW, GOLD, END, DROP, WET, SIZZ, stage } from '../js/kits/pan.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
 const world = (gap = 2, cook = 0, items = ['pan', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); if (w.f[0].k) w.f[0].k.t = cook; return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });
@@ -34,6 +34,18 @@ test('คราบไข่: วิ่งเหยียบลื่น เด�
   const go = (who, o) => { const w = world(6); w.f[0].k.p = [[who ? 1 : -1, 0, 20]]; const P = [undefined, undefined]; P[who] = () => ({ x: who ? -1 : 1, ...o }); return of(run(w, 70, ...P), 'pan.slip'); };
   assert.equal(go(1, { run: true }).length, 1); assert.equal(go(1, {}).length, 0); assert.equal(go(0, { run: true })[0].own, 1);
   const w = world(9); w.f[0].k.p = [[0, 0, WET - 3]]; run(w, 5); assert.equal(w.f[0].k.p.length, 0);
+});
+test('คราบไข่โดนไฟ: ฉ่าเตือนก่อนอย่างน้อย 0.5 วิ แล้วเด้ง   เดินออก โดด หรือกันไว้ก็รอด   เจ้าของไม่โดน', () => {
+  const fan = i => ({ skill: i === 0, skillHeld: i < 70 }), go = (B, st) => { const w = world(2.2); w.f[0].k.p = [[1.1, 0, 20, 0]]; return run(w, 60, fan, B); };
+  const a = go(), z = of(a, 'pan.sizz')[0], p = of(a, 'pan.pop')[0]; assert.ok(p.at - z.at >= 32 && p.at - z.at <= SIZZ + 1); assert.equal(hits(a, 'pan_p').length, 1); assert.equal(hits(a, 'pan_p')[0].to, 1);
+  assert.equal(hits(go(i => i > z.at + 18 ? { x: 1, run: true } : {}), 'pan_p').length, 0); assert.equal(hits(go(i => ({ jump: i === z.at + 18 })), 'pan_p').length, 0); assert.equal(hits(go(i => ({ guard: i > z.at + 14 })), 'pan_p').filter(e => !e.blocked && e.dmg > 2).length, 0);
+});
+test('คราบไข่: กระทะร้อนตักผ่านก็ฉ่า กระทะไข่ดิบไม่ฉ่า และไม่ลื่นแล้วตอนกำลังฉ่า', () => {
+  const go = t => { const w = world(6, t); w.f[0].k.p = [[-1.4, 0, 20, 0]]; return of(run(w, 60, tap('skill')), 'pan.sizz').length; }; assert.ok(go(gold) >= 1); assert.equal(go(0), 0);
+  const w = world(6); w.f[0].k.p = [[1, 0, 20, 2]]; assert.equal(of(run(w, 24, undefined, () => ({ x: -1, run: true })), 'pan.slip').length, 0);
+});
+test('ไข่เด้งตอนเรายังเร่งไฟอยู่: วิ่งไปรับต่อได้เหมือนตักโยน', () => {
+  const w = world(2.2); w.f[0].k.p = [[1.1, 0, 20, 0]]; let on = true; const ev = run(w, 130, (i, q) => { const f = q.f[0]; if (f.k.by >= 0) { on = false; return chef()(1, q); } return on ? { skill: i === 0, skillHeld: true } : {}; }); assert.equal(hits(ev, 'pan_p').length, 1); assert.equal(of(ev, 'pan.catch').length, 1);
 });
 test('โปรยพริก: จามครั้งแรก จมูกชินครั้งถัดไป', () => {
   const w = world(1.8), once = i => ({ jump: i === 0, skill: i === 9 }); assert.equal(hits(run(w, 60, once), 'pan_v').length, 1); Object.assign(w.f[0], { x: -.9, z: 0 }); Object.assign(w.f[1], { x: .9, z: 0, st: 'idle' }); const ev = run(w, 60, once); assert.equal(of(ev, 'pan.chili').length, 1); assert.equal(hits(ev, 'pan_v').length, 0);
@@ -79,7 +91,7 @@ test('ย้อนเวลาแล้วได้ผลเดิม', () => {
   let air = 0;
   for (const items of [['pan', 'pan'], ['glove', 'pan'], ['pan', 'kite']]) {
     const w = createWorld({ items, seed: 9 }), b = [newBrain(), newBrain()], log = []; for (let t = 0; t < 1500; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); step(w, q); }
-    const a = createWorld({ items, seed: 9 }); let c = createWorld({ items, seed: 9 }); log.forEach((q, t) => { step(a, structuredClone(q)); if (t % 9 === 0) { const keep = JSON.parse(JSON.stringify(c)); for (let n = 0; n < 6; n++) step(c, structuredClone(log[Math.max(0, t - 1)])); c = keep; } step(c, structuredClone(q)); if (a.f.some(f => f.k?.by >= 0)) air++; assert.deepEqual(structuredClone(c.f), structuredClone(a.f), 'tick ' + t); });
+    const a = createWorld({ items, seed: 9 }); let c = createWorld({ items, seed: 9 }); log.forEach((q, t) => { step(a, structuredClone(q)); if (t % 9 === 0) { const keep = JSON.parse(JSON.stringify(c)); for (let n = 0; n < 6; n++) step(c, structuredClone(log[Math.max(0, t - 1)])); c = keep; } step(c, structuredClone(q)); if (a.f.some(f => f.k?.by >= 0)) air++; assert.deepEqual(JSON.parse(JSON.stringify(c.f)), JSON.parse(JSON.stringify(a.f)), 'tick ' + t); });
   } assert.ok(air > 50, 'ต้องได้ลองตอนมีคนอยู่ในกระทะด้วย');
 });
 test('บอตใช้ครบทุกท่า และมุกหลักเกิดเกือบทุกยก', () => {
