@@ -399,8 +399,8 @@ function advance(dt) {
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
   if (urgent > 0 && ((urgent -= dt) <= 0 || w.phase !== 'fight')) { urgent = 0; if (later) call(...later); later = null; }
-  // คำลอยตามคน แต่หลบปุ่มกับก้านเสมอ   เลื่อนไปหาที่ว่างแบบนุ่มๆ แล้วกันซ้ำอีกที ระหว่างเลื่อนจึงไม่ผ่านใต้ปุ่ม
-  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, H = innerHeight, at = Math.min(tagW, W / 2), x1 = Math.max(at, W - at), x = clamp((pos.x + 1) * W / 2, at, x1), y = clamp((1 - pos.y) * H / 2, H * .18, H * .8), first = !keep; keep ||= pads_(20); const [a, b] = vacant(x, y - 7, at, x1, H * .18 - 7, H * .8 - 7), k = first ? 1 : damp(14, dt); tagX = lerp(first ? 0 : tagX, a - x, k); tagY = lerp(first ? 0 : tagY, b + 7 - y, k); const [X, Y] = vacant(x + tagX, y - 7 + tagY, at, x1, H * .18 - 7, H * .8 - 7); $('tag').style.transform = `translate(${X.toFixed(1)}px,${(Y + 7).toFixed(1)}px) translateX(-50%)`; }
+  // คำลอยตามคน แต่หลบปุ่มกับก้านเสมอ   เลื่อนไปหาที่ว่างแบบนุ่มๆ แล้วกันซ้ำอีกที ระหว่างเลื่อนจึงไม่ผ่านใต้ปุ่ม   ต้องใช้ translate ไม่ใช่ transform เพราะ scale ตอนเด้งจะคูณตำแหน่งใน transform ไปด้วย
+  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, H = innerHeight, at = Math.min(tagW, W / 2), x1 = Math.max(at, W - at), x = clamp((pos.x + 1) * W / 2, at, x1), y = clamp((1 - pos.y) * H / 2, H * .18, H * .8), first = !keep; keep ||= pads_(20); const [a, b] = vacant(x, y - 7, at, x1, H * .18 - 7, H * .8 - 7), k = first ? 1 : damp(14, dt); tagX = lerp(first ? 0 : tagX, a - x, k); tagY = lerp(first ? 0 : tagY, b + 7 - y, k); const [X, Y] = vacant(x + tagX, y - 7 + tagY, at, x1, H * .18 - 7, H * .8 - 7); $('tag').style.translate = `calc(${X.toFixed(1)}px - 50%) ${(Y + 7).toFixed(1)}px`; }
   if (playing) hud();
 }
 function draw() { gl.render(scene, cam); }
