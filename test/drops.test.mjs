@@ -68,7 +68,7 @@ test('บอตทุกชิ้นสู้กับของตกได้�
   for (const e of ['dropget', 'droplost', 'dropthrow', 'dropcover', 'dropring', 'dropeat', 'dropboing', 'dropleak', 'dropsong', 'dropstop', 'dropseat']) assert.ok(seen.has(e), e);
 });
 test('ย้อนเวลา กลับฝั่ง และส่งสถานะ: ได้โลกเดิมทุกบิต', () => {
-  const w = createWorld({ items: ['umb', 'soul'], seed: 5, salt: 12, drops: true }), B = [newBrain(), newBrain()], tape = []; let snap, h, m; const all = [];
+  const w = createWorld({ items: ['umb', 'ring'], seed: 5, salt: 12, drops: true }), B = [newBrain(), newBrain()], tape = []; let snap, h, m; const all = [];
   for (let t = 0; t < 2400; t++) { const e = cloneWorld(w), q = [think(e, 0, B[0], 'mid'), think(e, 1, B[1], 'mid')].map(x => unpack(pack(x))); if (t % 60 === 0) { all.push([t, cloneWorld(w)]); } tape.push(q); step(w, q); if (w.phase === 'over') break; }
   h = hashWorld(w); for (const [t, s] of all) { const v = cloneWorld(s); for (const q of tape.slice(t)) step(v, q); assert.equal(hashWorld(v), h); m = readState(stateText(s)); assert.ok(m, 'อ่านกลับได้'); assert.equal(hashWorld(m), hashWorld(s)); if (s.drop.on.some(o => o.by >= 0)) assert.equal(flipWorld(cloneWorld(s)).drop.on.find(o => o.by >= 0).by, 1 - s.drop.on.find(o => o.by >= 0).by); }
 });
