@@ -1,7 +1,7 @@
 // ตะลุมบอนออนไลน์: node --test test/party.test.mjs   เน็ตจำลอง นาฬิกาจำลอง
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { hall, agree } from './lib/party.mjs'; import { open, readCard, turnWorld, turnEvent, seatsFrom, WHO } from '../js/party.js';
-import { hashWorld, unpack, pack } from '../js/net.js'; import { step, ITEMS } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js';
+import { hashWorld, unpack, pack } from '../js/net.js'; import { step, ITEMS } from '../js/sim.js'; import { HOME, suits, suited, isMap } from '../js/maps.js'; import { brawl, newCrowd } from '../js/crowd.js';
 const all = (H, n) => () => H.live().every(p => p.ends.some(e => e[0] >= n)), MAX = 260000, say = (H, t) => { const s = H.ends.filter(e => e.st.rtt || 1).map(e => e.st); t.diagnostic(`ปุ่มที่ถูกปิดบัญชีก่อนมาถึง ${(100 * Math.max(...H.P.map(p => p.lost / Math.max(1, p.all)))).toFixed(1)}%  ย้อน p95 สูงสุด ${Math.max(...s.map(x => x.p95))} tick  หยุดรอ ${Math.max(...s.map(x => x.stallTicks))} tick  เพี้ยน ${Math.max(...s.map(x => x.drift))}  ข้อความยาวสุด ${H.msg}`); };
 const begin = o => { const H = hall({ rounds: 1, ...o }); H.lobby(); assert.equal(H.host().length, 1, 'ต้องมีเจ้าห้องคนเดียว'); assert.ok(H.go()); return H; };
 const clean = (H, max = 0) => { for (const e of H.ends) assert.ok(e.st.drift <= max, `${e.id} เพี้ยน ${e.st.drift}`); assert.ok(H.msg <= 4096, `ข้อความยาว ${H.msg}`); };
@@ -36,7 +36,20 @@ for (const who of [0, 1]) test(`${who ? 'คนหนึ่ง' : 'เจ้า�
   assert.equal(p.d.n, n); assert.equal(p.d.seat, s); assert.equal(H.host().length, 1); assert.ok(p.d.book.cur > H.P[2].d.book.cur - 40); assert.ok(H.run(MAX, all(H, 2))); agree(H, assert); clean(H);
 });
 test('เหลือคนเดียวในห้อง ยังเล่นต่อกับบอตได้', () => { const H = begin({ n: 3, seed: 70, rounds: 2 }); H.run(4000); H.leave(H.P[0]); H.leave(H.P[1]); assert.ok(H.run(MAX, all(H, 2))); agree(H, assert); clean(H); });
-test('คนที่ห้านั่งดู ไม่แย่งที่', () => { const H = begin({ n: 5, seed: 17 }); H.run(3000); assert.equal(H.P.filter(p => p.d.seat >= 0).length, 4); assert.equal(H.P.filter(p => p.d.book).length, 5); assert.ok(H.run(MAX, all(H, 1))); assert.equal(agree(H, assert).get(1).length, 5); clean(H); });
+test('คนที่เก้านั่งดู ไม่แย่งที่', () => { const H = begin({ n: 9, seed: 17, map: 'wide' }); H.run(3000); assert.equal(H.P.filter(p => p.d.seat >= 0).length, 8); assert.equal(H.P.filter(p => p.d.book).length, 9); assert.ok(H.run(MAX, all(H, 1))); assert.equal(agree(H, assert).get(1).length, 9); clean(H); });
+
+test('เกิน 4 คน: เพื่อนคนเดียวกันได้รูปทรงเดียวกันบนทุกเครื่อง ยกเว้นที่นั่ง 0   สี่คนลงมาเรียงแบบเดิม', () => {
+  for (const n of [5, 8]) for (let me = 0; me < n; me++) { const l = seatsFrom(n, me); assert.equal(l[0], me); assert.deepEqual([...l].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i)); for (let s = 1; s < n; s++) if (s !== me) assert.equal(l.indexOf(s), s); }
+  assert.deepEqual(seatsFrom(4, 2), [2, 0, 1, 3]); assert.deepEqual(seatsFrom(3, 1), [1, 0, 2]);
+});
+
+/* ---------- 5-8 คน: ส่งห่างลงและเก็บโลกสำรองห่างขึ้น ---------- */
+for (const [n, rtt, o] of [[5, 85, {}], [6, 160, {}], [8, 85, {}], [8, 180, { jitter: 25, loss: .05, order: false }], [8, 250, { jitter: 30 }]])
+  test(`${n} คน ไปกลับ ${rtt} ms${o.jitter ? ` แกว่ง ${o.jitter}` : ''}${o.loss ? ` หาย ${o.loss * 100}% สลับลำดับ` : ''}`, t => { const H = begin({ n, delay: rtt / 4, seed: rtt + n, rounds: 2, map: 'wide', ...o }), s0 = H.sent, t0 = H.t; H.run(10000); assert.ok((H.sent - s0) / (H.t - t0) * 1000 < 125, `ส่งรวม ${(H.sent - s0) / (H.t - t0) * 1000}/วิ`); assert.ok(H.run(MAX, all(H, 2)), 'ไม่จบ'); for (const p of H.P) assert.ok(p.lost <= p.all * .02, `${p.id} ปุ่มหาย ${p.lost}/${p.all}`); assert.equal(agree(H, assert).get(2).length, n); clean(H); say(H, t); });
+for (const at of [900, 9000]) test(`แปดคน เจ้าห้องปิดเกมตอน ${at} แล้วอีกคนหาย 4 วินาที`, () => { const H = begin({ n: 8, seed: 80 + at, rounds: 2, map: 'wide' }); H.run(at); H.leave(H.P[0]); H.run(2500); H.cut(H.P[3], true); H.run(4000); H.cut(H.P[3], false); assert.ok(H.run(MAX, all(H, 2)), 'ไม่จบ'); assert.equal(H.host().length, 1); agree(H, assert); clean(H); });
+test('แปดคน มีคนเข้ามาดูกลางยกสองคน ตามทันโดยข้อความไม่เกินที่ตัวส่งต่อรับ', () => { const H = begin({ n: 8, seed: 88, map: 'wide' }); H.run(9000); const a = H.add('late1'), b = H.add('late2'); a.next = b.next = H.t; for (const p of [a, b]) for (const o of H.P) if (o !== p) p.box.set(o.id, o.d.message()); assert.ok(H.run(MAX, () => H.P.slice(0, 8).every(p => p.ends.length))); H.run(1500); assert.ok(a.ends.length && b.ends.length, 'คนดูตามไม่ทัน'); agree(H, assert); clean(H); });
+test('โลกสำรองห่าง 3 tick ให้โลกเดิมทุก tick', () => { const H = begin({ n: 6, seed: 61, map: 'wide' }); H.run(9000); const b = H.P[1].d.book; assert.equal(b.gap, 3); const w = open(b.card); for (let k = 1; k <= b.cf; k++) { step(w, b.fin[k].map(unpack)); if (k > b.cf - 60) assert.equal(hashWorld(b.at(k)), hashWorld(w), `tick ${k}`); } });
+test('ฉากที่ไม่เหมาะกับจำนวนคนถูกเปลี่ยน แต่ฉากลองที่เปิดด้วยลิงก์ไม่ถูกเปลี่ยน', () => { for (let n = 2; n <= 8; n++) { const m = suits(HOME, n); assert.ok(suited(n).includes(m) || !suited(n).length && m === HOME); assert.equal(suits('wide', n), 'wide'); assert.ok(isMap(suits('ไม่มี', n))); } });
 test('มีคนไม่กดพร้อม: รอตามเวลาแล้วไปต่อ แต่ไม่มีใครกดเลยก็ไม่ไป', () => {
   const H = begin({ n: 3, seed: 18, rounds: 1, wait: 6000 }); assert.ok(H.run(MAX, all(H, 1))); H.run(20000); assert.ok(H.P.every(p => p.d.n === 1)); H.P[1].d.ready('seal'); H.run(3000); assert.equal(H.P[0].d.n, 1); assert.ok(H.P[2].d.endAt > 0); H.run(5000); assert.ok(H.P.every(p => p.d.n === 2)); assert.equal(H.P[2].d.card.items[1], 'seal');
 });
@@ -49,6 +62,10 @@ test('หมุนที่นั่ง: หมุนแล้วหมุนก
     for (let k = 0; k < 1500 && w.phase !== 'over'; k++) { step(w, items.map((_, s) => unpack(pack(brawl(w, s, c[s], 'hard'))))); if (k % 25) continue; look(w, ''); assert.equal(hashWorld(back(w)), hashWorld(w)); for (const s of [1, 2, 3]) { const v = turnWorld(w, s); assert.deepEqual(v.f.map(f => f.id), [0, 1, 2, 3]); assert.deepEqual(v.f.map(f => f.item), seatsFrom(4, s).map(j => items[j])); assert.deepEqual(v.wins, seatsFrom(4, s).map(j => w.wins[j])); } } }
   assert.deepEqual([...odd].filter(([, o]) => !o.ok && Math.max(...o.top) > 1).map(([k]) => k), [], 'มีช่องใหม่ที่อาจเป็นเลขที่นั่ง: ถ้าใช่ใส่ใน WHO ของ party.js ถ้าเป็นตัวนับใส่ใน count ข้างบน');
   assert.deepEqual(turnEvent({ type: 'hit', id: 2, to: 0, dmg: 2 }, 4, 2), { type: 'hit', id: 0, to: 1, dmg: 2 });
+});
+test('หมุนที่นั่งแปดคน: ทุกที่นั่งเห็นตัวเองเป็นลำดับ 0 หมุนกลับได้โลกเดิม', () => {
+  const ks = Object.keys(ITEMS), items = [0, 1, 2, 3, 4, 5, 6, 7].map(j => ks[j * 2 % ks.length]), z = items.map(() => 0), w = open({ n: 1, round: 1, map: 'wide', salt: 3, items, wins: z, ult: items.map(() => 100), dealt: z, seats: items.map(() => '') }), c = items.map(() => newCrowd());
+  for (let k = 0; k < 1200 && w.phase !== 'over'; k++) { step(w, items.map((_, s) => unpack(pack(brawl(w, s, c[s], 'hard'))))); if (k % 40) continue; for (let s = 1; s < 8; s++) { const v = turnWorld(w, s), from = seatsFrom(8, s); assert.deepEqual(v.f.map(f => f.id), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(v.f.map(f => f.item), from.map(j => items[j])); v.f.forEach((f, i) => { const o = w.f[from[i]]; if (o.tg >= 0) assert.equal(from[f.tg], o.tg); }); } let v = w; for (let i = 0; i < 2; i++) v = turnWorld(v, 1); assert.equal(hashWorld(v), hashWorld(w)); }
 });
 test('ข้อความขยะ: ไม่ล้ม ไม่เปลี่ยนโลก', () => {
   const H = begin({ n: 3, seed: 21 }); H.run(5000); const d = H.P[1].d, junk = [null, 5, 'x', [], { q: 1 }, { q: 1e9 + 5, s: 1 }, { s: 1, q: 5, L: 7, ep: 3 }, { s: 1, q: 6, ep: -1, L: { S: { o: 'x' } } }, { s: 1, q: 7, n: 1, i: [1, 'ก'.repeat(5000)] }, { s: 1, q: 8, n: 1, i: ['a', 5] }];
