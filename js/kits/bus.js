@@ -4,7 +4,7 @@
 // - อยู่บนรถกดกระโดดคือกดกริ่ง ลงก่อนถึงปลายทางได้   รถจอดก่อนถึงขอบเสมอ ไม่ทิ้งใครนอกฉาก
 // - ฟาดป้ายแล้วป้ายหัน รถเปลี่ยนเลนตาม ทำได้จนกว่าไฟหน้าจะติด
 import { eyes } from '../maps.js';
-export const WAIT = 180, HEAD = 40, SPEED = .3, OUT = .22, FRAME = 1.05, LANE = .95, NOTE = 300, RIDE = 48, LAST = 1.3, BELL = 5, DOOR = 4; // รถมาในกี่ tick / ไฟหน้าติดก่อนถึงกี่ tick / วิ่ง tick ละกี่เมตร ตอนเข้า ตอนออก / กรอบป้าย / ครึ่งเลน / ตั๋วติดนานแค่ไหน / นั่งนานสุด / จอดก่อนขอบ / ขึ้นไปกี่ tick ถึงกดกริ่งได้ / กดแล้วประตูเปิดในกี่ tick
+export const WAIT = 180, HEAD = 40, SPEED = .3, OUT = .22, FRAME = 1.05, LANE = .95, NOTE = 300, RIDE = 48, LAST = 1.3, BELL = 5, DOOR = 4, STAY = 37; // รถมาในกี่ tick / ไฟหน้าติดก่อนถึงกี่ tick / วิ่ง tick ละกี่เมตร ตอนเข้า ตอนออก / กรอบป้าย / ครึ่งเลน / ตั๋วติดนานแค่ไหน / นั่งนานสุด / จอดก่อนขอบ / ขึ้นไปกี่ tick ถึงกดกริ่งได้ / กดแล้วประตูเปิดในกี่ tick / สุดสายแล้วจอดรอให้คนบนรถได้นั่งอย่างน้อยกี่ tick
 export const BIG = { c: 50, lane: 1.45, v: .37 }, REACH = 2.4, HANG = 1.05, SOON = 45, CUT = 60, NEAR = 1.6, FARTH = 4.4, THROW = 34; // เที่ยวสุดท้าย / ไหล่ดันไปหากรอบได้ไกลแค่ไหน / ห้อยข้างประตูสูงจากพื้นเท่าไร / ลูกที่ยิงมาโดนป้ายลดเวลาได้ถึงเหลือเท่านี้ ครั้งละเท่านี้ / กดแตะปักใกล้ ค้างปาไปปักไกลสุด ใช้กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FREE = ['idle', 'walk', 'run', 'guard', 'lower'], AWAY = ['fall', 'ledge', 'climb', 'spawn', 'win', 'down', 'rise'];
@@ -55,16 +55,16 @@ function arrive(S, w, f) {
   if (!k.big) for (const o of w.f) { if (o.out || k.hits.includes(o.id) || S.safe(o) || o.y > 1.2) continue; const [q, side] = along(S, k, o.x, o.z), near = S.hyp(q, side); if (near < (o.id === k.p.by && k.p.t > 0 ? FRAME * 1.8 : FRAME)) { k.r.hits.push(o.id); board(S, w, f, o, side); } }
 }
 function drive(S, w, f) {
-  const k = f.k, M = S.Math; if (k.c > 0) { k.c--; if (!k.big && k.c > 0 && k.c % 60 === 0) ev(S, w, 'count', f, { n: k.c / 60 }); if (!k.big && k.c === HEAD) ev(S, w, 'lamp', f); if (k.c === 0) arrive(S, w, f); } else k.g++;
+  const k = f.k, M = S.Math; if (k.c > 0) { k.c--; if (!k.big && k.c > 0 && k.c % 60 === 0) ev(S, w, 'count', f, { n: k.c / 60 }); if (!k.big && k.c === HEAD) ev(S, w, 'lamp', f); if (k.c === 0) arrive(S, w, f); } else if (k.big || !k.t.some(t => t < STAY) || !limit(S, w, k, front(k))) k.g++; // ถึงสุดสายเร็ว: จอดรอก่อน คนบนรถจะได้ทันกดกริ่ง
   if (!rolling(k)) { if (k.e && ++k.e > 26) k.s = 0; return; }
   const p = front(k), end = limit(S, w, k, p); if (!end) bump(S, w, f);
   for (let i = k.hits.length - 1; i >= 0; i--) {
     const o = w.f.find(e => e.id === k.hits[i]), leave = () => { for (const l of [k.hits, k.o, k.t, k.b]) l.splice(i, 1); }; if (!o || o.out || o.st !== 'hurt') { leave(); continue; } // โดนคนอื่นตีหลุดจากรถ
     k.t[i]++; o.vx = o.vy = o.vz = 0; o.y = .1; o.stun = o.t + 4; o.face = k.a; const [x, z] = spot(S, k, M.max(p - .5, along(S, k, o.x, o.z)[0]), k.o[i]); o.x = x; o.z = z;
     if (k.b[i] > 0) { if (--k.b[i] === 0) { alight(S, w, f, o, 1); leave(); continue; } } else if (o.buf.jump > 0) { o.buf.jump = 0; if (k.t[i] >= BELL && !k.big) { k.b[i] = DOOR; ev(S, w, 'ring', f, { to: o.id, px: x, pz: z }); } }
-    if (end || k.t[i] >= RIDE) { alight(S, w, f, o, 0); leave(); }
+    if (end && (k.big || k.t[i] >= STAY && !k.b[i]) || k.t[i] >= RIDE) { alight(S, w, f, o, 0); leave(); }
   }
-  if (end && k.c <= 0) { k.e = 1; ev(S, w, 'leave', f); }
+  if (end && k.c <= 0 && !k.hits.length) { k.e = 1; ev(S, w, 'leave', f); }
 }
 // ดันแล้วไถลไปหยุดในกรอบป้ายพอดี ถ้ากรอบอยู่ทางนั้นอยู่แล้ว
 function shove(S, f, o, far) {
