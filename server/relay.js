@@ -2,7 +2,7 @@
 // ไฟล์นี้ไม่ผูกกับผู้ให้บริการเจ้าไหน: worker.js (Cloudflare) และ node.mjs (เครื่องไหนก็ได้) ใช้ร่วมกัน
 // ข้อความที่ส่งถึงเครื่องเล่น:  H{ข้อมูลตอนเข้า}  +คนเข้า  -คนออก  ~คนหลุด  =คน{สถานะล่าสุด}
 export const NAME = /^[a-z2-9]{10}$/, KEY = /^[\w-]{16,40}$/;
-export const LIMIT = { bytes: 4096, people: 8, rate: 40, burst: 200, waste: 400 };
+export const LIMIT = { bytes: 4096, people: 12, rate: 40, burst: 200, waste: 400 };
 export const CODE = { left: 4000, twin: 4001, bad: 4002, full: 4003, fast: 4008, down: 4013, limit: 4029 };
 export const PING = 'p', PONG = 'o';
 
