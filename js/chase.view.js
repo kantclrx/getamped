@@ -49,7 +49,7 @@ export class Chase {
   constructor(hunt) { // hunt.h เพิ่ม: snap(ctx, w, h) วาดฉากปัจจุบัน, snd(ชื่อ, ...), call(ข้อความ), flash() ยอมให้วาบไหม, rest() ฉากพักหลังเลิกกลางคัน
     this.t = hunt; this.h = hunt.h; this.glass = new Glass($('shards')); this.job = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* ไม่จำก็ยังเล่นได้ */ } this.s = load(raw, ALL, hunt.s.own, Date.now() % 2147483646);
-    $('c-go').onclick = () => this.fight(); $('c-no').onclick = $('skip').onclick = () => this.end('skip'); $('f-redo').onclick = () => { this.s.live = this.last; this.last = null; this.fight(); };
+    $('c-go').onclick = () => this.fight(); $('c-no').onclick = $('c-skip').onclick = () => this.end('skip'); $('f-redo').onclick = () => { this.s.live = this.last; this.last = null; this.fight(); };
     $('h-chase').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) this.fight(); else { close(this.s, 'skip'); this.save(); this.banner(); } };
     $('f-shades').onclick = e => { const b = e.target.closest('button'); if (b) hunt.begin(hunt.s.offers[+b.dataset.i], 1); };
     addEventListener('resize', () => { if (this.job && !$('claim').hidden) this.glass.hide(); });

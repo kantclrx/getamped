@@ -25,7 +25,7 @@ module.exports = async ({ pg, say, shot, fit, url }) => {
   // ปุ่มเดิมก่อนจอแตก ไม่โดนลากไปสู้
   await prize('hero'); await go(500); await pg.click('#f-try'); await go(4000); ok('กดลองของก่อนจอแตก จอไม่แตกตามมา', await E(() => punchLab.mode) === 'try');
   // แพ้ แล้วแก้มือ แล้วข้ามกลางยก
-  await prize('hook'); await go(2200); await pg.waitForTimeout(400); await pg.click('#c-go'); await finish(false); await go(400); await shot('13lost'); await fit('found'); ok('แพ้แล้วของยังอยู่', /hook/.test(await own())); await pg.click('#f-redo'); await go(1500); ok('แก้มือ', await E(() => punchLab.mode) === 'hunt'); await pg.click('#skip'); await go(100); ok('ข้ามกลางยกในแตะเดียว', await pg.isVisible('#f-shades')); await shot('14midskip'); say(await tally());
+  await prize('hook'); await go(2200); await pg.waitForTimeout(400); await pg.click('#c-go'); await finish(false); await go(400); await shot('13lost'); await fit('found'); ok('แพ้แล้วของยังอยู่', /hook/.test(await own())); await pg.click('#f-redo'); await go(1500); ok('แก้มือ', await E(() => punchLab.mode) === 'hunt'); await pg.click('#c-skip'); await go(100); ok('ข้ามกลางยกในแตะเดียว', await pg.isVisible('#f-shades')); await shot('14midskip'); say(await tally());
   // ปิดหน้ากลางยก
   await prize('flip'); await go(2200); await pg.waitForTimeout(400); await pg.click('#c-go'); await go(2000); await finish(true); await go(1500); await open(); ok('ปิดหน้ากลางยก 2 ของยังอยู่', /flip/.test(await own())); await pg.click('#hunting'); await shot('15resume'); await fit('hunt'); await pg.click('#h-chase .main'); ok('กลับมาสู้ต่อยก 2', await E(() => punchLab.w.f[0].item === 'flip' && punchLab.hunt.run.at === 1)); await finish(false);
   // ไม่มีอะไรให้ล่า
