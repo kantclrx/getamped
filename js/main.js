@@ -81,7 +81,7 @@ function quiet(fn) {
 }
 
 // เครื่องมือที่ไฟล์ภาพของแต่ละชิ้นใช้ได้
-const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tag: (...a) => tag(...a), call: (...a) => call(...a) };
+const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tip: e => fakeTip(e), tag: (...a) => tag(...a), call: (...a) => call(...a) };
 const EV = {
   // ห้องล่า
   steal(e) { const f = w.f[e.a], o = w.f[e.b]; [forms[e.a], forms[e.b]] = [forms[e.b], forms[e.a]]; dress(); for (const q of [f, o]) { fx.dust(q.x, q.z, 16, 5, .34); for (let i = 0; i < 7; i++) fx.smokeTrail(q.x, .4 + i * .22, q.z); fx.crash({ x: q.x, y: 1.1, z: q.z, dx: 0, dz: 0 }, true); } acts[e.a].flash = acts[e.b].flash = 1; snd.pop(); snd.rewind(); shake(.6); buzz([0, 30, 40, 30]); hitAt.set(o.x, 1.4, o.z); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[-1, 60]]); call('ขอยืมหน่อยนะ!', 1); tag({ x: f.x, y: 1.5, z: f.z }, `คุณได้${ITEMS[e.his].name}มาแทน`, 1); },
@@ -106,7 +106,7 @@ const EV = {
   traded(e) { fx.rift(e.x, 1, e.z, 1.7); snd.glass(1.2); shake(.5); if (e.save) { tag({ x: e.x, y: 2.1, z: e.z }, 'ฝากตกแทนที!', 1); buzz(60); } else if (e.oops) tag({ x: e.x, y: 1.6, z: e.z }, 'ผิดแผน!', 1); },
   ballswap(e) { fx.rift(e.x, e.y + 1, e.z, 1.25); fx.rift(e.x2, e.y + 1, e.z2, 1.5); snd.tear(); acts[e.id].flash = Math.max(acts[e.id].flash, .6); if (e.oops) tag({ x: e.x2, y: 1.6, z: e.z2 }, 'ลูกเลยขอบไปแล้ว!', 1); },
   // ร่างลวงของนวม: เสียงเป่าลูกโป่ง สลับร่าง และลมรั่วตอนโดนฟาด
-  fake(e) { const p = new V(e.x, e.y + .9, e.z); fx.add({ k: 'glass', p, w: .5, h: .5, w1: 1.15, h1: 1.15, life: .26, rot: Math.random() * 6, ca: fxC.lilac, cb: fxC.violet, z: 3, pull: -.4 }); fx.add({ k: 'ring', p, w: 1.5, h: 1.5, w1: .5, h1: .5, life: .22, ca: fxC.white, cb: fxC.violet, z: 6 }); for (let i = 0; i < 6; i++) fx.smokeTrail(e.x - e.dx * .03 * i, e.y + .4, e.z - e.dz * .03 * i); snd.inflate(); if (playing && !e.id && told.fake++ < 4) tag({ x: e.x, y: e.y + 1.5, z: e.z }, 'กดสกิลอีก = สลับร่าง', 1); },
+  fake(e) { const p = new V(e.x, e.y + .9, e.z); fx.add({ k: 'glass', p, w: .5, h: .5, w1: 1.15, h1: 1.15, life: .26, rot: Math.random() * 6, ca: fxC.lilac, cb: fxC.violet, z: 3, pull: -.4 }); fx.add({ k: 'ring', p, w: 1.5, h: 1.5, w1: .5, h1: .5, life: .22, ca: fxC.white, cb: fxC.violet, z: 6 }); for (let i = 0; i < 6; i++) fx.smokeTrail(e.x - e.dx * .03 * i, e.y + .4, e.z - e.dz * .03 * i); snd.inflate(); fakeTip(e); },
   fakeswap(e) { const a = new V(e.x, e.y + 1, e.z), b = new V(e.x2, e.y2 + 1, e.z2), d = b.clone().sub(a), l = d.length() || 1; fx.rift(a.x, a.y, a.z, 1.2); fx.rift(b.x, b.y, b.z, 1.6); for (const s of [1, -1]) fx.add({ k: 'streak', p: a.clone().addScaledVector(d, .5).setY((a.y + b.y) / 2 + s * .18), dir: d.clone().multiplyScalar(s / l), w: l * .5, h: .13, life: .2, mode: 'along', ca: fxC.white, cb: fxC.violet, z: 5.5 }); snd.tear(); snd.pop(); acts[e.id].flash = 1; shake(.3); if (!e.id) buzz(25);
     if (e.save) { tag({ x: e.x2, y: e.y2 + 1.4, z: e.z2 }, 'ให้ตัวปลอมตกแทน!', 1); shake(.5); } else if (e.oops) tag({ x: e.x2, y: 1.6, z: e.z2 }, 'ตัวปลอมอยู่นอกขอบ!', 1); },
   fakepop(e) { hung.pop(e.id, e); const p = new V(e.x, e.y + .9, e.z); fx.add({ k: 'star', p, w: .5, h: .5, w1: 1.2, h1: 1.2, life: .2, rot: Math.random() * 6, ca: fxC.white, cb: fxC.violet, z: 9, pull: .5, fps: 30 }); fx.crash({ x: p.x, y: p.y, z: p.z }, true); for (let i = 0; i < 12; i++) fx.add({ k: 'shard', p, v: new V((Math.random() - .5) * 8, 2 + Math.random() * 4, (Math.random() - .5) * 8), g: 12, w: .07, h: .11, dr: 12, life: .55, ca: i % 2 ? fxC.lilac : fxC.white, cb: fxC.violet, z: 3 }); snd.pop(); snd.deflate();
@@ -153,7 +153,7 @@ const EV = {
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
 const fire1 = e => { const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); }, fire = e => mine(e) ? fire1(e) : quiet(() => fire1(e));
-const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, ballswap: 1, traded: 1 }, told = { fake: 0, snap: 0 }; // คำบอกปุ่มขึ้นแค่สี่ครั้งแรก
+const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, ballswap: 1, traded: 1 }, told = { fake: 0, snap: 0 }, fakeTip = e => { if (playing && !e.id && told.fake++ < 4) tag({ x: e.x, y: e.y + 1.5, z: e.z }, 'กดสกิลอีก = สลับร่าง', 1); }; // คำบอกปุ่มขึ้นแค่สี่ครั้งแรก
 
 /* ---------- ป้ายบนจอ ---------- */
 let comboT, last_ = {};

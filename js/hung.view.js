@@ -1,7 +1,7 @@
 // ของที่ทิ้งค้างไว้กลางอากาศ: ร่างลวงของนวม (ตัวเป่าลมที่หน้าเหมือนเราเป๊ะ) และภาพเซลฟี่ของกล้อง
 // ทุกอย่างอ่านจากสถานะ f.fake กับ f.snap ภาพจึงถูกเสมอแม้เน็ตทำให้ต้องย้อนเดิน
 import * as T from '../vendor/three.module.min.js';
-import { Actor } from './rig.js'; import { FRAME, MOVES } from './sim.js'; import { covers } from './crew.js';
+import { Actor } from './rig.js'; import { FRAME, MOVES } from './sim.js'; import { covers } from './crew.js'; import { formBy } from './kits/forms.js';
 const M4 = T.Matrix4, V = T.Vector3, at = new V(), S = new M4(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const BOARD = `varying vec2 vU; uniform vec3 uA; void main(){
   vec2 p = (vU - .5) * vec2(1.62, 2.08), w = p - vec2(0., .13); float o = max(abs(p.x) - .77, abs(p.y) - 1.0), in_ = max(abs(w.x) - .65, abs(w.y) - .74), e = fwidth(p.x) * 1.2; if (o > .04) discard;
@@ -36,7 +36,7 @@ export class Hung {
         d.update(who(['jump', 'idle', 'fall'][k.pose], k.pose === 0 ? 9 : k.t, k.pose + 1), at.set(k.x, k.y, k.z), k.face, k.pose === 0 ? 9 : k.t, time, dt);
         // ตัวเป่าลม: พองกว่าตัวจริงนิดเดียว หายใจผิดจังหวะ ใกล้หมดเวลาลมรั่วจนตัวเหี่ยว
         const fat = (1.06 + .05 * b) * (1 + (1 - born) * .35) * (1 - sag * .22), tall = (1 - .02 * b) * (.55 + .45 * born) * (1 - sag * .42), sway = Math.sin(time * 2.6) * (k.used ? .03 : .07) + sag * .35 * Math.sin(time * 15);
-        this.bend(d, k.x, k.y, k.z, new M4().makeRotationZ(sway).multiply(new M4().makeScale(fat, tall, fat))); d.u.uGlow.value.set('#8a3cff').multiplyScalar(.55 + .35 * b); d.show(true, Math.hypot(k.x, k.z) < w.R + .3 && k.y > -.1);
+        const form = formBy(i)?.doll?.(d, k, { M4, time, sag, born, b }); if (!form) d.u.uGlow.value.set('#8a3cff').multiplyScalar(.55 + .35 * b); this.bend(d, k.x, k.y, k.z, form || new M4().makeRotationZ(sway).multiply(new M4().makeScale(fat, tall, fat))); d.show(true, Math.hypot(k.x, k.z) < w.R + .3 && k.y > -.1);
       } else if (p) {
         const back = f.st === 'atk' && f.move === 'cb' ? clamp(f.t / MOVES.cb.from, .2, 1) : 0, sx = Math.sin(yaw), sz = Math.cos(yaw), pop = 1 + .5 * Math.max(0, 1 - p.t / 7), tilt = Math.sin(time * 1.7 + i) * .05 + (back ? Math.sin(time * 40) * .035 : 0), k_ = (1 - p.t / p.len);
         q.puff = null; d.update(who('atk', MOVES.cj.from, 9), at.set(p.x, p.y, p.z), yaw + .30, MOVES.cj.from, time, dt); const fit = pop * .60;
