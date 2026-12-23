@@ -13,7 +13,7 @@ import { Input } from './input.js';
 import { Online } from './online.js';
 import { KITS } from './kits/index.js';
 import { Hunt } from './hunt.js';
-import { LAWS } from './loot.js'; import * as Move from './move.js';
+import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
 import { SKINS, formsOf, skinFor, skinOf, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
 
@@ -368,7 +368,7 @@ function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['p
 function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); crowd = []; fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); forms = [wear()]; dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
-let refused = false;
+let refused = false; const P_ = phone(), tips = P_.iphone && !inClaude(); // tips = เว็บของเราเองบน iPhone บอกทางเพิ่มไอคอนแทนปุ่มเต็มจอ
 const isFull = () => !!document.fullscreenElement;
 async function full() {
   if (!document.body.classList.contains('touch') || isFull() || navigator.userActivation?.isActive === false) return;
@@ -378,6 +378,7 @@ async function full() {
 }
 function fullSay() {
   const on = isFull(), can = document.fullscreenEnabled && !refused; $('full').hidden = on || !can || !document.body.classList.contains('touch'); $('full-2').hidden = on || !can;
+  if (tips) { $('full').hidden = P_.home || !document.body.classList.contains('touch'); $('full-say').textContent = fullTip(P_); return; }
   $('full-say').textContent = (on ? 'เปิดอยู่' : can ? 'ซ่อนแถบของเบราว์เซอร์' : 'แอปที่เปิดเกมอยู่ไม่ให้เต็มจอ ลองเปิดลิงก์นี้ใน Chrome') + ` (ใช้พื้นที่ ${innerWidth} × ${innerHeight} จากจอ ${Math.max(screen.width, screen.height)} × ${Math.min(screen.width, screen.height)})`;
 }
 document.addEventListener('fullscreenchange', fullSay); addEventListener('resize', fullSay);
@@ -397,7 +398,7 @@ function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'g
 function enterRoom(q) {
   mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.boss && !q.chase ? 1 : 0; w.f[0].ult = q.ult || 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
 }
-const hunt = new Hunt({ item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d) => faces.get(k, l, d, l === opt.look && !d ? myForm(k) : k), start: enterRoom, home: () => home(), tryout: () => practice('try'),
+const hunt = new Hunt({ risky: tips && !P_.home, item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d) => faces.get(k, l, d, l === opt.look && !d ? myForm(k) : k), start: enterRoom, home: () => home(), tryout: () => practice('try'),
   snap(g, W, H) { draw(); g.drawImage(canvas, 0, 0, W, H); }, snd: (k, ...a) => snd[k](...a), call: t => call(t, 1), flash: () => opt.flash, rest() { home(); $('intro').hidden = true; },
   // ได้ของแล้ว ตัวละครถือของใหม่โชว์อยู่ข้างหลัง
   found(item, win) { recard(); paused = false; last = performance.now(); snd.end(win); if (item) { w.f[0].item = item; w.f[0].k = KITS[item]?.state?.() ?? null; forms = [opt.form]; dress(); snd.charged(); buzz([0, 40, 60, 40, 60, 120]); } },
@@ -455,6 +456,11 @@ $('friend').onclick = () => { $('intro').hidden = true; net.show(); };
 const touch = () => document.body.classList.add('touch');
 if (matchMedia('(pointer: coarse)').matches) touch(); fullSay();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(); snd.unlock(); }, true); addEventListener('keydown', () => snd.unlock(), true);
+for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => snd.unlock(true), { capture: true, passive: true });
+if (!navigator.vibrate) $('o-buzz').closest('.row').hidden = true;
+if (tips) { document.body.classList.add('ip'); $('v-ios').textContent = keepTip(P_); $('v-ios').hidden = false; if (P_.home) navigator.storage?.persist?.().catch(() => {}); }
+// หมุนจอหรือปิดแป้นพิมพ์แล้ว Safari อาจทิ้งหน้าไว้เลื่อนค้างครึ่งจอ
+if (P_.touchy) for (const t of ['resize', 'orientationchange', 'focusout']) addEventListener(t, () => setTimeout(() => { if (scrollY || scrollX) scrollTo(0, 0); }, 60));
 function list(item) { $('l-name').textContent = 'ท่าของ' + ITEMS[item].name; $('list').innerHTML = SLOTS.map(([k, n]) => { const id = ITEMS[item].slots[k], b = isBase(item, k); return `<dt>${n}</dt><dd${id && !b ? '' : ' class="dim"'}>${id ? MOVES[id].name + (b ? ' (ท่าพื้นฐาน)' : '') : 'ไม่มีท่านี้'}</dd>`; }).join(''); }
 document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(SKINS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
 recard();
@@ -484,7 +490,7 @@ $('v-get').onclick = () => {
   const news = Move.merge(hunt.s, got); hunt.save(); recard(); $('v-in').value = ''; $('v-say').textContent = (news.length ? 'ได้ของเพิ่ม: ' + news.map(k => ITEMS[k].name).join(' ') : 'ของในรหัสนี้มีอยู่ครบแล้ว') + (got.strange ? ` (อีก ${got.strange} ชิ้นเกมรุ่นนี้ยังไม่รู้จัก เก็บรหัสไว้วางใหม่หลังเกมอัปเดต)` : '') + (hunt.keeps ? '' : ' แต่เครื่องนี้ไม่ให้เกมจำข้อมูล ปิดหน้าแล้วจะหาย');
 };
 addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('menu').hidden) menu(false); else if (playing) menu(true); } });
-document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && playing && ['fight', 'hunt'].includes(mode) && !paused) menu(true); });
+document.addEventListener('visibilitychange', () => { last = performance.now(); if (!document.hidden && snd.ctx) snd.unlock(); if (document.hidden && playing && ['fight', 'hunt'].includes(mode) && !paused) menu(true); });
 
 // ย้ายปุ่มได้เอง จำเป็นระยะจากมุมขวาล่าง จึงใช้ได้แม้จอเปลี่ยนขนาด
 const safe = () => { const b = $('hud').getBoundingClientRect(); return b.width ? b : { right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight }; };
