@@ -142,11 +142,12 @@ const COMET = {
   cast(S, w, f) { const u = f.k.u; u.t = BIG; u.p = S.Math.atan2(f.x - u.x, f.z - u.z); u.h = 12; go(f.k, OUT); f.k.x = u.x; f.k.z = u.z; S.emit(w, 'comet.wake', { id: f.id, x: u.x, z: u.z }); },
   // มีคนฟาดโดนมังกรตอนวนหรือนอน: กลิ้งไป เวียนหัวต่อ
   touch(S, w, f, h, m, arc) { const k = f.k; if (k.u.t > 0 || h === f || k.st !== RING && k.st !== DIZZY || k.st === DIZZY && k.t < 14 || !arc(k.x, k.z, .5)) return; const M = S.Math; ev(S, w, 'bonk', f, { to: h.id }); faint(S, w, f, k.x + M.sin(h.face) * 1.4, k.z + M.cos(h.face) * 1.4); },
+  flying: f => [OUT, RING, HOME].includes(f.k.st) && !(f.k.u.t > 0) ? [{ x: f.k.x, z: f.k.z, back(S, w, f, by) { home(S, w, f, 2, true); f.k.hits.push(by.id); } }] : [],
   tick(S, w, f) {
     const k = f.k, M = S.Math, DT = 1 / S.HZ; if (f.y <= 0) k.g = 0; if (f.stop && k.st !== HOME) return;
     if (f.st === 'atk' && f.move === 'comet_u' && f.t < 24) { const u = k.u; if (u.by < 0) u.by = S.nearest(w, f)?.id ?? -1; const o = w.f.find(o => o.id === u.by && !o.out); if (o) { [u.x, u.z] = S.inside(w, o.x, o.z, 1.2); f.face = S.dirTo(f, o); } }
     if (k.u.t > 0) { big(S, w, f); return; } if (k.st === ARM) { if (f.st !== 'atk') k.n = 0; return; }
-    k.t++; if (k.h > 0) k.h--; const near = (o, r) => S.hyp(o.x - k.x, o.z - k.z) < r && o.y < 1.1;
+    if (k.st !== DIZZY && S.still(w, f, k.x, k.z)) return; k.t++; if (k.h > 0) k.h--; const near = (o, r) => S.hyp(o.x - k.x, o.z - k.z) < r && o.y < 1.1;
     if (k.st === OUT) {
       const o = S.prey(w, f), st = f.st === 'atk' && f.move === 'comet_t', a = st && k.d < 9 ? k.d : o ? M.atan2(o.x - k.x, o.z - k.z) : k.a, r = st && k.d < 9 ? .105 : .035; k.a = S.wrap(k.a + M.max(-r, M.min(r, S.wrap(a - k.a)))); k.x += M.sin(k.a) * 9.4 * DT; k.z += M.cos(k.a) * 9.4 * DT;
       for (const e of S.foes(w, f)) if (near(e, .85) && !S.safe(e)) { if (dazzle(S, w, f, e)) return; const r = S.touchHit(w, f, e, S.MOVES.comet_f, k.x, k.z, M.sin(k.a), M.cos(k.a)); if (r === 'reflect') { home(S, w, f, 2, true); return; } ring(S, w, f, e.x, e.z); return; }

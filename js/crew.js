@@ -27,8 +27,10 @@ export class Crew {
     this.on = false; this.keep = []; const { add, PLAIN } = zones, flat = s => new T.PlaneGeometry(s, s).rotateX(-Math.PI / 2);
     this.rings = WHO.map((q, i) => { const m = add(flat(i ? 1.55 : 1.8), PLAIN, FLOOR); m.renderOrder = 1; m.u.uC.value.set(q.color); m.u.uA.value.set(i, i ? .05 : .09, i ? .22 : .3); return m; });
     this.heads = WHO.map((q, i) => { const m = add(new T.PlaneGeometry(.34, .34), PLAIN, HEAD, { depthTest: false }); m.renderOrder = 8; m.u.uC.value.set(q.color); m.u.uA.value.x = i; return m; });
+    const twin = (l, W) => l.map((m, i) => { const t = add(m.geometry, PLAIN, W, W === HEAD ? { depthTest: false } : undefined); t.renderOrder = m.renderOrder; t.u.uC.value.copy(m.u.uC.value); t.u.uA.value.copy(m.u.uA.value); return t; });
+    this.rings2 = twin(this.rings, FLOOR); this.heads2 = twin(this.heads, HEAD); // ป้ายของร่างลวง หน้าตาเหมือนของจริงทุกอย่าง ไม่งั้นดูป้ายก็รู้แล้วว่าใครตัวปลอม
     this.warn = WHO.map(q => { const m = add(flat(4), PLAIN, WARN, { depthTest: false }); m.renderOrder = 3; m.u.uC.value.set(q.color); return m; });
-    this.all = [...this.rings, ...this.heads, ...this.warn];
+    this.all = [...this.rings, ...this.heads, ...this.rings2, ...this.heads2, ...this.warn];
   }
   // คนนี้กำลังจะตีเราไหม ถ้าใช่ ใกล้โดนแค่ไหน 0-1   ไม่ใช่ = -1
   threat(w, o) {
@@ -43,6 +45,7 @@ export class Crew {
     w.f.forEach((f, i) => {
       if (f.out) return; const p = seen[i], g = this.rings[i], h = this.heads[i], v = this.warn[i];
       g.visible = !['fall', 'ledge'].includes(f.st) && Math.hypot(f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
+      const k_ = f.fake; if (k_ && i) { const G = this.rings2[i], H = this.heads2[i]; G.visible = Math.hypot(k_.x, k_.z) < w.R + .4 && k_.y > -.1; G.position.set(k_.x, .030 + i * .002, k_.z); H.visible = true; H.position.set(k_.x, k_.y + 2.12, k_.z); H.quaternion.copy(cam.quaternion); }
       if (!i) return; h.visible = true; h.position.set(p.x, p.y + (['down', 'rise'].includes(f.st) ? 1.1 : 2.12), p.z); h.quaternion.copy(cam.quaternion);
       if (w.f[0].out || !playing || w.phase !== 'fight') return; const k = this.threat(w, f); if (k < 0 && f.tg !== 0) return;
       v.visible = true; v.u.uA.value.x = k < 0 ? 0 : 1; v.u.uK.value = Math.max(0, k); v.position.set(seen[0].x, .05 + i * .003, seen[0].z); v.rotation.y = Math.atan2(p.x - seen[0].x, p.z - seen[0].z);
