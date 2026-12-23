@@ -3,7 +3,7 @@
 //
 // พื้น = แผ่นหลายแผ่นเรียงกัน วางทับหรือเจาะทิ้งทีละแผ่นตามลำดับ   แผ่นมีสองทรง: สี่เหลี่ยมมุมมน (วงกลมคือแผ่นที่มุมมนเท่าครึ่งกว้าง) กับลิ่ม
 // ของทุกชิ้นคิดแบบเดิมได้: r = rad(w, x, z) เทียบกับ w.R   r > w.R = ไม่มีพื้น   r > w.R - 2 = ห่างขอบไม่ถึงสองเมตร   ในลานกลม rad คือระยะจากกลางสนามเหมือนเดิมทุกบิต
-import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { pizza } from './maps/pizza.js';
+import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { cat } from './maps/cat.js'; import { pizza } from './maps/pizza.js';
 const { sin, cos, min, max, abs, floor, PI } = DMath, HZ = 60, hyp = DMath.hypot, mix = (a, b, u) => a + (b - a) * u;
 /* ---------- แผ่น ----------
    more: cut = เจาะทิ้ง   flow [x, z] = สายพาน พาคนไปกี่เมตรต่อวินาที   hot 0-1 = กำลังจะหาย (ภาพใช้)   tone = สีที่ภาพใช้   w <= 0 = ตอนนี้ไม่มีแผ่นนี้ */
@@ -17,13 +17,16 @@ export const cut = b => ({ ...b, cut: 1 });
    close [เริ่มแคบ tick ที่, แคบอยู่กี่ tick]   R(q) = จากขอบถึงกลางแผ่นที่หนาที่สุดกี่เมตร   land(q) = แผ่นเรียงจากล่างขึ้นบน ลำดับต้องคงเดิมทั้งยก   round = วงกลมวงเดียวรัศมี R
    spawn(i, n) = จุดเกิด (ไม่ใส่ = วงกลมกลางสนาม)   seats = เหมาะกับกี่คน   open = มีให้เลือกในเมนู
    ฉากที่มีกติกาของตัวเอง: start(q) = ความจำตอนเริ่มยก   tick(S, w, mem, strikes) -> ความจำใหม่ (ห้ามแก้ก้อนเดิม)   fits(mem) = หน้าตาถูกไหม (ข้อมูลจากเน็ต)   bot(c) -> true ถ้าตัดสินใจแทนแล้ว   taste(w, me, o, L) = บอตอยากสู้กับใคร เลขน้อย = น่าสู้
+   hot(w, x, z) = ฉากกำลังเล็งจุดนี้อยู่ไหม รวมขนาดวงเตือนของของตก (ไม่ใส่ = ไม่)
    key = ข้อความหรือฟังก์ชันที่เปลี่ยนเมื่อกติกาของฉากเปลี่ยน ใช้จับคู่เครื่อง (ไม่ใส่ = ตัวหนังสือของ tick)   say = บอกกติกาหนึ่งบรรทัดก่อนเริ่มยก   ภาพของฉาก: js/maps/views.js */
 export const MAPS = {
   ring: { name: 'ลานกลม', seats: [2, 4], open: 1, round: 1, close: CLOSE, R: q => 8.6 + (2.4 - 8.6) * q.u },
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
   wide: { name: 'ลานกว้าง', seats: [4, 8], close: [35 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
+  // ลำดับมีผล: ห้องที่ฉากเดิมเล่นไม่ได้ (เช่น 5-8 คน) เริ่มที่ฉากแรกในรายการที่รับคนได้ พิซซ่าจึงอยู่ก่อนแมว
   pizza: pizza({ disc, wedge, cut, M: DMath }),
+  cat,
 };
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;
@@ -81,7 +84,9 @@ const lens = H => ({
   // ย้ายไปอยู่ตรงขอบ เลยออกไป a - b เมตร (ลบ = เข้ามาข้างใน)
   rim: (w, x, z, a = 0, b = 0) => { if (isRound(w)) { const l = (w.R + a - b) / (H(x, z) || 1); return [x * l, z * l]; } const g = ground(w); for (let n = 0; n < 6; n++) { const p = probe(g, x, z), k = a - b - p.d; if (abs(k) < 1e-6) break; x += p.nx * k; z += p.nz * k; } return [x, z]; }, // มุมที่ขอบสองเส้นชนกันต้องขยับหลายรอบ รอบเดียวได้จุดลอยในอากาศ
 });
-export const rules = lens(hyp), eyes = lens(Math.hypot); // eyes = ของบอตกับภาพเท่านั้น
+// ฉากกำลังเล็งตรงนี้อยู่ไหม (อุ้งเท้าแมว ฯลฯ): ของตกถามก่อนเลือกที่ จะได้ไม่เตือนสองอย่างซ้อนกัน   ฉากไหนไม่มีช่อง hot = ไม่เคยเล็ง
+const hot = (w, x, z) => !!w.mem && !!mapOf(w).hot?.(w, x, z);
+export const rules = { ...lens(hyp), hot }, eyes = lens(Math.hypot); // eyes = ของบอตกับภาพเท่านั้น
 
 // เดินชิดขอบแล้วไม่ตก: เลยขอบไม่ถึงช่วงตัวก็ดึงกลับ
 export function hug(w, f) {

@@ -3,7 +3,7 @@
 import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import * as DROP from './drops.js';
 export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
-import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
+import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
 import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
@@ -106,8 +106,8 @@ function laws(w) {
   }
 }
 // แรงจากสนาม ไม่ใช่จากใคร
-function zap(w, f, dmg, dx, dz) {
-  if (!has(w, 'sumo')) f.hp = Math.max(0, f.hp - Math.round(dmg * (has(w, 'glass') ? 2 : 1)) * bite(w)); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 2]);
+function zap(w, f, dmg, dx, dz, eat = bite(w)) { // eat = กินหลอดกี่เท่าของ dmg (ฉากที่อันตรายต้องคงเดิมใส่ 1)
+  if (!has(w, 'sumo')) f.hp = Math.max(0, f.hp - Math.round(dmg * (has(w, 'glass') ? 2 : 1)) * eat); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 2]);
   f.vx = dx * 5; f.vz = dz * 5; f.vy = 7.5; f.y = Math.max(f.y, .1); f.react = 'launch'; f.bounce = 0; f.landed = false; f.face = Math.atan2(-dx, -dz); set(f, 'air'); f.stop = stop;
   emit(w, 'hit', { x: f.x, y: 1, z: f.z, dx, dz, id: -1, to: f.id, move: 'jab', lv: ko ? 4 : 2, ko, dmg, combo: 1, react: 'launch', up: 7, stop, zone: 1 });
 }
@@ -654,4 +654,4 @@ function touchHit(w, f, o, m, x, z, dx, dz) {
 const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.(S, w, o, x, z)), flying = (w, f) => KIT(f)?.flying?.(f) || [];
 // ใครเพิ่งตีโดนของในฉากที่ x z รัศมี r   ให้ผลครั้งเดียวต่อท่า   ใช้กับ strikes ที่ tick ของฉากได้มา
 const struck = (strikes, x, z, r = .5) => strikes.find(f => { const m = MOVES[f.move]; if (f.st !== 'atk' || !m.reach || f.t !== m.from) return false; const dx = x - f.x, dz = z - f.z, s = Math.sin(f.face), c = Math.cos(f.face), a = dx * s + dz * c; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || a > -.1 && Math.abs(dx * c - dz * s) < m.side + r * .4); }) || null;
-const S = { bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
+const S = { bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js

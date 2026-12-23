@@ -16,7 +16,7 @@ export const pizza = ({ disc, wedge, cut, M }) => {
   // รูของชิ้นที่หายไป: ถ้าชิ้นข้างๆ หายด้วย รูกินเลยเข้าไปในรูข้างๆ ไม่อย่างนั้นรอยต่อระหว่างสองรูจะเหลือเป็นเส้นพื้นบางๆ ให้เกาะ
   const hole = (s, i) => { const l = s[(i + SLICES - 1) % SLICES].up ? HALF * .9 : 0, r = s[(i + 1) % SLICES].up ? HALF * .9 : 0; return { ...cut(wedge(0, 0, BIG * 4, mid(i) + (r - l) / 2, HALF + (l + r) / 2)), ...(s[i].up ? {} : { m: 0 }) }; };
   return {
-    name: 'พิซซ่ายักษ์', seats: [3, 8], open: 1, close: CLOSE, say: 'อยู่คนเดียวนาน มือยักษ์จะหยิบชิ้นนั้นไปกิน วิ่งเข้าหาคนอื่นไว้', key: () => JSON.stringify([2, KNOB, FREE, PULL, GRIP, FAR, EACH, EARLY, String(tick), String(closest), PAL, String(need), String(pulled)]),
+    name: 'พิซซ่ายักษ์', seats: [3, 8], open: 1, close: CLOSE, say: 'อยู่คนเดียวนาน มือยักษ์จะหยิบชิ้นนั้นไปกิน วิ่งเข้าหาคนอื่นไว้', key: () => JSON.stringify([3, KNOB, FREE, PULL, GRIP, FAR, EACH, EARLY, String(tick), String(closest), PAL, String(need), String(pulled)]),
     // เลขตัวแรกใน key: เพิ่มเมื่อกติกาขอบหรือการตกของฉากที่ไม่กลมใน sim.js / maps.js เปลี่ยน
     R: () => BIG,
     land: q => [disc(0, 0, BIG), ...q.mem.s.map((s, i) => hole(q.mem.s, i)),
@@ -25,6 +25,8 @@ export const pizza = ({ disc, wedge, cut, M }) => {
     start: q => ({ s: Array.from({ length: SLICES }, () => ({ t: 0, up: 0 })), p: Array.from({ length: q.n }, (_, by) => ({ by, t: 0, on: -1 })), next: 0 }),
     fits: m => Array.isArray(m.s) && m.s.length === SLICES && m.s.every(s => s && Number.isFinite(s.t) && s.t >= 0 && s.t <= 1 && int(s.up, 0, PULL + BACK + 1)) && Array.isArray(m.p) && m.p.length >= 2 && m.p.length <= 8 && m.p.every((p, i) => p && int(p.by, 0, m.p.length - 1) && int(p.t, 0, 999) && int(p.on, -1, SLICES - 1) && m.p.findIndex(q => q && q.by === p.by) === i) && int(m.next, 0, SLICES * 2),
     tick,
+    // ชิ้นที่มือกำลังดึงอยู่: ของตกไม่เปิดรอยแยกตรงนั้น ที่เปิดไว้แล้วก็ย้ายหนี
+    hot(w, x, z) { const i = sliceAt(M, x, z); return i >= 0 && w.mem.s[i].up > 0; },
     // บอต: เหงาเกินครึ่งก็เลิกยืนไกล วิ่งไปหาคนใกล้สุด   ศัตรูเหงาใกล้ครบแล้ว บอตเก่งปล่อยให้มือยักษ์จัดการ
     bot({ w, me, o, b, L, d, nx, nz, R, go }) {
       const m = w.mem, at = sliceAt(Math, me.x, me.z), mine = m.p.find(p => p.by === me.id), his = m.p.find(p => p.by === o.id); if (KNOB.mode === 'off' || at < 0 || m.s[at].up || w.practice) return false;
