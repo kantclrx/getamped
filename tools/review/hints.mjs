@@ -94,6 +94,11 @@ export const HINTS = {
     [T('ควงนาน ก้าวออกข้างแล้วเข้าไปตี', { ...sw('hook_h'), near: 7, len: 90, follow: (c, i) => c.o.k.q || c.o.st === 'atk' && c.o.t < 31 ? side(c) : hit(c, i) }),
       T('ปาสั้น ยกการ์ด', { ...sw('hook_s'), near: 7, len: 50, kind: 'guard', follow: guard })],
   ],
+  pan: [
+    [T('ไข่ไหม้แล้วรีบตี', { ...evt('pan.cook', (e, c) => e.id === c.o.id && e.n === 2), near: 7, len: 80, follow: hit, also: { ถอย: away }, mark: e => e.type === 'pan.flare' })],
+    [T('โดนโยนแล้วกดทีเดียว', { ...evt('hit', (e, c) => ['pan_t', 'pan_k2'].includes(e.move) && e.to === c.me.id && !e.ko), busy: 1, near: 9, len: 90, follow: c => { if (c.o.move !== 'pan_c' || c.o.st !== 'atk') return {}; c.mem.p ??= c.t + 18 + c.j; return { atk: c.t === c.mem.p }; }, also: { กดรัว: (c, i) => ({ atk: i % 6 === 0 }) }, mark: e => e.type === 'pan.stomp' })],
+    [T('ร้อนมือ เข้าไปตี', { ...sw('pan_ow'), near: 8, len: 60, follow: hit, also: { ถอย: away } })],
+  ],
 };
 
 const add = (item, n, name, o) => HINTS[item][n].push(T('เสนอ: ' + name, o));
