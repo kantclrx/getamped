@@ -73,3 +73,10 @@ test('บอตใช้ครบทุกท่า และสั่งพล�
   const used = new Set(), n = {}; let rounds = 0; for (let s = 1; s <= 32; s++) { const w = createWorld({ items: ['pool', ['glove', 'umb', 'amp', 'cam'][s % 4]], seed: s * 77 }), b = [newBrain(), newBrain()]; for (let t = 0; t < 6000 && w.phase !== 'over'; t++) for (const e of step(w, [think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')])) { if (e.type === 'swing' && e.id === 0) used.add(e.move); n[e.type] = (n[e.type] || 0) + 1; if (e.type === 'round') rounds++; } }
   for (const id of ['1', '2', '3', 's', 'b', 'f', 'k', 'd', 'r', 'j', 'v', 'v2', 'g', 'g2', 'w', 'w2', 'u']) assert.ok(used.has('pool_' + id), 'บอตไม่ใช้ ' + id); rounds ||= 64; assert.ok(n['pool.warn'] / rounds > 1); assert.ok(n['pool.kick'] / rounds > .3);
 });
+test('ฉากไม่กลม: เงาพ้นขอบต้องร่วงจริง แม้ตรงมุมในระหว่างสะพานกับเกาะ', async () => {
+  await import('./lib/labmaps.mjs'); const { eyes } = await import('../js/maps.js');
+  for (const [map, px, pz] of [['l_isles', 3.8, .4], ['l_isles', -4.7, -1.5], ['wide', 13.6, 0], ['wide', 0, 7.8]]) { let n = 0; for (let i = 0; i < 48; i++) {
+    const w = createWorld({ items: ['pool', 'glove'], seed: 5, map }); w.phase = 'fight'; const [f, o] = w.f, a = i * 2.4, l = .4 + i % 6 * .3; Object.assign(f, { x: px > 0 ? -6 : 6, z: 0, y: 0, st: 'idle', inv: 0 }); Object.assign(o, { x: px + Math.sin(a) * l, z: pz + Math.cos(a) * l, y: 0, st: 'idle', inv: 0 });
+    if (eyes.rad(w, o.x, o.z) > w.R - .1) continue; Object.assign(f.k, { x: px, z: pz, r: WIDE, t: 40, f: 0, c: 0, v: 0 }); const past = eyes.rad(w, ...mirror(f.k, o)) - w.R; if (Math.abs(past) < .05) continue;
+    let fell = false; for (let t = 0; t < 130; t++) { step(w, [{ ...NONE, skill: t === 0 }, NONE]); if (['ledge', 'fall'].includes(w.f[1].st) || w.f[1].out) fell = true; } n++; assert.equal(fell, past > 0, `${map} บ่อ ${px},${pz} เงาพ้น ${past.toFixed(2)}`); } assert.ok(n > 8, map + n); }
+});
