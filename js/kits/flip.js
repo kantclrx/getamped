@@ -17,7 +17,7 @@ function toss(S, w, f, lead, big, trap) {
   Object.assign(k, { st: OUT, n: s.n, x: s.x, z: s.z, t: 0, r: 0, m: 0, v: trap ? 1 : 0 }); if (big) k.c = 0;
   S.emit(w, 'flip.toss', { id: f.id, x: s.x, z: s.z, dx: s.dx, dz: s.dz, big: big ? 1 : 0, trap: trap ? 1 : 0 });
 }
-const drop = (S, w, f, x, z) => { const k = f.k; w.shots = w.shots.filter(s => s.n !== k.n); k.st = FLOOR; k.t = 0; k.x = x; k.z = z; k.v = 0; if (S.hyp(x, z) > w.R + .1) { k.st = LOST; S.emit(w, 'flip.lost', { id: f.id, x, z }); } else S.emit(w, 'flip.drop', { id: f.id, x, z }); };
+const drop = (S, w, f, x, z) => { const k = f.k; w.shots = w.shots.filter(s => s.n !== k.n); k.st = FLOOR; k.t = 0; k.x = x; k.z = z; k.v = 0; if (S.rad(w, x, z) > w.R + .1) { k.st = LOST; S.emit(w, 'flip.lost', { id: f.id, x, z }); } else S.emit(w, 'flip.drop', { id: f.id, x, z }); };
 function call(S, w, f) { // เรียกกลับ: ลอยอยู่ก็เลี้ยวกลับ นอนอยู่ก็ลุกขึ้นบิน โดนใครขวางทางก็โดนคนนั้น
   const k = f.k, s = mine(w, f); if (k.st === OUT || k.st === BACK) { if (s && s.by === f.id) { const a = S.Math.atan2(f.x - s.x, f.z - s.z); s.dx = S.Math.sin(a); s.dz = S.Math.cos(a); s.t = 0; s.k = 1.25; s.hits = []; s.move = 'flip_f2'; k.st = BACK; k.t = 0; k.v = 0; S.emit(w, 'flip.call', { id: f.id, x: s.x, z: s.z, ok: 1 }); return; } }
   if (k.st === FLOOR) { const q = launch(S, w, f, { x: k.x, z: k.z, a: S.Math.atan2(f.x - k.x, f.z - k.z), by: f.id, move: 'flip_f2', k: 1.25 }); k.st = BACK; k.n = q.n; k.t = 0; S.emit(w, 'flip.call', { id: f.id, x: k.x, z: k.z, ok: 1 }); return; }
@@ -153,7 +153,7 @@ const FLIP = {
       else { k.x = o.x; k.z = o.z; if (o.t >= S.MOVES.flip_y.from) { const t = o === f ? S.nearest(w, f) : f, a = t ? S.dirTo(o, t) : o.face; o.face = a; const q = launch(S, w, f, { x: o.x + M.sin(a) * .7, z: o.z + M.cos(a) * .7, a, by: o.id, move: 'flip_f4', k: 1 + k.r * .09 }); k.n = q.n; k.st = o === f ? OUT : FOE; k.m = 0; k.t = 0; k.by = -1; S.emit(w, 'flip.return', { id: f.id, to: o.id, x: q.x, z: q.z, dx: q.dx, dz: q.dz, n: k.r }); } }
     } else if (k.st === FLOOR) {
       const d = S.hyp(f.x - k.x, f.z - k.z); if (d < .7 && f.y < .3 && ['idle', 'walk', 'run', 'guard', 'lower', 'atk'].includes(f.st) && k.t > 4) { k.st = FOOT; S.emit(w, 'flip.wear', { id: f.id, x: f.x, z: f.z }); }
-      else if (k.t > HOME) { k.x += (f.x - k.x) / d * 2.6 / S.HZ; k.z += (f.z - k.z) / d * 2.6 / S.HZ; if (S.hyp(k.x, k.z) > w.R) drop(S, w, f, k.x, k.z); } // นอนนานไปก็กระโดดกลับบ้านเอง
+      else if (k.t > HOME) { k.x += (f.x - k.x) / d * 2.6 / S.HZ; k.z += (f.z - k.z) / d * 2.6 / S.HZ; if (S.rad(w, k.x, k.z) > w.R) drop(S, w, f, k.x, k.z); } // นอนนานไปก็กระโดดกลับบ้านเอง
       if (k.st === FLOOR && k.t > 8) for (const o of S.foes(w, f)) if (o.st === 'run' && o.y < .1 && !S.safe(o) && S.hyp(o.x - k.x, o.z - k.z) < .5) { const v = S.hyp(o.vx, o.vz) || 1; S.touchHit(w, f, o, S.MOVES.flip_t, k.x, k.z, o.vx / v, o.vz / v); S.emit(w, 'flip.skid', { id: f.id, x: k.x, z: k.z }); k.x -= o.vx / v * .9; k.z -= o.vz / v * .9; k.t = 0; break; }
     } else if (k.st === LOST && k.t > NEW) { k.st = FOOT; S.emit(w, 'flip.fresh', { id: f.id, x: f.x, z: f.z }); }
     // ---------- อัลติ: รองเท้าทั้งตู้ ----------
@@ -181,13 +181,13 @@ const FLIP = {
   bot: {
     near: 1.75, range: true,
     think(c) {
-      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, out = k.st !== FOOT, up = !['down', 'rise', 'ledge', 'climb', 'air', 'fall', 'spawn'].includes(o.st), sh = mine(w, me); b.load = 0;
+      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz } = c, k = me.k, out = k.st !== FOOT, up = !['down', 'rise', 'ledge', 'climb', 'air', 'fall', 'spawn'].includes(o.st), sh = mine(w, me); b.load = 0;
       // แตะถูกปากลับมา: จังหวะพอดีก็รับ
       if (sh && sh.by !== me.id) { const e = Math.hypot(sh.x - me.x, sh.z - me.z); if (e < 2.2 && b.pong !== sh.n) { b.pong = sh.n; if (R() < L.block - .05) { b.held = 16; q.guard = true; return true; } } }
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = R(); if (x < L.block * .3) { q.guard = q.atk = true; return true; } if (x < L.block * .44) { q.guard = q.skill = true; return true; } }
       if (!out && d > 2.2 && d < 5.2 && s.st === 'atk' && s.t > 6 && b.farKey !== s.seq) { b.farKey = s.seq; if (R() < L.block * .75) b.rush = w.tick + 22; } // เขายืนยิงจากไกล: วิ่งไถลเข้าไปตัด
       if (!out && b.rush > w.tick && me.st !== 'atk') { go(nx, nz, true); if (me.st === 'run' && d < 3.2) { q.atk = true; b.rush = 0; } return true; }
-      if (r > w.R - 2.4 && d > 1.6) { go(-me.x / r + nx * .4, -me.z / r + nz * .4, r > w.R - 1.6); return true; } // อย่าให้หลังชนขอบ
+      if (r > w.R - 2.4 && d > 1.6) { go(hx + nx * .4, hz + nz * .4, r > w.R - 1.6); return true; } // อย่าให้หลังชนขอบ
       if (me.ult >= 100 && d > 1.8 && d < 7.5 && up && s.st !== 'atk' && R() < L.rate * 1.2) { q.ult = true; return true; }
       if (out) {
         if (k.st === FLOOR || k.st === OUT || k.st === BACK) { // เขาอยู่ระหว่างเรากับแตะ: เรียกกลับให้โดนหลัง

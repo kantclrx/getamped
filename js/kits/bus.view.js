@@ -1,6 +1,7 @@
 // ภาพของป้ายรถเมล์ผี: ป้ายเหล็กเคลือบเอียงๆ แขวนจากเสาโค้ง ตาปรือเหมือนอดนอน มีโคมกับกริ่งห้อย   รถสาย 61 เป็นโครงซี่ๆ โปร่งจนเห็นคนข้างใน ล้อเป็นดวงไฟ หมอกลากท้าย
 // พี่ชิดใน กระเป๋ารถ: เงาแขนยาวสวมหมวกแก๊ป เขย่ากระบอกตั๋วแก๊บๆ
 // ภาษาภาพ = ของบนรถเมล์เก่า: ตั๋วฉีกปลายหยัก เลขบนป้าย เส้นประถนน วงเสียงกริ่ง หมอกตัดขอบเรียบ
+import { eyes } from '../maps.js';
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { covers } from '../crew.js'; import { WAIT, HEAD, FRAME, BIG, HANG, lane, front, rolling, where } from './bus.js';
 const MIST = '#9af5dc', TEAL = '#1f8088', LAMP = '#ffd47a', DEEP = '#12404c', INK = '#0b2029', CREAM = '#fff6dc', RUST = '#b5653a', ROSE = '#ff7f6b', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
@@ -169,7 +170,7 @@ export default {
   tick(V, f, a) {
     a.busF = { st: f.st, move: f.move, t: f.t }; const k = f.k, n = V.w.tick; if (f.out || !k) return; if (f.st === 'idle' && f.t % 210 === 118) clack(V.snd, 2, .10);
     if (k.p.t > 0 && n % 16 === 0) { const o = V.w.f.find(q => q.id === k.p.by); if (o) tix(V, o.x, o.y + 1.7, o.z, 1, { sp: .6, up: 1, s: .11 }); }
-    if (!rolling(k)) return; const s = Math.sin(k.a), c = Math.cos(k.a), p = front(k), x = k.x + s * (p - 1.2), z = k.z + c * (p - 1.2); if (Math.hypot(x, z) > V.w.R + 3) return;
+    if (!rolling(k)) return; const s = Math.sin(k.a), c = Math.cos(k.a), p = front(k), x = k.x + s * (p - 1.2), z = k.z + c * (p - 1.2); if (eyes.rad(V.w, x, z) > V.w.R + 3) return;
     if (n % 2 === 0) { const q = rnd(-1, 1) * lane(k); fog(V, x - s * 2 + c * q, .35, z - c * 2 - s * q, k.big ? 1.3 : .85, { vx: s * 3, vz: c * 3, life: .6 }); } if (n % 3 === 0) for (const q of [-1, 1]) road(V, x + c * q * lane(k), .06, z - s * q * lane(k), k.a, 1.4, .16, .4, 'l');
   },
   hit(V, e) { const s = V.snd, id = e.move; if (id === 'bus_b' || id === 'bus_m') { horn(s, .2, id === 'bus_m' ? 1.8 : 1.1); if (id === 'bus_b') { V.shake(.6); V.lines(.6, 3); stamp(V, e.x, 1, e.z, 1.6, .3, 'l', 'r'); V.tag({ x: e.x, y: 1.9, z: e.z }, 'ขวางถนน!', e.to ? 1 : 0); } } else if (['bus_1', 'bus_2', 'bus_j', 'bus_k2', 'bus_s'].includes(id)) { if (s.ready()) { s.tone(740, 700, .12, .26, { type: 'square', dirty: false, wet: .2 }); s.tone(1130, 1080, .18, .14, { type: 'triangle', dirty: false }); } } },

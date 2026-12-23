@@ -1,6 +1,6 @@
 // บอตในตะลุมบอน 3-4 คน: เลือกว่าจะสู้กับใคร แล้วให้สมองเดิมใน bot.js สู้ตามปกติ
 import { NONE, MOVES, rng, busy } from './sim.js';
-import { think, newBrain, LEVELS } from './bot.js'; import { KITS } from './kits/index.js';
+import { think, newBrain, LEVELS } from './bot.js'; import { eyes, inland } from './maps.js'; import { KITS } from './kits/index.js';
 const habit = me => KITS[me.item]?.bot || {}; // ของบางชิ้นมีนิสัยเฉพาะตอนตะลุมบอน: pal = ต้องสู้กับใคร  taste = ชอบใคร  chance = จังหวะที่คู่เดียวไม่มี  mend = กันพลาด
 const PER = ['log', 'hab', 'seen', 'shot'], GONE = ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn'];
 // eye = กำลังดูใคร   mem = ความจำแยกต่อคน เปลี่ยนคู่แล้วไม่ลืมทางของคนเก่า   sore = แค้นใครเท่าไร   until = คิดใหม่ตอนไหน
@@ -37,7 +37,7 @@ export function breathe(w, me, b, q) {
   if (!(b.rest > w.tick) || !habit(me).rest?.(me) || w.f.filter(f => !f.out).length < 3) return false;
   const near = w.f.filter(o => o !== me && !o.out && !['fall', 'ledge'].includes(o.st) && D(o) < 4.2); if (!near.length || near.filter(o => o.tg === me.id && D(o) < 3.4 && !['down', 'rise'].includes(o.st)).length === 1) return false;
   let x = 0, z = 0; for (const o of near) { const l = D(o) || 1, g = (4.4 - l) / 4.4 / l; x += (me.x - o.x) * g; z += (me.z - o.z) * g; } // ห่างจากทุกคนที่อยู่ใกล้ แต่ไม่ถอยไปติดขอบ
-  const r = Math.hypot(me.x, me.z) || 1, e = Math.max(0, r - (w.R - 3.2)) * .8, s = b.strafe * .5; if (e > 0) { x -= me.x / r * e + me.z / r * s; z -= me.z / r * e - me.x / r * s; }
+  const [hx, hz] = inland(w, me.x, me.z), e = Math.max(0, eyes.rad(w, me.x, me.z) - (w.R - 3.2)) * .8, s = b.strafe * .5; if (e > 0) { x += hx * e + hz * s; z += hz * e - hx * s; }
   const l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; q.run = near.some(o => D(o) < 3); return true;
 }
 export function brawl(w, id, c, level) {
