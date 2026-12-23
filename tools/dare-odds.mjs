@@ -1,7 +1,7 @@
-// ปลุกพลัง: ดวลจอมโจรตัวจริง หนึ่งยก ไม่มีกฎห้อง   node tools/dare-odds.mjs [ตาต่อคู่] [ของ,ของ] [all หรือรายชื่อ = ลองโจรถือชิ้นพวกนี้] [เลขสุ่ม]
+// ปลุกพลัง: ดวลจอมโจรตัวจริง หนึ่งยก ไม่มีกฎห้อง   node tools/dare-odds.mjs [ตาต่อคู่] [ของ,ของ] [all หรือรายชื่อ = ลองโจรถือชิ้นพวกนี้] [เลขสุ่ม] (- = ชิ้นที่ตั้งไว้)
 // คนเล่นปกติ = บอตระดับ mid   คนเก่ง = บอตระดับ hard   มือใหม่ = แบบจำลองเดียวกับ chase-odds   ทั้งหมดเป็นแบบจำลอง ไม่ใช่คนจริง   เป้า: ปกติ 25-30% เก่ง 45-55%
 import { createWorld, step, ITEMS } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { KITS } from '../js/kits/index.js'; import { boss, HEAD } from '../js/chase.js'; import { novice, KINDS } from './chase-odds.mjs';
-const [,, n = 60, items = '', mode = '', sd = 0] = process.argv, ALL = Object.keys(ITEMS), pc = (a, b) => String(Math.round(a / b * 100)).padStart(3);
+const [,, n = 60, items = '', md = '', sd = 0] = process.argv, mode = md === '-' ? '' : md, ALL = Object.keys(ITEMS), pc = (a, b) => String(Math.round(a / b * 100)).padStart(3);
 for (const it of items ? items.split(',') : ALL) {
   const base = boss(it, KITS), foes = mode === 'all' ? ALL.filter(k => k !== it) : mode ? mode.split(',').filter(k => k !== it) : base.foes, sum = { mid: 0, hard: 0, new: 0 }, by = []; let sec = 0;
   for (const foe of foes) { const got = { mid: 0, hard: 0, new: 0 }; for (const me of mode ? ['mid', 'hard'] : ['mid', 'hard', 'new']) for (let i = 0; i < +n; i++) {

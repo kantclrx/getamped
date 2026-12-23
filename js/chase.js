@@ -39,7 +39,7 @@ export const CLAIM = ['หัวหน้าให้มาดูว่าคุ
 /* ---------- ปลุกพลัง ---------- */
 // จอมโจรตัวจริง: เล่นเก่งสุดที่บอตเล่นได้ พลังเต็มร้อยเท่าเรา ไม่มีกฎห้อง ไม่มีแต้มลับ ไม่มีนับเวลารอด ล้มเขาให้ได้อย่างเดียว
 // foes = ของที่เขาถือ เลือกจาก tools/dare-odds.mjs ให้คนเล่นปกติ (บอต mid) ชนะ 25-30% คนเก่ง (บอต hard) 45-55%   ไม่ใส่ = ใช้ foes ของยกซ้อม
-export const DARE = {};
+export const DARE = { kite: { foes: ['amp', 'umb', 'glove', 'ring'] }, soul: { foes: ['seal', 'glove', 'umb'] } }; // ชิ้นที่จอมโจรถือตอนดวลปลุกพลัง วัดด้วย tools/dare-odds.mjs
 export const boss = (item, kits = {}) => ({ foes: spec(item, kits).foes || ['glove', 'umb', 'amp', 'cam'].filter(k => k !== item), hp: 100, level: 'hard', ...(kits[item]?.dare || DARE[item]) });
 // กฎสองข้อของห้องชิงคืน เผื่อแพ้   มาจากห้องที่สุ่มไว้แล้ว ถ้าอยู่ด้วยกันไม่ได้เปลี่ยนข้อหลัง
 export function pact(live) { const [a, b] = live.plan.map(p => p[1]); return [a, a === b || CLASH.some(c => c.includes(a) && c.includes(b)) ? Object.keys(LAWS).find(l => l !== a && l !== b && !CLASH.some(c => c.includes(a) && c.includes(l))) : b]; }
