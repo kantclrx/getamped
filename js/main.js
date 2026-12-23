@@ -160,8 +160,8 @@ let comboT, last_ = {};
 function pop(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function count(e) { if (e.combo < 2) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
 function call(text, small = 0, delay = 0) { const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); }
-const tagP = new V(); let tagT = 0;
-function tag(e, text, good) { tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); }
+const tagP = new V(); let tagT = 0, tagW = 0;
+function tag(e, text, good) { tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
 function hud() {
@@ -355,7 +355,7 @@ function advance(dt) {
   // impact frame: เปลี่ยนสีทั้งโลกแวบเดียว โดยไม่ต้องวาดภาพซ้ำ
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
-  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); $('tag').style.transform = `translate(${clamp((pos.x + 1) * 50, 16, 84)}vw,${clamp((1 - pos.y) * 50, 18, 80)}vh)`; }
+  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, at = Math.min(tagW, W / 2); $('tag').style.transform = `translate(${clamp((pos.x + 1) * W / 2, at, W - at).toFixed(1)}px,${clamp((1 - pos.y) * 50, 18, 80)}vh) translateX(-50%)`; }
   if (playing) hud();
 }
 function draw() { gl.render(scene, cam); }

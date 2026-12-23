@@ -108,6 +108,7 @@ export class FX {
       p.copy(q.p);
       if (q.mode === 'face') { const c = Math.cos(q.rot), s = Math.sin(q.rot); r.copy(R).multiplyScalar(c).addScaledVector(U, s).multiplyScalar(w); u.copy(R).multiplyScalar(-s).addScaledVector(U, c).multiplyScalar(h); p.addScaledVector(F, q.pull || 0); }
       else if (q.mode === 'along') { r.copy(q.dir || q.v).normalize(); u.crossVectors(F, r).normalize().multiplyScalar(h * (1 - raw * raw)); r.multiplyScalar(w * (1 - raw * .85)); }
+      else if (q.mode === 'cone') { r.copy(q.dir); u.crossVectors(F, r).normalize().multiplyScalar(h); r.multiplyScalar(w); } // แผ่นยาวตามทิศ ขนาดคงที่
       else if (q.mode === 'ground') { const c = Math.cos(q.rot), s = Math.sin(q.rot); r.set(c * w, 0, s * w); u.set(-s * h, 0, c * h); }
       else { u.crossVectors(q.n, UP).normalize(); r.crossVectors(q.n, u).normalize().multiplyScalar(w); u.multiplyScalar(h); }
       p.toArray(aP.array, i * 3); r.toArray(aR.array, i * 3); u.toArray(aU.array, i * 3); q.ca.toArray(aA.array, i * 3); q.cb.toArray(aB.array, i * 3);
