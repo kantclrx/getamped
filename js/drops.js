@@ -35,7 +35,7 @@ export const THINGS = {
 const KEYS = Object.keys(THINGS), TYPES = [...new Set(KEYS.map(k => THINGS[k].type))];
 // tick: เตือนก่อนตก นอนได้ ถือได้ พักก่อนหยิบใหม่   เมตร: ระยะหยิบ ระยะหมัด
 export const FALL = 180, LIE = 480, HOLD = 300, REST = 20, REACH = 1.1, FIST = 1.7;
-export const PUFF = 360, LEAK = 60, FAT = 1.2, COVER = 150, SHAKE = 30, SPARE = 360, WAVE = 2.3, SONG = 240, SEAT = .8; // ซาลาเปา ระฆัง เก้าอี้
+export const PUFF = 270, LEAK = 60, FAT = 1.2, COVER = 150, SHAKE = 30, SPARE = 360, WAVE = 2.3, SONG = 240, SEAT = .8; // ซาลาเปา ระฆัง เก้าอี้
 const FIRST = 540, EVERY = 840, JIT = 120, SLIM = 5.4; // ชิ้นแรก ห่างกัน บวกอีกไม่เกิน และสนามแคบกว่านี้ไม่มีของใหม่
 /* ---------- พื้น: ถามจาก maps.js ผ่าน S ที่เดียว ---------- */
 export const floor = (S, w, x, z, pad = 0) => S.rad(w, x, z) <= w.R - pad, near = (S, w, x, z, pad) => floor(S, w, x, z, pad) ? [x, z] : floor(S, w, 0, 0, pad) ? [0, 0] : S.inside(w, x, z, pad); // ไม่มีพื้นแล้ว = ลงกลางแทน กลางก็ไม่มี = ที่ใกล้สุด
@@ -151,7 +151,7 @@ export function tickDrops(S, w) {
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = v => Number.isFinite(v) && Math.abs(v) < 100, keys = (o, n) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === n, once = a => new Set(a).size === a.length, list = (a, n) => Array.isArray(a) && a.length <= n;
 export const fitsDrop = (d, n) => d === undefined || keys(d, 5) && int(d.s, 0, 2147483646) && int(d.n, 0, 999) && list(d.on, 4) && list(d.fx, n * 2) &&
   d.on.every(o => keys(o, 10) && Object.hasOwn(THINGS, o.k) && ['warn', 'lie', 'held', 'fly'].includes(o.st) && int(o.n, 0, 999) && int(o.t, 0, 1e4) && int(o.rest, 0, 99) && int(o.u, 0, 9) && int(o.sh, 0, 1e9) && int(o.by, -1, n - 1) && (o.st === 'held') === (o.by >= 0) && num(o.x) && num(o.z)) && once(d.on.filter(o => o.by >= 0).map(o => o.by)) &&
-  d.fx.every(e => keys(e, 5) && ['bun', 'bell', 'spare'].includes(e.k) && int(e.by, 0, n - 1) && int(e.t, 0, PUFF) && int(e.s, -60, SHAKE) && list(e.hits, n) && e.hits.every(h => int(h, 0, n - 1))) && once(d.fx.map(e => e.k + e.by)) &&
+  d.fx.every(e => keys(e, 5) && ['bun', 'bell', 'spare'].includes(e.k) && int(e.by, 0, n - 1) && int(e.t, 0, { bun: PUFF, bell: COVER, spare: SPARE }[e.k]) && int(e.s, -60, SHAKE) && list(e.hits, n) && e.hits.every(h => int(h, 0, n - 1))) && once(d.fx.map(e => e.k + e.by)) &&
   (d.song === null || keys(d.song, 3) && int(d.song.by, 0, n - 1) && int(d.song.t, 1, SONG) && list(d.song.c, 7) && d.song.c.length > 0 && d.song.c.every(c => keys(c, 3) && num(c.x) && num(c.z) && int(c.by, -1, n - 1)));
 // ลายนิ้วมือของกติกาในไฟล์นี้: เครื่องคนละรุ่นจะได้ไม่จับคู่กัน
 export const dropsKey = () => [THINGS, FALL, LIE, HOLD, REST, REACH, FIST, PUFF, LEAK, FAT, COVER, SHAKE, SPARE, WAVE, SONG, SEAT, FIRST, EVERY, JIT, SLIM].map(v => JSON.stringify(v)).join() + [floor, near, calm, dice, kindOf, spot, lay, spill, unbell, rocket, verb, steer, act, meet, carry, tickDrops].map(String).join('');
