@@ -36,12 +36,12 @@ export const spec = (item, kits = {}) => ({ ...ANY, ...(kits[item]?.chase || SPE
 export const CLAIM = ['{}นั่นของฉัน เอาคืนมา!', 'ดีใจเสร็จหรือยัง ฉันมาเอา{}คืน', 'ฉันแค่ให้ยืม{} หมดเวลาแล้ว', 'ถือ{}ยังไม่เป็นเลย คืนมาเถอะ', 'ลืมล็อกประตูนะ ขอ{}คืนด้วย'];
 
 const TALLY = ['hunts', 'shade', 'met', 'played', 'won', 'lost', 'skipped'], int = (v, max = 1e6) => Number.isInteger(v) && v >= 0 && v <= max;
-export const fresh = seed => ({ v: 1, seed: seed % 2147483646 + 1, seen: {}, told: {}, claim: 0, live: null, tally: Object.fromEntries(TALLY.map(k => [k, 0])) });
+export const fresh = seed => ({ v: 1, seed: seed % 2147483646 + 1, seen: {}, told: {}, claim: 0, live: null, saw: 0, tally: Object.fromEntries(TALLY.map(k => [k, 0])) });
 // own = ของที่มีจริง  ของที่ยังไม่มีไม่มีอะไรให้ทวง
 export function load(raw, all, own, seed) {
   const s = fresh(seed); let o; try { o = JSON.parse(raw); } catch { return s; } if (!o || typeof o !== 'object' || o.v !== 1) return s;
   const pair = p => Array.isArray(p) && p.length === 2 && all.includes(p[0]) && typeof p[1] === 'string' && Object.hasOwn(LAWS, p[1]);
-  if (int(o.seed, 2147483646) && o.seed) s.seed = o.seed; if (int(o.claim)) s.claim = o.claim; for (const k of TALLY) if (int(o.tally?.[k])) s.tally[k] = o.tally[k];
+  if (int(o.seed, 2147483646) && o.seed) s.seed = o.seed; if (int(o.claim)) s.claim = o.claim; for (const k of TALLY) if (int(o.tally?.[k])) s.tally[k] = o.tally[k]; s.saw = o.saw === 1 || s.tally.played > 0 ? 1 : 0;
   for (const k of all) { if (Array.isArray(o.seen?.[k])) s.seen[k] = o.seen[k].filter(x => typeof x === 'string' && x.length < 24).slice(-SEEN); for (const i of [0, 1]) if (int(o.told?.[k + i], 9)) s.told[k + i] = o.told[k + i]; }
   const l = o.live; if (l && typeof l === 'object' && own.includes(l.item) && int(l.at, 1) && Array.isArray(l.plan) && l.plan.length === 2 && l.plan.every(p => pair(p) && p[0] !== l.item)) s.live = { item: l.item, at: l.at, plan: l.plan.map(p => [...p]), in: !!l.in };
   return s;
@@ -62,6 +62,21 @@ export function cap(w, end) {
   const f = w.f[0]; if (w.phase !== 'fight' || w.time < end || w.f.some(q => q.hp <= 0 || q.st === 'fall' && q.y < -1.2)) return [];
   Object.assign(w, { phase: 'over', pt: 0, winner: f.id, gates: null, storm: null, beat: null, photo: null, shots: [] }); w.wins[f.id]++; return [{ type: 'round', winner: f.id, match: false, held: 1 }];
 }
+// 15 วิท้าย: เวลาเดินเฉพาะตอนเรายังสู้อยู่ (ตี กัน หรือสวน ใกล้ๆ เขา)   วิ่งหนีเฉยๆ เวลาหยุด โจรพุ่งตาม สนามก็แคบลงเรื่อยๆ   ยืนกันอย่างเดียวนับว่าสู้เต็มที่   ตอนโดนตีอยู่ไม่นับทั้งสองทาง
+export const PUSH = 15 * 60, NEAR = 4.5, GRACE = 150, RUSH = 3.4; // ช่วงกดดันยาวเท่าไร / ใกล้แค่ไหน / ไม่สู้ได้นานเท่าไร / โจรพุ่งเร็วขึ้นเท่าไร
+const FREE = ['idle', 'walk', 'run', 'jump', 'ledge', 'climb'], CALM = ['idle', 'walk', 'run'];
+export function patience(end) {
+  const me = { end, idle: 0, flee: false, held: 0 }; // end = เวลาจบที่เลื่อนออกไปแล้ว  flee = เวลากำลังหยุด  held = หยุดไปแล้วกี่ tick
+  me.tick = (w, ev) => {
+    const f = w.f[0], o = w.f[1]; if (w.phase !== 'fight') { me.flee = false; return []; } if (w.time <= end - PUSH) return []; const dx = f.x - o.x, dz = f.z - o.z, d = Math.hypot(dx, dz) || 1;
+    const fought = d < NEAR && (f.st === 'guard' || ev.some(e => e.type === 'swing' && e.id === 0)) || ev.some(e => e.type === 'hit' && e.id === 0 || (e.type === 'block' || e.type === 'parry') && (e.id === 0 || e.to === 0));
+    if (fought || o.out || o.hp <= 0) me.idle = 0; else if (FREE.includes(f.st) && !['down', 'rise', 'air', 'fall', 'ledge', 'climb'].includes(o.st)) me.idle++; // เขาล้มอยู่ ถอยมาตั้งหลักได้
+    if (me.flee = me.idle > GRACE) { me.end++; me.held++; if (CALM.includes(o.st) && !o.stop && d > 1.2 && Math.hypot(o.x, o.z) < w.R - .3) { o.x += dx / d * RUSH / 60; o.z += dz / d * RUSH / 60; } }
+    return cap(w, me.end);
+  };
+  return me;
+}
+export const FLEE = ['หนีทำไม เวลาไม่เดินหรอกนะ', 'วิ่งวนอยู่นั่น ฉันหยุดเวลาไว้แล้ว', 'จะเอาของไหม กลับมาสู้กันก่อน'];
 // จอมโจรแซว: ยกละไม่เกินหนึ่งประโยค พูดเฉพาะตอนที่ท่านั้นมีประโยชน์จริง ใช้เป็นแล้วไม่พูด และประโยคเดิมไม่เกินสองครั้งตลอดเกม
 export function heckler(s, item, at, kits) {
   const say = spec(item, kits).say || [], list = [...(at ? [1, 0] : [0]).filter(i => say[i]).map(i => [...say[i], item + i]), [...LAST, '']], used = new Set(); let ok = 0, was = null, done = false;

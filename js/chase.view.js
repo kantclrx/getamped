@@ -1,6 +1,6 @@
 // หน้าจอของโจรตามทวง: จอฉลองแตก จอมโจรโผล่ สู้สองยก แล้วไล่เงาต่อ   กติกาอยู่ใน chase.js
 import { KITS } from './kits/index.js'; import { ITEMS } from './sim.js'; import { THIEF } from './rig.js'; import { offers } from './loot.js';
-import { load, plan, room, cap, heckler, close, spec, CLAIM } from './chase.js';
+import { load, plan, room, heckler, close, spec, CLAIM, patience, FLEE } from './chase.js';
 const $ = id => document.getElementById(id), KEY = 'punch-chase', ALL = Object.keys(ITEMS), R = (a, b) => a + Math.random() * (b - a);
 const KNOCK = [850, 1200], BREAK = 1550, FUSE = 2800; // ms: เคาะกระจกสองที / แตก / ปุ่มนับเองแล้วเริ่ม
 
@@ -56,7 +56,7 @@ export class Chase {
     addEventListener('resize', () => { if (this.job && !$('claim').hidden) this.glass.hide(); });
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* ไม่จำก็ยังเล่นได้ */ } }
-  hide() { cancelAnimationFrame(this.job); this.job = 0; this.glass.hide(); $('claim').hidden = true; $('found').style.translate = ''; $('heckle').hidden = true; delete $('hud').dataset.chase; }
+  hide() { cancelAnimationFrame(this.job); this.job = 0; this.glass.hide(); $('claim').hidden = true; $('found').style.translate = ''; $('heckle').hidden = true; delete $('hud').dataset.chase; delete $('hud').dataset.flee; }
   pic(live) { const k = live.plan[1][0]; return this.h.pic(['kite', 'ring', 'cam'].includes(k) ? 'hero' : k, THIEF); } // สามชิ้นนี้บังหน้ากาก
 
   /* ---------- จอฉลองแตก ---------- */
@@ -70,20 +70,22 @@ export class Chase {
       if (n === 2 && t > BREAK) { n = 3; $('found').style.translate = ''; const img = !this.calm && photo($('found'), this.h.snap); this.t.only('claim'); this.job = requestAnimationFrame(tick); // only() หยุดงานเดิมไปแล้ว
         if (img) { G.aim(...at); G.shatter(img, innerHeight > 340); } this.h.snd('glass', 1.4); this.h.snd('tear'); this.guard(); open = t; flash = this.h.flash() && !this.calm ? .8 : 0; }
       if (n < 3) return; if (G.bits) { if (!G.draw(dt) && !G.bits.some(b => b.wait > 9)) G.hide(); if (flash > 0) { G.g.fillStyle = `rgba(255,253,242,${flash})`; G.g.fillRect(0, 0, G.w, G.h); flash -= dt * 9; } }
-      if (this.calm) return; const u = (t - open) / FUSE; $('c-go').style.setProperty('--u', Math.min(1, u)); if (u >= 1) this.fight(); };
+      if (this.calm || !s.saw) return; /* เจอครั้งแรกในชีวิต รอให้กดเอง */ const u = (t - open) / FUSE; $('c-go').style.setProperty('--u', Math.min(1, u)); if (u >= 1) this.fight(); };
     this.job = requestAnimationFrame(tick);
   }
   guard() { $('claim').inert = true; setTimeout(() => { $('claim').inert = false; if (!$('claim').hidden) $('c-go').focus({ preventScroll: true }); }, 350); } // นิ้วที่ยังรัวอยู่จะได้ไม่กดโดนปุ่มทันที
 
   /* ---------- สู้ ---------- */
   fight(title) {
-    const l = this.s.live, wipe = title && !this.calm && photo(null, this.h.snap); if (!l) return this.t.show(); if (!l.in) { l.in = true; this.s.tally.played++; } this.save(); this.t.hide(); if (l.at === 0) this.h.pick(l.item);
-    const rooms = [0, 1].map(i => room(l, i, KITS)), q = rooms[l.at]; this.t.run = { chase: 1, at: l.at, rooms }; this.tease = heckler(this.s, l.item, l.at, KITS); this.h.start({ ...q, title: title || (l.at ? 'จอมโจรมาเอง!' : 'ลูกน้องมาก่อน!') }); $('hud').dataset.chase = 1;
+    const l = this.s.live, wipe = title && !this.calm && photo(null, this.h.snap); if (!l) return this.t.show(); this.s.saw = 1; if (!l.in) { l.in = true; this.s.tally.played++; } this.save(); this.t.hide(); if (l.at === 0) this.h.pick(l.item);
+    const rooms = [0, 1].map(i => room(l, i, KITS)), q = rooms[l.at]; this.t.run = { chase: 1, at: l.at, rooms }; this.tease = heckler(this.s, l.item, l.at, KITS); this.wait = patience(q.cap); this.told = 0; this.live = { ...q, title: title || (l.at ? 'จอมโจรมาเอง!' : 'ลูกน้องมาก่อน!') }; this.h.start(this.live); $('hud').dataset.chase = 1;
     if (wipe) { const G = this.glass; G.aim(innerWidth / 2, innerHeight * .45); G.shatter(wipe, false); let was = performance.now(); const go = now => { this.job = requestAnimationFrame(go); if (!G.draw(Math.min(.05, (now - was) / 1000))) { cancelAnimationFrame(this.job); this.job = 0; G.hide(); } was = now; }; go(was); this.h.snd('glass', 1); }
   }
   tick(w, ev) {
-    if (!this.t.run?.chase) return []; const say = this.tease(w, ev); if (say) { $('heckle-p').src = this.pic(this.s.live); $('heckle-t').innerHTML = words(say); $('heckle').hidden = false; this.sayT = w.time + 210; this.save(); } else if (!$('heckle').hidden && (w.phase !== 'fight' || w.time > this.sayT)) $('heckle').hidden = true;
-    const out = cap(w, this.t.run.rooms[this.t.run.at].cap); if (out.length) this.h.call('ครบเวลา! ของยังอยู่กับคุณ'); return out;
+    if (!this.t.run?.chase) return []; const p = this.wait, out = p.tick(w, ev); let say = this.tease(w, ev); if (p.flee && !this.told) { this.told = 1; say = FLEE[(this.s.claim + this.t.run.at) % FLEE.length]; }
+    this.live.cap = p.end; $('hud').dataset.flee = p.flee ? 1 : 0; // นาฬิกาบนจออ่านจาก cap
+    if (say) { $('heckle-p').src = this.pic(this.s.live); $('heckle-t').innerHTML = words(say); $('heckle').hidden = false; this.sayT = w.time + 210; this.save(); } else if (!$('heckle').hidden && (w.phase !== 'fight' || w.time > this.sayT)) $('heckle').hidden = true;
+    if (out.length) this.h.call('ครบเวลา! ของยังอยู่กับคุณ'); return out;
   }
   done(winner) {
     const l = this.s.live; if (!l) return this.t.show(); if (winner < 0) return this.fight('ตกพร้อมกัน เอาใหม่!'); if (winner === 1) { this.last = { ...l, in: false }; return this.end('lost'); } if (l.at) return this.end('won'); l.at = 1; this.fight('จอมโจรมาเอง!');
@@ -91,7 +93,7 @@ export class Chase {
 
   /* ---------- จบ: เงาสองเงา ---------- */
   end(how) {
-    const l = close(this.s, how); this.save(); const mid = this.t.run?.chase && how === 'skip'; this.t.run = null; if (!l) return this.t.show(); if (mid) this.h.rest(); const n = ITEMS[l.item].name, t = this.t, o = offers(t.s, ALL), fresh = o.some(q => q.fresh), left = ALL.some(k => !t.owns(k)); t.got = l.item;
+    const l = close(this.s, how); this.s.saw = 1; this.save(); const mid = this.t.run?.chase && how === 'skip'; this.t.run = null; if (!l) return this.t.show(); if (mid) this.h.rest(); const n = ITEMS[l.item].name, t = this.t, o = offers(t.s, ALL), fresh = o.some(q => q.fresh), left = ALL.some(k => !t.owns(k)); t.got = l.item;
     $('f-title').textContent = how === 'won' ? 'โจรเผ่นไปแล้ว!' : how === 'lost' ? 'โดนฉกไป... เดี๋ยวนะ' : `${n}อยู่กับคุณแล้ว`; $('f-text').textContent = how === 'won' ? `${n}ยังอยู่กับคุณ` : how === 'lost' ? spec(l.item, KITS).back || `${n}ไม่ยอมไปกับโจร วิ่งกลับมาหาคุณเอง` : ITEMS[l.item].quirk;
     $('f-count').textContent = fresh ? how === 'skip' ? 'จอมโจรทิ้งเงาไว้สองเงา ตามไปได้เลย' : 'เขาทำเงาหล่นไว้สองเงา ไล่เงาไหนดี' : left ? 'เบาะแสหมดแล้ว ได้เพิ่ม 2 ใบทุกวันจันทร์ สองเงานี้ไม่มีของใหม่ มีแต่โจรร่างโหดให้ลองมือ' : 'คุณมีครบทุกชิ้นแล้ว สองเงานี้ไม่มีของใหม่ มีแต่โจรร่างโหดให้ลองมือ';
     $('f-pic').src = this.h.pic(l.item, this.h.look()); $('found').dataset.win = how === 'lost' ? 0 : 1; $('f-shades').innerHTML = o.slice(0, 2).map((q, i) => t.offer(q, i)).join(''); $('f-shades').hidden = false; $('found').dataset.after = how; $('f-redo').hidden = how !== 'lost'; $('f-try').hidden = false; $('f-try').className = $('f-again').className = 'plain'; $('f-again').textContent = 'เบาะแสทั้งหมด';
