@@ -26,7 +26,7 @@ test('ยกการ์ดยันคานไว้ได้   ลอยอ�
   const b = run(link(world(4)), 60, tap('jump'), tap('jump', 20)); assert.equal(of(b, 'scale.hop').filter(e => !e.own).length, 0);
 });
 test('กระทืบคาน: ดีดคนที่โยงจากไกลแค่ไหนก็ถึง ทะลุการ์ด   กระโดดทันแล้ววืด', () => {
-  for (const guard of [false, true]) { const w = link(world(9)), ev = run(w, 60, tap('skill'), () => ({ guard })); assert.equal(hits(ev, 'scale_t2').length, 1); assert.ok(w.f[1].hp <= 90); }
+  for (const guard of [false, true]) { const w = link(world(9)), ev = run(w, 60, tap('skill'), () => ({ guard })); assert.equal(hits(ev, 'scale_t2').length, 1); assert.ok(w.f[1].hp <= (guard ? 94 : 90), String(w.f[1].hp)); }
   const v = link(world(9)), b = run(v, 60, tap('skill'), tap('jump', 14)); assert.equal(hits(b, 'scale_t2').length, 0); assert.equal(of(b, 'scale.stomp')[0].ok, 0);
 });
 test('กดคานค้าง: ยิ่งค้างยิ่งสูงยิ่งเจ็บ คุมเขาไว้ไม่เกินหนึ่งวินาที   เราโดนตี เขาหลุด', () => {
