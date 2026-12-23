@@ -61,6 +61,7 @@ test('ก่อนระฆังดังไม่ต้องรอปุ่�
 
 /* ---------- จับคู่ในห้อง (room.js บนห้องปลอม นาฬิกาจำลอง) ---------- */
 const { Table } = await import('../js/room.js');
+test('เลขรุ่นที่คิดทีละท่อนเท่ากับคิดรวดเดียว', async () => { const { rulesWork, ruleset } = await import('../js/room.js?bits'), one = (await import('../js/room.js?once')).ruleset(); let n = 0; while (!rulesWork.bit()) { assert.equal(rulesWork.done, ''); n++; } assert.ok(n > 50, `แค่ ${n} ท่อน`); assert.equal(rulesWork.done, one); assert.equal(ruleset(), one); });
 function hall({ delay = 80, seed = 1 } = {}) {
   let t = 0, seq = 0; const q = [], subs = [], R = rand(seed * 977 + 5), later = (f, ms) => q.push({ at: t + Math.max(0, ms), n: seq++, f }), tables = [];
   const run = async ms => { const end = t + ms; for (;;) { for (let i = 0; i < 6; i++) await null; let b = -1; q.forEach((x, i) => { if (x.at <= end && (b < 0 || x.at < q[b].at || (x.at === q[b].at && x.n < q[b].n))) b = i; }); if (b < 0) break; const [x] = q.splice(b, 1); t = Math.max(t, x.at); x.f(); } t = end; };

@@ -3,11 +3,15 @@
 import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { findRelay } from './webroom.js'; import { mapsKey } from './maps.js'; import { dropsKey } from './drops.js'; import { BITE } from './pace.js';
 export const ROOMS = 3;
 // รุ่นของเกม: ลองเดินกติกาจริงทุกชิ้นสั้นๆ แล้วเอาผลมาเป็นลายนิ้วมือ แก้กติกาหรือตารางท่าเมื่อไรเลขก็เปลี่ยนเอง
-let version = ''; export const ruleset = () => {
-  if (version) return version; let h = 1; const add = t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; }, K = Object.keys(ITEMS); add(JSON.stringify([MOVES, ITEMS, BITE])); add(mapsKey()); add(dropsKey());
-  K.forEach((k, n) => { const w = createWorld({ items: [k, K[(n + 1) % K.length]], seed: 77 + n }), r = { n: 9 + n }, q = [0, 0], roll = () => r.n = Math.imul(r.n, 1103515245) + 12345 >>> 0; for (const f of w.f) f.ult = 100;
-    for (let t = 0; t < 1500; t++) { for (const i of [0, 1]) if (t % 9 === i * 4) q[i] = roll() >>> 8 & 0x1ffff; step(w, q.map(unpack)); } add(String(hashWorld(w))); }); return version = 'a' + h.toString(36);
-};
+// งานยาว จึงแบ่งเป็นท่อนสั้นๆ (yield) ให้หน้าห้องคิดทีละนิดระหว่างภาพได้   เรียก ruleset() ตรงๆ = คิดที่เหลือรวดเดียว คำตอบเท่ากัน
+function* rules() {
+  let h = 1; const add = t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; }, K = Object.keys(ITEMS); add(JSON.stringify([MOVES, ITEMS, BITE])); add(mapsKey()); add(dropsKey());
+  for (let n = 0; n < K.length; n++) { const k = K[n], w = createWorld({ items: [k, K[(n + 1) % K.length]], seed: 77 + n }), r = { n: 9 + n }, q = [0, 0], roll = () => r.n = Math.imul(r.n, 1103515245) + 12345 >>> 0; for (const f of w.f) f.ult = 100;
+    for (let t = 0; t < 1500; t++) { for (const i of [0, 1]) if (t % 9 === i * 4) q[i] = roll() >>> 8 & 0x1ffff; step(w, q.map(unpack)); if (t % 100 === 99) yield; } add(String(hashWorld(w))); } return 'a' + h.toString(36);
+}
+// ตัวคิดทีละท่อน: bit() = คิดอีกท่อน คืนคำตอบถ้าเสร็จ ('' = ยัง)   all() = คิดให้จบ
+export const slowly = work => { let v = '', run = null; const bit = () => { if (v) return v; const r = (run ||= work()).next(); return r.done ? v = r.value : ''; }; return { bit, all() { while (!bit()); return v; }, get done() { return v; } }; };
+export const rulesWork = slowly(rules), ruleset = rulesWork.all;
 const code = () => Math.random().toString(36).slice(2, 10) + 'x';
 
 export const inClaude = () => !!window.claude || /(^|\.)(claude|claudeusercontent|anthropic)\.(ai|com)$/.test(location.hostname);
