@@ -45,6 +45,7 @@ function photo(box, snap) {
   return c;
 }
 
+const words = t => t.split(' ').map(x => `<span>${x}</span>`).join(' '); // ขึ้นบรรทัดใหม่ตรงช่องไฟ ไม่ผ่ากลางคำ
 export class Chase {
   constructor(hunt) { // hunt.h เพิ่ม: snap(ctx, w, h) วาดฉากปัจจุบัน, snd(ชื่อ, ...), call(ข้อความ), flash() ยอมให้วาบไหม, rest() ฉากพักหลังเลิกกลางคัน
     this.t = hunt; this.h = hunt.h; this.glass = new Glass($('shards')); this.job = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,7 +62,7 @@ export class Chase {
   /* ---------- จอฉลองแตก ---------- */
   claim(item) {
     const s = this.s; s.live = { item, at: 0, plan: plan(s, item, ALL, KITS), in: false }; s.tally.met++; s.claim++; this.save(); const live = s.live, G = this.glass; let t = 0, was = performance.now(), n = 0, open = 0, flash = 0;
-    $('c-pic').src = this.pic(live); $('c-say').innerHTML = CLAIM[s.claim % CLAIM.length].replace('{}', ITEMS[item].name).split(' ').map(t => `<span>${t}</span>`).join(' '); $('c-go').style.setProperty('--u', 0);
+    $('c-pic').src = this.pic(live); $('c-say').innerHTML = words(CLAIM[s.claim % CLAIM.length].replace('{}', ITEMS[item].name)); $('c-go').style.setProperty('--u', 0);
     const f = $('f-pic').getBoundingClientRect(); const at = [f.x + f.width * .62, f.y + f.height * .45];
     const tick = now => { this.job = requestAnimationFrame(tick); const dt = Math.max(0, Math.min(.05, (now - was) / 1000)); was = now; t += dt * 1000;
       if (n < 2 && t > KNOCK[n]) { if (!n) G.aim(...at); G.lines(n ? .62 : .2); n++; this.h.snd('crack'); if (n > 1) this.h.snd('glass', .6); }
@@ -81,7 +82,7 @@ export class Chase {
     if (wipe) { const G = this.glass; G.aim(innerWidth / 2, innerHeight * .45); G.shatter(wipe, false); let was = performance.now(); const go = now => { this.job = requestAnimationFrame(go); if (!G.draw(Math.min(.05, (now - was) / 1000))) { cancelAnimationFrame(this.job); this.job = 0; G.hide(); } was = now; }; go(was); this.h.snd('glass', 1); }
   }
   tick(w, ev) {
-    if (!this.t.run?.chase) return []; const say = this.tease(w, ev); if (say) { $('heckle-p').src = this.pic(this.s.live); $('heckle-t').textContent = say; $('heckle').hidden = false; this.sayT = w.time + 210; this.save(); } else if (!$('heckle').hidden && (w.phase !== 'fight' || w.time > this.sayT)) $('heckle').hidden = true;
+    if (!this.t.run?.chase) return []; const say = this.tease(w, ev); if (say) { $('heckle-p').src = this.pic(this.s.live); $('heckle-t').innerHTML = words(say); $('heckle').hidden = false; this.sayT = w.time + 210; this.save(); } else if (!$('heckle').hidden && (w.phase !== 'fight' || w.time > this.sayT)) $('heckle').hidden = true;
     const out = cap(w, this.t.run.rooms[this.t.run.at].cap); if (out.length) this.h.call('ครบเวลา! ของยังอยู่กับคุณ'); return out;
   }
   done(winner) {
