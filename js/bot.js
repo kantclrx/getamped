@@ -91,7 +91,15 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   return false;
 }
 
-export function think(w, id, b, level) {
+// รู้แล้วว่าเขารัวชุดตี: อย่าง้างของช้าใส่หน้า ตั้งการ์ดรอ แล้วค่อยสวน   บอตง่ายไม่มีข้อนี้
+function cool(w, id, b, level, q) {
+  const h = b.hab, me = w.f[id], L = LEVELS[level]; if (!L || L.learn < 1 || !h?.mash || h.rep < 3 || !(q.ult || q.skill) || q.guard && !q.ult || busy(me) || me.st === 'jump') return q;
+  const o = w.f[b.eye] || nearest(w, me), s = b.log[Math.max(0, b.log.length - 1 - L.see)]; if (!o || !['atk', 'rise', 'idle'].includes(s?.st) || s.st === 'atk' && !MOVES[s.move].chain && !MOVES[s.move].sub) return q;
+  const S = slotsOf(me), m = MOVES[q.ult ? S.ult : me.st === 'run' && S.rskill || S.skill]; if (!m || !m.ult && (m.from || 0) < 14 && m.hold === undefined || Math.hypot(o.x - me.x, o.z - me.z) > 3.6) return q;
+  q.ult = q.skill = q.skillHeld = false; q.x = q.z = 0; q.guard = true; b.held = 14; return q;
+}
+export function think(w, id, b, level) { return cool(w, id, b, level, mind(w, id, b, level)); }
+function mind(w, id, b, level) {
   const me = w.f[id], o = w.f[b.eye] || nearest(w, me), q = { ...NONE }; if (!o || me.out) return q;
   if (level === 'still') return q;
   // ยิงอยู่แล้วโดนสวน: จำไว้ พักหนึ่งจะยิงเฉพาะตอนไกลพอหรือเขาเสียจังหวะ
@@ -113,7 +121,7 @@ export function think(w, id, b, level) {
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
   if (b.held > 0 && s.st === 'atk') { const m = MOVES[s.move]; if (m.kind === 'skill' && m.hold === undefined && !m.parry && !m.ult && m.from - s.t - L.see > 10 && R() < L.block * .4) b.held = 0; } // กันค้างอยู่แล้วเห็นว่าเขาง้างสกิล: กันไม่อยู่ รีบเลิกกัน
   if (b.held === 1 && me.st === 'guard' && !me.ctr && me.t < 70 && b.hab?.use && b.hab.rep > 2) { const m = MOVES[b.hab.mv.at(-1)]; if (m.chain && s.st === 'atk' && d < m.reach + .8) b.held = 8; } // เขายังรัวอยู่ อย่าเพิ่งลดการ์ด
-  if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; } }
+  if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && !(L.learn === 1 && o.inv > 5 && d < 3) && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; if (L.learn === 1 && d < 3) { go(nx, nz); return q; } } }
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3 && !['down', 'rise'].includes(s.st)) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }); return q; }
   if (me.st === 'jump') { if (me.t > 12) q[R() < .5 ? 'atk' : 'skill'] = R() < .12; go(nx, nz); return q; }
