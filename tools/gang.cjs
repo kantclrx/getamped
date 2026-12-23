@@ -1,7 +1,7 @@
 // ตะลุมบอนออนไลน์ด้วยหน้าเว็บจริงหลายหน้าผ่านตัวส่งต่อจริง:  node tools/gang.cjs [คน=4] [หน่วงต่อเที่ยว ms=40] [แกว่ง=10] [เหตุการณ์=''|host|leave|late|lock]
 // ต้องมี playwright กับ ws ใน NODE_PATH   บอตกดปุ่มแทนคนทุกหน้า   ปกติไม่วาดภาพจริง เพราะที่นี่ไม่มีการ์ดจอ ตัวเลขเวลาจะได้มีความหมาย ใส่ SHOT=ที่เก็บ/ชื่อ เพื่อวาดและถ่ายภาพ   เทียบลายนิ้วมือโลกตอนจบทุกยก
 const { chromium } = require('playwright'), { WebSocketServer, WebSocket } = require('ws'), { spawn } = require('child_process'), http = require('http'), path = require('path');
-const N = +process.argv[2] || 4, LAG = +(process.argv[3] ?? 40), JIT = +(process.argv[4] ?? 10), WHAT = process.argv[5] || '', ROUNDS = +process.argv[6] || 2, ROOT = path.join(__dirname, '..'), BACK = 8931, PORT = 8932, wait = ms => new Promise(r => setTimeout(r, ms));
+const N = +process.argv[2] || 4, LAG = +(process.argv[3] ?? 40), JIT = +(process.argv[4] ?? 10), WHAT = process.argv[5] || '', ROUNDS = +process.argv[6] || 2, ROOT = path.join(__dirname, '..'), BACK = 20000 + process.pid % 20000 * 2, PORT = BACK + 1, wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const srv = spawn(process.execPath, [path.join(ROOT, 'server/node.mjs')], { env: { ...process.env, PORT: BACK }, stdio: ['ignore', 'inherit', 'inherit'] }); await wait(900);
   // ตัวกลางหน่วงเวลา: หน้าเว็บผ่านตรง ส่วนท่อข้อความหน่วงทั้งสองทาง เรียงลำดับเหมือน TCP
