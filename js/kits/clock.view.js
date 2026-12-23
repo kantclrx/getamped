@@ -1,6 +1,6 @@
 // นาฬิกาย้อนเวลา: ภาพ ท่าทาง เสียง   ภาษาภาพ = ลายแกะโลหะ (เส้นขีดขนาน) หน้าปัดเลขโรมัน เฟือง สีทองเก่ากับกรมท่า
 import * as T from '../../vendor/three.module.min.js';
-import CLOCK, { FULL, PINNED, RUSH, PAST, ghost, past, zoneOf } from './clock.js';
+import CLOCK, { FULL, PINNED, RUSH, PAST, LATE, ghost, past, zoneOf } from './clock.js';
 const MV = CLOCK.moves, HEAVY = ['clock_s', 'clock_o', 'clock_v', 'clock_a'];
 const missed = f => HEAVY.includes(f.move) && !f.hits?.length;
 const GOLD = '#f2c14a', NAVY = '#2a47a8', CREAM = '#fff2c4', DEEP = '#131f4d';
@@ -158,7 +158,8 @@ function field({ i, scene, add, PLAIN }) {
       if (spots) for (let n = 0; n < 3; n++) {
         let G = men[n]; const s = spots[n], q = s && (n === spots.length - 1 ? p : past(f, s[0])), d = q ? Math.hypot(q[0] - seen.x, q[1] - seen.z) : 0, last = n === spots.length - 1, hot = last && H.hot > 0, on = !!s && (d > .75 || hot || (k.pin > 0 && d > .5)); if (!on) { G?.show(false); continue; }
         G ||= men[n] = mould(scene, src); if (G.parts[2].geometry !== src.parts[2].geometry) G.wear(src.parts[2].geometry, 'clock');
-        const h = k.pin > 0 && n === spots.length - 1 ? H.pin || H[0] : H[Math.max(0, H.length - 1 - s[0])]; G.pose.set(h ? h.p : src.pose); G.wob.set(0, 0); G.squash = 0; G.at.set(q[0], h ? h.y : 0, q[1]); G.face = h ? h.f : f.face; if (hot && H.due[4] === 0) { G.at.set(H.due[1], 0, H.due[2]); G.face = H.due[3]; G.from.set(src.from); G.fistAt(vC, 'clock_s', MV.clock_s.from - H.due[0]); G.pose.set(G.scratch); } // กำลังจะฟันซ้ำ: เห็นอดีตง้างอยู่ตรงจุดนั้นเลย
+        const h = k.pin > 0 && n === spots.length - 1 ? H.pin || H[0] : H[Math.max(0, H.length - 1 - s[0])]; G.pose.set(h ? h.p : src.pose); G.wob.set(0, 0); G.squash = 0; G.at.set(q[0], h ? h.y : 0, q[1]); G.face = h ? h.f : f.face; if (hot && H.due[4] === 3) { const u = Math.min(1, Math.max(0, (LATE - H.due[0]) / 14)), sx = Math.sin(H.due[3]), cx = Math.cos(H.due[3]), C = look.cam?.position, g = C && (C.x - H.due[1]) * cx - (C.z - H.due[2]) * sx < 0 ? -1 : 1; G.at.set(H.due[1] + (sx * .12 + cx * g * .72) * u, 0, H.due[2] + (cx * .12 - sx * g * .72) * u); G.face = H.due[3] - g * .38 * u; G.from.set(src.from); G.fistAt(vC, 'clock_1', Math.max(0, MV.clock_1.from - H.due[0])); G.pose.set(G.scratch); } // โดนขัด: อดีตก้าวออกมาข้างตัว (ฝั่งกล้อง) แล้วฟันต่อให้จบ
+        if (hot && H.due[4] === 0) { G.at.set(H.due[1], 0, H.due[2]); G.face = H.due[3]; G.from.set(src.from); G.fistAt(vC, 'clock_s', MV.clock_s.from - H.due[0]); G.pose.set(G.scratch); } // กำลังจะฟันซ้ำ: เห็นอดีตง้างอยู่ตรงจุดนั้นเลย
         G.k = k; G.solve(G.pose); G.show(true, false);
         G.u.uGlow.value.setRGB(full || k.u > 0 ? 1 : 0, 0, 0); G.u.uFade.value = hot ? 1 : Math.min(1, (d - .4) / .7) * (full || k.u > 0 ? 1 : .8); if (hot) G.u.uGlow.value.setRGB(1, 0, 0);
       }
@@ -220,7 +221,7 @@ export default {
   tick(V, f, a) {
     look.cam = V.cam; look.acts = V.acts; const k = f.k, H = hist[f.id]; if (!k) return;
     if (V.w.phase !== 'over' && k.px.length < 2 && H.length > 4 && k.n === 0 && f.st !== 'atk') H.length = 0; H.push({ p: Float32Array.from(a.pose), f: f.face, y: Math.max(0, f.y) }); if (H.length > PAST + 8) H.shift(); if (k.pin > 0 && (k.pin >= PINNED - 1 || !H.pin)) H.pin = H.at(-1); else if (!k.pin) H.pin = null;
-    { const e = k.e.find(e => e[4] < 2 && e[0] < 28); H.hot = e ? 16 : (H.hot || 0) - 1; if (e) H.due = [...e]; else if (H.due) H.due[0]--; } for (const e of k.e) if (e[0] === 45 || e[0] === 30 || e[0] === 15) { snd.tick(V.snd, e[0] === 30, .32); }
+    { const e = k.e.find(e => e[4] === 3) || k.e.find(e => e[4] < 2 && e[0] < 28); H.hot = e ? 16 : (H.hot || 0) - 1; if (e) H.due = [...e]; else if (H.due) H.due[0]--; } for (const e of k.e) if (e[0] === 45 || e[0] === 30 || e[0] === 15) { snd.tick(V.snd, e[0] === 30, .32); }
     if (k.s >= FULL && !f.stop && a.mid && V.w.tick % 34 === 0 && ['idle', 'walk', 'run', 'guard'].includes(f.st)) V.fx.add({ k: 'cross', p: a.mid, w: .42, h: .30, life: .2, ca: c_.white, cb: c_.gold, z: 9, pull: .2 });
     if (k.u > 0 && k.u % 20 === 0) snd.tick(V.snd, k.u % 40 === 0, .35);
   },
@@ -228,7 +229,8 @@ export default {
     cut(V, e) { const p = new V3(e.x, 1.1, e.z), n = new V3(-e.dz, 0, e.dx); X.dial(V.fx, p, .4, 1.3, .26, { z: 7 }); X.nums(V.fx, p, 5, 1.1); for (const k of [-1, 1]) X.streak(V.fx, p.clone().addScaledVector(n, k * .3), new V3(e.dx + n.x * k * .7, 0, e.dz + n.z * k * .7).normalize(), 1.4, .12, .24, c_.white, c_.gold, 7); snd.bell(V.snd, 988, .2); V.snd.swing(1); V.shake(.2); V.tag({ x: e.x, y: 1.5, z: e.z }, 'ตัดขาด!', e.id ? 0 : 1); },
     back(V, e) { const p = new V3(e.x, Math.max(-1.5, e.y) + 1, e.z); snd.back(V.snd); X.dial(V.fx, p, 1.5, .3, .30, { z: 1.5 }); X.gears(V.fx, p, { x: 0, z: 0 }, 6); V.shake(.3); V.hitAt.copy(p); V.lines(.7, 2.6); if (e.jump) { X.nums(V.fx, p, 9, 1.2); V.tag({ x: e.x, y: 1.2, z: e.z }, 'ย้อนทัน!', e.id ? 0 : 1); } if (!e.id) V.buzz(18); },
     home(V, e) { const p = new V3(e.x, 1, e.z); X.dial(V.fx, p, .3, 1.35, .30, { z: 1.5 }); X.floor(V.fx, e.x, e.z, .4, 1.7, .5); V.fx.dust(e.x, e.z, 7, 3.4, .24); snd.bell(V.snd, 440, .22); V.shake(.22); V.acts[e.id].flash = .8; },
-    echo(V, e) { const f = Math.atan2(e.dx, e.dz); if (e.kind === 1) { V.fx.land({ x: e.x, z: e.z, f: 12 }); X.floor(V.fx, e.x, e.z, .4, 2.0, .45); X.dial(V.fx, new V3(e.x, 1, e.z), .3, 1.2, .3); } else { const R = zoneOf([0, 0, 0, 0, e.kind]).reach; X.chop(V.fx, e.x + e.dx * .1, e.z + e.dz * .1, f, R * (e.kind ? .85 : .95), e.kind ? .24 : .34, c_.gold, c_.navy); if (!e.kind) { V.fx.crack(e.x + e.dx * 1.9, e.z + e.dz * 1.9, .7); V.fx.dust(e.x + e.dx * 1.8, e.z + e.dz * 1.8, 5, 3, .22); } } if (e.kind < 2) { snd.bell(V.snd, 262, .3); V.shake(.24); } V.snd.swing(2); },
+    echo(V, e) { const f = Math.atan2(e.dx, e.dz); if (e.kind === 3) { const p = new V3(e.x + e.dx * .75, 1.18, e.z + e.dz * .75); X.arc(V.fx, p, 1.7, f, 1, true, .3); X.gears(V.fx, p, { x: e.dx, z: e.dz }, 4); snd.bell(V.snd, 659, .24); } else if (e.kind === 1) { V.fx.land({ x: e.x, z: e.z, f: 12 }); X.floor(V.fx, e.x, e.z, .4, 2.0, .45); X.dial(V.fx, new V3(e.x, 1, e.z), .3, 1.2, .3); } else { const R = zoneOf([0, 0, 0, 0, e.kind]).reach; X.chop(V.fx, e.x + e.dx * .1, e.z + e.dz * .1, f, R * (e.kind ? .85 : .95), e.kind ? .24 : .34, c_.gold, c_.navy); if (!e.kind) { V.fx.crack(e.x + e.dx * 1.9, e.z + e.dz * 1.9, .7); V.fx.dust(e.x + e.dx * 1.8, e.z + e.dz * 1.8, 5, 3, .22); } } if (e.kind < 2) { snd.bell(V.snd, 262, .3); V.shake(.24); } V.snd.swing(2); },
+    slip(V, e) { snd.tick(V.snd, true, .5); snd.tick(V.snd, false, .5); X.dial(V.fx, new V3(e.x, 1.1, e.z), .4, 1.1, .24, { z: 1.5 }); V.tag({ x: e.x, y: 1.9, z: e.z }, 'อดีตฟันต่อ!', e.id ? 0 : 1); },
     pin(V, e) { X.floor(V.fx, e.x, e.z, 1.9, 1.0, .4); X.dial(V.fx, new V3(e.x, 1, e.z), 1.4, .8, .34); V.fx.crack(e.x, e.z, .6); X.gears(V.fx, new V3(e.x, .3, e.z), { x: 0, z: 0 }, 5); snd.gear(V.snd, 4); snd.bell(V.snd, 294, .22); if (e.id) V.tag({ x: e.x, y: 1.3, z: e.z }, 'ปักเวลาไว้ ไปตีทิ้งได้', 0); },
     free(V, e) { X.floor(V.fx, e.x, e.z, .8, 1.6, .4); snd.gear(V.snd, 5); },
     snap(V, e) { const p = new V3(e.x, 1, e.z); X.gears(V.fx, p, { x: 0, z: 0 }, 14, 1.2); X.nums(V.fx, p, 6); X.dial(V.fx, p, .5, 1.5, .3); V.snd.crack(); snd.gear(V.snd, 8); V.shake(.35); V.tag(e, 'หมุดเวลาแตก', e.id ? 1 : 0); },
