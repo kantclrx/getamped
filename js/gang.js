@@ -13,6 +13,8 @@ function* many() {
   return `g${PROTO}-${rulesWork.done}-${h.toString(36)}`;
 }
 export const manyWork = slowly(many), manyset = manyWork.all;
+// คิดไม่เกินครั้งละ 40 ms แล้วเว้นให้หน้าเว็บได้วาด (หน้าห้องเป็นภาพนิ่ง กระตุกเท่านี้ไม่เห็น แต่สั้นกว่านี้เครื่องช้าจะรอนาน)
+export const between = (work, on = () => true) => new Promise(ok => { const go = () => { if (!on()) return ok(''); const t = performance.now(); do if (work.bit()) return ok(work.done); while (performance.now() - t < 40); setTimeout(go, 0); }; setTimeout(go, 0); });
 
 export class Gang {
   // hooks: item() look() form() full() home() use() start(โลก) resume() end() wait(เราพร้อม คนพร้อม คนทั้งหมด วินาทีที่เหลือ)
@@ -43,8 +45,8 @@ export class Gang {
     if (!this.api) this.api = await (this.asking ||= getRoom()); this.asking = null; if (!this.open) return; if (!this.api?.links) { this.bad = 'none'; return this.paint(); }
     const last = memo(); this.enter(name || fromLink() || (NAME.test(last) ? last : newName()));
   }
-  // คิดเลขรุ่นทีละไม่เกิน 10 ms ระหว่างภาพ หน้าห้องจึงไม่ค้าง   ยังไม่เสร็จ = ยังไม่จับกลุ่มกับใคร และคนอื่นยังไม่นับเรา
-  ripen() { if (manyWork.done || this.ripe) return; this.ripe = true; const go = () => { if (!this.open) { this.ripe = false; return; } const t = performance.now(); while (performance.now() - t < 10) if (manyWork.bit()) { this.ripe = false; this.guard(() => this.look_()); this.send(); return this.paint(); } setTimeout(go, 5); }; setTimeout(go, 0); }
+  // คิดเลขรุ่นทีละนิดระหว่างภาพ หน้าห้องจึงไม่ค้าง   ยังไม่เสร็จ = ยังไม่จับกลุ่มกับใคร และคนอื่นยังไม่นับเรา
+  ripen() { if (manyWork.done || this.ripe) return; this.ripe = true; between(manyWork, () => this.open).then(v => { this.ripe = false; if (v) { this.guard(() => this.look_()); this.send(); this.paint(); } }); }
   async enter(name) {
     this.drop(); this.bad = this.said = ''; this.old = 0; this.room = name; memo(name); mark(name); const run = ++this.runs; if (this.tapped) this.hooks.full(); this.paint(); let c; const fail = e => { if (run !== this.runs) return; this.bad = e?.code || 'down'; this.paint(); };
     try { c = await this.api.join(name); } catch (e) { return fail(e); } if (run !== this.runs || !this.open) return c.leave();
