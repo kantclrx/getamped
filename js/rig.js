@@ -398,6 +398,8 @@ export class Actor {
     this.shown = true;
     this.at = new T.Vector3(); this.face = 0;
   }
+  // ร่างที่ใช้จริง: ไฟล์ของชิ้นอื่นอาจก๊อปตัวละครมาแค่ kind ถ้าร่างไม่ตรงกับของ ใช้ร่างเดิม
+  get dressed() { return this.skin === this.kind || SKINS[this.skin]?.of === this.kind ? this.skin : this.kind; }
   wear(geo, item, skin = item) { this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
   // แรงสะบัดของหัวและตัวหลังโดนตี
@@ -405,7 +407,7 @@ export class Actor {
 
   update(f, pos, face, t, time, dt) {
     if (f.serial !== this.serial) { this.from.set(this.pose); this.serial = f.serial; }
-    const P = poseFor(this.pose, f, t, time, this.from, f.item === this.kind ? this.skin : f.item);
+    const P = poseFor(this.pose, f, t, time, this.from, f.item === this.kind ? this.dressed : f.item);
     const s = Math.min(dt, .033); this.dt = s; this.k = f.k; this.time = time;
     this.wobV.x += (-190 * this.wob.x - 13 * this.wobV.x) * s; this.wobV.y += (-190 * this.wob.y - 13 * this.wobV.y) * s;
     this.wob.x += this.wobV.x * s; this.wob.y += this.wobV.y * s;
@@ -443,7 +445,7 @@ export class Actor {
     }
   }
   weapon(P, R, M) {
-    const view = SKINS[this.skin]; if (view) { this.hand(P, R, M, view); return; }
+    const view = SKINS[this.dressed]; if (view) { this.hand(P, R, M, view); return; }
     if (this.kind === 'cam') { this.hold(P, R, M); return; }
     if (this.box) { // ลำโพงอยู่ในสนาม ไม่ได้อยู่ในมือ: หงายดอกขึ้นฟ้า และหมุนตอนลอย
       const b = this.box, c = Math.cos(b.a), s = Math.sin(b.a), k = 1.25, q = 1 + this.thump * .22; v1.set(0, 1, 0); if (b.tilt) v1.set(Math.sin(b.tilt) * s, Math.cos(b.tilt), Math.sin(b.tilt) * c);
@@ -495,7 +497,7 @@ export class Actor {
   }
   // ตำแหน่งกำปั้น (หรือปลายร่ม) ย้อนหลัง ใช้วาดเส้นตามหมัดให้โค้งเรียบแม้หมัดเร็วแค่ 2-3 เฟรม
   fistAt(out, move, t, back, id = -1) {
-    const kit = MOVES[move].kit, skin = !kit ? '' : kit === this.kind ? this.skin : skinOf(kit, id), P = attackPose(this.scratch, move, Math.max(0, t), this.from, skin), k = trailSide(move, skin), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
+    const kit = MOVES[move].kit, skin = !kit ? '' : kit === this.kind ? this.dressed : skinOf(kit, id), P = attackPose(this.scratch, move, Math.max(0, t), this.from, skin), k = trailSide(move, skin), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
     out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, kit ? SKINS[skin].reach ?? .72 : move[0] === 's' ? .42 : .72); }
     out.applyMatrix4(this.rootAt(P, new T.Matrix4())); if (back) out.add(back); return out;
   }
