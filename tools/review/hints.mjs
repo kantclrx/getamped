@@ -32,7 +32,7 @@ const laneOf = c => { const k = c.o.k, s = Math.sin(k.a), z = Math.cos(k.a), dx 
 const offLane = c => { if (!c.o.k.s || c.o.k.e) return {}; const [, m, l] = laneOf(c), k = c.o.k; if (Math.abs(m) > l + .7) return {}; c.mem.g ??= (m >= 0 ? 1 : -1) * (c.r > c.w.R - 1.6 && (Math.cos(k.a) * c.me.x - Math.sin(k.a) * c.me.z) * m > 0 ? -1 : 1); return go(c, Math.cos(k.a) * c.mem.g, -Math.sin(k.a) * c.mem.g); };
 const round = c => { c.mem.s ??= c.me.x * c.nz - c.me.z * c.nx > 0 ? -1 : 1; const r = c.r || 1, s = c.mem.s, k = c.r > c.w.R - 2.6 ? .8 : c.r < 2.4 ? -.6 : 0; return go(c, c.me.z / r * s - c.me.x / r * k, -c.me.x / r * s - c.me.z / r * k); }; // วิ่งวนรอบสนามไม่หยุด
 // แม่เหล็กยักษ์: เศษที่นอนอยู่ระหว่างเรากับเขา / กระโดดให้แรงลอดใต้เท้า
-const inLine = (c, s) => { const x = s.x - c.me.x, z = s.z - c.me.z, l = hyp(x, z) || 1; return l < 2.6 && l < c.d && (x * c.nx + z * c.nz) / l > .7; }, jumpAt = () => c => { const m = MOVES[c.o.move]; return c.o.st === 'atk' && ['mag_s', 'mag_h', 'mag_x'].includes(c.o.move) && m.from - c.o.t < 6 + c.j * .5 ? jumpNow(c) : {}; };
+const inLine = (c, s) => { const x = s.x - c.me.x, z = s.z - c.me.z, l = hyp(x, z) || 1; return l < 2.6 && l < c.d && (x * c.nx + z * c.nz) / l > .7; }, jumpAt = () => c => { const m = MOVES[c.o.move]; return c.o.st === 'atk' && ['mag_s', 'mag_h', 'mag_x'].includes(c.o.move) && m.from - c.o.t < 12 + c.j * .5 ? jumpNow(c) : {}; };
 const seeDragon = c => { const k = c.o.k, l = k.st === 1 ? hyp(c.me.x - k.x, c.me.z - k.z) : c.d + .4; return { guard: (k.st === 1 || c.o.move === 'comet_t' && c.o.st === 'atk' && k.st === 0 && c.o.t > 12) && l < 2.7 + c.j * .1 }; }; // มังกรดาวหาง: ยกการ์ดตอนมันเกือบถึงตัว
 export const HINTS = {
   glove: [
