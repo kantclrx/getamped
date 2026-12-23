@@ -4,7 +4,7 @@
 // - อยู่บนรถกดกระโดดคือกดกริ่ง ลงก่อนถึงปลายทางได้   รถจอดก่อนถึงขอบเสมอ ไม่ทิ้งใครนอกฉาก
 // - ฟาดป้ายแล้วป้ายหัน รถเปลี่ยนเลนตาม ทำได้จนกว่าไฟหน้าจะติด
 export const WAIT = 180, HEAD = 40, SPEED = .3, OUT = .22, FRAME = 1.05, LANE = .95, NOTE = 300, RIDE = 48, LAST = 1.3, BELL = 5, DOOR = 4; // รถมาในกี่ tick / ไฟหน้าติดก่อนถึงกี่ tick / วิ่ง tick ละกี่เมตร ตอนเข้า ตอนออก / กรอบป้าย / ครึ่งเลน / ตั๋วติดนานแค่ไหน / นั่งนานสุด / จอดก่อนขอบ / ขึ้นไปกี่ tick ถึงกดกริ่งได้ / กดแล้วประตูเปิดในกี่ tick
-export const BIG = { c: 50, lane: 1.45, v: .37 }, REACH = 2.4, HANG = 1.55, SOON = 45, CUT = 60, NEAR = 1.6, FARTH = 4.4, THROW = 34; // เที่ยวสุดท้าย / ไหล่ดันไปหากรอบได้ไกลแค่ไหน / มือที่โหนราวสูงเท่าไร / ลูกที่ยิงมาโดนป้ายลดเวลาได้ถึงเหลือเท่านี้ ครั้งละเท่านี้ / กดแตะปักใกล้ ค้างปาไปปักไกลสุด ใช้กี่ tick
+export const BIG = { c: 50, lane: 1.45, v: .37 }, REACH = 2.4, HANG = 1.05, SOON = 45, CUT = 60, NEAR = 1.6, FARTH = 4.4, THROW = 34; // เที่ยวสุดท้าย / ไหล่ดันไปหากรอบได้ไกลแค่ไหน / ห้อยข้างประตูสูงจากพื้นเท่าไร / ลูกที่ยิงมาโดนป้ายลดเวลาได้ถึงเหลือเท่านี้ ครั้งละเท่านี้ / กดแตะปักใกล้ ค้างปาไปปักไกลสุด ใช้กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FREE = ['idle', 'walk', 'run', 'guard', 'lower'], AWAY = ['fall', 'ledge', 'climb', 'spawn', 'win', 'down', 'rise'];
 export const lane = k => k.big ? BIG.lane : LANE, pace = k => k.big ? BIG.v : k.c > 0 ? SPEED : OUT; // ออกจากป้ายช้าลง คนบนรถจะได้ทันกดกริ่ง
@@ -83,8 +83,8 @@ const BUS = {
   chase: { foes: ['glove', 'pan', 'amp', 'clock', 'umb'], laws: ['ice', 'sumo', 'wind', 'glass'], hp: [48, 40], back: 'โจรยืนโพสรอรถอยู่ในกรอบ พี่ชิดในรับขึ้นไปส่งบ้าน แล้วฝากป้ายกลับมาให้คุณ',
     say: [[(f, o, d) => !f.k.s && d > 1.5 && d < 4, ['bus_s', 'bus_h'], 'ป้ายเก่าขนาดนี้ กดสกิลปักไปรถก็ไม่มาหรอก'], [(f, o, d) => f.k.s > 0 && f.k.c > 40 && f.k.c < 100 && d < 2.4, ['bus_p'], 'ฉันยืนตรงนี้ปลอดภัยดี คุณไม่กล้ากดสกิลดันฉันหรอก']] },
   moves: {
-    bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 7, to: 9, next: 16, len: 31, dmg: 3, reach: 1.5, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
-    bus_2: light({ name: 'ฟาดกลับ', from: 8, to: 10, next: 20, len: 33, dmg: 3, reach: 1.5, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
+    bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 9, to: 11, next: 16, len: 33, dmg: 3, reach: 1.65, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
+    bus_2: light({ name: 'ฟาดกลับ', from: 9, to: 11, next: 20, len: 34, dmg: 3, reach: 1.65, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
     bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 5, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 9, stun: 30, react: 'gut' }),
     // ---------- ป้ายกับรถ ----------
     bus_s: { skill: 1, name: 'ปักป้าย', lv: 1, from: 19, to: 21, next: 99, len: 38, dmg: 5, reach: 1.7, side: .7, push: 3, stun: 22, react: 'gut', hold: 'bus_h', quiet: 1 },
@@ -98,9 +98,9 @@ const BUS = {
     bus_d: { light: 1, name: 'วิ่งไล่รถไม่ทัน', from: 10, to: 19, next: 99, len: 45, dmg: 6, lv: 2, reach: 1.4, step: 10.8, push: 4.5, up: 4.4, react: 'launch' },
     bus_r: { skill: 1, name: 'ย้ายป้าย', from: 18, to: 32, next: 99, len: 60, dmg: 8, lv: 2, shape: 'round', reach: .9, push: 5, up: 4.6, react: 'spin' },
     bus_j: { light: 1, name: 'ทุ่มเสาลงหัว', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 8, shape: 'round', reach: 1.4, push: 5, up: 4.8, react: 'launch', drop: 1, land: 24 },
-    bus_o: { light: 1, name: 'โหนราว', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 20, quiet: 1, notrail: 1 },
+    bus_o: { light: 1, name: 'โหนราว', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 16, quiet: 1, notrail: 1 },
     bus_o2: light({ name: 'ปล่อยราวถีบ', air: 1, lv: 2, from: 3, to: 26, next: 99, len: 60, dmg: 13, reach: 1.4, side: 1, push: 7, up: 5, react: 'blast', land: 14 }),
-    bus_m: light({ name: 'เที่ยวพิเศษคันเล็ก', dmg: 5, push: 3, stun: 24, react: 'gut' }),
+    bus_m: light({ name: 'เที่ยวพิเศษคันเล็ก', dmg: 8, push: 3, stun: 24, react: 'gut' }),
     bus_g: { light: 1, name: 'ขอดูตั๋วค่ะ', parry: { win: 14, to: 'bus_g2' }, len: 44 },
     bus_g2: light({ name: 'แปะตั๋ว', lv: 2, from: 6, to: 9, next: 99, len: 34, dmg: 4, reach: 1.55, side: .85, step: 6, push: 4, stun: 40, react: 'headL' }),
     bus_k: { skill: 1, name: 'ป้ายบังตัว', parry: { win: 14, heavy: 1, to: 'bus_k2' }, len: 47, quiet: 1 },
@@ -169,7 +169,7 @@ const BUS = {
     near: 2.3,
     think(c) {
       const { w, me, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, down = ['down', 'air', 'rise'].includes(s.st);
-      if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = R(); if (x < .10) { q.guard = q.atk = true; return true; } if (x < .15) { q.guard = q.skill = true; return true; } }
+      if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = R(); if (x < .05) { q.guard = q.atk = true; return true; } if (x < .10) { q.guard = q.skill = true; return true; } }
       const shot = w.shots.find(e => e.by !== me.id && (me.x - e.x) * e.dx + (me.z - e.z) * e.dz > 0 && Math.hypot(me.x - e.x, me.z - e.z) < 3.4); if (shot && b.sign !== shot.n && me.st !== 'run') { b.sign = shot.n; if (R() < L.block * (k.s ? 1.2 : .8)) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d > 1.2 && d < 6 && !down && R() < L.rate * (s.st === 'atk' || s.st === 'lower' || s.st === 'stun' ? 2 : .7)) { q.ult = true; return true; }
       if (!k.s || k.e) {
@@ -204,17 +204,17 @@ const BUS = {
     mend({ w, me, q }) { const k = me.k; if (!k?.s || !q.skill || me.st !== 'run') return; const l = Math.hypot(me.x + Math.sin(me.face) * 3, me.z + Math.cos(me.face) * 3); if (l > w.R - .5) q.skill = false; },
   },
 };
-// โหนราว: ชูมือรอรถ รถของใครก็ได้   คว้าติดแล้วไปกับรถ กดปุ่มไหนก็ปล่อยแล้วถีบ   ไม่มีรถ = คันเล็กมารับหนึ่งช่วงตัว แล้วทิ้งแบบเสียท่า
+// โหนราว: ชูมือรอรถ แล้วห้อยข้างประตูฝั่งที่เราอยู่ รถของใครก็ได้   คว้าติดแล้วไปกับรถ กดปุ่มไหนก็ปล่อยแล้วถีบ   ไม่มีรถ = คันเล็กมารับหนึ่งช่วงตัว แล้วทิ้งแบบเสียท่า
 function strap(S, w, f, q, m, u) {
   const k = f.k, t = f.t, M = S.Math; if (f.landed) return; if (t === 1) { k.h.by = -1; k.h.t = 0; k.m = 0; }
   if (k.h.by < 0 && !k.m) {
-    for (const o of w.f) if (o.item === 'bus' && !o.out && rolling(o.k)) { const [p, side] = along(S, o.k, f.x, f.z), n = front(o.k); if (M.abs(side) < lane(o.k) + .45 && p > n - 2.6 && p < n + .9 && !limit(S, w, o.k, n + .5)) { k.h.by = o.id; k.h.t = 0; f.buf.atk = f.buf.skill = f.buf.jump = 0; S.emit(w, 'bus.strap', { id: f.id, x: f.x, z: f.z, to: o.id }); break; } }
+    for (const o of w.f) if (o.item === 'bus' && !o.out && rolling(o.k)) { const [p, side] = along(S, o.k, f.x, f.z), n = front(o.k); if (M.abs(side) < lane(o.k) + .45 && p > n - 2.6 && p < n + .9 && !limit(S, w, o.k, n + .5)) { k.h.by = o.id; k.h.t = 0; o.k.r.hits.push(f.id); /* รถคันที่โหนไม่ชนคนโหน แม้ตอนปล่อยแล้ว */ f.buf.atk = f.buf.skill = f.buf.jump = 0; S.emit(w, 'bus.strap', { id: f.id, x: f.x, z: f.z, to: o.id }); break; } }
     if (k.h.by < 0) { f.vy = t < 8 ? 3 : M.max(f.vy - .3, -1.2); f.y = M.max(.35, f.y + f.vy / S.HZ); f.vx += u.ix * u.mag * .3; f.vz += u.iz * u.mag * .3; u.drag(.93); u.move(); if (t > 6 && f.buf.atk > 0) { S.start(w, f, 'bus_j', q); return true; } if (t >= 24) { k.m = 1; if (k.d < 9) f.face = k.d; f.hits = []; S.emit(w, 'bus.mini', { id: f.id, x: f.x, z: f.z }); } return true; }
   }
   if (k.h.by >= 0) {
     const o = w.f.find(e => e.id === k.h.by), b = o && !o.out && o.item === 'bus' ? o.k : null, p = b ? front(b) + pace(b) : 0; k.h.t++;
     if (!b || !rolling(b) || limit(S, w, b, p + .4)) { S.set(f, 'jump'); const a = f.face; f.vx = -M.sin(a) * 1; f.vz = -M.cos(a) * 1; f.vy = 2; return true; } // ถึงปลายทาง ลงเอง
-    const [x, z] = spot(S, b, p - .3); f.face = b.a; f.vx = (x - f.x) * S.HZ; f.vz = (z - f.z) * S.HZ; const l = M.min(1, k.h.t / 5); f.x += (x - f.x) * l; f.z += (z - f.z) * l; f.y += (HANG - f.y) * .4; f.vy = 0;
+    const side = (along(S, b, f.x, f.z)[1] < 0 ? -1 : 1) * (lane(b) + .22), [x, z] = spot(S, b, p - .75, side); f.face = b.a; f.vx = (x - f.x) * S.HZ; f.vz = (z - f.z) * S.HZ; const l = M.min(1, k.h.t / 5); f.x += (x - f.x) * l; f.z += (z - f.z) * l; f.y += (HANG - f.y) * .4; f.vy = 0;
     if (k.h.t > 3 && (f.buf.atk > 0 || f.buf.skill > 0 || f.buf.jump > 0)) { f.buf.jump = 0; const a = b.a; S.start(w, f, 'bus_o2', S.NONE); f.face = a; f.vx = M.sin(a) * 8.5; f.vz = M.cos(a) * 8.5; f.vy = 1.6; } return true;
   }
   // คันเล็ก

@@ -56,7 +56,7 @@ test('กดค้างแล้วเอียงก้าน เลือก�
 test('โหนราว: คว้ารถที่ผ่านใต้เรา ไปกับรถ ปล่อยแล้วถีบ   ไม่กดก็ลงในสนาม', () => {
   const go = rel => { const w = stop(world(), 30); put(w, 0, -3, .3); put(w, 1, 4.5, 0); const ev = run(w, 90, i => ({ jump: i === 6, skill: i === 14, atk: i === rel })); return [w, ev]; };
   const [w, a] = go(-1); assert.equal(of(a, 'bus.strap').length, 1); assert.equal(of(a, 'bus.self').length, 0); assert.ok(w.f[0].x > 4 && w.f[0].st !== 'fall' && !w.f[0].out); assert.equal(w.f[0].hp, 100);
-  const h = go(34)[1]; assert.equal(of(h, 'swing').filter(e => e.move === 'bus_o2').length, 1);
+  const h = go(34)[1]; assert.equal(of(h, 'bus.self').length, 0); assert.equal(of(h, 'bus.board').filter(e => e.own).length, 0); assert.equal(of(h, 'swing').filter(e => e.move === 'bus_o2').length, 1);
 });
 test('โหนรถของเพื่อนก็ได้', () => { const w = stop(world(2, ['bus', 'bus']), 30); put(w, 0, 0, 6); put(w, 1, -3, .3); assert.equal(of(run(w, 60, undefined, i => ({ jump: i === 6, skill: i === 14 })), 'bus.strap')[0].id, 1); });
 test('ไม่มีรถ: คันเล็กพาไปหนึ่งช่วงตัว ชนคนข้างหน้า แล้วลงเสียท่า ไม่ตกขอบ', () => {
