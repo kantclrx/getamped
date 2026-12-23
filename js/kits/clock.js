@@ -46,7 +46,7 @@ function strike(S, w, f, e) {
    ตอนลอยอยู่ (act) ตัดสินว่าจะปล่อยเมื่อไร   ตอนของในสนามเดิน (tick) จับของที่เข้ามา และส่งกลับ
    k.h = หยุดมากี่ tick (-1 = หมดแล้ว กำลังร่วง)  k.g = มีของติดมากี่ tick  k.r = ปล่อย tick นี้  k.z = tick ที่เวลาหยุดอยู่  k.a = ใช้ไปแล้วในการลอยครั้งนี้
    k.c = ของที่ค้าง: hits คน s ท่าที่เท่าไรของเขา n ลูกที่ยิงมา v ความเร็วเดิมของมัน */
-const COMING = { ss: [17, 13], sh: [46, 11], gb: [24, 7], st: [13, 8], hook_s: [17, 16], hook_h: [30, 19], seal_t: [15, 15], comet_t: [17, 9], ring_s: [17, 12], ring_h: [17, 13], flip_s: [17, 10], flip_h: [17, 11], kite_r: [19, 13] }; // บอต: ท่าที่ส่งของมาหา [ออกตอนไหน เร็วแค่ไหน]
+const COMING = { ss: [17, 13], sh: [46, 11], gb: [24, 7], hook_s: [17, 16], hook_h: [30, 19], seal_t: [15, 15], comet_t: [17, 9], ring_s: [17, 12], ring_h: [17, 13], flip_s: [17, 10], flip_h: [17, 11], kite_r: [19, 13] }; // บอต: ท่าที่ส่งของมาหา [ออกตอนไหน เร็วแค่ไหน]
 const none = () => ({ hits: [], s: [], n: [], v: [] });
 function hover(S, w, f, m, u) {
   const k = f.k; if (f.t === 1) { k.a = 1; k.h = k.g = k.r = 0; k.c = none(); } if (k.h < 0) return false; // ร่วง: แกนพาลงพื้นเอง
@@ -215,9 +215,9 @@ const CLOCK = {
       const k = me.k, full = k.s >= FULL, on = full && onTrail(me, o), rate = .05 + L.rate * .2; b.load = false; // ความถี่ใช้ท่าต่างกันตามระดับแค่นิดเดียว
       // ของที่ยิงมากำลังจะถึง: ฟันให้ขาด (ตัดสินใจครั้งเดียวต่อลูก)
       // เห็นเขาง้างส่งของมา: โดดไปหยุดเวลารอ   วิ่งเข้าหาตรงๆ ก็เดาว่าจะพุ่ง
-      const c = s.st === 'atk' && d > 2 && COMING[s.move]; if (c && b.sky !== s.seq) { b.sky = s.seq; b.leap = R() < L.block * .8 ? w.tick + Math_.max(0, Math_.round(c[0] - s.t + (d - 1.6) * 60 / c[1] - 18)) : 0; }
-      if (b.leap && w.tick >= b.leap) { const on = w.tick < b.leap + 6; b.leap = 0; if (on) { b.stop = w.tick; q.jump = true; return true; } } if (b.leap) { go(nz * b.strafe * .3, -nx * b.strafe * .3); return true; }
-      if (s.st === 'run' && d > 2.6 && d < 4.4 && b.dash !== o.serial) { b.dash = o.serial; if (R() < L.spice * .14) { b.stop = w.tick; q.jump = true; return true; } }
+      const c = s.st === 'atk' && d > 2 && COMING[s.move]; if (c && (b.sky !== s.seq || b.skm !== s.move)) { b.sky = s.seq; b.skm = s.move; const at = Math_.round(c[0] - s.t - L.see + (d - 1.6) * 60 / c[1] - 17); b.leap = at > -2 && d < 6.5 && R() < L.block * .8 ? w.tick + Math_.max(0, at) : 0; } // เขาชาร์จต่อก็กะใหม่ ไม่ทันแล้วก็ไม่โดด
+      if (b.leap && w.tick >= b.leap) { const on = w.tick < b.leap + 4; b.leap = 0; if (on) { b.stop = w.tick; q.jump = true; return true; } } if (b.leap && b.leap - w.tick < 8) { go(nz * b.strafe * .3, -nx * b.strafe * .3); return true; }
+      if (s.st === 'run' && d > 2.6 && d < 4.4 && b.dash !== o.serial) { b.dash = o.serial; if (R() < L.spice * .08) { b.stop = w.tick; q.jump = true; return true; } }
       const far = x => Math_.hypot(me.x - x.x, me.z - x.z), shot = w.shots.find(x => x.by !== me.id && x.t > L.see * .4 && (me.x - x.x) * x.dx + (me.z - x.z) * x.dz > 0 && far(x) < 3.9);
       if (shot && b.cut !== shot.n) { if (far(shot) > (me.st === 'run' ? 1.5 : 3.1)) { b.cut = shot.n; if (R() < L.block * .4 + .42) { b.shot = shot.n; q.atk = true; return true; } } else return false; }
       if (on && R() < rate * 2.3) { q.skill = true; b.load = true; return true; }
