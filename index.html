@@ -75,11 +75,11 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 
 /* สู้กับเพื่อน */
 #friend{background:#7a35f0}#friend:active{background:#5d20c4}.main:disabled{background:#6b5a7d}
-#rooms{background:linear-gradient(#1d122640,#1d1226eb 60%)}#lost{background:#1d1226d9}
+#rooms,#gang{background:linear-gradient(#1d122640,#1d1226eb 60%)}#lost{background:#1d1226d9}
 .room{border:0;text-align:left;min-height:64px;padding:8px 16px;background:#33234a;color:var(--cream);border-left:8px solid #7a35f0}
 .room b{display:block;font-size:20px;font-weight:600;line-height:1.3}.room small{display:block;font-size:14px;color:#d9c6e6;min-height:21px}
 .room[aria-pressed=true]{background:#7a35f0;opacity:1}.room[aria-pressed=true] small{color:#fff}.room:disabled{opacity:.45;cursor:default}
-#r-link{display:grid;gap:10px}#r-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+#r-link,#p-link{display:grid;gap:10px}#r-url,#p-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
 #v-box{margin-top:14px}#v-box summary{min-height:44px;line-height:44px;cursor:pointer;color:#d9c6e6}
 #ping{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;line-height:20px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
 #ping[data-q="1"]{background:var(--gold)}#ping[data-q="2"]{background:var(--red);color:#fff}
@@ -205,7 +205,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
     <div id="stick"><div id="knob"></div></div>
     <button class="btn" id="ult">อัลติ</button><button class="btn" id="jump">โดด</button><button class="btn" id="guard">กัน</button><button class="btn" id="skill">สกิล</button><button class="btn" id="atk">ตี</button>
-    <div id="watch" hidden><span>ดูต่อได้ หรือ</span><button class="main" id="skip">ข้ามไปดูผล</button></div>
+    <div id="watch" hidden><span id="watch-t">ดูต่อได้ หรือ</span><button class="main" id="skip">ข้ามไปดูผล</button></div>
     <div id="arr" hidden><span>ลากปุ่มไปวางตรงที่ถนัด ให้ปุ่มกันอยู่ติดกับตีและสกิล</span><button class="plain" id="a-reset">คืนค่าเดิม</button><button class="main" id="a-ok">เสร็จ</button></div>
   </div>
   <div id="intro" class="sheet">
@@ -259,7 +259,13 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="r-say" aria-live="polite"></p>
     <div id="r-list" class="cards"></div>
     <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button><button class="plain" id="r-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
-    <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-back">หน้าแรก</button></div>
+    <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-many" hidden>เล่น 3-4 คน</button><button class="plain" id="r-back">หน้าแรก</button></div>
+  </div>
+  <div id="gang" class="sheet" hidden>
+    <div class="big">ตะลุมบอนกับเพื่อน</div>
+    <p id="p-say" aria-live="polite"></p><p id="p-list"></p>
+    <div id="p-link" hidden><input id="p-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="p-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="p-copy">คัดลอก</button><button class="plain" id="p-new">เปลี่ยนลิงก์</button><button class="plain" id="p-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
+    <div class="line"><button class="main" id="p-go" hidden>เริ่มเลย</button><div class="seg" id="p-size" role="radiogroup" aria-label="สู้กันกี่คน"><label><input type="radio" name="size" id="p-3"><span>3 คน</span></label><label><input type="radio" name="size" id="p-4"><span>4 คน</span></label></div><button class="plain" id="p-duo">สู้สองคน</button><button class="plain" id="p-back">หน้าแรก</button></div>
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
     <header><h2>ท่าและตั้งค่า</h2><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
