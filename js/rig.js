@@ -6,10 +6,34 @@ import { LIGHT, SHADE, shared } from './look.js'; import { VIEWS } from './kits/
 export const BONES = 17; // 0 สะโพก 1 อก 2 หัว 3-5 แขนขวา 6-8 แขนซ้าย 9-11 ขาขวา 12-14 ขาซ้าย 15 ด้ามร่ม 16 ผ้าร่ม
 const UA = .27, FA = .27, TH = .34, SH = .34;
 
+/* ---------- ตัวเบาสำหรับตะลุมบอน ---------- */
+// ลดเหลี่ยมโดยเลือกบางแถวบางหลักของตารางจุดเดิม   TOL = ขอบเพี้ยนจากของจริงได้ไม่เกินกี่เมตร (0 = ไม่ลด)
+let TOL = 0;
+// จุดที่ไม่ได้ใช้ตัดทิ้งไปด้วย การ์ดจอจะได้ไม่ต้องคำนวณ
+function slim(geo, scale) {
+  const ix = thin(geo, scale); if (!ix) return geo; const g = new T.BufferGeometry(), map = new Map(), I = ix.map(i => { if (!map.has(i)) map.set(i, map.size); return map.get(i); });
+  for (const n of ['position', 'normal']) { const s = geo.attributes[n], a = new Float32Array(map.size * 3); for (const [i, k] of map) a.set([s.getX(i), s.getY(i), s.getZ(i)], k * 3); g.setAttribute(n, new T.BufferAttribute(a, 3)); } g.setIndex(I); return g;
+}
+export const light = (tol, fn) => { TOL = tol; try { return fn(); } finally { TOL = 0; } };
+const sides = (r, max, min = 5) => Math.min(max, Math.max(min, Math.ceil(Math.PI / Math.acos(Math.max(-1, 1 - TOL / Math.max(r, TOL)))))), picks = (n, k) => Array.from({ length: k + 1 }, (_, i) => Math.round(i * n / k));
+function thin(g, scale) {
+  const p = g.parameters, z = Math.max(...scale.map(Math.abs)), I = []; if (!p) return null;
+  const grid = (R, C, at) => { for (let r = 0; r < R.length - 1; r++) for (let c = 0; c < C.length - 1; c++) at(R[r], R[r + 1], C[c], C[c + 1]); };
+  if (g.type === 'SphereGeometry') { const W = p.widthSegments, H = p.heightSegments, k = sides(p.radius * z, W), C = picks(W, k), R = picks(H, Math.min(H, Math.max(4, Math.ceil(k * .6)))), w = W + 1; grid(R, C, (a, b, c, d) => { if (a > 0) I.push(a * w + d, a * w + c, b * w + d); if (b < H) I.push(a * w + c, b * w + c, b * w + d); }); }
+  else if (g.type === 'CapsuleGeometry') { const W = p.radialSegments, n = p.capSegments, H = n * 2 + p.heightSegments, w = W + 1, m = Math.min(n, 3), R = [...picks(n, m), ...picks(n, m).map(v => v + n + p.heightSegments)], C = picks(W, sides(p.radius * z, W)); grid(R, C, (a, b, c, d) => I.push(a * w + c, a * w + d, b * w + c, a * w + d, b * w + d, b * w + c)); if (R.at(-1) !== H) return null; }
+  else if (g.type === 'TorusGeometry') { const W = p.tubularSegments, H = p.radialSegments, w = W + 1; grid(picks(H, sides(p.tube * z, H, 4)), picks(W, sides(p.radius * z, W, 6)), (a, b, c, d) => I.push(b * w + c, a * w + c, b * w + d, a * w + c, a * w + d, b * w + d)); }
+  else if (g.type === 'LatheGeometry') { const n = p.points.length, W = p.segments; grid(picks(W, sides(Math.max(...p.points.map(q => q.x)) * z, W, 6)), picks(n - 1, n - 1), (a, b, c, d) => I.push(a * n + c, b * n + c, a * n + d, b * n + d, a * n + d, b * n + c)); }
+  else if (g.type === 'CylinderGeometry' && !p.openEnded) { const W = p.radialSegments, H = p.heightSegments, w = W + 1, C = picks(W, sides(Math.max(p.radiusTop, p.radiusBottom) * z, W)); grid([0, H], C, (a, b, c, d) => { if (p.radiusTop > 0 || a > 0) I.push(a * w + c, b * w + c, a * w + d); if (p.radiusBottom > 0 || b < H) I.push(b * w + c, b * w + d, a * w + d); });
+    let o = (H + 1) * w; for (const top of [1, 0]) { if (!(top ? p.radiusTop : p.radiusBottom)) continue; for (let j = 0; j < C.length - 1; j++) { const x = o + W + C[j], y = o + W + C[j + 1]; I.push(...(top ? [x, y, o] : [y, x, o])); } o += W * 2 + 1; } }
+  else return null;
+  return I;
+}
+
 /* ---------- รวมรูปทรง ---------- */
 export class Build {
   constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.s = []; this.i = []; }
   add(geo, color, { at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], bone = 0 } = {}) {
+    if (TOL) geo = slim(geo, scale);
     const g = geo.clone().applyMatrix4(new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...rot)), new T.Vector3(...scale)));
     const pos = g.attributes.position, nor = g.attributes.normal, col = new T.Color(color), o = this.p.length / 3;
     // เส้นขอบต้องขยายตามทิศเฉลี่ยของผิว ไม่อย่างนั้นมุมแหลมจะขาด
@@ -398,8 +422,14 @@ export class Actor {
     this.shown = true;
     this.at = new T.Vector3(); this.face = 0;
   }
-  wear(geo, item) { this.kind = item; for (const p of this.parts) p.geometry = geo; }
+  wear(geo, item, shade = geo) { this.kind = item; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
+  // เห็นตัวเองทะลุของที่บังอยู่ (ตะลุมบอน): ลายเส้นสีเดียว วาดเฉพาะจุดที่มีอย่างอื่นบัง   บิต 128 ของ stencil = จุดที่เห็นตัวเองอยู่แล้ว
+  xray(on, color) {
+    if (!this.ray) { if (!on) return; const S = { stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128 }; this.parts.slice(1).forEach(p => Object.assign(p.material, S, { stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }));
+      const m = this.ray = new T.Mesh(this.parts[2].geometry, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: `precision highp float; uniform float uInk; uniform vec2 uRes; uniform vec3 uTint; varying vec3 vN, vC, vW; void main(){ if (abs(uInk) > .5 || abs(vW.y) < .06) discard; if (fract((gl_FragCoord.x + gl_FragCoord.y) / uRes.y * 46.) < .42) discard; gl_FragColor = vec4(uTint, .85); }`, uniforms: { ...this.u, uTint: { value: new T.Color(color) } }, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, stencilWrite: true, ...S, stencilFunc: T.NotEqualStencilFunc })); m.frustumCulled = false; m.renderOrder = 7; this.parts[0].parent.add(m); }
+    this.ray.visible = on; this.ray.geometry = this.parts[2].geometry; this.parts[1].material.stencilWrite = this.parts[2].material.stencilWrite = on;
+  }
   // แรงสะบัดของหัวและตัวหลังโดนตี
   jolt(x, y) { this.wobV.x += x; this.wobV.y += y; }
 
