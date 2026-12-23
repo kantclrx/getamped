@@ -251,6 +251,8 @@ function camera(dt, p, d) {
   const many = ffa(); if (many) { cam.updateMatrixWorld(); const q = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out); at.set(q.at.x, q.at.y, q.at.z); dist = q.dist; C.yaw *= 1 - damp(4, dt); }
   C.zoom = slow.hold > 0 || slow.wait > 0 ? C.zoom : Math.max(0, C.zoom - dt * 1.6);
   const z = opt.shake ? C.zoom * C.zoom * (3 - 2 * C.zoom) : 0; at.lerp(C.focus, z * .55); dist *= 1 - z * .30;
+  // จอนอนแบบสัมผัส: ของที่พาคนไปอยู่หลังปุ่มขวาล่าง ขอให้กล้องเบี่ยงได้ (0-1)
+  const aside = !many && cam.aspect > 1.2 && document.body.classList.contains('touch') ? Math.max(0, ...w.f.map((f, i) => viewOf(f.item, i)?.aside?.(f, w, cam) || 0)) : 0; C.aside = lerp(C.aside || 0, aside, damp(6, dt)); if (C.aside > .01) { at.x += Math.cos(C.yaw) * dist * .15 * C.aside; at.z -= Math.sin(C.yaw) * dist * .15 * C.aside; at.y -= dist * .035 * C.aside; dist *= 1 + .10 * C.aside; }
   C.at.lerp(at, z > .5 ? damp(16, dt) : many ? Math.min(damp(4.5, dt), w.phase === 'fight' ? (crew.losing(seen[0], cam) ? 18 : 8) * dt / (C.at.distanceTo(at) || 1) : 1) : damp(8, dt)); // หลายคน: เลื่อนไม่เกิน 8 ม./วิ ภาพไม่กระชาก
   C.dist = lerp(C.dist, dist, damp(z > .5 ? 14 : many ? dist > C.dist ? 4 : 1.2 : sep > 2.6 ? 8 : 4, dt));
   C.trauma = Math.max(0, C.trauma - dt * 1.9); C.fov *= 1 - damp(7, dt); C.roll *= 1 - damp(slow.hold > 0 ? .5 : 5, dt);

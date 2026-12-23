@@ -177,6 +177,7 @@ export default {
   pips: f => !f.k?.s || f.k.e ? 0 : f.k.big ? 3 : f.k.c > 120 ? 1 : f.k.c > 60 ? 2 : 3,
 
   /* ---------- ป้ายที่ปัก กรอบ เลนถนน รถสาย 61 พี่ชิดใน และคืนเที่ยวสุดท้าย ---------- */
+  aside(f, w, cam) { const k = f.k; if (!k?.hits?.length) return 0; let x = 0; for (const o of w.f) if (k.hits.includes(o.id)) x = Math.max(x, (o.x - cam.position.x) * cam.matrixWorld.elements[0] + (o.z - cam.position.z) * cam.matrixWorld.elements[2] + 1.2); return clamp(x, 0, 1); }, // คนบนรถอยู่ครึ่งขวาของจอ = ใต้ปุ่ม
   field({ T, i, scene, cam, shared, add, PLAIN }) {
     const NUM = `float sg(vec2 p, vec2 a, vec2 b){ vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }
       float dig(vec2 p, float n){ if (n > 5.5) return min(min(min(sg(p, vec2(.20, .5), vec2(-.12, .26)), sg(p, vec2(-.12, .26), vec2(-.28, -.10))), min(sg(p, vec2(-.28, -.10), vec2(-.22, -.40)), sg(p, vec2(-.22, -.40), vec2(.02, -.5)))), min(min(sg(p, vec2(.02, -.5), vec2(.26, -.36)), sg(p, vec2(.26, -.36), vec2(.24, -.08))), min(sg(p, vec2(.24, -.08), vec2(.0, .04)), sg(p, vec2(.0, .04), vec2(-.26, -.12)))));
