@@ -19,7 +19,7 @@ const poses = {
     if (f.st === 'idle') { const u = t % 210; if (u > 120 && u < 175) { const a = Math.sin((u - 120) / 55 * Math.PI); out[9] += a * .30; out[33] -= a * .30; out[34] += a * .35; } } // ก้มดูปลาในกระบวย
     if (k?.f > 0 && ['idle', 'walk', 'run'].includes(f.st)) { const j = Math.sin(time * 16) * .12; out[12] += j; out[14] += Math.cos(time * 16) * .10; } // กวนน้ำ
     if (f.st === 'atk' && f.move === 'pool_b' && t < 30) { const j = Math.sin(time * 34) * .015 * (t / 30); out[13] += j; out[1] -= Math.abs(j); }
-    if (f.st === 'win') { const j = Math.abs(Math.sin(t * .11)); out.set([-.20, 1.62 + j * .08, .22, .06, 1.38 + j * .08, .28], 12); out.set([-.06, .96, .22], 32); out[9] = -.20; }
+    if (f.st === 'win') { const j = Math.abs(Math.sin(t * .11)); out.set([-.24, 1.24 + j * .12, .52, .04, 1.02 + j * .12, .46], 12); out.set([-.04, .96, .26], 32); out[9] = -.12; }
   },
   kneel: {
     pool_j: { h: [0, .34, -.04], hr: [.12, 0, 0], c: [.30, 0, 0], n: [-.25, 0, 0], R: [-.10, .62, .44], L: [.08, .74, .34], W: [0, -.45, .90], r: [-.30, .10, -.14], l: [.26, .10, .28], rp: .6 },
