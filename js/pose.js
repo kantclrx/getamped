@@ -1,8 +1,8 @@
 // ท่าทางทั้งหมด: บอกตำแหน่งมือเท้า แล้วให้ rig.js คำนวณข้อศอกกับเข่าเอง
 // แกนของตัวละคร: +z คือข้างหน้า, +x คือซ้ายมือของตัวละคร, +y คือขึ้น
 // W = ทิศที่ร่มชี้ออกจากมือขวา, wo = ร่มกางแค่ไหน (0 หุบ 1 กางสุด)
-import { MOVES as M } from './moves.js'; import { VIEWS } from './kits/views.js';
-const PV = id => VIEWS[id]?.poses;
+import { MOVES as M } from './moves.js'; import { SKINS, skinOf } from './kits/forms.js';
+const PV = id => SKINS[id]?.poses;
 const KEYS = { h: 0, hr: 3, c: 6, n: 9, R: 12, L: 15, r: 18, l: 21, rp: 24, lp: 25, rs: 26, ls: 27, rr: 28, ry: 31, W: 32, wo: 35 };
 export const N = 36;
 const base = new Float32Array(N);
@@ -81,7 +81,8 @@ A.j1 = A.g1.map(([t, p, e], i) => [[2, M.j1.from, M.j1.to + 2][i], { ...p, ls: 1
 A.j3 = [[4, windR, 'out'], [M.j3.from, { ...heavyR, rs: 1.6 }, 'in'], [M.j3.to + 6, { ...heavyR, R: [.02, 1.16, 1.4], rs: 1.3 }, 'out']];
 const ATK = {};
 for (const id in A) { const rest = id[0] === 'u' ? umb : id[0] === 'c' ? cam : id[0] === 's' && id !== 'sr' ? amp : box; ATK[id] = A[id].map(([t, p, e]) => [t, P(p, rest), e]); if (!M[id].air) ATK[id].push([M[id].len, P({ rr: [0, ATK[id].at(-1)[1][29], 0] }, rest), 'io']); }
-for (const id in VIEWS) { const p = PV(id), rest = REST[id] = P(p.rest); for (const k in p.moves) { ATK[k] = p.moves[k].map(([t, o, e]) => [t, P(o, rest), e]); if (!M[k].air) ATK[k].push([M[k].len, P({ rr: [0, ATK[k].at(-1)[1][29], 0] }, rest), 'io']); } }
+// ร่างใหม่เก็บท่าแยกเป็น ร่าง:ท่า  ท่าไหนไม่ได้ทำใหม่ก็ใช้ของเดิม
+const own = (T, skin, k) => T[skin + ':' + k] || T[k];
 const EASE = { in: u => u * u * u, out: u => 1 - (1 - u) ** 3, io: u => u * u * (3 - 2 * u) };
 
 const spinHead = { h: [0, .70, -.10], hr: [-.1, 1.2, .1], c: [-.2, .9, .1], n: [-.2, .9, .3], R: [-.60, 1.15, .1], L: [.55, 1.0, -.2] };
@@ -97,18 +98,22 @@ const FLAT = P({ h: [0, .80, 0], hr: [0, 0, 0], c: [-.05, .05, 0], n: [-.1, .3, 
 const RISE = P({ h: [0, .42, .02], hr: [.35, 0, 0], c: [.55, 0, 0], n: [-.3, 0, 0], R: [-.34, .34, .42], L: [.30, .62, .36], r: [-.2, .09, -.14], l: [.2, .09, .22], W: [-.3, .1, .95] });
 const KNEEL = { sd: P({ h: [0, .46, .02], hr: [.35, 0, 0], c: [.55, 0, 0], n: [-.4, 0, 0], R: [-.16, .66, .52], L: [.16, .66, .52], r: [-.30, .09, -.05], l: [.30, .09, .02], W: [0, -1, .12] }), gj: P({ h: [0, .42, .05], hr: [.3, .4, 0], c: [.55, .3, 0], n: [-.5, -.5, 0], R: [-.05, .16, .62], L: [.55, 1.05, -.35], r: [-.26, .09, -.35], l: [.26, .09, .28], rp: .8, rs: 1.7 }), uj: P({ h: [0, .52, -.05], hr: [.25, 0, 0], c: [.45, 0, 0], n: [-.3, 0, 0], R: [-.03, .92, .42], L: [.05, 1.0, .42], r: [-.28, .09, .0], l: [.28, .09, .05], W: [0, -1, .05], wo: .1 }) };
 const GUARD = { cam: P({ h: [0, .58, -.06], hr: [.05, 0, 0], c: [.26, 0, 0], n: [.1, 0, 0], R: [-.15, 1.14, .38], L: [.17, 1.12, .40], r: [-.24, .09, -.2], l: [.22, .09, .24], W: [0, .04, 1] }), amp: P({ h: [0, .58, -.06], hr: [.05, 0, 0], c: [.25, 0, 0], n: [.1, 0, 0], R: [-.17, 1.02, .30], L: [.18, 1.00, .34], r: [-.24, .09, -.2], l: [.22, .09, .24], W: [0, .08, 1] }), glove: P({ h: [0, .62, -.04], hr: [.05, -.35, 0], c: [.28, -.1, 0], n: [.15, .4, 0], R: [-.11, 1.27, .36], L: [.12, 1.31, .42], r: [-.24, .09, -.2], l: [.2, .09, .26], rs: 1.15, ls: 1.15 }), umb: P({ h: [0, .58, -.06], hr: [.1, .1, 0], c: [.25, .1, 0], n: [.05, -.2, 0], R: [-.04, 1.0, .50], L: [.12, .95, .42], r: [-.22, .09, .24], l: [.22, .09, -.24], W: [0, .1, 1], wo: 1 }, umb) };
-for (const id in VIEWS) { const p = PV(id); GUARD[id] = P(p.guard); for (const k in p.kneel || {}) KNEEL[k] = P(p.kneel[k]); }
+// ท่าของของรุ่นใหม่: รวมครั้งแรกที่มีคนขอท่า ไม่ใช่ตอนโหลดไฟล์ ไฟล์ภาพของแต่ละชิ้นจะได้โหลดลำดับไหนก็ได้
+let made = false; const make = () => { made = true;
+  for (const id in SKINS) { const p = PV(id), rest = REST[id] = P(p.rest), of = SKINS[id].of ? id + ':' : ''; for (const m in p.moves) { const k = of + m; ATK[k] = p.moves[m].map(([t, o, e]) => [t, P(o, rest), e]); if (!M[m].air) ATK[k].push([M[m].len, P({ rr: [0, ATK[k].at(-1)[1][29], 0] }, rest), 'io']); } }
+  for (const id in SKINS) { const p = PV(id); GUARD[id] = P(p.guard); for (const k in p.kneel || {}) KNEEL[(SKINS[id].of ? id + ':' : '') + k] = P(p.kneel[k]); }
+};
 const LOWER = P({ h: [.02, .62, .08], hr: [.25, .1, .05], c: [.45, .1, .08], n: [.25, 0, 0], R: [-.36, .82, .30], L: [.38, .80, .32], W: [0, -.3, .9], wo: .3 });
 const JUMP = P({ h: [0, .84, 0], hr: [.05, -.3, 0], c: [.05, 0, 0], n: [-.1, .3, 0], R: [-.42, 1.35, .10], L: [.42, 1.40, .15], r: [-.14, .42, -.12], l: [.14, .52, .22], rp: .7, lp: .2, W: [-.4, .8, .2] });
 const HANG = P({ h: [0, .66, .02], hr: [0, 0, 0], c: [-.1, 0, 0], n: [-.35, 0, 0], R: [-.24, 1.30, .34], L: [.24, 1.30, .34], r: [-.12, .05, -.05], l: [.12, .02, .05], rp: .9, lp: .9, W: [0, .4, 1] });
 const WIN = P({ h: [0, .80, 0], hr: [0, 0, 0], c: [-.18, 0, 0], n: [-.25, 0, 0], R: [-.24, 2.02, .10], L: [.36, .92, .08], r: [-.2, .09, 0], l: [.2, .09, 0], rp: 0, rs: 1.3, W: [0, 1, .1], wo: 1 });
 
 export function mix(out, a, b, u) { for (let i = 0; i < N; i++) out[i] = a[i] + (b[i] - a[i]) * u; return out; }
-export function attackPose(out, move, t, from) {
-  let pt = 0, pp = from; for (const [kt, kp, e] of ATK[move]) { if (t <= kt) return mix(out, pp, kp, EASE[e](Math.max(0, (t - pt) / (kt - pt)))); pt = kt; pp = kp; }
+export function attackPose(out, move, t, from, skin = '') { if (!made) make();
+  let pt = 0, pp = from; for (const [kt, kp, e] of own(ATK, skin, move)) { if (t <= kt) return mix(out, pp, kp, EASE[e](Math.max(0, (t - pt) / (kt - pt)))); pt = kt; pp = kp; }
   return mix(out, pp, pp, 0);
 }
-export const trailSide = id => M[id].kit ? PV(M[id].kit).side?.[id] || 'W' : id[0] === 'u' || id[0] === 'c' || (id[0] === 's' && id !== 'sr') ? 'W' : ['g1', 'g3', 'bq2', 'j1'].includes(id) ? 'L' : id === 'kick' ? 'F' : 'R';
+export const trailSide = (id, skin) => M[id].kit ? PV(skin || M[id].kit).side?.[id] || 'W' : id[0] === 'u' || id[0] === 'c' || (id[0] === 's' && id !== 'sr') ? 'W' : ['g1', 'g3', 'bq2', 'j1'].includes(id) ? 'L' : id === 'kick' ? 'F' : 'R';
 
 const tmp = new Float32Array(N);
 function idle(out, time, item) {
@@ -128,10 +133,11 @@ function stride(out, g, run, item) {
   if (item === 'amp') { out.set([-.44, 1.40 + Math.abs(c) * .04, run ? -.46 : -.56], 12); out.set([0, .16, 1, 0], 32); }
   return out;
 }
-export function poseFor(out, f, t, time, from) {
-  let blend = 5; const it = f.box ? 'glove' : f.item;
+// skin = ร่างของของที่ถือ   ท่าที่ยืมจากของคนอื่น (รับแตะแล้วปากลับ) ใช้ร่างของเจ้าของ
+export function poseFor(out, f, t, time, from, skin = f.item) { if (!made) make();
+  let blend = 5; const it = f.box ? 'glove' : skin, kit = f.st === 'atk' && M[f.move]?.kit, mv = !kit || kit === f.item ? skin : skinOf(kit, f.id);
   switch (f.st) {
-    case 'atk': if (f.landed) { out.set(KNEEL[f.move] || RISE); idle(tmp, time, it); mix(out, out, tmp, EASE.io(Math.max(0, (t - M[f.move].len + 9) / 9))); return mix(out, from, out, Math.min(1, (t - M[f.move].len + f.stun) / 2 + .5)); } return attackPose(out, f.move, t, from);
+    case 'atk': if (f.landed) { out.set(own(KNEEL, mv, f.move) || RISE); idle(tmp, time, it); mix(out, out, tmp, EASE.io(Math.max(0, (t - M[f.move].len + 9) / 9))); return mix(out, from, out, Math.min(1, (t - M[f.move].len + f.stun) / 2 + .5)); } return attackPose(out, f.move, t, from, mv);
     case 'walk': stride(out, f.gait, false, it); break;
     case 'run': stride(out, f.gait, true, it); blend = 6; break;
     case 'jump': out.set(JUMP); out[18] -= .02; out[23] += Math.sin(t * .2) * .08; blend = 4; break;
