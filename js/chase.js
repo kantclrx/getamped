@@ -1,0 +1,73 @@
+// โจรตามทวง: ล่าของได้แล้ว จอมโจรกลับมาเอาคืน เราเอาของใหม่สู้สองยก   ไฟล์นี้มีแต่กติกาและข้อมูลที่เก็บ ไม่มีภาพ จึงทดสอบได้ (ภาพอยู่ใน chase.view.js)
+// ของเป็นของผู้เล่นตั้งแต่ล่าจบแล้ว แพ้หรือข้ามก็ไม่หาย   เก็บแยกจากคลัง (punch-hunt) ข้อมูลตรงนี้พังจึงไม่กระทบของกับเบาะแส
+import { LAWS, rand } from './loot.js';
+export const HEAD = 15 * 60, CAP = 45 * 60, ULT = 60; // นาฬิกาสนามเริ่มที่เท่าไร (สนามแคบเร็วขึ้น) / รอดครบเท่านี้ = ชนะ / เริ่มมาอัลติมีแล้วเท่าไร จะได้เห็นท่าใหญ่ของของใหม่
+
+// ของแต่ละชิ้น: foes laws = คู่กับห้องที่จุดเด่นของมันได้ใช้   hp = พลังคู่ต่อสู้ยกแรก (บอตง่าย) กับยกสอง (บอตปกติ) ปรับจาก tools/chase-odds.mjs ให้มือใหม่ชนะยกละ 65-80%
+// say = จอมโจรแซวใบ้ท่า: [ตอนไหน(เรา, เขา, ห่าง, สนาม), ท่าที่ถ้าใช้เป็นแล้วไม่ต้องพูด, คำพูด]   back = แพ้แล้วของกลับมาหาเราเองยังไง
+// ของใหม่: ใส่ช่อง chase แบบเดียวกันในไฟล์ของชิ้นนั้น หรือเพิ่มบรรทัดที่นี่ ถ้าไม่ใส่เลยใช้ ANY
+export const SPEC = {
+  kite: { foes: ['glove', 'clock', 'soul', 'amp', 'hook'], laws: ['ice', 'wind', 'sumo', 'glass'], hp: [55, 45], back: 'โจรวิ่งไปได้สามก้าว ฟ้าผ่าใส่เขาเอง ว่าวลอยกลับมาหาคุณ',
+    say: [[(f, o, d) => d > 3.2 && f.k.st === 'hand', ['kite_fly', 'kite_big', 'kite_zap'], 'อย่านะ อย่ากดสกิลค้างแล้วลากว่าวไปบนหัวใครเชียว'], [(f, o) => f.k.st === 'up' && o.y < .4 && Math.hypot(o.x - f.k.x, o.z - f.k.z) < 1.5, ['kite_zap', 'kite_big'], 'ว่าวอยู่บนหัวพอดี แต่คุณไม่กล้ากดสกิลหรอก']] },
+  clock: { foes: ['glove', 'soul', 'hook', 'hero', 'ring'], laws: ['ice', 'moon', 'rain', 'glass'], hp: [55, 45], back: 'โจรหยิบนาฬิกาไป แต่เวลาย้อนกลับ มันเลยอยู่ในมือคุณเหมือนเดิม',
+    say: [[(f, o, d) => d < 2.4 && f.k.s >= 360 && f.k.px.length > 8 && Math.hypot(f.x - f.k.px[0], f.z - f.k.pz[0]) > 1.6, ['clock_r'], 'โดนประชิดขนาดนี้ คงลืมว่ากดสกิลค้างแล้วย้อนหนีได้'], [(f, o, d) => d > 1.3 && d < 2.3 && o.y < .4, ['clock_s'], 'ลองฟันด้วยสกิลสิ เดี๋ยวตัวคุณเมื่อกี้ก็มาฟันซ้ำให้']] },
+  seal: { foes: ['cam', 'flip', 'kite', 'ring', 'umb'], laws: ['ice', 'moon', 'rain', 'glass'], hp: [50, 40], back: 'โจรเก็บมีดใส่กระเป๋า หันมาอีกที มีดวาร์ปกลับมาหาคุณแล้ว',
+    say: [[(f, o, d) => d > 2.6 && !f.k.m.length, ['seal_t', 'seal_r', 'seal_c'], 'มีดนั่นเอาไว้โชว์เหรอ กดสกิลปักสักเล่มสิ'], [(f, o, d) => d > 1.8 && f.k.m.some(p => p[4] === 1), ['seal_w', 'seal_h', 'seal_v'], 'ปักไว้แล้วไงต่อ กล้ากดสกิลค้างวาร์ปผ่านไหมล่ะ']] },
+  soul: { foes: ['umb', 'glove', 'clock', 'hero', 'amp'], laws: ['moon', 'ice', 'glass', 'rain'], hp: [50, 45], back: 'ดาบงอนโจรตั้งแต่ก้าวแรก ลอยกลับมาหาคุณเอง',
+    say: [[f => f.k.m >= 100 && !f.k.rel && !f.k.off, ['soul_c'], 'แมวอารมณ์ดีเชียว อย่ากดสกิลค้างเรียกมันออกมานะ!'], [f => f.k.off > 0, ['soul_b'], 'ดาบงอนไปแล้ว กดสกิลก้มขอโทษมันสิ ฮ่าๆ']] },
+  ring: { foes: ['glove', 'hero', 'clock', 'hook', 'soul'], laws: ['sumo', 'moon', 'rain', 'ice'], hp: [50, 40], back: 'โจรลองพ่นไฟดู ถีบตัวเองตกฉาก แหวนกลิ้งกลับมาหาคุณ',
+    say: [[(f, o, d, w) => f.k.a > 0 && Math.hypot(f.x, f.z) > w.R - 2.2, [], 'ยืนชิดขอบแล้วยังจะพ่นอีก เดี๋ยวก็ถีบตัวเองตกหรอก'], [(f, o, d, w) => d > 2 && d < 5 && Math.hypot(f.x, f.z) < w.R - 1.6, ['ring_b'], 'ดันจอยหนีแล้วกดสกิล มันพุ่งชนเขานะ แต่คุณคงไม่กล้า']] },
+  flip: { foes: ['cam', 'seal', 'ring', 'clock', 'amp'], laws: ['ice', 'moon', 'sumo', 'rain'], hp: [50, 42], back: 'แตะเลี้ยวกลับมาหาคุณ โดนหัวโจรไปหนึ่งทีด้วย',
+    say: [[(f, o, d) => d > 2.8 && !f.k.st, ['flip_s', 'flip_h', 'flip_r'], 'ไกลขนาดนี้ กล้ากดสกิลปาแตะมาไหมล่ะ'], [f => f.k.st === 3 && f.k.t > 20, ['flip_c'], 'แตะหล่นแล้ว กดสกิลเรียกมันกลับสิ แม่ฟังอยู่']] },
+  hero: { foes: ['amp', 'umb', 'clock', 'ring', 'hook'], laws: ['sumo', 'glass', 'rain', 'ice'], hp: [48, 38], back: 'โจรเผลอโพสหนึ่งที กางเกงหลุด ทิ้งเข็มขัดไว้แล้ววิ่งหนี',
+    say: [[(f, o, d) => !f.k.h && d < 4.6 && ['air', 'down', 'rise'].includes(o.st), ['hero_h'], 'ล้มอยู่แบบนี้ อย่ากดสกิลค้างโพสใส่กันนะ เสียมารยาท'], [f => f.k.h && f.k.n > 0, ['hero_x'], 'ติดพลุแล้วเหรอ อย่ากดสกิลนะ เดี๋ยวมันระเบิด!']] },
+  hook: { foes: ['cam', 'flip', 'kite', 'ring', 'seal'], laws: ['ice', 'wind', 'moon', 'glass'], hp: [50, 42], back: 'โจรลืมว่าโซ่ยังล่ามอยู่กับคุณ โดนกระชากกลับมาทั้งคน',
+    say: [[(f, o, d) => d > 1.8 && d < 4 && !f.k.on, ['hook_s', 'hook_h'], 'กุญแจนั่นหนักไหม กดสกิลปามาล่ามกันสิ'], [f => f.k.on === 1, ['hook_y', 'hook_w'], 'ล่ามแล้วไงต่อ กดสกิลกระชากสิ ถ้ามีแรง']] },
+  glove: { foes: ['cam', 'seal', 'umb', 'hero', 'clock'], laws: ['sumo', 'wind', 'ice', 'moon'], hp: [50, 40], back: 'โจรชกอากาศทีเดียว วาร์ปไปโผล่กลางเหว นวมหล่นไว้ให้คุณ' },
+  umb: { foes: ['glove', 'soul', 'hero', 'ring', 'hook'], laws: ['sumo', 'wind', 'moon', 'ice'], hp: [58, 46], back: 'โจรกางร่มจะบินหนี ลมพัดกลับมาส่งถึงมือคุณ' },
+  amp: { foes: ['kite', 'cam', 'seal', 'hero', 'clock'], laws: ['ice', 'rain', 'sumo', 'glass'], hp: [58, 50], back: 'โจรแบกลำโพงหนีไม่ไหว มันดังจนเขาวางทิ้งไว้' },
+  cam: { foes: ['glove', 'soul', 'clock', 'hook', 'hero'], laws: ['ice', 'moon', 'rain', 'glass'], hp: [66, 58], back: 'โจรถ่ายรูปตัวเอง เงาเขาเลยติดอยู่ตรงนั้น คุณเดินไปหยิบคืนเฉยๆ' },
+};
+const ANY = { foes: null, laws: Object.keys(LAWS), hp: [50, 42], back: '' };
+const LAST = [f => f.ult >= 100, null, 'อัลติเต็มแล้วยังไม่กดอีก เก็บไว้ทำอะไร']; // ไม่มีอะไรจะแซวแล้ว
+export const spec = (item, kits = {}) => ({ ...ANY, ...(kits[item]?.chase || SPEC[item]) });
+export const CLAIM = ['{}นั่นของฉัน เอาคืนมา!', 'ดีใจเสร็จหรือยัง ฉันมาเอา{}คืน', 'ฉันแค่ให้ยืม{} หมดเวลาแล้ว', 'ถือ{}ยังไม่เป็นเลย คืนมาเถอะ', 'ลืมล็อกประตูนะ ขอ{}คืนด้วย'];
+
+const TALLY = ['hunts', 'shade', 'met', 'played', 'won', 'lost', 'skipped'], int = (v, max = 1e6) => Number.isInteger(v) && v >= 0 && v <= max;
+export const fresh = seed => ({ v: 1, seed: seed % 2147483646 + 1, seen: {}, told: {}, claim: 0, live: null, tally: Object.fromEntries(TALLY.map(k => [k, 0])) });
+// own = ของที่มีจริง  ของที่ยังไม่มีไม่มีอะไรให้ทวง
+export function load(raw, all, own, seed) {
+  const s = fresh(seed); let o; try { o = JSON.parse(raw); } catch { return s; } if (!o || typeof o !== 'object' || o.v !== 1) return s;
+  const pair = p => Array.isArray(p) && p.length === 2 && all.includes(p[0]) && typeof p[1] === 'string' && Object.hasOwn(LAWS, p[1]);
+  if (int(o.seed, 2147483646) && o.seed) s.seed = o.seed; if (int(o.claim)) s.claim = o.claim; for (const k of TALLY) if (int(o.tally?.[k])) s.tally[k] = o.tally[k];
+  for (const k of all) { if (Array.isArray(o.seen?.[k])) s.seen[k] = o.seen[k].filter(x => typeof x === 'string' && x.length < 24).slice(-SEEN); for (const i of [0, 1]) if (int(o.told?.[k + i], 9)) s.told[k + i] = o.told[k + i]; }
+  const l = o.live; if (l && typeof l === 'object' && own.includes(l.item) && int(l.at, 1) && Array.isArray(l.plan) && l.plan.length === 2 && l.plan.every(p => pair(p) && p[0] !== l.item)) s.live = { item: l.item, at: l.at, plan: l.plan.map(p => [...p]), in: !!l.in };
+  return s;
+}
+const SEEN = 10, mix = (a, r) => a.map(x => [r(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+// สองยก: คู่ต่อสู้ไม่ซ้ำกัน ห้องไม่ซ้ำกัน และไม่ซ้ำกับที่เพิ่งเจอ
+export function plan(s, item, all, kits) {
+  const q = spec(item, kits), foes = (q.foes || all).filter(k => k !== item && all.includes(k)), old = s.seen[item] ||= [], r = rand(s.seed = s.seed * 48271 % 2147483647), out = []; for (let i = 0; i < 5; i++) r();
+  for (let i = 0; i < 2; i++) { const L = mix(foes.flatMap(f => q.laws.map(l => [f, l])), r).filter(p => !out.some(x => x[0] === p[0] || x[1] === p[1])), age = p => old.lastIndexOf(p.join('+')); L.sort((a, b) => age(a) - age(b)); out.push(L[0]); }
+  s.seen[item] = [...old, ...out.map(p => p.join('+'))].slice(-SEEN); return out;
+}
+// หนึ่งยก ในรูปแบบเดียวกับห้องล่า
+export function room(live, at, kits) {
+  const [foe, law] = live.plan[at], q = spec(live.item, kits); return { chase: at + 1, arm: live.item, foe, laws: [law], hp: q.hp[at], level: at ? 'mid' : 'easy', boss: at === 1, cap: HEAD + CAP, ult: ULT };
+}
+// ครบเวลาแล้วยังยืนอยู่ = ชนะ   ถ้ากำลังร่วงหรือพลังหมดกลางอากาศ รอดูให้จบก่อน
+export function cap(w, end) {
+  const f = w.f[0]; if (w.phase !== 'fight' || w.time < end || w.f.some(q => q.hp <= 0 || q.st === 'fall' && q.y < -1.2)) return [];
+  Object.assign(w, { phase: 'over', pt: 0, winner: f.id, gates: null, storm: null, beat: null, photo: null, shots: [] }); w.wins[f.id]++; return [{ type: 'round', winner: f.id, match: false, held: 1 }];
+}
+// จอมโจรแซว: ยกละไม่เกินหนึ่งประโยค พูดเฉพาะตอนที่ท่านั้นมีประโยชน์จริง ใช้เป็นแล้วไม่พูด และประโยคเดิมไม่เกินสองครั้งตลอดเกม
+export function heckler(s, item, at, kits) {
+  const say = spec(item, kits).say || [], list = [...(at ? [1, 0] : [0]).filter(i => say[i]).map(i => [...say[i], item + i]), [...LAST, '']], used = new Set(); let ok = 0, was = null, done = false;
+  return (w, ev) => {
+    for (const e of ev) if (e.type === 'swing' && e.id === 0) used.add(e.move); if (done || w.phase !== 'fight' || w.time < HEAD + 180) return '';
+    const f = w.f[0], o = w.f[1], d = Math.hypot(o.x - f.x, o.z - f.z), hit = f.k !== undefined && !f.out && !o.out && list.find(([when, by, , key]) => !(by || []).some(m => used.has(m)) && (s.told[key] || 0) < 2 && (key || at) && when(f, o, d, w));
+    if (hit !== was) { was = hit; ok = 0; } if (!hit || ++ok < (hit[1] ? 14 : 240)) return ''; done = true; if (hit[3]) s.told[hit[3]] = (s.told[hit[3]] || 0) + 1; return hit[2];
+  };
+}
+export const END = { won: 'won', lost: 'lost', skip: 'skipped' };
+export function close(s, how) { const l = s.live; s.live = null; if (l) s.tally[END[how]]++; return l; }

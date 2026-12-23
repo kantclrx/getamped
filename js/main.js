@@ -143,7 +143,7 @@ function hud() {
     put('wn' + i, w.wins[i], v => { $('wn' + i).dataset.n = v; $('wn' + i).setAttribute('aria-label', `ชนะ ${v} ยก`); });
     put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : VIEWS[f.item]?.pips?.(f) ?? -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
   });
-  put('clock', w.practice ? '' : w.time < SHRINK_AT ? Math.ceil((SHRINK_AT - w.time) / HZ) : 'แคบ', v => { $('clock').textContent = v; });
+  put('clock', w.practice ? '' : mode === 'hunt' && room.cap ? Math.max(0, Math.ceil((room.cap - w.time) / HZ)) : w.time < SHRINK_AT ? Math.ceil((SHRINK_AT - w.time) / HZ) : 'แคบ', v => { $('clock').textContent = v; });
 }
 
 /* ---------- โหมดฝึก ---------- */
@@ -257,7 +257,7 @@ const fxC = Object.fromEntries(Object.entries({ white: '#fffdf2', lilac: '#d3a6f
 function tickWorld() {
   prev = snap(); if (net.on) return netTick(); const mine = playing ? input.read(C.yaw) : think(w, 0, bots[0], 'mid');
   const level = mode === 'fight' ? opt.level : mode === 'hunt' ? room.level : mode === 'counter' ? (drill.done ? 'still' : 'heavy') : mode === 'demo' ? 'mid' : 'still';
-  react(step(w, [mine, think(w, 1, brain, level)]).slice()); drillTick();
+  const ev = step(w, [mine, think(w, 1, brain, level)]).slice(); if (mode === 'hunt') ev.push(...hunt.tick(w, ev)); react(ev); drillTick();
   if (w.phase === 'over' && after > 0 && --after === 0) endRound();
 }
 // สู้กับเพื่อน: โลกมาจาก net.js ซึ่งอาจเพิ่งย้อนเดินใหม่ ถ้าต้องรอเน็ตก็ค้างภาพไว้ แต่เหตุการณ์ที่เพิ่งรู้ยังต้องเล่น
@@ -339,7 +339,7 @@ const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return
 let refused = false;
 const isFull = () => !!document.fullscreenElement;
 async function full() {
-  if (!document.body.classList.contains('touch') || isFull()) return;
+  if (!document.body.classList.contains('touch') || isFull() || navigator.userActivation?.isActive === false) return;
   try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); refused = false; } catch { refused = true; }
   if (isFull()) try { await screen.orientation.lock('landscape'); } catch { /* หมุนเครื่องเองได้ */ }
   fullSay();
@@ -361,9 +361,10 @@ function fight() { mode = 'fight'; drill = null; reset({ items: [opt.item, Math.
 function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
 // หนึ่งห้องของการล่า: ยกเดียวจบ
 function enterRoom(q) {
-  mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.boss ? 1 : 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
+  mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.boss && !q.chase ? 1 : 0; w.f[0].ult = q.ult || 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
 }
 const hunt = new Hunt({ item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d) => faces.get(k, l, d), start: enterRoom, home: () => home(), tryout: () => practice('try'),
+  snap(g, W, H) { draw(); g.drawImage(canvas, 0, 0, W, H); }, snd: (k, ...a) => snd[k](...a), call: t => call(t, 1), flash: () => opt.flash, rest() { home(); $('intro').hidden = true; },
   // ได้ของแล้ว ตัวละครถือของใหม่โชว์อยู่ข้างหลัง
   found(item, win) { recard(); paused = false; last = performance.now(); snd.end(win); if (item) { w.f[0].item = item; w.f[0].k = KITS[item]?.state?.() ?? null; dress(); snd.charged(); buzz([0, 40, 60, 40, 60, 120]); } },
 });
@@ -419,7 +420,7 @@ for (const k in ctl) ctl[k].onchange = () => { opt[k] = ctl[k].checked; if (k ==
 for (const r of document.querySelectorAll('[name=lag]')) r.onchange = () => { opt.lag = +r.value; input.lag = net.on ? 0 : opt.lag; save(); sync(); task(); };
 for (const r of document.querySelectorAll('[name=level]')) r.onchange = () => { opt.level = r.value; save(); };
 function menu(open) {
-  if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden)) return;
+  if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden || !$('claim').hidden)) return;
   $('menu').hidden = !open; sync(); fullSay(); last = performance.now(); if (playing) { paused = open && !net.on; input.on = !open; input.clear(); }
   $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || mode === 'hunt' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : 'ปิด';
   if (!open) { $('stage').focus({ preventScroll: true }); return; } list(playing ? w.f[0].item : opt.item);
