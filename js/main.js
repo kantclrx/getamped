@@ -16,7 +16,7 @@ import { Hunt } from './hunt.js'; import { receive } from './bet.js';
 import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
 import { Show, slotTip, slotName } from './guide.js'; import { rowsOf, drawList, drawCard, lightPads } from './guide.view.js';
-import { SKINS, formsOf, skinFor, skinOf, viewOf, moveView, formBy, eventForm, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
+import { SKINS, formsOf, isWake, skinFor, skinOf, viewOf, moveView, formBy, eventForm, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
@@ -261,6 +261,8 @@ function camera(dt, p, d) {
   const many = ffa(); if (many) { cam.updateMatrixWorld(); const q = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out, watching()); at.set(q.at.x, q.at.y, q.at.z); dist = q.dist; C.yaw *= 1 - damp(4, dt); }
   if (stage.v) { at.y += stage.v.lift || 0; dist += stage.v.back || 0; } C.zoom = slow.hold > 0 || slow.wait > 0 ? C.zoom : Math.max(0, C.zoom - dt * 1.6);
   const z = opt.shake ? C.zoom * C.zoom * (3 - 2 * C.zoom) : 0; at.lerp(C.focus, z * .55); dist *= 1 - z * .30;
+  // จอนอนแบบสัมผัส: ของที่พาคนไปอยู่หลังปุ่มขวาล่าง ขอให้กล้องเบี่ยงได้ (0-1)
+  const aside = !many && cam.aspect > 1.2 && document.body.classList.contains('touch') ? Math.max(0, ...w.f.map((f, i) => viewOf(f.item, i)?.aside?.(f, w, cam) || 0)) : 0; C.aside = lerp(C.aside || 0, aside, damp(6, dt)); if (C.aside > .01) { at.x += Math.cos(C.yaw) * dist * .15 * C.aside; at.z -= Math.sin(C.yaw) * dist * .15 * C.aside; at.y -= dist * .035 * C.aside; dist *= 1 + .10 * C.aside; }
   C.at.lerp(at, z > .5 ? damp(16, dt) : many ? Math.min(damp(4.5, dt), w.phase === 'fight' ? (crew.losing(seen[crew.eye || 0], cam) ? 18 : 8) * dt / (C.at.distanceTo(at) || 1) : 1) : damp(8, dt)); // หลายคน: เลื่อนไม่เกิน 8 ม./วิ ภาพไม่กระชาก
   C.dist = lerp(C.dist, dist, damp(z > .5 ? 14 : many ? dist > C.dist ? 4 : 1.2 : sep > 2.6 ? 8 : 4, dt));
   C.trauma = Math.max(0, C.trauma - dt * 1.9); C.fov *= 1 - damp(7, dt); C.roll *= 1 - damp(slow.hold > 0 ? .5 : 5, dt);
@@ -383,10 +385,10 @@ const lent = k => !opt.all && !hunt.owns(k) && formsOf(k).length > 0;
 const myForm = k => lent(k) ? formsOf(k)[0].id : skinFor(k, opt.form[k]);
 const wear = () => mode === 'hunt' ? opt.form : { ...opt.form, ...Object.fromEntries(Object.keys(ITEMS).filter(lent).map(k => [k, myForm(k)])) };
 const have = k => opt.all || hunt.owns(k) || lent(k);
-function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
+function recard() { for (const k in opt.form) if (isWake(opt.form[k]) && !opt.all && !hunt.woke.includes(k)) delete opt.form[k]; if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
-function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; if (!lent(opt.item)) formSwitch($(b + '-i'), opt.item, opt.form, () => { save(); recard(); dress(); }); reveal(b); } list(opt.item); }
+function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; if (!lent(opt.item)) formSwitch($(b + '-i'), opt.item, opt.form, () => { save(); recard(); dress(); }, opt.all || hunt.woke.includes(opt.item)); reveal(b); } list(opt.item); }
 function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); crowd = []; fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); forms = [wear()]; dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
@@ -418,9 +420,9 @@ function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ it
 function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true, map: arena() }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
 // หนึ่งห้องของการล่า: ยกเดียวจบ
 function enterRoom(q) {
-  mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.sly ?? (q.boss && !q.chase ? 1 : 0); w.f[0].ult = q.ult || 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
+  mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.sly ?? (q.boss ? 1 : 0); w.f[0].ult = q.ult || 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
 }
-const hunt = new Hunt({ risky: tips && !P_.home, item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d, st) => faces.get(k, l, d, l === opt.look && !d ? myForm(k) : k, st), start: enterRoom, home: () => home(), tryout: () => practice('try'),
+const hunt = new Hunt({ risky: tips && !P_.home, item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d, st) => faces.get(k, l, d, l === opt.look && !d ? myForm(k) : k, st), wakePic: k => faces.get(k, opt.look, '', k + '_wake'), wear(k) { opt.form[k] = k + '_wake'; save(); }, start: enterRoom, home: () => home(), tryout: () => practice('try'),
   snap(g, W, H) { draw(); g.drawImage(canvas, 0, 0, W, H); }, snd: (k, ...a) => snd[k](...a), call: t => call(t, 1), flash: () => opt.flash, rest() { home(); $('intro').hidden = true; },
   // ได้ของแล้ว ตัวละครถือของใหม่โชว์อยู่ข้างหลัง
   found(item, win) { recard(); paused = false; last = performance.now(); snd.end(win); if (item) { w.f[0].item = item; w.f[0].k = KITS[item]?.state?.() ?? null; forms = [opt.form]; dress(); snd.charged(); buzz([0, 40, 60, 40, 60, 120]); } },
@@ -506,7 +508,7 @@ places(); $('maps').onchange = e => { opt.map = e.target.value; save(); };
 $('n-of').onchange = e => { opt.count = +e.target.value; save(); places(); }; $('skip').onclick = skip; $('stage').addEventListener('pointerdown', e => { if (playing && !paused && (w.f[0].out || watching()) && !e.target.closest('button')) crew.turn(w); });
 for (const r of document.querySelectorAll('[name=level]')) r.onchange = () => { opt.level = r.value; save(); };
 function menu(open, t = 'list') {
-  if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden || !$('claim').hidden || !$('bet').hidden)) return;
+  if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden || !$('claim').hidden || !$('bet').hidden || !$('dare').hidden)) return;
   $('menu').hidden = !open; sync(); fullSay(); last = performance.now(); if (playing) { paused = open && !net.on; input.on = !open; input.clear(); }
   $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || mode === 'hunt' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : 'ปิด';
   if (!open) { $('stage').focus({ preventScroll: true }); return; } list(playing ? w.f[0].item : opt.item); tab(t);
@@ -534,10 +536,10 @@ $('open').onclick = $('more').onclick = () => menu(true); $('set').onclick = () 
 // ในห้องซ้อมลองได้ทุกชิ้นแม้ยังไม่มี แต่ไม่ถือว่าเลือกไปสู้
 $('swap').onclick = () => { const k = Object.keys(ITEMS), it = k[(k.indexOf(w.f[0].item) + 1) % k.length]; if (have(it)) { opt.item = it; save(); } $('menu').hidden = true; practice(mode, it); };
 // ย้ายของด้วยรหัส
-$('v-out').onclick = async () => { const i = $('v-in'); i.value = Move.pack(hunt.s, hunt.bet.book.carry()); try { await navigator.clipboard.writeText(i.value); $('v-say').textContent = 'คัดลอกรหัสแล้ว เอาไปวางที่หน้าใหม่'; } catch { i.focus(); i.select(); $('v-say').textContent = 'แตะค้างที่รหัสแล้วเลือกคัดลอก'; } };
+$('v-out').onclick = async () => { const i = $('v-in'); i.value = Move.pack(hunt.s, hunt.bet.book.carry(), hunt.woke); try { await navigator.clipboard.writeText(i.value); $('v-say').textContent = 'คัดลอกรหัสแล้ว เอาไปวางที่หน้าใหม่'; } catch { i.focus(); i.select(); $('v-say').textContent = 'แตะค้างที่รหัสแล้วเลือกคัดลอก'; } };
 $('v-get').onclick = () => {
   const got = Move.unpack($('v-in').value, Object.keys(ITEMS)); if (got.error) { $('v-say').textContent = got.error; return; }
-  const wait = receive(hunt.bet.book, got.bet, got.own); got.own = got.own.filter(k => !wait.includes(k)); const news = Move.merge(hunt.s, got); hunt.save(); recard(); $('v-in').value = ''; $('v-say').textContent = (news.length ? 'ได้ของเพิ่ม: ' + news.map(k => ITEMS[k].name).join(' ') : 'ของในรหัสนี้มีอยู่ครบแล้ว') + (got.strange ? ` (อีก ${got.strange} ชิ้นเกมรุ่นนี้ยังไม่รู้จัก เก็บรหัสไว้วางใหม่หลังเกมอัปเดต)` : '') + (wait.length ? ` ${ITEMS[wait[0]].name}ในรหัสอยู่กับโจร ชิงของที่ค้างอยู่ให้ได้ก่อนแล้วค่อยวางใหม่` : '') + (hunt.keeps ? '' : ' แต่เครื่องนี้ไม่ให้เกมจำข้อมูล ปิดหน้าแล้วจะหาย');
+  const wait = receive(hunt.bet.book, got.bet, got.own); got.own = got.own.filter(k => !wait.includes(k)); const news = Move.merge(hunt.s, got); hunt.save(); hunt.wakes(...got.woke.filter(k => hunt.owns(k))); recard(); $('v-in').value = ''; $('v-say').textContent = (news.length ? 'ได้ของเพิ่ม: ' + news.map(k => ITEMS[k].name).join(' ') : 'ของในรหัสนี้มีอยู่ครบแล้ว') + (got.strange ? ` (อีก ${got.strange} ชิ้นเกมรุ่นนี้ยังไม่รู้จัก เก็บรหัสไว้วางใหม่หลังเกมอัปเดต)` : '') + (wait.length ? ` ${ITEMS[wait[0]].name}ในรหัสอยู่กับโจร ชิงของที่ค้างอยู่ให้ได้ก่อนแล้วค่อยวางใหม่` : '') + (hunt.keeps ? '' : ' แต่เครื่องนี้ไม่ให้เกมจำข้อมูล ปิดหน้าแล้วจะหาย');
 };
 addEventListener('keydown', e => { if (demo) { if (e.code === 'Escape') demoEnd(); else if (e.code === 'ArrowLeft') demoGo(demo.i - 1); else if (e.code === 'ArrowRight') demoGo(demo.i + 1); return; } if (e.code === 'Escape') { if (!$('menu').hidden) menu(false); else if (playing) menu(true); } });
 document.addEventListener('visibilitychange', () => { last = performance.now(); if (!document.hidden && snd.ctx) snd.unlock(); if (document.hidden && playing && ['fight', 'hunt'].includes(mode) && !paused) menu(true); });
