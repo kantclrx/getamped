@@ -186,7 +186,7 @@ const HERO_KIT = {
     atk({ me, q, b, s, R, L }) { if (me.move === 'hero_s' || me.move === 'hero_h') q.skillHeld = me.t < b.load; if (['hero_a3', 'hero_e', 'hero_jh'].includes(me.move) && me.hits.length && !me.blocked && R() < L.combo * .4) { q.skill = true; q.atk = false; } if (me.move === 'hero_3' && me.hits.length && me.t > 12) { q.atk = false; if (R() < L.combo * .3) { q.skill = true; b.load = R() < L.block ? 34 : 0; } } void s; },
     // คนที่สู้กับฮีโร่: เห็นโพสแล้ววิ่งไปเตะ ไกลเกินก็ถอยไม่ให้มีคนดู โดนติดพลุก็อ้อมไปข้างหน้า
     fear(c) {
-      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k, posing = s.st === 'atk' && ['hero_s', 'hero_h', 'hero_x'].includes(s.move) && o.st === 'atk';
+      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz } = c, k = o.k, posing = s.st === 'atk' && ['hero_s', 'hero_h', 'hero_x'].includes(s.move) && o.st === 'atk';
       if (posing) {
         if (b.cut !== s.seq) { b.cut = s.seq; b.brave = R() < L.block + .25; } if (!b.brave) return false;
         if (d < 1.75) { q.atk = true; go(nx, nz); return true; } if (d < 3.7) { go(nx, nz, true); if (me.st === 'run' && d < 3) q.atk = true; return true; }
@@ -194,7 +194,7 @@ const HERO_KIT = {
       }
       if (s.st === 'atk' && s.move === 'hero_u') { // เห็นเขาลอยขึ้นไปแล้ว วิ่งออกข้างตอนจุดเตะล็อก   ลงมาแล้วยืนโพสก็วิ่งไปเตะ
         if (b.cut !== s.seq) { b.cut = s.seq; b.brave = R() < L.block + .1; } if (!b.brave) return false;
-        if (s.t < 26) { if (d < 2) { q.atk = true; go(nx, nz); } else go(nx, nz, true); return true; } if (o.t < 60) { const e = r > w.R - 2.4 ? 1 : 0; go(nz * b.strafe - me.x / (r || 1) * e, -nx * b.strafe - me.z / (r || 1) * e, true); return true; }
+        if (s.t < 26) { if (d < 2) { q.atk = true; go(nx, nz); } else go(nx, nz, true); return true; } if (o.t < 60) { const e = r > w.R - 2.4 ? 1 : 0; go(nz * b.strafe + hx * e, -nx * b.strafe + hz * e, true); return true; }
         if (s.t > 58 && d < 4) { if (d < 1.75) q.atk = true; go(nx, nz, true); return true; }
       }
       if (k.h && k.n > 1 && (w.f.length < 3 || k.by === me.id) && d < 3.4 && R() < L.block * .5) { const fx = o.x + Math.sin(o.face) * 1.3 - me.x, fz = o.z + Math.cos(o.face) * 1.3 - me.z, l = Math.hypot(fx, fz) || 1; go(fx / l, fz / l, true); return true; }

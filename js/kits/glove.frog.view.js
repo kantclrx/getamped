@@ -3,6 +3,7 @@
 // ที่ยังเหมือนเดิมให้คู่ต่อสู้รู้ว่าเป็นนวม: ถือสองมือ ข้างในปากเป็นมิติม่วง ตราบนหัว เส้นโยง ขนาดลูก ความสูง วงบนพื้น และจังหวะทุกท่า
 // ร่างที่ตัดทิ้ง: 1) จอมโจรไพ่ กำปั้นยังเป็นกำปั้น ไพ่แบนๆ ก็คือเศษแก้วเดิม = แค่เปลี่ยนสี   2) มือยักษ์ลอยต่อยแทน บังคู่ต่อสู้ และเหมือนของคนอื่น
 // กติกาอยู่ใน moves.js sim.js ไม่รู้จักไฟล์นี้
+import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
 import { LIGHT, shared as S_ } from '../look.js';
 const AZURE = '#19a9f5', TANG = '#ff8a1c', MOON = '#fff3c0', INKB = '#10204f', BELLY = '#ffe7b4', LICK = '#ff4f7b', WARP = '#7a35f0', WATER = '#58d6ff', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, u) => a + (b - a) * u, hump = u => u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI);
@@ -258,7 +259,7 @@ export default {
     if (f.st === 'win') { const u = f.t % 24; if (f.t < 47 && (u === 2 || u === 14)) { const L = u > 9, p = mouthAt(a, L ? 8 : 5); oob(V.snd, L ? 210 : 140, .22, 6, 0, 1.5); croak(V, p[0], p[1] + .2, p[2], .55, L ? 1 : -1, { rot: L ? .7 : 2.4, cb: paint(V)[L ? 't' : 'a'] }); } if (f.t === 61) { gulp(V.snd, .6, 0, .8); V.tag({ x: f.x, y: 2, z: f.z }, 'งับ!', 1); } if (f.t > 80 && f.t % 40 === 0) oob(V.snd, 90, .13, 5, 0, .8); }
     // เขาตกฉากเพราะเรา: กบยักษ์โผล่จากข้างล่างมางับ เรอ แล้วคายรองเท้า
     for (const o of w.f) if (o !== f) { const h = q.hot[o.id]; if (h?.on && n - h.at < 260 && o.st === 'fall' && o.y < -1) { h.on = 0; q.eat = { t: 0, id: o.id, x: o.x, z: o.z, y: o.y }; splash(V.snd, .4); oob(V.snd, 80, .2, 6, 0, 2); } if (h && !o.out && n % 60 === 0 && n - h.at > 260) h.on = 0; }
-    const E = q.eat; if (E) { const T = E.t += 1, l = Math.hypot(E.x, E.z) || 1, X = E.x / l * Math.min(Math.max(l, w.R + 1.2), w.R + 1.7), Z = E.z / l * Math.min(Math.max(l, w.R + 1.2), w.R + 1.7), c = paint(V); E.X = X; E.Z = Z; if (T === 13) { gulp(V.snd, .8, 0, .7); drops(V, X, .1, Z, 10, 1.1); V.shake(.25); V.tag({ x: X * .9, y: .9, z: Z * .9 }, 'งั่ม!', good(f.id)); } if (T === 50) { oob(V.snd, 62, .34, 12, 0, .8); croak(V, X * .97, .75, Z * .97, 1, side(V, -X, -Z)); V.tag({ x: X * .9, y: 1.1, z: Z * .9 }, 'เอิ๊กกก', good(f.id)); V.fx.add({ k: 'frog_shoe', p: vec(V, X, .5, Z), v: vec(V, -X / l * 4.2, 6.2, -Z / l * 4.2), g: 13, w: .26, h: .24, life: 1.6, dr: 7, s: 0, ca: c.l, cb: c.i, z: 8 }); plop(V.snd, .3, .8); } if (T > 84) q.eat = null; }
+    const E = q.eat; if (E) { const T = E.t += 1, [hx, hz] = eyes.home(w, E.x, E.z), [X, Z] = eyes.rim(w, E.x, E.z, Math.min(Math.max(eyes.rad(w, E.x, E.z) - w.R, 1.2), 1.7)), c = paint(V); E.X = X; E.Z = Z; if (T === 13) { gulp(V.snd, .8, 0, .7); drops(V, X, .1, Z, 10, 1.1); V.shake(.25); V.tag({ x: X + hx, y: .9, z: Z + hz }, 'งั่ม!', good(f.id)); } if (T === 50) { oob(V.snd, 62, .34, 12, 0, .8); croak(V, X + hx * .3, .75, Z + hz * .3, 1, side(V, hx, hz)); V.tag({ x: X + hx, y: 1.1, z: Z + hz }, 'เอิ๊กกก', good(f.id)); V.fx.add({ k: 'frog_shoe', p: vec(V, X, .5, Z), v: vec(V, hx * 4.2, 6.2, hz * 4.2), g: 13, w: .26, h: .24, life: 1.6, dr: 7, s: 0, ca: c.l, cb: c.i, z: 8 }); plop(V.snd, .3, .8); } if (T > 84) q.eat = null; }
   },
 
   /* ---------- ของที่ต้องอยู่ต่อเนื่อง: พระจันทร์ที่กลิ้ง ลิ้น ตราบนหัว ถุงลม ประตูกบยักษ์ เดือนบนฟ้า และภาพแทรก ---------- */
@@ -337,7 +338,7 @@ export default {
         const ult = mv === 'gu' && !f.out, on = ult || g && g.by === i && g.t < g.len - 20; me.sky = clamp(me.sky + (on ? dt * 2.6 : -dt * 1.8), 0, 1); me.night = f.out ? 0 : ease(me.sky) * (!many ? .72 : near(w, i) ? .5 : .25); dusk();
         if (me.sky > .02) { const yaw = Math.atan2(cam.position.x, cam.position.z), D = 12.4, P = sky.position, up = ease(me.sky * 1.6); off.set(Math.cos(yaw), 0, -Math.sin(yaw)); P.set(-Math.sin(yaw) * D, 0, -Math.cos(yaw) * D); const far = P.distanceTo(cam.position), tan = far * Math.tan(cam.fov * Math.PI / 360), S = (many ? 1.05 : 2.0) * far / (far + 9.6) * (cam.aspect < 1 ? .8 : 1); for (let q = 0; q < 2; q++) { eye.copy(P).project(cam); P.addScaledVector(off, (SPOT[many ? i % 4 : i + 4] - eye.x) * tan * cam.aspect); P.y += ((many ? .42 : .50) - eye.y) * tan; } P.y -= (1 - up) * 2.4 * S; sky.visible = true; sky.rotation.set(0, yaw, 0); sky.scale.setScalar(S); const t = ult ? f.t : 60; sky.u.uA.value.set(clamp((t - 6) / 18, 0, 1), ease((t - 23) / 5), 0); }
         if (ult && star(w, i) && f.t > 15 && f.t < 36) { const k = f.t < 25 ? ease((f.t - 15) / 9) : 1 - ease((f.t - 26) / 8); if (k > .01) { jaws.visible = jaw2.visible = true; jaws.u.uA.value.set(k, 0, 1); jaw2.material.uniforms.uA.value.set(k, 0, -1); } }
-        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = w.R + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
+        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
       },
     };
   },

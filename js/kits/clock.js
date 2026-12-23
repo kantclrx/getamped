@@ -233,9 +233,9 @@ const CLOCK = {
       return false;
     },
     // กลางอากาศ: หยุดเวลาเฉพาะตอนตั้งใจโดดมาหยุด   ส่งคืนแล้วเหวี่ยงลูกตุ้มซ้ำตอนร่วงลงมา
-    air({ w, me, q, b, L, d, r, nx, nz, R, go }) {
+    air({ w, me, q, b, L, d, r, nx, nz, R, go, hx, hz }) {
       if (b.stop && w.tick - b.stop < 14 && !me.k.a) { q.skill = true; b.let = 8 + R() * 24; return true; } b.stop = 0;
-      if (me.t > (me.k.a ? 3 : 12) && d < 2.8 && R() < .12 + (me.k.a ? L.rate * .3 : 0)) q.atk = true; if (r > w.R - 1.4) go(-me.x / r, -me.z / r); else go(nx, nz); return true;
+      if (me.t > (me.k.a ? 3 : 12) && d < 2.8 && R() < .12 + (me.k.a ? L.rate * .3 : 0)) q.atk = true; if (r > w.R - 1.4) go(hx, hz); else go(nx, nz); return true;
     },
     atk({ me, o, q, b, L, d, R }) {
       if (me.move === 'clock_v') { if (me.k.g > (b.let || 14) || !me.k.g && me.k.h > 9 && R() < L.spice * .06) q.skill = true; return; } // ว่างเปล่านานไปก็รีบลง คนดักจะได้กะผิด
