@@ -26,7 +26,7 @@ const weight = o => braced(o) ? 0 : o.y > .1 ? 1.5 : o.st === 'atk' ? .5 : 1;
 function put(k, s) { if (k.s.length >= MAXS + 3) k.s.shift(); k.s.push({ x: 0, z: 0, y: 0, vx: 0, vz: 0, p: 1, n: 0, st: 0, t: 0, by: -1, ...s }); }
 function lose(S, f, n) { const k = f.k, M = S.Math; for (let i = 0; i < n && k.a.length; i++) { const a = f.face + 2.1 + i * 2.1, c = k.a.pop(); put(k, { x: f.x, z: f.z, y: 1, vx: M.sin(a) * 4, vz: M.cos(a) * 4, p: c % 2 ? 1 : -1, n: c >> 1, st: 3, by: f.id }); } }
 // แรงประจำตัวเบาๆ ไม่ดันใครตกขอบ ต้องโดนเด้งหรือโดนตีเท่านั้นถึงตก
-function nudge(S, w, p, x, z) { const r = S.hyp(p.x + x, p.z + z); if (r > w.R - .5 && r > S.hyp(p.x, p.z)) return; p.x += x; p.z += z; }
+function nudge(S, w, p, x, z) { const r = S.rad(w, p.x + x, p.z + z); if (r > w.R - .5 && r > S.rad(w, p.x, p.z)) return; p.x += x; p.z += z; }
 function stagger(S, o, n, react = 'gut') { S.set(o, 'hurt'); o.stun = n; o.react = react; o.vx = o.vz = 0; o.landed = false; }
 
 // ฉากสาธิต: เขาติดขั้วเดียวกับเราอยู่แล้ว (เหมือนเพิ่งโดนตี)   s = -1 คือขั้วต่าง
@@ -117,8 +117,8 @@ const MAG = {
   },
   hit(S, w, f, o, m) { if (f.item !== 'mag' || !f.k || o.hp <= 0) return; if (m.id === 'mag_c' || m.id === 'mag_vh' || m.id.startsWith('mag_p') || m.id.startsWith('mag_u')) return; const p = m.id === 'mag_g2' ? -f.k.p : f.k.p; if (poleOf(f, o) !== p) ev(S, w, 'stamp', f, o, { p }); paint(w, o, p); },
   // โดนตี: ขั้วพลิก เศษหลุดหนึ่งชิ้น   คอมโบหนึ่งชุดพลิกครั้งเดียว จะได้ตามทัน
-  hurt(S, w, o, f, m) { const k = o.k; if (!k) return; if (k.rd > 0 && m.dmg >= 8 && o.hp > 0 && f !== o) { k.rd = 0; o.hp = S.Math.min(S.HP, o.hp + S.Math.round(m.dmg * .8)); o.vx *= .4; o.vz *= .4; o.vy *= .6; ev(S, w, 'armor', o, f, { disc: 1 }); } // ขี่จานอยู่ หมัดหนักโดนจานแทน
-    else if (k.a.length && m.dmg >= BIG && !k.aw && f !== o) { k.aw = GUARD; if (o.hp > 0) { o.hp = S.Math.min(S.HP, o.hp + S.Math.max(S.Math.min(SOAK, m.dmg - 1), m.dmg - 7)); ev(S, w, 'armor', o, f); if (m.dmg >= 10) { o.vx *= .4; o.vz *= .4; o.vy *= .6; } } lose(S, o, 1); } // หมัดหนักโดนคอห่านก่อน: แตกหนึ่งชิ้น รับแรงแทนส่วนหนึ่ง   หมัดเบาไม่สะเทือนคอ
+  hurt(S, w, o, f, m) { const k = o.k; if (!k) return; if (k.rd > 0 && m.dmg >= 8 && o.hp > 0 && f !== o) { k.rd = 0; o.hp = S.Math.min(S.HP, o.hp + S.Math.round(m.dmg * .8) * S.bite(w)); o.vx *= .4; o.vz *= .4; o.vy *= .6; ev(S, w, 'armor', o, f, { disc: 1 }); } // ขี่จานอยู่ หมัดหนักโดนจานแทน
+    else if (k.a.length && m.dmg >= BIG && !k.aw && f !== o) { k.aw = GUARD; if (o.hp > 0) { o.hp = S.Math.min(S.HP, o.hp + S.Math.max(S.Math.min(SOAK, m.dmg - 1), m.dmg - 7) * S.bite(w)); ev(S, w, 'armor', o, f); if (m.dmg >= 10) { o.vx *= .4; o.vz *= .4; o.vy *= .6; } } lose(S, o, 1); } // หมัดหนักโดนคอห่านก่อน: แตกหนึ่งชิ้น รับแรงแทนส่วนหนึ่ง   หมัดเบาไม่สะเทือนคอ
     for (const q of k.l) q.pn = 0; if (k.ch > 0 || o.hp <= 0 || f.item === 'mag') return; k.ch = 75; k.p = -k.p; ev(S, w, 'jolt', o, f, { p: k.p }); },
   touch(S, w, o, f, m, arc) { // มีคนฟาดเศษ: พลิกขั้วแล้วพุ่งไปทางที่ฟาด
     const k = o.k, v = k.v; if (v && v.t > 6 && arc(v.x, v.z, .4)) { k.v = null; put(k, { x: v.x, z: v.z, y: .9, p: -v.p, n: 2, st: 2, vx: S.Math.sin(f.face) * FLY, vz: S.Math.cos(f.face) * FLY, by: f.id }); ev(S, w, 'kick', f, null, { x: v.x, z: v.z, p: -v.p }); } // ตบหน้าที่ลอยอยู่ก็ได้ กลายเป็นเศษพุ่งไป

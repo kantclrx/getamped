@@ -1,5 +1,5 @@
 // กติกาของกระทะเพลิง: เสิร์ฟตอนไข่สุกแค่ไหนได้ผลตอนนั้น โยนแล้วต้องวิ่งไปรับ คนโดนโยนเหยียบกลับได้ ไหม้แล้วลวกมือตัวเอง
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { bite } from '../js/pace.js';
 import PAN, { RAW, GOLD, END, DROP, WET, SIZZ, stage } from '../js/kits/pan.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
 const world = (gap = 2, cook = 0, items = ['pan', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); if (w.f[0].k) w.f[0].k.t = cook; return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
@@ -9,7 +9,7 @@ const chef = (press = 1, me = 0) => (i, w) => { const f = w.f[me], o = w.f.find(
 const gold = RAW + 10, burnt = RAW + GOLD + 10;
 
 test('ไข่สุกเอง ดิบ สุกพอดี ไหม้ แล้วลวกมือ', () => {
-  const w = world(9), ev = run(w, END + 4); assert.deepEqual(of(ev, 'pan.cook').map(e => e.n), [1, 2]); assert.equal(of(ev, 'pan.ouch').length, 1); assert.equal(w.f[0].hp, 98); assert.equal(stage(w.f[0].k), 0);
+  const w = world(9), ev = run(w, END + 4); assert.deepEqual(of(ev, 'pan.cook').map(e => e.n), [1, 2]); assert.equal(of(ev, 'pan.ouch').length, 1); assert.equal(w.f[0].hp, 100 - 2 * bite(w)); assert.equal(stage(w.f[0].k), 0);
 });
 test('ปุ่มสกิลปุ่มเดียวได้สามท่าตามไข่', () => { for (const [t, id] of [[0, 'pan_e'], [gold, 'pan_t'], [burnt, 'pan_b']]) assert.equal(run(world(1.8, t), 3, tap('skill')).find(e => e.type === 'swing').move, id); });
 test('กดค้างเร่งไฟ ปล่อยตอนสุกพอดีได้ตักโยน ค้างนานไปลวกมือ', () => {
@@ -28,7 +28,7 @@ test('คนโดนโยน: เห็นป้ายแล้วกดที
 });
 test('ไหม้: แรงกว่า แต่จบท่าแล้วลวกมือ   โดนตีตอนไหม้ไฟลุกใส่มือ', () => {
   const w = world(1.8, burnt), ev = run(w, 60, tap('skill')); assert.equal(hits(ev, 'pan_b').length, 1); assert.equal(of(ev, 'pan.ouch').length, 1);
-  const loss = t => { const x = world(1.3, t); run(x, 12, undefined, tap('atk')); return 100 - x.f[0].hp; }; assert.equal(loss(burnt) - loss(gold), 3);
+  const loss = t => { const x = world(1.3, t); run(x, 12, undefined, tap('atk')); return (100 - x.f[0].hp) / bite(x); }; assert.equal(loss(burnt) - loss(gold), 3);
 });
 test('คราบไข่: วิ่งเหยียบลื่น เดินข้ามได้ เจ้าของก็ลื่น แล้วหายเอง', () => {
   const go = (who, o) => { const w = world(6); w.f[0].k.p = [[who ? 1 : -1, 0, 20]]; const P = [undefined, undefined]; P[who] = () => ({ x: who ? -1 : 1, ...o }); return of(run(w, 70, ...P), 'pan.slip'); };
@@ -73,7 +73,7 @@ test('สี่คน: กระทะยักษ์ตามคนเดิม
 });
 test('สี่คนเล่นจริงหลายตา: ไม่ค้าง ค่าไม่เพี้ยน เริ่มใหม่ได้ผลเดิม', () => {
   let ko = 0; for (const items of [['pan', 'pan', 'pan', 'pan'], ['pan', 'hook', 'flip', 'pan'], ['soul', 'pan', 'umb', 'seal']]) for (let s = 1; s <= 3; s++) {
-    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 4500 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'pan') { assert.ok(f.k.by >= -1 && f.k.by < 4 && f.k.by !== f.id); assert.ok(f.k.p.length <= 2 && f.k.t <= END + 3); } } } return w; };
+    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 9000 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'pan') { assert.ok(f.k.by >= -1 && f.k.by < 4 && f.k.by !== f.id); assert.ok(f.k.p.length <= 2 && f.k.t <= END + 3); } } } return w; };
     const a = go(); assert.deepEqual(structuredClone(go().f), structuredClone(a.f)); if (a.phase === 'over') ko++;
   } assert.ok(ko >= 7, 'จบยกได้จริง ' + ko);
 });
