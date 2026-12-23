@@ -15,7 +15,7 @@ import { KITS } from './kits/index.js';
 import { Hunt } from './hunt.js';
 import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
-import { SKINS, skinFor, skinOf, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
+import { SKINS, formsOf, skinFor, skinOf, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
@@ -355,14 +355,17 @@ function loop(now) {
 }
 
 /* ---------- ลำดับของตา ---------- */
-const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${myForm(k)}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look, '', myForm(k))}"><b>${v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
-const myForm = k => skinFor(k, opt.form[k]);
-const have = k => opt.all || hunt.owns(k);
+const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k) || lent(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${myForm(k)}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look, '', myForm(k))}"><b>${lent(k) ? formsOf(k)[0].name + '<i class="lent">ยืมลอง</i>' : v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
+// ช่วงลองร่างใหม่: ชิ้นที่ยังล่าไม่ได้ให้ยืมเฉพาะในร่างใหม่ ใช้สู้และซ้อมได้ แต่ไม่นับว่ามีของ การล่ายังถามจากคลังจริงเสมอ
+const lent = k => !opt.all && !hunt.owns(k) && formsOf(k).length > 0;
+const myForm = k => lent(k) ? formsOf(k)[0].id : skinFor(k, opt.form[k]);
+const wear = () => mode === 'hunt' ? opt.form : { ...opt.form, ...Object.fromEntries(Object.keys(ITEMS).filter(lent).map(k => [k, myForm(k)])) };
+const have = k => opt.all || hunt.owns(k) || lent(k);
 function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
-function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; formSwitch($(b + '-i'), opt.item, opt.form, () => { save(); recard(); dress(); }); reveal(b); } list(opt.item); }
-function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); crowd = []; fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); forms = [opt.form]; dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
+function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; if (!lent(opt.item)) formSwitch($(b + '-i'), opt.item, opt.form, () => { save(); recard(); dress(); }); reveal(b); } list(opt.item); }
+function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); crowd = []; fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); forms = [wear()]; dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
 let refused = false;
