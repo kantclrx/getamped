@@ -98,7 +98,7 @@ function weapon(a, { P, M, g, d, k }) {
 }
 
 /* ---------- ของในสนาม: ตัวอดีต รอยเท้า หน้าปัดบอกลาน และช่องที่ท่ากำลังจะเกิดซ้ำ ---------- */
-const hist = [[], []]; // ท่าทางย้อนหลังของแต่ละคน ใช้วาดเท่านั้น กติกาไม่ได้อ่าน
+const hist = [[], [], [], []]; // ท่าทางย้อนหลังของแต่ละคน ใช้วาดเท่านั้น กติกาไม่ได้อ่าน
 let dialTex = null;
 function dial() { // หน้าปัดเลขโรมัน วาดครั้งเดียว: แดง = เส้นและเลข เขียว = วงพื้น
   if (dialTex) return dialTex; const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); g.translate(256, 256);

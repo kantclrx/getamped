@@ -301,8 +301,8 @@ const OUTFIT = {
   },
 };
 
-export function dummyGeometry(item) {
-  const y = '#ffb81c', k = '#2b2a33', w = '#fff3d6', b = new Build();
+export function dummyGeometry(item, y = '#ffb81c') {
+  const k = '#2b2a33', w = '#fff3d6', b = new Build();
   limbs(b, { sleeve: y, shoulder: k, fore: y, elbow: k, thigh: y, shin: y, knee: k, fist: y, fist2: y, cuff: k, shoe: k, sole: w, shoe2: y, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
   b.add(ball, k, { scale: [.20, .16, .17] });
   b.add(tube, k, { bone: 1, at: [0, .02, 0], scale: [.12, .12, .11] });

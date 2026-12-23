@@ -139,12 +139,21 @@ fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .row input:checked+span{background:var(--red)}.row input:checked+span::after{left:28px;background:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 14px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.dim{color:#a996b8;font-weight:400}
 body:not(.touch) .t-only{display:none}
-@media(max-width:600px){#hunt-law{bottom:auto!important;top:96px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{align-self:stretch}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
+@media(max-width:600px){#hunt-law{bottom:auto!important;top:96px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{flex:1 0 100%}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
+@media(max-width:600px){#foes{flex-direction:column;gap:5px;top:8px;right:10px}.foe{flex:none;max-width:none;width:100%}.foe p{font-size:12px;line-height:15px;margin:0 0 1px;padding-right:30px}.foe .bar{height:12px}.foe .bar i{inset:2px}.foe .gauge{height:5px;padding:1px}.foe{position:relative}.foe .wins{position:absolute;right:0;top:1px;margin:0;gap:3px}.foe .wins::before,.foe .wins::after{width:11px}}
 @media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px;padding:6px 22px}.line{gap:8px 8px}#intro .seg span{padding:0 11px}.plain{padding:4px 12px}#g-foe{width:88px;height:88px}#g-road li{line-height:22px}}
 @media(prefers-reduced-motion:reduce){#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 body:not(.touch) #hunt-law{bottom:56px}
 @media(max-height:430px){.ready #how{display:none}}
 @media(max-height:360px){.sheet{gap:6px;--p:8px}#intro .kit img{height:52px;object-fit:contain}h1,.big{font-size:28px}#looks span{min-height:40px}}
+/* ตะลุมบอน 3-4 คน */
+#foes,#watch{display:none}#hud:is([data-n="3"],[data-n="4"]) #foes{display:flex}#hud:is([data-n="3"],[data-n="4"]) .side.r{display:none}
+#foes{position:absolute;top:10px;right:14px;width:calc(50% - 62px);max-width:560px;gap:10px;justify-content:flex-end}
+.foe{flex:1 1 0;min-width:0;max-width:200px;color:var(--ink);transition:opacity .3s}.foe p{display:flex;align-items:center;gap:5px;margin:0 0 2px;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap}.foe .nm{overflow:hidden;text-overflow:ellipsis;paint-order:stroke fill;-webkit-text-stroke:4px #ffe9c9;padding:0 2px}
+.foe .bar{height:16px;clip-path:none}.foe .bar i{inset:3px}.foe .bar i>span{inset:0 auto 0 0}.foe .hp{background:var(--c)}.foe .gauge{width:100%;height:7px}.foe .wins{margin-top:4px}.foe .wins::before,.foe .wins::after{height:9px}.foe[data-out="1"]{opacity:.5}
+.sh{flex:none;display:inline-block;width:15px;height:15px;background:var(--c);filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))}.sh.ring{border-radius:50%}.sh.tri{clip-path:polygon(50% 0,100% 100%,0 100%)}.sh.gem{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.foe p>.sh{width:17px;height:17px}
+.who{display:inline-flex;align-items:center;gap:6px;margin-right:16px;color:var(--cream)}.who .sh{width:.6em;height:.6em;filter:none}
+[data-out="1"]>:is(.btn,#stick){display:none}#hud[data-out="1"] #watch:not([hidden]){display:flex}#watch{position:absolute;left:0;right:0;bottom:16px;gap:14px;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:18px;paint-order:stroke fill;-webkit-text-stroke:5px var(--ink)}#watch button{pointer-events:auto;-webkit-text-stroke:0}
 claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;--claude-radius:0px;--claude-height:48px}
 #then[data-done="1"] #t-bot{background:var(--red);color:#fff;font-weight:600}
 </style>
@@ -161,6 +170,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
       <div class="bar" id="bar1" role="meter" aria-label="พลังของบอต" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i><span class="lag" id="lag1"></span><span class="hp" id="hp1"></span></i></div>
       <div class="gauge" id="ug1"><span id="ul1"></span></div>
       <div class="under"><span class="wins" id="wn1" role="img"></span><span class="chg" id="ch1"><u></u><u></u><u></u></span></div></div>
+    <div id="foes"></div>
     <div id="prac"><div id="drills"><button data-k="try">ไล่ลองท่า</button><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div><div id="then" hidden><button id="t-bot">เอาไปสู้บอต</button><button id="t-hunt">ล่าต่อ</button></div></div>
     <div id="say" aria-live="polite"><p id="task"></p><p id="sub"></p></div>
     <div id="mid"><div id="clock"></div><button id="open">หยุด</button></div>
@@ -169,6 +179,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
     <div id="stick"><div id="knob"></div></div>
     <button class="btn" id="ult">อัลติ</button><button class="btn" id="jump">โดด</button><button class="btn" id="guard">กัน</button><button class="btn" id="skill">สกิล</button><button class="btn" id="atk">ตี</button>
+    <div id="watch" hidden><span>ดูต่อได้ หรือ</span><button class="main" id="skip">ข้ามไปดูผล</button></div>
     <div id="arr" hidden><span>ลากปุ่มไปวางตรงที่ถนัด ให้ปุ่มกันอยู่ติดกับตีและสกิล</span><button class="plain" id="a-reset">คืนค่าเดิม</button><button class="main" id="a-ok">เสร็จ</button></div>
   </div>
   <div id="intro" class="sheet">
@@ -176,10 +187,11 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="how">ล่าจอมโจรเอาของแปลกมาเก็บ แล้วเอาไปสู้กับเพื่อน</p>
     <div id="pick" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div>
     <p id="pick-i"></p>
-    <div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div>
+    <div class="line"><div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
     <div class="line"><button class="main" id="hunting">ล่าของ</button><button class="main" id="friend">สู้กับเพื่อน</button><button class="main" id="go">สู้กับบอต</button>
       <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
-      <button class="plain" id="train">ซ้อมก่อน</button><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
+      <div class="seg" role="radiogroup" aria-label="สู้กันกี่คน"><label><input type="radio" name="count" id="n-2" value="2"><span>2 คน</span></label><label><input type="radio" name="count" id="n-3" value="3"><span>3 คน</span></label><label><input type="radio" name="count" id="n-4" value="4"><span>4 คน</span></label></div>
+      <button class="plain" id="train">ซ้อมก่อน</button></div>
   </div>
   <div id="between" class="sheet" hidden>
     <div class="big"><span id="b-title"></span><span id="b-score"></span></div>
