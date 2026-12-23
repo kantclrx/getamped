@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { SPEC, spec, fresh, load, plan, room, cap, heckler, close, CLAIM, HEAD, CAP } from '../js/chase.js'; import { LAWS } from '../js/loot.js';
+import { SPEC, spec, fresh, load, plan, room, cap, heckler, patience, close, CLAIM, HEAD, CAP } from '../js/chase.js'; import { LAWS } from '../js/loot.js';
 import { createWorld, step, NONE, ITEMS, MOVES } from '../js/sim.js'; import { KITS } from '../js/kits/index.js'; import { think, newBrain } from '../js/bot.js';
 const ALL = Object.keys(ITEMS), arena = (item, at = 0, s = fresh(5)) => { const q = room({ item, plan: plan(s, item, ALL, KITS) }, at, KITS), w = createWorld({ items: [item, q.foe], law: q.laws, seed: 9 }); w.f[1].hp = q.hp; w.time = HEAD; w.phase = 'fight'; w.pt = 0; return [w, q, s]; };
 
@@ -21,3 +21,10 @@ test('เก็บค้างไว้แล้วโหลดกลับไ�
   for (const raw of [null, '', 'null', '[]', '{"v":2}', '{"v":1,"seed":0,"live":{"item":"seal","at":2,"plan":[["cam","ice"],["flip","moon"]]}}', '{"v":1,"live":{"item":"seal","at":0,"plan":[["cam","constructor"],["flip","moon"]]}}', '{"v":1,"live":{"item":"seal","at":0,"plan":[["seal","ice"],["flip","moon"]]}}', '{"v":1,"live":{"item":"seal","at":0,"plan":"xx"},"seen":{"seal":[1,{}]},"told":[],"tally":{"won":-1,"hunts":"9"}}']) { const g = load(raw, ALL, ALL, 3); assert.equal(g.live, null); assert.equal(g.tally.hunts, 0); assert.ok(g.seed > 0); assert.equal(plan(g, 'seal', ALL, KITS).length, 2); }
 });
 test('นับผลครั้งเดียวต่อการทวงหนึ่งครั้ง', () => { const s = fresh(1); s.live = { item: 'kite', at: 0, plan: [] }; assert.equal(close(s, 'won').item, 'kite'); assert.equal(close(s, 'won'), null); assert.equal(s.tally.won, 1); for (const c of CLAIM) assert.ok(c.includes('{}')); });
+test('15 วิท้าย: วิ่งหนีเวลาหยุดและโจรพุ่งตาม แต่ยืนกันใกล้ๆ เวลาเดินปกติ', () => {
+  const run = (st, d, from, ev = []) => { const [w, q] = arena('seal'), p = patience(q.cap); let out = []; w.time = q.cap - from; const x = w.f[1].x = 0; w.f[1].z = 0; w.f[1].st = 'walk'; w.f[0].x = d; w.f[0].z = 0; w.f[0].st = st; for (let i = 0; i < from + 30 && !out.length; i++) { w.time++; out = p.tick(w, i % 60 ? [] : ev); } return { p, out, moved: w.f[1].x - x }; };
+  const flee = run('run', 5, 600); assert.equal(flee.out.length, 0); assert.ok(flee.p.flee && flee.p.held > 400 && flee.moved > 2);
+  for (const r of [run('guard', 2, 600), run('walk', 3, 600, [{ type: 'swing', id: 0 }]), run('walk', 7, 600, [{ type: 'hit', id: 0, to: 1 }]), run('run', 5, 120)]) { assert.equal(r.p.held, 0); assert.equal(r.out[0].winner, 0); assert.equal(r.moved, 0); }
+  const early = arena('seal'), p = patience(early[1].cap); early[0].f[0].st = 'run'; for (let i = 0; i < 25 * 60; i++) { early[0].time++; p.tick(early[0], []); } assert.equal(p.held, 0); // ก่อนช่วงท้าย ถอยได้ตามใจ
+});
+test('เจอโจรครั้งแรกจำไว้ เซฟเดิมที่เคยสู้แล้วนับว่าเคยเจอ', () => { const s = fresh(2); assert.equal(s.saw, 0); const old = JSON.parse(JSON.stringify(s)); delete old.saw; assert.equal(load(JSON.stringify(old), ALL, [], 1).saw, 0); old.tally.played = 2; assert.equal(load(JSON.stringify(old), ALL, [], 1).saw, 1); s.saw = 1; assert.equal(load(JSON.stringify(s), ALL, [], 1).saw, 1); });
