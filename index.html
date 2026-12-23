@@ -59,6 +59,11 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 @keyframes get{0%{scale:.2;rotate:-30deg}100%{scale:1;rotate:0deg}}
 [data-hunt="1"] .wins{visibility:hidden}#hud[data-hunt] #hunt-law{display:block}#hunt-law{display:none;position:absolute;left:50%;bottom:10px;translate:-50%;white-space:nowrap;margin:0}
 
+/* ปลุกพลัง: หน้าเลือก */
+#dare{background:radial-gradient(circle at 50% 120%,#5a2a86 0,#1d1226f7 62%);justify-content:center}#d-top{display:flex;gap:16px;align-items:center}#d-top>div{flex:1}#d-foe{width:clamp(84px,25vmin,170px);height:clamp(84px,25vmin,170px);object-fit:contain;flex:none;background:#5a2a86}#d-t,#d-why{text-wrap:balance}
+#d-two{display:grid;grid-template-columns:1fr 1.25fr;gap:12px}#d-two button{border:0;padding:0;text-align:left;display:flex;align-items:center;background:#33234a;color:var(--cream);box-shadow:inset 0 0 0 3px #6b5a7d}#d-two #d-yes{background:#471a3b;box-shadow:inset 0 0 0 3px var(--gold)}#d-two img{width:clamp(110px,40vmin,240px);height:clamp(130px,55vmin,300px);object-fit:contain;flex:none;margin:3px}
+#d-wake{background:repeating-conic-gradient(#ffc526 0 7.5deg,#ff9a2e 0 15deg)}#d-now{background:#4a3560}#d-two button>span{flex:1;padding:8px 14px}#d-two b{display:block;font-size:22px;line-height:1.35;text-wrap:balance}#d-two small{display:block;font-size:15px;line-height:1.4;margin-top:4px}#d-two small>span>span,#d-how>span,#d-keep>span,#d-why span{display:inline-block}#d-two i{font-style:normal;font-weight:600;color:var(--gold)}#d-two button:active{background:#5a2a86}#d-two button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+#h-wake{background:#33234a;padding:8px 12px 10px;display:flex;flex-direction:column;gap:8px}#h-wake p b{color:var(--gold)}#h-wake .card{border:0;padding:0;background:none;color:inherit}[data-after="woke"] #f-pic{width:clamp(136px,40vmin,320px)!important;height:clamp(136px,40vmin,320px)!important}
 /* โจรตามทวง */
 #shards{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #claim{background:radial-gradient(circle at 26% 50%,#1d122600 0 12%,#1d1226f2 62%),repeating-conic-gradient(from 3deg at 26% 50%,#5a2a86 0 5deg,#2b1640 5deg 11deg)}
@@ -163,7 +168,7 @@ fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .row input:checked+span{background:var(--red)}.row input:checked+span::after{left:28px;background:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 14px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.dim{color:#a996b8;font-weight:400}
 body:not(.touch) .t-only{display:none}
-@media(max-width:600px){#claim{background:radial-gradient(circle at 50% 36%,#1d122600 0 12%,#1d1226f2 62%),repeating-conic-gradient(from 3deg at 50% 36%,#5a2a86 0 5deg,#2b1640 5deg 11deg)}#c-top{flex-direction:column;gap:6px;align-items:stretch}#c-pic{align-self:center;width:74vw}#f-shades{grid-template-columns:1fr}#heckle{top:128px;max-width:78%}#hunt-law{bottom:auto!important;top:96px}#map-say{bottom:auto!important;top:184px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{flex:1 0 100%}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
+@media(max-width:600px){#d-two{grid-template-columns:1fr}#d-two img{width:30vw;height:36vw}#d-two #d-wake{width:42vw;height:50vw}#d-yes{order:1}#claim{background:radial-gradient(circle at 50% 36%,#1d122600 0 12%,#1d1226f2 62%),repeating-conic-gradient(from 3deg at 50% 36%,#5a2a86 0 5deg,#2b1640 5deg 11deg)}#c-top{flex-direction:column;gap:6px;align-items:stretch}#c-pic{align-self:center;width:74vw}#f-shades{grid-template-columns:1fr}#heckle{top:128px;max-width:78%}#hunt-law{bottom:auto!important;top:96px}#map-say{bottom:auto!important;top:184px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{flex:1 0 100%}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
 @media(max-width:600px){#foes{flex-direction:column;gap:5px;top:8px;right:10px}.foe{flex:none;max-width:none;width:100%}.foe p{font-size:12px;line-height:15px;margin:0 0 1px;padding-right:30px}.foe .bar{height:12px}.foe .bar i{inset:2px}.foe .gauge{height:5px;padding:1px}.foe{position:relative}.foe .wins{position:absolute;right:0;top:1px;margin:0;gap:3px}.foe .wins::before,.foe .wins::after{width:11px}}
 @media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px;padding:6px 22px}.line{gap:8px 8px}#intro .seg span{padding:0 11px}.plain{padding:4px 12px}#g-foe{width:88px;height:88px}#g-road li{line-height:22px}}
 @media(prefers-reduced-motion:reduce){#c-pic,#heckle{animation:none}#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
@@ -255,6 +260,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div id="h-bet" hidden></div>
     <div id="h-chase" hidden></div>
     <div id="h-list"></div>
+    <div id="h-wake" hidden></div>
     <p id="h-count"></p>
     <ul id="h-own"></ul>
     <div class="line"><button class="plain" id="h-back">หน้าแรก</button></div>
@@ -279,9 +285,16 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div class="line"><button class="main" id="f-back" hidden>ไปชิงคืน</button><button class="plain" id="f-redo" hidden>แก้มือ</button><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
     <p id="f-tally"></p>
   </div>
+  <div id="dare" class="sheet" hidden role="dialog" aria-labelledby="d-t" aria-describedby="d-why">
+    <div id="d-top"><img id="d-foe" alt="จอมโจร"><div><div class="big" id="d-t"></div><p id="d-why"></p></div></div>
+    <div id="d-two">
+      <button id="d-no"><img id="d-now" alt=""><span><b>เก็บของกลับบ้าน</b><small id="d-keep"></small></span></button>
+      <button id="d-yes"><img id="d-wake" alt=""><span><b>เสี่ยงปลุกพลัง</b><small id="d-how"></small><small><i>ชนะ</i> <span id="d-win"></span></small><small><i>แพ้</i> <span id="d-lose"></span></small></span></button>
+    </div>
+  </div>
   <div id="claim" class="sheet" hidden role="alertdialog" aria-labelledby="c-say">
-    <div id="c-top"><img id="c-pic" alt="จอมโจร"><div><div class="big" id="c-say"></div><p>ล้มเขาให้ได้ หรือรอดให้ครบ 45 วินาที</p>
-    <div class="line"><button class="main" id="c-go">เข้ามาเลย!</button><button class="plain" id="c-no">ข้าม</button></div></div></div>
+    <div id="c-top"><img id="c-pic" alt="ลูกน้องโจร"><div><div class="big" id="c-say"></div><p>ลูกน้องโจรมายกซ้อมหนึ่งยก แพ้ชนะก็ไม่เสียอะไร</p>
+    <div class="line"><button class="main" id="c-go">ลองของเลย!</button><button class="plain" id="c-no">ข้ามยกซ้อม</button></div></div></div>
   </div>
   <canvas id="shards" hidden aria-hidden="true"></canvas>
   <div id="rooms" class="sheet" hidden>
