@@ -3,7 +3,7 @@
 //
 // พื้น = แผ่นหลายแผ่นเรียงกัน วางทับหรือเจาะทิ้งทีละแผ่นตามลำดับ   แผ่นมีสองทรง: สี่เหลี่ยมมุมมน (วงกลมคือแผ่นที่มุมมนเท่าครึ่งกว้าง) กับลิ่ม
 // ของทุกชิ้นคิดแบบเดิมได้: r = rad(w, x, z) เทียบกับ w.R   r > w.R = ไม่มีพื้น   r > w.R - 2 = ห่างขอบไม่ถึงสองเมตร   ในลานกลม rad คือระยะจากกลางสนามเหมือนเดิมทุกบิต
-import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js';
+import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { pizza } from './maps/pizza.js';
 const { sin, cos, min, max, abs, floor, PI } = DMath, HZ = 60, hyp = DMath.hypot, mix = (a, b, u) => a + (b - a) * u;
 /* ---------- แผ่น ----------
    more: cut = เจาะทิ้ง   flow [x, z] = สายพาน พาคนไปกี่เมตรต่อวินาที   hot 0-1 = กำลังจะหาย (ภาพใช้)   tone = สีที่ภาพใช้   w <= 0 = ตอนนี้ไม่มีแผ่นนี้ */
@@ -23,6 +23,7 @@ export const MAPS = {
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
   wide: { name: 'ลานกว้าง', seats: [4, 8], close: [35 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
+  pizza: pizza({ disc, wedge, cut, M: DMath }),
 };
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;
@@ -97,7 +98,10 @@ export function ride(a, b, flow) {
 /* ---------- ให้บอต ---------- */
 // จุดยืนดีๆ ใกล้ตัว: ลึกเข้าไปในแผ่นที่กว้างพอ
 export function haven(w, x, z) {
-  if (isRound(w)) return [0, 0]; const g = ground(w); let b = null, bd = 1e9; for (const p of g) if (!p.cut && p.m > 0) { const d = edge(p, x, z)[0] + (p.m < 2 ? 6 : 0) + p.hot * 8; if (d < bd) { bd = d; b = p; } } if (!b) return [0, 0];
+  if (isRound(w)) return [0, 0]; const g = ground(w), bad = (x, z) => { const i = under(g, x, z); return i < 0 || g[i].hot > .35 || probe(g, x, z).d > -.8; };
+  // แผ่นที่ยืนอยู่กำลังจะหาย: ไปจุดใกล้สุดที่ยังอยู่ดี
+  { const i = under(g, x, z); if (i >= 0 && g[i].hot > .35) for (let r = 1.5; r < 14; r += 1.5) for (let k = 0; k < 16; k++) { const X = x + sin(k * PI / 8) * r, Z = z + cos(k * PI / 8) * r; if (!bad(X, Z)) return [X, Z]; } }
+  let b = null, bd = 1e9; for (const p of g) if (!p.cut && p.m > 0) { const d = edge(p, x, z)[0] + (p.m < 2 ? 6 : 0) + p.hot * 8; if (d < bd) { bd = d; b = p; } } if (!b) return [0, 0];
   if (b.pie) return tuck(g, b.x + b.s * b.w * .6, b.z + b.k * b.w * .6, 1.5);
   const dx = x - b.x, dz = z - b.z, q = min(b.m * .6, 5), X = max(-(b.w - q), min(b.w - q, dx * b.k - dz * b.s)), Z = max(-(b.h - q), min(b.h - q, dx * b.s + dz * b.k)); return tuck(g, b.x + X * b.k + Z * b.s, b.z + Z * b.k - X * b.s, min(1.5, b.m * .6));
 }
