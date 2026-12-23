@@ -9,7 +9,7 @@ const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 
 const SERVE = ['pan_e', 'pan_t', 'pan_b'], TUNED = { pan_3: 1, pan_d: 1, pan_r: 1, pan_j: 1, pan_g2: 1 }, FLIP = { pan_3: 1, pan_r: 1, pan_j: 1 }; // TUNED = ผลเปลี่ยนตามไข่  FLIP = โดนแล้วไข่พลิกเริ่มใหม่
 
 const flip = (S, w, f, how) => { f.k.t = 0; S.emit(w, 'pan.flip', { id: f.id, how }); };
-const ouch = (S, w, f) => { const k = f.k; k.o = 0; k.t = 0; k.by = -1; S.start(w, f, 'pan_ow', S.NONE); if (!w.practice) f.hp = S.Math.max(1, f.hp - 2); S.emit(w, 'pan.ouch', { id: f.id, x: f.x, z: f.z }); };
+const ouch = (S, w, f) => { const k = f.k; k.o = 0; k.t = 0; k.by = -1; S.start(w, f, 'pan_ow', S.NONE); S.cost(w, f, 2); S.emit(w, 'pan.ouch', { id: f.id, x: f.x, z: f.z }); };
 // ไข่ดิบแตกบนพื้น วางได้สองแผ่น
 function splat(S, w, f, x, z) { const k = f.k, [px, pz] = S.inside(w, x, z, .5); if (k.p.length > 1) k.p.shift(); k.p.push([px, pz, 0, 0]); S.emit(w, 'pan.splat', { id: f.id, x: px, z: pz }); return [px, pz]; }
 const who = (w, id) => w.f.find(o => o.id === id && !o.out); // จำคนด้วยเลขประจำตัว คนอื่นเข้ามาใกล้กว่าก็ไม่สลับเป้า
@@ -121,7 +121,7 @@ const PAN = {
     if (k.s === 2) { k.o = 1; S.emit(w, 'pan.blaze', { id: f.id, x: o.x, z: o.z }); } else if (FLIP[m.id] && m.id !== 'pan_r') flip(S, w, f, 1);
   },
   // โดนตีตอนไข่ไหม้ = ไฟลุกใส่มือตัวเอง   โดนซัดปลิว = ไข่พลิก เย็นลง
-  hurt(S, w, o, f, m, r) { const k = o.k; k.by = -1; k.o = 0; if (stage(k) === 2 && !r.ko) { k.t = 0; if (!w.practice) o.hp = S.Math.max(1, o.hp - 3); S.emit(w, 'pan.flare', { id: o.id, x: o.x, z: o.z }); } else if (m.up) k.t = 0; },
+  hurt(S, w, o, f, m, r) { const k = o.k; k.by = -1; k.o = 0; if (stage(k) === 2 && !r.ko) { k.t = 0; S.cost(w, o, 3); S.emit(w, 'pan.flare', { id: o.id, x: o.x, z: o.z }); } else if (m.up) k.t = 0; },
   tick(S, w, f) {
     const k = f.k, M = S.Math, at = f.st === 'atk', free = ['idle', 'walk', 'run'].includes(f.st);
     if (w.phase === 'fight' && !f.stop && (free || f.st === 'jump' || at && f.move !== 'pan_ow' && f.move !== 'pan_u' && !(f.move === 'pan_c')) && !k.o) { const s = stage(k); k.t++; if (stage(k) !== s) S.emit(w, 'pan.cook', { id: f.id, n: stage(k) }); }
@@ -135,7 +135,7 @@ const PAN = {
     // วิ่งเหยียบไข่: ลื่น ไม่เลือกว่าใคร
     for (const o of w.f) { if (o.out || o.y > .05 || o.st !== 'run' || o.stop) continue; const p = k.p.find(p => p[2] > 8 && !p[3] && S.hyp(p[0] - o.x, p[1] - o.z) < SLICK); if (!p || (o !== f && S.safe(o))) continue;
       k.p = k.p.filter(q => q !== p); const v = S.hyp(o.vx, o.vz) || 1, dx = o.vx / v, dz = o.vz / v; S.emit(w, 'pan.slip', { id: f.id, to: o.id, x: o.x, z: o.z, own: o === f ? 1 : 0 });
-      if (o !== f) S.land(w, f, o, S.MOVES.pan_slip, dx, dz, true); else { if (!w.practice) o.hp = S.Math.max(1, o.hp - 3); S.set(f, 'air'); f.vx = dx * 4.4; f.vz = dz * 4.4; f.vy = 4.2; f.y = .05; f.react = 'launch'; f.bounce = 0; f.landed = false; } }
+      if (o !== f) S.land(w, f, o, S.MOVES.pan_slip, dx, dz, true); else { S.cost(w, o, 3); S.set(f, 'air'); f.vx = dx * 4.4; f.vz = dz * 4.4; f.vy = 4.2; f.y = .05; f.react = 'launch'; f.bounce = 0; f.landed = false; } }
     if (k.by >= 0) grab(S, w, f);
     if (at && f.move === 'pan_u' && f.t < 22) { const g = k.g; if (g.by < 0) g.by = S.nearest(w, f)?.id ?? -1; const e = who(w, g.by); if (e) { [g.x, g.z] = S.inside(w, e.x, e.z, 1); f.face = S.dirTo(f, e); } } // เล็งหลังทุกคนขยับแล้ว ใครอยู่ลำดับไหนจึงเท่ากัน
     if (k.g.t > 0) { const g = k.g, o = who(w, g.by); if (g.t > 20 && o) { const [x, z] = S.inside(w, o.x, o.z, .6); g.x += (x - g.x) * .12; g.z += (z - g.z) * .12; }
