@@ -15,7 +15,7 @@ export class Sound {
     const sh = this.drive = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.6); sh.curve = cv; sh.connect(this.out);
   }
   mute(v) { this.on = !v; if (this.out) this.out.gain.value = v ? 0 : .85; }
-  env(g, t, a, peak, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  env(g, t, a, peak, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak * (this.vol ?? 1), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   tone(f0, f1, d, v, { at = 0, type = 'sine', dirty = true, wet = 0, a = .001 } = {}) {
     const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * .8); this.env(g, t, a, v, d);

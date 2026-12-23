@@ -1,9 +1,9 @@
 // ภาพของเข็มขัดฮีโร่: หัวเข็มขัดเป็นโรงละครจิ๋วมีตากับหนวด (ท่านโฆษก) ม่านเขียวกำมะหยี่ หลอดไฟหน้าโรง และระเบิดกระดาษแข็งปักไม้โผล่หลังฉาก
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SCENE, LOOK, HERO, ZONE } from './hero.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SCENE, LOOK, HERO, ZONE } from './hero.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BULB = '#fff0b8', GREEN = '#0c8f68', DEEP = '#075a44', COPPER = '#e8853a', INK = '#1c1a17', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const NO = { toArray() {} }; // เอฟเฟกต์สีเดียว ไม่ใช้สีรอง
-const ACT = [null, null], POSE = ['hero_s', 'hero_h'], TURN = ['hero_x', 'hero_r'];
+const ACT = [], star = (w, f) => w.f.length > 2 && f.k.n > 0 && w.f[f.k.by] && !w.f[f.k.by].out ? w.f[f.k.by] : nearest(w, f), POSE = ['hero_s', 'hero_h'], TURN = ['hero_x', 'hero_r'];
 
 /* ---------- ท่าทาง ---------- */
 const stand = { h: [0, .76, 0], hr: [0, 0, 0], c: [-.16, 0, 0], n: [.02, 0, 0], R: [-.52, .84, .02], L: [.52, .84, .02], r: [-.27, .09, -.04], l: [.27, .09, .06], rp: 0, lp: 0, rs: 1, ls: 1 };
@@ -143,7 +143,7 @@ export default {
     if (f.k.h && MOVES[id].far && t > MOVES[id].from - 3 && t <= MOVES[id].to && t % 2 === 0) { V.fx.add({ k: 'hero_bit', cb: NO, p: vec(V, f.x, f.y + .9, f.z), v: vec(V, rnd(-.6, .6), rnd(-.4, 1), rnd(-.6, .6)), g: 4, w: .13, h: .13, life: .5, rot: rnd(0, 6), dr: 6, ca: t % 4 ? c.b : c.o, z: 3 }); }
   },
   tick(V, f, a) {
-    ACT[f.id] = a; const k = f.k, c = paint(V), n = V.w.tick; if (k.n > 0 && n % 3 === 0) { const o = V.w.f.find(q => q !== f && !q.out); if (o) V.fx.add({ k: 'hero_spark', cb: NO, p: vec(V, o.x + rnd(-.28, .28), o.y + 1.35 + rnd(-.1, .2), o.z + rnd(-.28, .28)), v: vec(V, rnd(-.8, .8), rnd(.4, 1.6), rnd(-.8, .8)), g: 4, w: .10 + k.n * .03, h: .10 + k.n * .03, w1: .03, h1: .03, life: .3, s: rnd(0, 1), ca: c.o, z: 5 }); }
+    ACT[f.id] = a; const k = f.k, c = paint(V), n = V.w.tick; if (k.n > 0 && n % 3 === 0) { const o = star(V.w, f); if (o) V.fx.add({ k: 'hero_spark', cb: NO, p: vec(V, o.x + rnd(-.28, .28), o.y + 1.35 + rnd(-.1, .2), o.z + rnd(-.28, .28)), v: vec(V, rnd(-.8, .8), rnd(.4, 1.6), rnd(-.8, .8)), g: 4, w: .10 + k.n * .03, h: .10 + k.n * .03, w1: .03, h1: .03, life: .3, s: rnd(0, 1), ca: c.o, z: 5 }); }
   },
   hit(V, e) { if (e.move === 'hero_n3' || e.move === 'hero_uf' || e.move === 'hero_b3') V.shake(.5); const s = V.snd; if (s.ready() && !/_[bnu]/.test(e.move)) s.tone(180, 90, .08, .3, { type: 'triangle' }); },
   glow(G, f, t, time) { if (f.k.h) G.set(GREEN).multiplyScalar(f.k.t < 120 && Math.floor(time * 6) % 2 ? .32 : .10); },
@@ -194,7 +194,7 @@ export default {
     const mark = add(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p), an = atan(p.y, p.x), n = 14., f = fract(an / 6.28318 * n + uTime * .6) - .5; float d = length(vec2(f * 6.28318 * .84 / n, r - .84)) - .085, x = max(min(abs(p.x - p.y), abs(p.x + p.y)) - .12, r - .55), a = step(min(d, x), 0.); if (a < .5) discard; gl_FragColor = vec4(x < 0. ? vec3(.91, .52, .23) : d > -.026 ? vec3(.11, .10, .09) : vec3(1., .94, .72), 1.); }`); mark.renderOrder = 1;
     const all = [...suit, ...fallen].flatMap(p => p.on.flatMap(o => o.m)).concat(sticks.flat(), crowd, clock, [back, beam, mark]), hide = () => { for (const m of all) m.visible = false; }, show = (p, A) => { for (const o of p.on) for (const m of o.m) { m.visible = true; m.matrix.copy(A.m[o.n]); m.matrixWorldNeedsUpdate = true; } }; let wind = 0;
     return { hide, update(f, seen, { time, w }) {
-      hide(); if (f.out) return; const k = f.k, A = ACT[f.id], me = seen[f.id] || f, at = f.st === 'atk', id = at ? f.move : '', o = w.f.find(q => q !== f && !q.out);
+      hide(); if (f.out) return; const k = f.k, A = ACT[f.id], me = seen[f.id] || f, at = f.st === 'atk', id = at ? f.move : '', o = star(w, f);
       if (A && k.h) { const v = Math.hypot(f.vx, f.vz) + Math.abs(f.vy) * .4, boomed = at && (k.e && f.t - k.e < 14 || id === 'hero_x' && f.t > 19 && f.t < 34) ? .55 : 0; wind += (clamp(.10 + v * .055 + boomed, 0, .85) - wind) * .14; u.uWind.value.set(wind, time, 0); for (const p of suit) show(p, A); }
       if (A && k.d > 0) for (const p of fallen) show(p, A);
       // เวลาฮีโร่ที่เหลือ: หลอดไฟรอบเท้าดับทีละดวง
