@@ -1,7 +1,7 @@
 // รายการท่าและของทั้งหมด เวลาเป็น tick (60 = 1 วินาที)
 // kind: light = กันได้ / skill = ทำลายกัน   from-to = ช่วงที่โดนได้   next = ต่อท่าได้เมื่อโดน   len = จบท่า
 // lv: 1 เบา 2 กลาง 3 หนัก (มี impact frame)   shape: front (หมัด) cone (พัด) round (รอบตัว)
-import { KITS } from './kits/index.js';
+import { KITS } from './kits/index.js'; import { DROP_MOVES } from './drops.js';
 const L = { kind: 'light', lv: 1, y: 1.25, side: .75 }, S = { kind: 'skill', lv: 2, y: 1.15, side: .85 };
 export const MOVES = {
   // ท่าพื้นฐาน ใช้เมื่อของชิ้นนั้นไม่มีท่าในช่องนั้น
@@ -82,7 +82,7 @@ export const MOVES = {
 };
 // ท่าของของรุ่นใหม่: เขียน light: 1 หรือ skill: 1 แล้วได้ค่าพื้นฐานชุดเดียวกับข้างบน
 for (const id in KITS) for (const [k, { light, skill, ...m }] of Object.entries(KITS[id].moves)) MOVES[k] = { ...(skill ? S : L), ...m, kit: id };
-for (const k in MOVES) MOVES[k].id = k;
+Object.assign(MOVES, DROP_MOVES); for (const k in MOVES) MOVES[k].id = k;
 export const BEAT = 48; // หนึ่งจังหวะ = 0.8 วินาที
 
 export const SLOTS = [
