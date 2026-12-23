@@ -118,7 +118,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px;top:30%}
 #call.pop{animation:ko 1.25s both}
 @keyframes ko{0%{opacity:0;scale:2.6;rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
-#tag{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0 -3em}
+#tag{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0}
 #tag[data-good="1"]{-webkit-text-stroke-color:#0a6f86}#tag.pop{animation:tag .75s both}
 @keyframes tag{0%{opacity:1;scale:1.5}16%,70%{opacity:1;scale:1}100%{opacity:0}}
 #keys{position:absolute;left:50%;bottom:12px;translate:-50%;margin:0;padding:5px 16px;background:var(--ink);color:var(--cream);font-size:14px;white-space:nowrap}

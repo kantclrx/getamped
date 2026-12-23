@@ -21,6 +21,7 @@ function watch(w, b, s, L) {
   }
   if (w.tick - h.at > 480) h.rep = 0; return h;
 }
+const again = (b, s) => b.hab?.mv.slice(0, -1).includes(s.move); // ท่าที่เห็นอยู่เพิ่งใช้ไปในสองท่าก่อนหน้า
 function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   const h = b.hab, n = h.mv.length;
   if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
@@ -186,7 +187,8 @@ function plan(w, id, b, level) {
   // อ่านท่าที่เห็น (ช้ากว่าจริง) แล้วตัดสินใจครั้งเดียวต่อท่า
   if (s.st === 'atk' && s.seq !== b.seen && d < (MOVES[s.move].flash ? 7.4 : 3.4)) {
     b.seen = s.seq; const m = MOVES[s.move], x = R();
-    if (m.parry) { b.plan = 'wait'; b.until = w.tick + 16; }
+    if (m.cut && again(b, s)) { b.held = 0; b.plan = ''; } // ทิ้งป้ายซ้ำอีกแล้ว: ท่านี้ไม่มีอะไรให้ปัดหรือกัน อย่ามัวรอ
+    else if (m.parry) { b.plan = 'wait'; b.until = w.tick + 16; }
     else if (m.kind === 'light') { if (x < L.block) b.held = 20 + Math.floor(R() * 14); }
     else if (x < L.parry && !(b.hab?.rep >= 2 && m.hold && b.hab.mv.includes(m.hold))) { q.guard = true; q.skill = true; return q; } // คนที่ชอบง้างหลอกแล้วเปลี่ยนท่า ไม่ปัดตาม
     else if (x < L.parry + .35) { b.plan = 'back'; b.until = w.tick + 20; }
@@ -199,6 +201,7 @@ function plan(w, id, b, level) {
   if (me.ult >= 100 && d < 5 && R() < .03 * L.spice) { q.ult = true; return q; }
   // ลงโทษคนที่กันลมหรือพลาด
   const open = s.st === 'lower' || s.st === 'stun' || (s.st === 'atk' && s.t > (MOVES[s.move].to || MOVES[s.move].parry?.win || 0) + 2);
+  if (s.st === 'atk' && MOVES[s.move].cut && again(b, s) && d < 3 && !(o.cut && o.cut.t > 8 && Math.hypot(o.cut.x - me.x, o.cut.z - me.z) < d)) { if (d < MOVES[slotsOf(me).atk].reach + .4) { if (R() < L.rate * 4) q.atk = true; } go(nx, nz, d > 2); return q; } // ป้ายไม่ได้ขวางอยู่: เข้าไปตีตอนเขายังไถลไม่จบ
   if (b.plan === 'wait' && w.tick < b.until) { if (d < 1.6) go(-nx * .6, -nz * .6); return q; }
   if (b.plan === 'back' && w.tick < b.until) { go(-nx, -nz); return q; }
   if (me.item === 'glove' && !live(me)) {
