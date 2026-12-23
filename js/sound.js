@@ -2,8 +2,13 @@
 const r = (a, b) => a + Math.random() * (b - a);
 export class Sound {
   constructor() { this.on = true; }
-  unlock() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+  // firm = เรียกจากจังหวะที่เบราว์เซอร์นับว่าเป็นการแตะจริง (ยกนิ้ว คลิก)  iPhone ไม่นับจังหวะนิ้วเริ่มแตะ
+  // กลับจากแอปอื่นหรือสายเข้า iPhone บางรุ่นค้างที่ interrupted ปลุกแล้วไม่ตื่นเกินวินาทีครึ่ง ให้สร้างใหม่ทั้งชุด
+  unlock(firm = false) {
+    if (this.ctx) {
+      if (this.ctx.state === 'running') { this.stuck = 0; return; } this.ctx.resume().then(() => { this.stuck = 0; }).catch(() => {}); if (!firm) return;
+      const t = performance.now(); if (!this.stuck) this.stuck = t; if (t - this.stuck < 1500 || (this.redo = (this.redo || 0) + 1) > 5) return; this.stuck = 0; this.ctx.close().catch(() => {}); this.ctx = null;
+    }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC({ latencyHint: 'interactive' });
     this.out = c.createGain(); this.out.gain.value = this.on ? .85 : 0;

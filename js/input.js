@@ -11,6 +11,8 @@ export class Input {
       id = e.pointerId; const b = stick.parentElement.getBoundingClientRect(); ox = e.clientX; oy = e.clientY;
       stick.style.left = ox - b.left + 'px'; stick.style.top = oy - b.top + 'px'; stick.style.bottom = 'auto'; e.preventDefault();
     });
+    // Safari: ลากจากขอบจอแล้วย้อนหน้า และแตะสองทีค้างแล้วแว่นขยายขึ้น  touch-action ห้ามไม่ได้ ต้องกันที่ touchstart  ปุ่มทั่วไปยังกดได้ตามปกติ
+    if ('ongesturestart' in window) stage.addEventListener('touchstart', e => { if (this.on && e.cancelable && (e.target.closest('.btn') || !e.target.closest('button,a,input,label,summary,select'))) e.preventDefault(); }, { passive: false });
     addEventListener('pointermove', e => {
       if (e.pointerId !== id) return;
       let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
