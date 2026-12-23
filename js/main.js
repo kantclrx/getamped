@@ -86,7 +86,7 @@ const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }
 let dropTold = 0;
 const EV = {
   // ของที่ตกจากรอยแยก
-  dropsoon(e) { fx.rift(e.x, 3.5, e.z, 1.3); snd.tear(); if (dropTold++ < 3) tag({ x: e.x, y: 1.6, z: e.z }, THINGS[e.what].name + 'จะตกตรงนี้', 1); },
+  dropsoon(e) { fx.rift(e.x, 2.45, e.z, 1.3); snd.tear(); if (dropTold++ < 3) tag({ x: e.x, y: 1.6, z: e.z }, THINGS[e.what].name + 'จะตกตรงนี้', 1); },
   dropland(e) { fx.land({ x: e.x, z: e.z, f: 12 }); snd.land(10); if (e.what === 'bell') snd.bong(.5); shake(.2); },
   dropget(e) { snd.grab(); fx.add({ k: 'ring', p: new V(e.x, 1, e.z), w: .4, h: .4, w1: 1.3, h1: 1.3, life: .2, ca: fxC.white, cb: fxC.orange, z: 6 }); if (!e.id) tag({ x: e.x, y: 1.7, z: e.z }, 'กดตี = ' + THINGS[e.what].word, 1); },
   droplost(e) { snd.pop(); fx.dust(e.x, e.z, 5, 3, .2); if (!w.f.some(f => f.out)) tag({ x: e.x, y: 1.4, z: e.z }, 'หลุดมือ!', 0); },
@@ -99,7 +99,7 @@ const EV = {
   dropeat(e) { snd.inflate(); fx.pulse(e.x, e.z, 1.2); acts[e.id].squash = -.25; tag({ x: e.x, y: 1.9, z: e.z }, 'พองงง!', 1); },
   dropboing(e) { snd.pop(); acts[e.to].squash = .16; fx.block(e); },
   dropsoft(e) { snd.deflate(.4); if (!e.id) tag({ x: e.x, y: 1.9, z: e.z }, 'ลมจะออกทางก้น!', 0); },
-  dropleak(e) { snd.deflate(1.4); for (let i = 0; i < 9; i++) fx.add({ k: 'smoke', p: new V(e.x - e.dx * .3, .7 + Math.random() * .4, e.z - e.dz * .3), v: new V(-e.dx * (2 + Math.random() * 5) + Math.random() - .5, Math.random() * 1.2, -e.dz * (2 + Math.random() * 5) + Math.random() - .5), w: .3, h: .3, w1: .9, h1: .9, life: .45, rot: Math.random() * 6, ca: fxC.white, cb: fxC.dust, z: 3 }); },
+  dropleak(e) { snd.deflate(1.4); for (let i = 0; i < 9; i++) fx.add({ k: 'smoke', p: new V(e.x - e.dx * .3, .7 + Math.random() * .4, e.z - e.dz * .3), v: new V(-e.dx * (2 + Math.random() * 5) + Math.random() - .5, Math.random() * 1.2, -e.dz * (2 + Math.random() * 5) + Math.random() - .5), w: .3, h: .3, w1: .9, h1: .9, life: .45, rot: Math.random() * 6, ca: fxC.white, cb: fxC.orange, z: 3 }); },
   dropburst(e) { hitAt.set(e.x, e.y, e.z); fx.crash(e, false); snd.hit(2); snd.pop(); shake(.45); tag(e, 'เจาะลม!', e.to ? 1 : 0); },
   dropsong(e) { snd.charged(); call('แย่งเก้าอี้!', 1); },
   dropseat(e) { snd.block(); fx.pulse(e.x, e.z, .9); },
