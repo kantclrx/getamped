@@ -189,7 +189,8 @@ const MAG = {
 for (const m of Object.values(MAG.moves)) m.notrail = 1; // ชิ้นนี้วาดรอยเอง
 
 /* ---------- หน้าคู่กัดที่หลุดไปลอย ---------- */
-function spring(S, w, f, g) { const v = f.k.v; g.vy = PAD.up; v.n++; v.h = 10; paint(w, g, v.p); ev(S, w, 'spring', f, g, { p: v.p, y: v.y, n: v.n }); if (v.n > PAD.n) { f.k.v = null; ev(S, w, 'padout', { id: f.id, x: v.x, z: v.z }, null, { y: v.y, p: v.p }); } }
+// เจ้าของเหยียบซ้ำได้ทีเดียวแล้วหน้าหายไป จะได้ไม่ลอยค้าง   เบี่ยงตัวออกแทน หน้าก็อยู่ให้คนอื่นใช้ต่อ
+function spring(S, w, f, g) { const v = f.k.v; g.vy = PAD.up; v.n++; v.h = 10; paint(w, g, v.p); ev(S, w, 'spring', f, g, { p: v.p, y: v.y, n: v.n }); if (v.n > PAD.n || g === f && v.t > 0) { f.k.v = null; ev(S, w, 'padout', { id: f.id, x: v.x, z: v.z }, null, { y: v.y, p: v.p }); } }
 function pad(S, w, f) {
   const k = f.k, v = k.v; if (k.vc > 0) k.vc--; if (!v) return; if (v.h > 0) v.h--;
   if (++v.t > PAD.life) { k.v = null; ev(S, w, 'padout', { id: f.id, x: v.x, z: v.z }, null, { y: v.y, p: v.p }); return; }

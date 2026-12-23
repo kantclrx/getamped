@@ -102,3 +102,7 @@ for (const seat of [0, 1]) test('เศษที่กำลังพุ่ง�
   const at = m.k.s[0].x, y = m.hp; assert.equal(MAG_KIT.flying(m).length, 1); T(8); assert.equal(m.k.s[0].x, at); assert.equal(m.k.s[0].t, 3);
   const ev = T(50, i => i === 0 ? { skill: true } : {}); assert.ok(ev.some(e => e.type === 'mag.own'), 'เศษวิ่งกลับมาโขกเจ้าของ'); assert.ok(m.hp < y);
 });
+test('ถีบหน้าแล้วไม่ขยับเลย เด้งซ้ำได้อีกทีเดียว กลับมายืนใน 2 วินาที', () => {
+  const w = world(8), ev = run(w, 130, i => ({ jump: i === 0, skill: i === 10 })); assert.equal(of(ev, 'spring').length, 2); assert.equal(of(ev, 'padout').length, 1); assert.equal(w.f[0].k.v, null); assert.ok(['idle', 'walk'].includes(w.f[0].st), w.f[0].st);
+  const b = world(8); run(b, 60, i => ({ jump: i === 0, skill: i === 10, x: i > 22 ? -1 : 0 })); assert.ok(b.f[0].k.v, 'เบี่ยงออกแล้วหน้ายังลอยอยู่ให้คนอื่นใช้');
+});
