@@ -30,7 +30,7 @@ export const LAB = {
     start: () => ({ d: [0, 0, 0, 0, 0, 0], v: [0, 0, 0, 0, 0, 0] }), fits: m => nums(m.d, 6) && nums(m.v, 6),
     tick(S, w, m, strikes) { const hit = m.d.map((d, i) => S.struck(strikes, sin(i * PI / 3) * (5.2 + d), cos(i * PI / 3) * (5.2 + d), .6)); return { d: m.d.map((d, i) => max(0, min(4, d + m.v[i] - .004))), v: m.v.map((v, i) => hit[i] ? .16 : max(0, v - .004)) }; } },
   // กติกาที่ไม่เกี่ยวกับพื้น: ใครถือจุดแดงโดนแมวตบ
-  l_cat: { round: 1, close: [35 * 60, 30 * 60], R: q => (q.n > 5 ? 10 : 8.6) * (1 - .6 * q.u), start: () => ({ by: -1, t: 0, x: 0, z: 0 }), fits: m => ['by', 't', 'x', 'z'].every(k => isNum(m[k])) && Number.isInteger(m.by),
+  l_cat: { round: 1, say: 'ตีใคร จุดแดงย้ายไปที่คนนั้น', close: [35 * 60, 30 * 60], R: q => (q.n > 5 ? 10 : 8.6) * (1 - .6 * q.u), start: () => ({ by: -1, t: 0, x: 0, z: 0 }), fits: m => ['by', 't', 'x', 'z'].every(k => isNum(m[k])) && Number.isInteger(m.by),
     tick(S, w, m) {
       let by = m.by, { x, z } = m; const t = (m.t + 1) % 480; for (const e of w.events) if (e.type === 'hit' && e.id >= 0 && !e.guard && t < 360 && (by < 0 || by === e.id && near(w.f[e.to], w.f[e.id].x, w.f[e.id].z) < 3)) by = e.to;
       if (by >= 0 && w.f[by].out) by = -1; if (by >= 0 && t < 420) { x = w.f[by].x; z = w.f[by].z; }

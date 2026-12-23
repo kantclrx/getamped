@@ -36,7 +36,7 @@ export class Ground {
     this.side = add(flat(), `uniform vec4 uBox; varying vec3 vQ; void main(){ vQ = vec3(uBox.x + position.x * (uBox.z + 11.), -${DEEP}, uBox.y + position.z * (uBox.w + 11.)); gl_Position = projectionMatrix * viewMatrix * vec4(vQ, 1.); }`, `${GROUND}
     varying vec3 vQ; float lip(float y){ return y > -.7 ? .33 : mix(.05, -1.5, (-y - .7) / ${(DEEP - .7).toFixed(2)}); }
     void main(){
-      vec3 D = vQ - cameraPosition; if (D.y > -.01) discard; vec2 a = (cameraPosition + D * (cameraPosition.y / -D.y)).xz, H = vQ.xz - a; float l = length(H), s = 0., y = 0., hit = 0.; if (l > 30.) discard;
+      vec3 D = vQ - cameraPosition; if (D.y > -.01) discard; vec2 a = (cameraPosition + D * (cameraPosition.y / -D.y)).xz, H = vQ.xz - a; float l = length(H), s = 0., y = 0., hit = 0.; if (l > 30. || ground(a) < .3) discard; // ใต้แผ่นบน มองไม่เห็น ไม่ต้องไล่
       for (int i = 0; i < 18; i++) { y = -${DEEP} * s; float g = ground(a + H * s) - lip(y); if (g < .012) { hit = 1.; break; } s += max(g, .015) / l; if (s > 1.) break; }
       if (hit < .5) discard; if (abs(uInk) > .5) { float k = inkWorld(); gl_FragColor = vec4(vec3(uInk > 0. ? 1. - k * .96 : k), 1.); return; }
       vec2 p = a + H * s, h = vec2(.03, 0.); vec3 N = normalize(vec3(ground(p + h) - ground(p - h), y > -.7 ? .001 : -.02, ground(p + h.yx) - ground(p - h.yx)) + 1e-5); float d = dot(N, ${LIGHT}), along = p.x * N.z - p.y * N.x;
