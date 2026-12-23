@@ -1,0 +1,15 @@
+// ค่าเดินซ้ำของตะลุมบอนออนไลน์ วัดในเบราว์เซอร์จริงที่กดความเร็วเครื่องลง   node tools/resim.cjs [ช้าลงกี่เท่า=4]    ต้องหา playwright กับ ws เจอ (NODE_PATH)
+const { chromium } = require('playwright'); const rate = +process.argv[2] || 4;
+(async () => {
+  const { serve } = await import('../server/node.mjs'), R = await serve(), b = await chromium.launch(), p = await b.newPage(); p.setDefaultTimeout(0); await p.goto(`http://localhost:${R.port}/manifest.webmanifest`); const c = await p.context().newCDPSession(p);
+  const run = () => p.evaluate(async () => {
+    const { createWorld, step, ITEMS } = await import('/js/sim.js'), { brawl, newCrowd } = await import('/js/crowd.js'), { cloneWorld, hashWorld } = await import('/js/net.js'), K = Object.keys(ITEMS), now = () => performance.now(), out = {};
+    const go = items => { const w = createWorld({ items, seed: 77 }), C = items.map(newCrowd), T = { step: 0, clone: 0, hash: 0, bot: 0 }, deep = []; let n = 0, snap = null, tape = [];
+      for (let t = 0; t < 1500 && w.phase !== 'over'; t++) { let a = now(); const q = items.map((_, i) => brawl(w, i, C[i], 'hard')); T.bot += now() - a; if (t % 12 === 0) { if (snap && w.phase === 'fight') { a = now(); let z = cloneWorld(snap); for (const x of tape) { step(z, x); cloneWorld(z); } deep.push(now() - a); } snap = cloneWorld(w); tape = []; } tape.push(q);
+        a = now(); step(w, q); T.step += now() - a; a = now(); cloneWorld(w); T.clone += now() - a; a = now(); hashWorld(w); T.hash += now() - a; n++; }
+      deep.sort((x, y) => x - y); for (const k in T) T[k] /= n; return { ...T, mid: deep[deep.length >> 1], p95: deep[Math.floor(deep.length * .95)], max: deep.at(-1) }; };
+    go(['glove', 'umb', 'amp', 'cam']); for (const k of K) out[k] = go([k, k, k, k]); out.mix = go(K.slice(-4)); return out;
+  });
+  await run(); await c.send('Emulation.setCPUThrottlingRate', { rate }); const r = await run(), f = x => x.toFixed(2);
+  console.log(`เครื่องช้าลง ${rate} เท่า  หน่วย ms`); for (const [k, v] of Object.entries(r).sort((a, b) => b[1].p95 - a[1].p95)) console.log(k.padEnd(6), 'เดิน', f(v.step), 'สำเนา', f(v.clone), 'ลายนิ้วมือ', f(v.hash), 'บอตสี่ตัว', f(v.bot), '| ย้อน 12 tick กลาง', f(v.mid), 'p95', f(v.p95), 'มากสุด', f(v.max)); await b.close(); await R.stop();
+})().catch(e => { console.log('FAIL', e.stack.slice(0, 600)); process.exit(1); });

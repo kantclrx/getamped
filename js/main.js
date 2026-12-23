@@ -10,7 +10,7 @@ import { Zones } from './zones.js';
 import { FX } from './fx.js';
 import { Sound } from './sound.js';
 import { Input } from './input.js';
-import { Online } from './online.js';
+import { Online } from './online.js'; import { Gang } from './gang.js'; import { SEATS } from './party.js';
 import { KITS } from './kits/index.js';
 import { Hunt } from './hunt.js'; import { receive } from './bet.js';
 import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
@@ -58,7 +58,7 @@ let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = sn
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
 const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = (m, id) => moveView(MOVES[m], id), TH = (m, id) => MOVES[m]?.kit || formBy(id) ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
 const ffa = () => w.f.length > 2; // กำลังตะลุมบอน
-const dress = () => { grow(w.f.length); looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); }); };
+const dress = () => { grow(w.f.length); looks[0] = opt.look; for (let i = 1; i < SEATS; i++) looks[i] = mode === 'net' && w.f[i] ? net.look(LOOKS.length, opt.look, i) : i === 1 && mode === 'hunt' && room?.boss ? THIEF : -i; if (watching()) looks[0] = net.look(LOOKS.length, opt.look, 0); zones.lift = opt.look ? .34 : 0; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); }); };
 let forms = [opt.form]; // ร่างที่แต่ละที่นั่งเลือกไว้ ที่นั่งไหนไม่มีก็ร่างเดิม   โดนขโมยของ ร่างติดของไปด้วย
 
 // จำกัดแสงวาบทั้งจอไม่เกิน 3 ครั้งในทุกช่วง 1 วินาที
@@ -154,7 +154,7 @@ function tag(e, text, good) { tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; 
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
 function hud() {
-  if (ffa()) put('gone', w.f[0].out, v => { $('watch').hidden = !v; $('hud').dataset.out = v ? 1 : 0; });
+  if (ffa()) put('gone', w.f[0].out || watching(), v => { $('watch').hidden = !v; $('skip').hidden = net.on; $('watch-t').textContent = watching() ? 'ตาหน้าคุณได้เล่น' : net.on ? 'ตกรอบแล้ว ดูต่อจนจบยก' : 'ดูต่อได้ หรือ'; $('hud').dataset.out = v ? 1 : 0; });
   w.f.forEach((f, i) => {
     if (i && ffa()) return crew.hud(f, i, w.wins[i], put);
     put('hp' + i, mode === 'hunt' && i ? Math.round(f.hp / room.hp * 100) : f.hp, v => { $('hp' + i).style.width = v + '%'; $('lag' + i).style.width = v + '%'; $('bar' + i).setAttribute('aria-valuenow', v); });
@@ -407,7 +407,7 @@ const hunt = new Hunt({ risky: tips && !P_.home, item: () => opt.item, pick(k) {
 let more = null;
 // ตกรอบก่อน: ดูต่อได้ หรือกดข้าม แล้วให้บอตสู้กันจนจบยกในพริบตา ผลเหมือนตอนนั่งดูจนจบ
 function skip() {
-  if (!ffa() || !playing || paused || !w.f[0].out) return; const level = mode === 'fight' ? opt.level : 'still';
+  if (!ffa() || net.on || !playing || paused || !w.f[0].out) return; const level = mode === 'fight' ? opt.level : 'still';
   for (let n = 0; n < 20000 && w.phase !== 'over'; n++) step(w, w.f.map((f, i) => i ? brawl(w, i, crowd[i] ||= newCrowd(), level) : NONE)); if (w.phase === 'over') { prev = snap(); after = 0; endRound(); }
 }
 function endMany() {
@@ -434,12 +434,18 @@ function home() { playing = false; paused = false; input.on = false; mode = 'dem
 
 /* ---------- สู้กับเพื่อน ---------- */
 function names(on) { const n = on ? 'เพื่อน' : 'บอต', lag = document.querySelector('#menu fieldset'); $('nm1').textContent = n; $('bar1').setAttribute('aria-label', 'พลังของ' + n); $('open').textContent = on ? 'เมนู' : 'หยุด'; lag.hidden = lag.nextElementSibling.hidden = on; }
-function offline() { net.close(); names(false); input.lag = opt.lag; } // เปิดโลกใหม่ที่ไม่ใช่ของออนไลน์ = ออกจากห้อง
+function offline() { net.close(); names(false); WHO.forEach((q, i) => { q.name = NAMES[i]; }); input.lag = opt.lag; } // เปิดโลกใหม่ที่ไม่ใช่ของออนไลน์ = ออกจากห้อง
 const lock = v => { for (const r of $('again').querySelectorAll('input')) r.disabled = v || !have(r.value); $('b-go').disabled = v; };
-const net = new Online({
-  item: () => opt.item, look: () => opt.look, form: () => wear(), full, home,
+const NAMES = WHO.map(q => q.name), watching = () => net === gang && gang.on && gang.seat < 0, mine_ = { item: () => opt.item, look: () => opt.look, form: () => wear(), full, home, resume() { $('between').hidden = true; paused = false; input.on = true; } }, use = n => { if (net === n) return; if (net.on) { home(); $('intro').hidden = true; } else net.close(); net = n; };
+const gang = new Gang({
+  ...mine_, use: () => use(gang), duo: () => duo.show(),
+  start(v) { mode = 'net'; drill = null; reset({}, v); forms = w.f.map((_, i) => i || gang.seat < 0 ? gang.forms(i) : wear()); dress(); names(true); lock(false); $('hint').hidden = true; show(false); call(w.round > 1 ? 'ยก ' + w.round : 'ตะลุมบอน!', w.round < 2); },
+  end() { endMany(); $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; } $('b-home').hidden = false; lock(gang.seat < 0 && !matchOver(w)); more = () => { gang.ready(opt.item); lock(true); }; },
+  wait(me, yes, all, left) { const over = matchOver(w), sit = gang.seat < 0 && !over; lock(me || sit); $('b-go').textContent = me ? `รอเพื่อน ${yes}/${all}` : over ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = sit ? 'กำลังดูอยู่ ตาหน้าได้เล่น' : all < 2 ? 'เพื่อนออกไปหมดแล้ว กดเล่นต่อกับบอตหรือกลับหน้าแรก' : left && yes < all ? `พร้อมแล้ว ${yes} จาก ${all} คน เริ่มเองในอีก ${left} วินาที` : me ? 'พร้อมแล้ว รอเพื่อนเลือกของ' : over ? 'เล่นต่อได้เลย ห้องเดิม คนเดิม' : 'เลือกของแล้วกดพร้อม'; },
+});
+const duo = new Online({
+  ...mine_, use: () => use(duo),
   start(v) { mode = 'net'; drill = null; reset({}, v); forms[1] = net.forms(); dress(); names(true); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
-  resume() { $('between').hidden = true; paused = false; input.on = true; },
   end() {
     const over = matchOver(w), r = w.winner; input.on = false; paused = true; $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; }
     if (over) snd.end(r === 0);
@@ -450,8 +456,9 @@ const net = new Online({
   // บอกว่าใครพร้อมแล้ว แต่ไม่บอกว่าเพื่อนเลือกอะไร
   wait(me, friend) { $('b-go').textContent = me ? 'รอเพื่อน...' : matchOver(w) ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = me ? 'พร้อมแล้ว รอเพื่อนเลือกของและกดพร้อม' : friend ? 'เพื่อนพร้อมแล้ว เลือกของแล้วกดได้เลย' : matchOver(w) ? 'เล่นต่อได้เลย ตาใหม่เริ่มเมื่อกดครบทั้งสองคน' : `เพื่อนเพิ่งใช้${ITEMS[w.f[1].item].name} เลือกของแล้วกดพร้อม`; },
 });
+let net = duo; // ตัวที่ใช้อยู่ตอนนี้
 $('hunting').onclick = () => { $('intro').hidden = true; snd.unlock(); hunt.show(); };
-$('friend').onclick = () => { $('intro').hidden = true; net.show(); };
+$('friend').onclick = () => { $('intro').hidden = true; duo.show(); }; $('r-many').onclick = () => gang.show(); $('l-again').onclick = () => net.again();
 
 /* ---------- เมนู ---------- */
 const touch = () => document.body.classList.add('touch');
@@ -529,7 +536,7 @@ addEventListener('resize', layout); layout();
 sync(); dress(); for (const m of ['jab', 'g3', 'u3', 's2', 'c2']) fx.hit({ x: 0, y: 1, z: 0, dx: 1, dz: 0, lv: 4, react: 'launch', move: m }); w.gates = { t: 20, len: 480, by: 0, a: [-2, 0], b: [2, 0] }; w.storm = { t: 30, len: 300, by: 1 }; w.beat = { t: 20, n: 4, by: 0 }; w.f[1].shade = { x: 0, z: 0, face: 0, t: 0, len: 240, by: 0 }; w.f[0].cut = { x: 1, z: 0, face: 0, t: 0 }; ghosts[1].freeze(acts[1], 0, 0, 0, 1); cuts[0].freeze(acts[0], 1, 0, 0, 2); w.f[1].mark = 100; w.f[1].markBy = 0; advance(1 / 60);
 for (const m of [fx.lines.mesh, ...fx.trails.map(t => t.m)]) m.visible = true; for (const m of [...zones.aim, ...zones.spot, ...zones.reel]) m.visible = true; for (const [i, k] of [0, 1].flatMap(i => Object.keys(ITEMS).map(k => [i, k]))) { acts[i].wear(geo(i, k), k); draw(); }
 gl.compile(scene, cam); home(); C.trauma = 0;
-document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop); net.boot();
+document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop); if (!gang.boot()) duo.boot();
 // ช่องทางทดสอบอัตโนมัติ
-window.punchLab = { dressAs(list) { forms = list; dress(); }, hunt, faces, net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, get demo() { return demo; }, demoStart, demoGo, demoEnd, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared, skip, crew, ease, measure, fat(v) { fat = v; dress(); }, ratio: () => ratio, scene, seen: () => seen, cam, C,
+window.punchLab = { dressAs(list) { forms = list; dress(); }, hunt, faces, get net() { return net; }, gang, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, get demo() { return demo; }, demoStart, demoGo, demoEnd, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared, skip, crew, ease, measure, fat(v) { fat = v; dress(); }, ratio: () => ratio, scene, seen: () => seen, cam, C,
   brawl(items, seed = 5) { mode = 'fight'; drill = null; reset({ items, seed }); show(false); } };

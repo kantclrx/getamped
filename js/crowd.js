@@ -29,11 +29,23 @@ function watch(w, me, c, L) {
   }
   return c.main;
 }
+const shot = o => ({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed });
+// แลกกันแล้วถอยออกมาหายใจราว 3 วิ ปล่อยให้คนอื่นสู้กัน (อยู่กลางวงนานโดนรุม)   มีคนเดียวตามมาก็สู้   ใช้กับของที่บอกใน bot.rest ว่าตอนนี้ถอยได้
+export function breathe(w, me, b, q) {
+  if (!['idle', 'walk', 'run'].includes(me.st)) return false; const D = o => Math.hypot(o.x - me.x, o.z - me.z);
+  if (me.hp !== b.hp0) { b.hp0 = me.hp; b.rest = w.tick + 200; } if (me.hits.length && me.seq !== b.hit0) { b.hit0 = me.seq; b.rest = w.tick + 170; }
+  if (!(b.rest > w.tick) || !habit(me).rest?.(me) || w.f.filter(f => !f.out).length < 3) return false;
+  const near = w.f.filter(o => o !== me && !o.out && !['fall', 'ledge'].includes(o.st) && D(o) < 4.2); if (!near.length || near.filter(o => o.tg === me.id && D(o) < 3.4 && !['down', 'rise'].includes(o.st)).length === 1) return false;
+  let x = 0, z = 0; for (const o of near) { const l = D(o) || 1, g = (4.4 - l) / 4.4 / l; x += (me.x - o.x) * g; z += (me.z - o.z) * g; } // ห่างจากทุกคนที่อยู่ใกล้ แต่ไม่ถอยไปติดขอบ
+  const r = Math.hypot(me.x, me.z) || 1, e = Math.max(0, r - (w.R - 3.2)) * .8, s = b.strafe * .5; if (e > 0) { x -= me.x / r * e + me.z / r * s; z -= me.z / r * e - me.x / r * s; }
+  const l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; q.run = near.some(o => D(o) < 3); return true;
+}
 export function brawl(w, id, c, level) {
   const me = w.f[id]; if (me.out || !LEVELS[level]) return { ...NONE }; const L = LEVELS[level], b = c.b, eye = pick(w, me, c, L); if (eye < 0) return { ...NONE };
-  for (const o of w.f) if (o !== me && o.id !== eye) { const m = c.mem[o.id] ||= { log: [], hab: null, seen: -1, shot: 0 }, log = o.id === c.eye ? b.log : m.log; log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (log.length > 30) log.shift(); }
+  for (const o of w.f) if (o !== me && o.id !== eye) { const m = c.mem[o.id] ||= { log: [], hab: null, seen: -1, shot: 0 }, log = o.id === c.eye ? b.log : m.log; log.push(shot(o)); if (log.length > 30) log.shift(); }
   if (eye !== c.eye) { const old = c.mem[c.eye], m = c.mem[eye] ||= { log: [], hab: null, seen: -1, shot: 0 }; if (old) for (const k of PER) old[k] = b[k]; for (const k of PER) b[k] = m[k]; c.eye = eye; b.plan = ''; }
-  b.eye = eye; const hq = { ...NONE }, q = habit(me).chance?.({ w, me, q: hq, b, L, R: () => rng(w) }) ? hq : think(w, id, b, level), o = w.f[eye]; if (hq.skill) return q; habit(me).mend?.({ w, me, q });
+  b.eye = eye; const hq = { ...NONE }, o = w.f[eye], own = breathe(w, me, b, hq) || habit(me).chance?.({ w, me, q: hq, b, L, R: () => rng(w) }), q = own ? hq : think(w, id, b, level); if (own) { b.log.push(shot(o)); if (b.log.length > 30) b.log.shift(); } // ยังมองคู่อยู่ตลอด
+  if (hq.skill) return q; habit(me).mend?.({ w, me, q });
   // กดท่าโดยไม่ดันก้าน: เอนก้านไปทางคนที่ตั้งใจตีนิดเดียว ไม่พอให้ขยับ เหมือนที่คนเล่นชี้เป้า
   if ((q.atk || q.skill || q.ult) && !busy(me) && Math.hypot(q.x, q.z) < .11) { const x = o.x - me.x, z = o.z - me.z, l = Math.hypot(x, z) || 1; q.x = x / l * .11; q.z = z / l * .11; }
   return q;
