@@ -51,6 +51,10 @@ export class Sound {
   crack() { if (!this.ready()) return; this.noise(2400, 400, .22, .9, { q: .4, wet: .5 }); this.tone(300, 60, .22, .8, { type: 'square' }); }
   gate() { if (!this.ready()) return; for (const [f, g, a] of [[55, 110, 0], [220, 660, .05], [331, 990, .10]]) this.tone(f, g, .9, .22, { at: a, type: 'sawtooth', dirty: false, wet: .8, a: .12 }); this.glass(1.1, .3); }
   storm() { if (!this.ready()) return; for (let i = 0; i < 6; i++) this.noise(240 + i * 60, 900 + r(0, 700), .95, .42, { at: i * .8, q: 1.1, a: .4, wet: .3 }); this.tone(60, 42, 4.6, .4, { a: .5 }); }
+  // ร่างลวง: เป่าลมเข้าฟืดเดียว กับลมรั่วปู้ดป้าดวนไปมา   ภาพเซลฟี่: กระดาษขาด
+  inflate() { if (!this.ready()) return; this.noise(500, 2600, .16, .4, { q: 1.6, a: .05 }); this.tone(190, 640, .17, .28, { type: 'triangle', dirty: false, a: .03 }); this.tone(700, 1050, .07, .14, { at: .15, type: 'square', dirty: false }); }
+  deflate(v = 1) { if (!this.ready()) return; for (let i = 0; i < 9; i++) { const f = 430 - i * 28 + (i % 2 ? 90 : 0); this.tone(f, f * .8, .07, .20 * v * (1 - i * .07), { at: .05 + i * .07, type: 'sawtooth', dirty: false }); } this.noise(1800, 700, .62, .22 * v, { at: .04, q: 1.4, a: .02 }); }
+  paper() { if (!this.ready()) return; for (let i = 0; i < 5; i++) this.noise(2600 + i * 500, 5200, .05, .5 - i * .05, { at: i * .035, q: .7 }); this.noise(1200, 6000, .2, .45, { a: .02, q: .5 }); }
   mark() { if (!this.ready()) return; this.tone(780, 1560, .14, .18, { type: 'square', dirty: false, wet: .4 }); }
   charged() { if (!this.ready()) return; [784, 988, 1318].forEach((f, i) => this.tone(f, f, .16, .16, { at: i * .06, dirty: false, wet: .4, type: 'triangle' })); }
   // เสียงประจำลำโพง: เบสหนักสั้น วูบคลื่น เสียงหอน และแฉลบไฮแฮตเข้าจังหวะ

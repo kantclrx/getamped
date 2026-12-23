@@ -16,7 +16,7 @@ const mk = (id, item) => ({
   id, item, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, st: 'idle', t: 0, serial: 0, move: '', hits: [], stop: 0, hp: HP, ult: 0,
   buf: { atk: 0, skill: 0, jump: 0, ult: 0 }, held: false, guardT: 99, ctr: 0, blocked: 0, didBlock: false, charge: 0, mark: 0, markBy: -1,
   stun: 0, react: '', bounce: 0, combo: 0, comboDmg: 0, ledge: 0, out: false, inv: 0, gait: 0, port: 0, tx: 0, tz: 0, stormT: 0, seq: 0, dealt: 0, ran: 0, box: null,
-  film: FILM, shade: null, cut: null, k: KITS[item]?.state?.() ?? null, // k = สถานะเฉพาะของของชิ้นนั้น
+  film: FILM, shade: null, cut: null, fake: null, snap: null, once: 0, k: KITS[item]?.state?.() ?? null, // k = สถานะเฉพาะของของชิ้นนั้น
 });
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
@@ -37,7 +37,7 @@ export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = i
 
 const KIT = f => KITS[f.item];
 const set = (f, st) => { f.st = st; f.t = 0; f.serial++; };
-const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gj' && f.t > 8 && f.t < 28) || (f.move === 'gr' && f.t >= 12 && f.t <= 22) || (MOVES[f.move].inv && f.t >= MOVES[f.move].inv[0] && f.t <= MOVES[f.move].inv[1])));
+const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gr' && f.t >= 12 && f.t <= 22) || (MOVES[f.move].inv && f.t >= MOVES[f.move].inv[0] && f.t <= MOVES[f.move].inv[1])));
 export const busy = f => !['idle', 'walk', 'run', 'guard', 'jump'].includes(f.st);
 const foes = (w, f) => w.f.filter(o => o !== f && !o.out);
 export function nearest(w, f) { if (many(w)) { const o = w.f[f.tg]; if (o && !o.out) return o; } return closest(w, f); }
@@ -73,7 +73,7 @@ function settle(w) {
 }
 // คนตกรอบ ของที่เขาปล่อยไว้หายไปด้วย เหลือแค่ประตูกับพายุที่ใครก็ใช้ได้
 function gone(w, f) {
-  KIT(f)?.gone?.(S, w, f); w.shots = w.shots.filter(s => s.by !== f.id); f.box = f.cut = f.shade = null; f.mark = 0; f.markBy = -1;
+  KIT(f)?.gone?.(S, w, f); w.shots = w.shots.filter(s => s.by !== f.id); f.box = f.cut = f.shade = f.fake = f.snap = null; f.mark = 0; f.markBy = -1;
   if (w.beat?.by === f.id) w.beat = null; if (w.photo?.by === f.id) w.photo = null; for (const o of w.f) if (o.markBy === f.id) { o.mark = 0; o.markBy = -1; }
 }
 
@@ -112,7 +112,7 @@ function zap(w, f, dmg, dx, dz) {
 function sly(w) {
   const o = w.f[1], f = w.f[0]; if (w.sly !== 1 || (o.hp > 55 && !o.ledge) || o.hp <= 0 || f.hp <= 0 || f.out || o.out || busy(o) || busy(f) || o.y > .1 || f.y > .1 || f.item === o.item) return;
   w.sly = 2; const a = f.item, b = o.item; f.item = b; o.item = a; w.shots = []; w.gates = w.storm = w.beat = w.photo = null;
-  for (const q of w.f) { Object.assign(q, { charge: 0, mark: 0, markBy: -1, film: FILM, shade: null, cut: null, box: null, vx: 0, vz: 0, inv: 70, k: KIT(q)?.state?.() ?? null }); for (const n of BUTTONS) q.buf[n] = 0; }
+  for (const q of w.f) { Object.assign(q, { charge: 0, mark: 0, markBy: -1, film: FILM, shade: null, cut: null, fake: null, snap: null, box: null, vx: 0, vz: 0, inv: 70, k: KIT(q)?.state?.() ?? null }); for (const n of BUTTONS) q.buf[n] = 0; }
   set(o, 'win'); set(f, 'stun'); f.stun = 40; emit(w, 'steal', { a: f.id, b: o.id, mine: a, his: b });
 }
 
@@ -156,19 +156,24 @@ function start(w, f, id, q) {
     if (!safe(o) && far < R && (m.air || m.parry || m.sub || (aim && free) || Math.abs(wrap(to - want)) < 1.9)) f.face = to;
     // ลำโพงของคู่ต่อสู้อยู่ใกล้กว่าตัวเขา ให้หันไปตีลำโพง
     const it = KIT(o)?.bait?.(S, w, o, f); if (it && !m.parry) { const d = hyp(it.x - f.x, it.z - f.z), a = dirTo(f, it); if (d < 2 && d < far && Math.abs(wrap(a - want)) < 1.2) f.face = a; }
+    // ร่างลวงของเขาอยู่ใกล้กว่าตัวจริง ก็หลงหันไปตีร่างลวง   ส่วนภาพเซลฟี่ต้องหันไปฉีกเอง
+    if (o.fake && !m.parry && Math.abs(o.fake.y - f.y) <= 1.5) { const d = hyp(o.fake.x - f.x, o.fake.z - f.z), a = dirTo(f, o.fake); if (d < 2 && d < far && Math.abs(wrap(a - want)) < 1.2) f.face = a; }
+    if (o.snap && !m.parry && !free && Math.abs(o.snap.y - f.y) <= 1.5) { const d = hyp(o.snap.x - f.x, o.snap.z - f.z), a = dirTo(f, o.snap); if (d < 2 && Math.abs(wrap(a - want)) < .7) f.face = a; }
     if (o.box?.st === 'set' && !m.parry) { const d = hyp(o.box.x - f.x, o.box.z - f.z), a = dirTo(f, o.box); if (d < 2 && d < far && Math.abs(wrap(a - want)) < 1.2) f.face = a; }
   }
   if (m.ult) { f.ult = 0; if (f.box) { f.box = null; emit(w, 'boxhome', { id: f.id }); } }
-  if (m.air && m.drop) { f.vy = Math.max(f.vy, m.id === 'gj' ? 2 : 3.2); }
+  if (m.air && m.drop) { f.vy = Math.max(f.vy, 3.2); }
   emit(w, 'swing', { id: f.id, move: id, lv: m.lv });
 }
-const begin = start;
+const begin = start, ONCE = { gj: 1, cj: 1 }; // ทิ้งร่างลวงและเซลฟี่ได้ครั้งเดียวต่อการลอยหนึ่งครั้ง
 function choose(w, f, q, air) {
   const K = KIT(f), begin = (w, f, id, q) => start(w, f, K?.pick?.(S, w, f, id, q) || id, q), s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
   if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
   const s0 = b.skill > 0 && f.item === 'glove' ? myBall(w, f) : null;
   if (s0) { if (s0.t < 10) return false; b.skill = 0; if (air) ballSwap(w, f, s0); else begin(w, f, 'gx', q); return !air; }
-  if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
+  if (b.skill > 0 && f.fake && !f.fake.used) { if (f.fake.t < 10) return false; b.skill = 0; if (air) fakeSwap(w, f); else begin(w, f, 'gk', q); return !air; }
+  if (air && b.skill > 0 && f.snap) { if (f.snap.t < 10) return false; begin(w, f, 'cb', q); return true; }
+  if (air) { const id = b.skill > 0 ? ((f.item === 'cam' && !f.film) || (f.once && ONCE[s.jskill]) ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
   // กันแล้วสวน: ถ้าเพิ่งกันสำเร็จ ออกหมัดสวนได้ทันที
   if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 && MOVES[id].parry ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
   if (b.skill > 0) {
@@ -195,7 +200,7 @@ function stepFighter(w, f, q) {
 
   switch (f.st) {
     case 'idle': case 'walk': case 'run': {
-      f.combo = 0; f.comboDmg = 0;
+      f.combo = 0; f.comboDmg = 0; f.once = 0;
       const top = mag < .12 ? 0 : q.run ? 7 : 1.6 + 2.2 * mag, k = ice ? (top ? .05 : .022) : top ? .24 : .3;
       f.vx += (ix * top - f.vx) * k; f.vz += (iz * top - f.vz) * k;
       if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * .3);
@@ -229,6 +234,7 @@ function stepFighter(w, f, q) {
     case 'hurt': case 'stun': drag(.88); move(); clampEdge(); // หมัดที่ไม่ได้ซัดให้ลอย ดันตกฉากไม่ได้
       if (f.t >= f.stun) set(f, 'idle'); break;
     case 'air': {
+      if (f.buf.skill > 0 && f.fake && edge() && saved(w, f)) break; // ปลิวเลยขอบไปแล้ว สลับกับร่างลวงได้
       f.vy -= g / HZ; f.y += f.vy / HZ; f.vx += ix * mag * .13; f.vz += iz * mag * .13; move(); // ดันจอยฝืนตอนปลิวได้
       if (f.y <= 0 && f.vy < 0 && !edge()) {
         const v = -f.vy; f.y = 0; emit(w, 'land', { id: f.id, x: f.x, z: f.z, f: v, hurt: 1 });
@@ -239,18 +245,19 @@ function stepFighter(w, f, q) {
     case 'down': drag(.86); move(); clampEdge(); if (f.hp <= 0) { if (f.t === 1) eliminate(w, f, 'ko'); } else if (f.t > 24) set(f, 'rise'); break;
     case 'rise': f.vx = f.vz = 0; if (f.t > 24) { set(f, 'idle'); f.inv = 14; } break;
     case 'fall': {
+      if (f.buf.skill > 0 && saved(w, f)) break;
       f.vy -= GRAV / HZ; f.y += f.vy / HZ; drag(.96); move();
       const r = hyp(f.x, f.z);
       if (f.y < -.9 && !f.ledge && f.hp > 0 && r < w.R + 3.2) { f.ledge = 1; const l = (w.R + .28) / r; f.x *= l; f.z *= l; f.y = -1.18; f.vx = f.vy = f.vz = 0; f.face = Math.atan2(-f.x, -f.z); set(f, 'ledge'); emit(w, 'grab', { id: f.id, x: f.x, z: f.z }); }
       else if (f.y < -7) eliminate(w, f, 'fall');
       break;
     }
-    case 'ledge': { const r = hyp(f.x, f.z), l = (w.R + .28) / r; f.x *= l; f.z *= l; if ((f.t > 14 && (f.buf.jump > 0 || f.buf.atk > 0)) || f.t > 60) { f.buf.jump = f.buf.atk = 0; set(f, 'climb'); } break; }
+    case 'ledge': { if (f.buf.skill > 0 && f.t > 6 && saved(w, f)) break; const r = hyp(f.x, f.z), l = (w.R + .28) / r; f.x *= l; f.z *= l; if ((f.t > 14 && (f.buf.jump > 0 || f.buf.atk > 0)) || f.t > 60) { f.buf.jump = f.buf.atk = 0; set(f, 'climb'); } break; }
     case 'climb': { const u = f.t / 16, r = hyp(f.x, f.z), l = (w.R + .28 - Math.max(0, u - .4) * 2.1) / r; f.x *= l; f.z *= l; f.y = Math.min(0, -1.18 + u * 1.7); if (f.t >= 16) { f.y = 0; f.inv = 30; set(f, 'idle'); } break; }
     case 'spawn': f.vy -= GRAV / HZ; f.y += f.vy / HZ; if (f.y <= 0) { f.y = 0; emit(w, 'land', { x: f.x, z: f.z, f: 14, spawn: 1 }); set(f, 'rise'); } break;
     case 'win': if (w.phase === 'fight' && f.t >= 50) set(f, 'idle'); break;
   }
-  if (edge() && f.y <= 0 && !['fall', 'ledge', 'climb'].includes(f.st) && !f.out) { f.vy = Math.min(f.vy, 0); set(f, 'fall'); emit(w, 'slip', { id: f.id, x: f.x, z: f.z }); }
+  if (edge() && f.y <= 0 && !['fall', 'ledge', 'climb'].includes(f.st) && !f.out && !(f.st === 'atk' && MOVES[f.move].reel)) { f.vy = Math.min(f.vy, 0); set(f, 'fall'); emit(w, 'slip', { id: f.id, x: f.x, z: f.z }); }
 }
 
 function stepAttack(w, f, q, m, u) {
@@ -268,16 +275,16 @@ function stepAttack(w, f, q, m, u) {
       if (f.t > 12 && f.buf.atk > 0) { begin(w, f, slotsOf(f).jatk, q); return; }
       if (f.hits.length && f.t % m.multi === 0) f.hits = [];
     } else if (m.drop) {
-      if (m.id === 'gj') {                           // หายตัว แล้วโผล่เหนือเป้าหมาย
-        f.vx = f.vz = 0; if (f.t < 28) f.vy = f.t < 8 ? 1 : 0;
-        if (f.t === 14) { const o = nearest(w, f), can = o && (hyp(o.x - f.x, o.z - f.z) < 6 || (o.mark > 0 && o.markBy === f.id)); f.tx = can ? o.x : f.x + fx * 2; f.tz = can ? o.z : f.z + fz * 2; const r = hyp(f.tx, f.tz), l = w.R - .3; if (r > l) { f.tx *= l / r; f.tz *= l / r; } emit(w, 'aim', { x: f.tx, z: f.tz }); }
-        if (f.t === 26) { emit(w, 'rift', { x: f.tx, y: 2.7, z: f.tz }); f.x = f.tx; f.z = f.tz; f.y = 2.3; f.serial++; }
-        if (f.t >= 28) f.vy = Math.min(f.vy, -15);
-      } else { u.drag(.85); if (f.t >= m.from) f.vy = -17; else f.vy = 1.6; }
+      u.drag(.85); if (f.t >= m.from) f.vy = -17; else f.vy = 1.6;
     }
-    if (m.down && f.t === m.from && f.film > 0) { // ถ่ายลงพื้นข้างหน้า แรงถีบดันคนถ่ายถอยหลัง
-      f.film--; const x = f.x + fx * m.down.at, z = f.z + fz * m.down.at; emit(w, 'photo', { id: f.id, x, z, r: m.down.r }); f.vx = -fx * 5; f.vz = -fz * 5; f.vy = 4.5;
-      for (const o of foes(w, f)) { const dx = o.x - x, dz = o.z - z; if (hyp(dx, dz) < m.down.r + .2 && o.y < .6 && !safe(o)) land(w, f, o, m, fx, fz, true); }
+    if (m.reel) return reelIn(w, f, m);
+    if (m.decoy) {                                   // ย่อตัวกลางอากาศ แล้วถีบร่างลวงออกไปตามทิศที่ดันก้าน ไม่ดัน = ทิ้งตัวลงตรงๆ
+      f.once = 1; if (f.t < m.from) { u.drag(.8); f.vy = Math.max(f.vy, .8); }
+      if (f.t === m.from) { f.fake = { x: f.x, y: f.y, z: f.z, vy: 0, face: f.face, t: 0, len: FAKE, used: 0, pose: 0 }; const go = u.mag > .3; f.vx = go ? u.ix * 7.5 : 0; f.vz = go ? u.iz * 7.5 : 0; f.vy = go ? 3.6 : -6; emit(w, 'fake', { id: f.id, x: f.x, y: f.y, z: f.z, dx: f.vx, dz: f.vz }); }
+    }
+    if (m.selfie) {
+      f.once = 1; if (f.t <= m.from) { u.drag(.82); f.vy = Math.max(f.vy * .8, .4); }
+      if (f.t === m.from && f.film > 0) { f.film--; f.snap = { x: f.x, y: f.y, z: f.z, face: f.face, t: 0, len: SNAP }; emit(w, 'snap', { id: f.id, x: f.x, y: f.y, z: f.z }); }
     }
     if (!m.float && !(m.drop && f.vy < -14)) f.vy -= GRAV / HZ;
     f.y += f.vy / HZ; u.move();
@@ -306,6 +313,11 @@ function stepAttack(w, f, q, m, u) {
       const ahead = (o.x - f.x) * fx + (o.z - f.z) * fz, side = Math.abs((o.x - f.x) * fz - (o.z - f.z) * fx);
       if (side < .9 && ahead > 0 && !wait) v = Math.max(-1, Math.min(m.lv === 1 ? 11 : 16, (ahead - m.reach * .86) * HZ / Math.max(1, m.from - f.t + 1)));
     }
+    // ร่างลวงหรือภาพที่ขวางอยู่ก่อนถึงตัว: หยุดแรงพุ่งไว้ตรงนั้น ไม่เลยผ่านไปก่อนหมัดออก
+    if (!wait) for (const p of w.f) if (p !== f && (p.fake || p.snap)) for (const h of [p.fake, p.snap]) if (h && h.t > 5 && Math.abs(h.y - f.y) <= 1.5) {
+      const a = (h.x - f.x) * fx + (h.z - f.z) * fz, b = o && !safe(o) ? (o.x - f.x) * fx + (o.z - f.z) * fz : 9;
+      if (Math.abs((h.x - f.x) * fz - (h.z - f.z) * fx) < .7 && a > 0 && a < 3 && (b < 0 || b > (h === p.fake ? a : 3))) v = Math.max(-1, Math.min(v, (a - m.reach * .7) * HZ / Math.max(1, m.from - f.t + 1)));
+    }
     f.vx = fx * v; f.vz = fz * v;
   } else u.drag(.8);
   u.move(); if (!m.ride) u.clampEdge();
@@ -316,6 +328,7 @@ function stepAttack(w, f, q, m, u) {
   if (m.ult && f.t === m.from) m.kit ? KIT(f).cast(S, w, f) : cast(w, f, m.ult);
   if (m.shot && f.t === m.from) { w.shots.push({ n: ++w.shotN, by: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz, t: 0, k: 1, port: 0, hits: [] }); f.vx = -fx * (m.lv > 2 ? 5 : 2); f.vz = -fz * (m.lv > 2 ? 5 : 2); emit(w, 'shot', { id: f.id, move: m.id, x: f.x + fx * .9, z: f.z + fz * .9, dx: fx, dz: fz }); }
   if (m.id === 'gx' && f.t === m.from) { const s = myBall(w, f); if (s) ballSwap(w, f, s); else emit(w, 'fizz', { x: f.x, z: f.z }); }
+  if (m.id === 'gk' && f.t === m.from) { if (f.fake && !f.fake.used) { fakeSwap(w, f); return; } emit(w, 'fizz', { x: f.x, z: f.z }); }
   if (m.flash && f.t === m.from) flash(w, f, m, fx, fz);
   if (m.pull && f.t === m.from) { const o = shaded(w, f); if (o) pull(w, f, o); else emit(w, 'click', { id: f.id }); }
   if (m.reload && f.t === m.from) { f.film = FILM; emit(w, 'reload', { id: f.id }); }
@@ -335,13 +348,18 @@ function stepAttack(w, f, q, m, u) {
 /* ---------- โดนหรือไม่โดน ---------- */
 function tryHit(w, f, m) {
   if (m.parry || !m.reach || f.landed || f.t < m.from || f.t > m.to) return;
-  if (m.drop && f.y > (m.id === 'sd' ? .2 : m.id === 'gj' ? .8 : 1.6)) return; // หายตัวลงมา: โดนตอนใกล้ถึงพื้น คนที่เดาจังหวะถูกวิ่งออกทัน ส่วนคนที่รอเห็นเป้าก่อนให้สวนหนัก
+  if (m.drop && f.y > (m.id === 'sd' ? .2 : 1.6)) return;
   // หมัดที่ต่อยเข้าประตูมิติจะไปโผล่ที่อีกบาน
   const from = [[f.x, f.z, f.face]]; if (w.gates && m.shape !== 'round') { const p = through(w, f); if (p) from.push(p); }
   // ตีลำโพงที่วางอยู่ ให้กระเด็นกลับไปหาเจ้าของ
   for (const o of w.f) if (o !== f && o.box?.st === 'set') { const dx = o.box.x - f.x, dz = o.box.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .5 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + .15))) { Object.assign(o.box, { st: 'back', t: 0, hot: 0 }); f.stop = Math.max(f.stop, 4); emit(w, 'boxhit', { id: f.id, to: o.id, x: o.box.x, y: .5, z: o.box.z, dx: fx, dz: fz }); } }
   // ตีโดนป้ายหลอก ป้ายแตกใส่คนตี
   for (const o of w.f) if (o !== f && o.cut?.t > 8) { const dx = o.cut.x - f.x, dz = o.cut.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .4 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side))) { boom(w, o); if (f.st !== 'atk') return; } }
+  // ฟาดร่างลวง = โดนตราแปะหน้า   ฟาดภาพเซลฟี่ = ฉีกทิ้ง
+  for (const o of w.f) if (o !== f && (o.fake || o.snap)) {
+    const fx = Math.sin(f.face), fz = Math.cos(f.face), on = q => { if (!q || q.t < 6 || Math.abs(q.y - f.y) > (m.drop || m.float ? 3 : 1.5)) return false; const dx = q.x - f.x, dz = q.z - f.z, a = dx * fx + dz * fz; return hyp(dx, dz) < m.reach + BODY && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + .1)); };
+    if (on(o.snap)) rip(w, o, f); if (on(o.fake)) { popFake(w, o, f); if (f.st !== 'atk') return; }
+  }
   for (const o of w.f) if (o !== f && !o.out && KIT(o)?.touch) { const fx = Math.sin(f.face), fz = Math.cos(f.face), arc = (x, z, r = .4) => { const dx = x - f.x, dz = z - f.z, a = dx * fx + dz * fz; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + r * .4)); }; KIT(o).touch(S, w, o, f, m, arc); if (f.st !== 'atk') return; }
   for (const o of w.f) {
     if (o === f || safe(o) || f.hits.includes(o.id) || Math.abs(o.y - f.y) > (m.drop || m.float ? 3 : 1.5)) continue;
@@ -414,6 +432,43 @@ function ballSwap(w, f, s) {
   f.x = s.x; f.z = s.z; s.x = x; s.z = z; s.hits = []; f.serial++; const o = nearest(w, f); if (o) f.face = dirTo(f, o);
 }
 
+/* ---------- ร่างลวงของนวม กับภาพเซลฟี่ของกล้อง ---------- */
+export const FAKE = 150, SNAP = 180;
+// หลุดขอบไปแล้วแต่เตรียมทางไว้: นวมสลับกับร่างลวง กล้องกลับเข้าภาพ
+function saved(w, f) {
+  if (f.hp <= 0) return false;
+  if (f.fake && !f.fake.used && f.fake.t >= 10) { f.buf.skill = 0; fakeSwap(w, f); return true; }
+  if (f.snap && f.snap.t >= 10) { begin(w, f, 'cb', NONE); return true; }
+  return false;
+}
+// สองร่างแลกที่กันทั้งตำแหน่งและความสูง ร่างลวงที่เหลืออยู่ตรงเราเดิมยังหลอกให้ตีได้อีกพัก แล้วร่วงแทนเราถ้าตรงนั้นไม่มีพื้น
+function fakeSwap(w, f) {
+  const k = f.fake, { x, y, z } = f, low = hyp(x, z) > w.R; emit(w, 'fakeswap', { id: f.id, x, y, z, x2: k.x, y2: k.y, z2: k.z, jump: 1, save: low && hyp(k.x, k.z) <= w.R ? 1 : 0, oops: hyp(k.x, k.z) > w.R ? 1 : 0 });
+  f.x = k.x; f.y = Math.max(.06, k.y); f.z = k.z; f.vx = f.vz = 0; f.vy = 2.6; f.landed = false; f.combo = 0; f.once = 1; set(f, 'jump');
+  Object.assign(k, { x, y, z, vy: 0, face: f.face, used: 1, len: Math.max(k.len, k.t + 70), pose: low ? 2 : y > .1 ? 0 : 1 }); const o = nearest(w, f); if (o) f.face = dirTo(f, o);
+}
+function popFake(w, f, o) {
+  const k = f.fake; f.fake = null; emit(w, 'fakepop', { id: f.id, to: o.id, x: k.x, y: k.y, z: k.z });
+  o.mark = 180; o.markBy = f.id; const a = dirTo(k, o); o.vx = Math.sin(a) * 3; o.vz = Math.cos(a) * 3; o.landed = false; if (o.y > .1) { o.vy = 3; set(o, 'jump'); } else { set(o, 'hurt'); o.stun = 22; o.react = 'headL'; } o.stop = 5;
+}
+function rip(w, f, o) { const s = f.snap; f.snap = null; gain(o, 8); o.stop = Math.max(o.stop, 4); emit(w, 'rip', { id: f.id, to: o.id, x: s.x, y: s.y, z: s.z }); }
+// โดนดูดกลับเข้าภาพ: ระหว่างทางโดนตีไม่ได้ แต่ถ้าภาพโดนฉีกก่อนถึง ก็ร่วงตรงนั้น
+function reelIn(w, f, m) { // จับใครติดเฟรมได้ = ภาพดี ได้ฟิล์มคืนหนึ่งใบ
+  const s = f.snap; if (!s) { f.vx = f.vz = 0; f.vy = 0; if (hyp(f.x, f.z) > w.R && f.y <= 0) set(f, 'fall'); else { f.y = Math.max(f.y, .06); set(f, 'jump'); } return; }
+  const n = m.from - f.t + 1; f.vx = f.vy = f.vz = 0; f.x += (s.x - f.x) / n; f.y += (s.y - f.y) / n; f.z += (s.z - f.z) / n; if (f.t < m.from) return;
+  f.snap = null; emit(w, 'framed', { id: f.id, x: s.x, y: s.y, z: s.z }); f.y = Math.max(.06, f.y); f.vy = 3; f.combo = 0; f.once = 1; set(f, 'jump'); let got = 0;
+  for (const o of foes(w, f)) { const dx = o.x - s.x, dz = o.z - s.z, d = hyp(dx, dz); if (d < FRAME && Math.abs(o.y - s.y) < 1.9 && !safe(o)) { const hp = o.hp; land(w, f, o, MOVES.cf, d > .05 ? dx / d : Math.sin(f.face), d > .05 ? dz / d : Math.cos(f.face), true); if (o.hp < hp && !got) { got = 1; f.film = Math.min(FILM, f.film + 1); } } }
+}
+export const FRAME = 1.4; // ยืนใกล้ภาพกว่านี้ตอนเจ้าของกลับมา = อยู่ในเฟรม
+function hung(w) {
+  for (const f of w.f) for (const n of ['fake', 'snap']) {
+    const q = f[n]; if (!q) continue; if (++q.t > q.len && !(n === 'snap' && f.st === 'atk' && f.move === 'cb')) { f[n] = null; emit(w, 'hungout', { id: f.id, x: q.x, y: q.y, z: q.z, snap: n === 'snap' ? 1 : 0 }); continue; }
+    if (q.used) { const off = hyp(q.x, q.z) > w.R; if (q.y > 0 || off) { q.vy -= GRAV / HZ; q.y += q.vy / HZ; if (q.y <= 0 && !off) { q.y = q.vy = 0; q.pose = 1; } } if (q.y < -7) { f[n] = null; continue; } }
+    // โดนของที่ยิงมา: พังเหมือนกัน แต่ไม่มีหน้าใครให้แปะตรา
+    const s = w.shots.find(s => s.by !== f.id && q.t > 6 && q.y <= MOVES[s.move].shot.over && hyp(s.x - q.x, s.z - q.z) < .8); if (s) { f[n] = null; emit(w, n === 'snap' ? 'rip' : 'fakepop', { id: f.id, to: -1, x: q.x, y: q.y, z: q.z }); }
+  }
+}
+
 /* ---------- อัลติ ---------- */
 function cast(w, f, k) {
   if (k === 'photo') { if (many(w)) for (const o of w.f) if (o.shade?.hot) o.shade = null; w.photo = { t: 0, by: f.id }; for (const o of foes(w, f)) stamp(w, f, o, 999, 1); emit(w, 'pose', { id: f.id }); return; }
@@ -474,7 +529,7 @@ function things(w) {
   });
   for (const f of w.f) if (f.box) stepBox(w, f, f.box);
   for (const f of w.f) if (!f.out) KIT(f)?.tick?.(S, w, f);
-  shades(w);
+  shades(w); hung(w);
   const c = w.beat; if (c) {
     c.t++; if (c.t % BEAT === 0) {
       const n = c.t / BEAT, f = w.f[c.by], m = MOVES[n === c.n ? 'sB' : 'sb']; emit(w, 'beat', { n, last: n === c.n, id: c.by });
@@ -545,7 +600,7 @@ function shades(w) {
 /* ---------- ตกรอบ และตัดสินยก ---------- */
 function eliminate(w, f, how) {
   if (f.out) return;
-  if (w.practice) { emit(w, 'reset', { id: f.id }); const s = f.x > 0 ? -1 : 1; Object.assign(f, { x: s * 2, z: 0, y: 9, vx: 0, vz: 0, vy: -4, ledge: 0, combo: 0, mark: 0, shade: null, k: KIT(f)?.state?.() ?? null }); set(f, 'spawn'); return; }
+  if (w.practice) { emit(w, 'reset', { id: f.id }); const s = f.x > 0 ? -1 : 1; Object.assign(f, { x: s * 2, z: 0, y: 9, vx: 0, vz: 0, vy: -4, ledge: 0, combo: 0, mark: 0, shade: null, fake: null, snap: null, k: KIT(f)?.state?.() ?? null }); set(f, 'spawn'); return; }
   if (many(w)) gone(w, f); f.out = true; f.k = KIT(f)?.state?.() ?? null; f.outBy = how; emit(w, 'out', { id: f.id, how, x: f.x, z: f.z });
 }
 function judge(w) {
@@ -553,7 +608,7 @@ function judge(w) {
   const alive = w.f.filter(f => !f.out);
   // คนที่พลังหมดแล้วแต่ยังลอยอยู่ถือว่าตกรอบแน่นอน รอแค่ให้ตกถึงพื้น
   if (alive.length > 1) return;
-  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) { f.shade = f.cut = null; f.k = KIT(f)?.state?.() ?? null; }
+  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) { f.shade = f.cut = f.fake = f.snap = null; f.k = KIT(f)?.state?.() ?? null; }
   if (alive.length === 1) { w.winner = alive[0].id; w.wins[w.winner]++; emit(w, 'round', { winner: w.winner, match: w.wins[w.winner] >= 2 }); }
   else emit(w, 'round', { winner: -1, match: false });
 }

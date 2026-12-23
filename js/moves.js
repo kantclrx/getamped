@@ -20,7 +20,9 @@ export const MOVES = {
   gb: { ...S, name: 'ลูกวาร์ป', from: 24, to: 24, next: 99, len: 42, dmg: 4, lv: 2, push: 0, stun: 26, react: 'spin', shot: { v: 7.2, len: 104, r: .42, grow: 0, over: 1.15, ball: 1 } },
   gx: { ...S, name: 'สลับที่กับลูก', from: 4, to: 4, next: 99, len: 18, dmg: 0 },
   gr: { ...S, name: 'พุ่งทะลุตัว', from: 12, to: 24, next: 34, len: 46, dmg: 7, reach: .85, push: 0, stun: 34, react: 'spin', through: 1 },
-  gj: { ...S, name: 'หายตัวลงมาต่อย', air: 1, from: 28, to: 60, next: 99, len: 90, dmg: 9, shape: 'round', reach: 1.25, push: 5, up: 5, react: 'launch', drop: 1, land: 22 },
+  // ร่างลวง: ทิ้งตัวปลอมค้างไว้กลางอากาศแล้วถีบตัวออก กดสกิลอีกครั้งสลับที่กับมัน (ครั้งเดียว)   ใครฟาดตัวปลอมโดนตราแปะหน้า
+  gj: { ...S, name: 'ทิ้งร่างลวง', air: 1, from: 7, to: 7, next: 99, len: 15, dmg: 0, decoy: 1, notrail: 1 },
+  gk: { ...S, name: 'สลับกับร่างลวง', sub: 1, from: 4, to: 4, next: 99, len: 14, dmg: 0, notrail: 1 },
   gp: { ...L, name: 'ปัดแล้วสวน', parry: { win: 16, to: 'gp2' }, len: 38 },
   gp2: { ...L, name: 'ปัดแล้วสวน', sub: 1, lv: 2, from: 5, to: 8, next: 99, len: 28, dmg: 11, reach: 1.35, step: 8, push: 8, up: 5.5, react: 'launch' },
   gq: { ...S, name: 'รับหมัดแล้วสลับที่', parry: { win: 14, heavy: 1, swap: 1, to: 'gq2' }, len: 46 },
@@ -65,7 +67,10 @@ export const MOVES = {
   cl: { ...L, name: 'เปลี่ยนฟิล์ม', sub: 1, from: 26, to: 26, next: 99, len: 36, dmg: 0, reload: 1, hold: 'ch' },
   cd: { ...S, name: 'ทิ้งป้ายหลอก', from: 10, to: 10, next: 99, len: 38, dmg: 0, cut: 1, glide: 9 },
   cx: { ...L, name: 'ป้ายหลอกระเบิดแฟลช', sub: 1, lv: 2, dmg: 10, push: 7, stun: 34, react: 'headL', shade: 240 },
-  cj: { ...L, name: 'ถ่ายมุมสูง', air: 1, lv: 2, from: 13, to: 13, next: 99, len: 80, dmg: 9, push: 5, stun: 30, react: 'gut', down: { at: 2, r: 1.55 }, shade: 240, land: 10 },
+  // เซลฟี่: ภาพตัวเองค้างอยู่ตรงที่ถ่าย กดสกิลตอนตัวลอยหรือกำลังร่วง = โดนดูดกลับเข้าภาพ ใครยืนขวางในเฟรมโดนเบียดออก
+  cj: { ...L, name: 'เซลฟี่กลางอากาศ', air: 1, from: 9, to: 9, next: 99, len: 14, dmg: 0, selfie: 1, notrail: 1 },
+  cb: { ...L, name: 'กลับเข้าภาพ', sub: 1, air: 1, from: 16, to: 16, next: 99, len: 40, dmg: 0, reel: 1, inv: [1, 16], notrail: 1 },
+  cf: { ...L, name: 'เบียดตกเฟรม', sub: 1, lv: 2, dmg: 7, push: 7, stun: 30, react: 'gut', shade: 240 },
   cp: { ...L, name: 'แฟลชสวน', parry: { win: 17, to: 'cp2' }, len: 40 },
   cp2: { ...L, name: 'แฟลชสวน', sub: 1, lv: 2, from: 5, to: 8, next: 24, len: 34, dmg: 6, shape: 'round', reach: 2.1, push: 3, stun: 38, react: 'spin', shade: 240 },
   cu: { ...S, name: 'ภาพหมู่ 3 2 1', lv: 3, from: 28, to: 28, next: 99, len: 46, dmg: 0, ult: 'photo' },
@@ -86,11 +91,11 @@ export const SLOTS = [
 ];
 const BASE = { dash: 'dash', jatk: 'kick', gskill: 'bq' };
 export const ITEMS = {
-  glove: { name: 'นวมสลับร่าง', style: 'สายหลอก', quirk: 'กดสกิลค้างปล่อยลูกวาร์ป โดนใครสลับที่กับคนนั้น กดซ้ำสลับที่กับลูก ถ้ามีคนติดตราสลับได้ทันที', slots: { ...BASE, atk: 'g1', skill: 'gs', hold: 'gb', rskill: 'gr', jskill: 'gj', gatk: 'gp', gskill: 'gq', ult: 'gu' } },
+  glove: { name: 'นวมสลับร่าง', style: 'สายหลอก', quirk: 'สกิลค้างปล่อยลูกวาร์ปสลับที่กัน กระโดด+สกิลทิ้งร่างลวงไว้ กดสกิลอีกทีสลับไปอยู่ตรงนั้น', slots: { ...BASE, atk: 'g1', skill: 'gs', hold: 'gb', rskill: 'gr', jskill: 'gj', gatk: 'gp', gskill: 'gq', ult: 'gu' } },
   umb: { name: 'ร่มพายุ', style: 'สายคุมพื้นที่', quirk: 'กันสำเร็จครบ 3 ครั้ง ร่มจะเรืองแสง แล้วสกิลครั้งถัดไปจะเป่ารอบตัว', slots: { ...BASE, atk: 'u1', skill: 'us', dash: 'ud', rskill: 'ur', jatk: 'uj', jskill: 'uf', gatk: 'up', ult: 'uu' } },
 };
 ITEMS.amp = { name: 'ลำโพงระเบิดเบส', style: 'สายจังหวะ', quirk: 'วิ่ง+สกิลทิ้งลำโพงไว้ มันจะกระแทกพื้นทุกจังหวะ กดสกิลอีกครั้งเรียกกลับมาชน', slots: { ...BASE, atk: 's1', skill: 'ss', hold: 'sh', rskill: 'st', jskill: 'sd', gatk: 'sp', ult: 'su' } };
-ITEMS.cam = { name: 'กล้องหยุดเงา', style: 'สายไกล', quirk: 'แฟลชโดนแล้วเงาค้างไว้ กดสกิลค้างเพื่อดึงเจ้าตัวกลับไปที่เงา ฟิล์มมี 3 ใบ', slots: { ...BASE, atk: 'c1', skill: 'cs', hold: 'ch', rskill: 'cd', jskill: 'cj', gatk: 'cp', ult: 'cu' } };
+ITEMS.cam = { name: 'กล้องหยุดเงา', style: 'สายไกล', quirk: 'แฟลชโดนแล้วเงาค้าง สกิลค้างดึงเขากลับไปที่เงา กระโดด+สกิลถ่ายตัวเองไว้ แล้วกลับเข้าภาพได้', slots: { ...BASE, atk: 'c1', skill: 'cs', hold: 'ch', rskill: 'cd', jskill: 'cj', gatk: 'cp', ult: 'cu' } };
 for (const id in KITS) { const { slots, ...it } = KITS[id].item; ITEMS[id] = { ...it, slots: { ...BASE, ...slots } }; }
 export const FILM = 3;
 const BARE = { ...BASE, atk: 'j1', skill: 'sr', rskill: 'sr', jskill: 'kick', gatk: 'sp', ult: 'su' };
