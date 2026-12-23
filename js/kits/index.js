@@ -10,6 +10,7 @@ import hero from './hero.js';
 import hook from './hook.js';
 import pan from './pan.js';
 import comet from './comet.js';
+import pool from './pool.js';
 import bus from './bus.js';
 import mag from './mag.js';
 const list = [
@@ -23,6 +24,7 @@ const list = [
   hook,
   pan,
   comet,
+  pool,
   bus,
   mag,
 ];
