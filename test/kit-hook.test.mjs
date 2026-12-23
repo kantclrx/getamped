@@ -80,7 +80,7 @@ test('โซ่ย้อนเวลาแล้วได้ผลเดิม �
   const met = new Set();
   for (const [items, seed] of [[['hook', 'hook'], 9], [['glove', 'hook'], 4], [['hook', 'umb'], 21], [['cam', 'hook'], 33]]) {
     const start = () => { const w = createWorld({ items, seed }); return w; }, w = start(), b = [newBrain(), newBrain()], log = []; const adv = (q, W) => { const e = step(W, structuredClone(q)); if (W.phase === 'over' && W.pt > 30) nextRound(W, W.f.map(f => f.item)); return e; };
-    for (let t = 0; t < 2600; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); for (const e of adv(q, w)) met.add(e.type); }
+    for (let t = 0; t < 5200; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); for (const e of adv(q, w)) met.add(e.type); }
     const a = start(); let c = start(); log.forEach((q, t) => { adv(q, a); if (t % 9 === 0) { const keep = structuredClone(c); for (let n = 0; n < 6; n++) step(c, structuredClone(log[Math.max(0, t - 1)])); c = keep; } adv(q, c); assert.deepEqual(c, a, 'ต่างกันที่ tick ' + t); });
   }
   for (const e of ['hook.latch', 'hook.shine', 'round']) assert.ok(met.has(e), 'ต้องได้ลอง ' + e);

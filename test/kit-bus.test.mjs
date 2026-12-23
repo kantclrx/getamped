@@ -1,5 +1,5 @@
 // กติกาของป้ายรถเมล์ผี: รถมาในสามวินาทีเป๊ะ รับทุกคนในกรอบไม่ว่าใคร ชนคนขวางเลน หันได้เมื่อโดนฟาด ไม่ทิ้งใครนอกฉาก
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { bite } from '../js/pace.js';
 import BUS, { WAIT, HEAD, FRAME, RIDE, SOON, CUT, NOTE, front } from '../js/kits/bus.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
 const world = (gap = 2, items = ['bus', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
@@ -18,7 +18,7 @@ test('คนยืนในกรอบโดนรับ นั่งไป แ
   const w = far(stop(world())); put(w, 1, .3, .2); const ev = run(w, 90); assert.equal(of(ev, 'bus.board').length, 1); assert.equal(of(ev, 'bus.dump').length, 1); const d = of(ev, 'bus.dump')[0]; assert.ok(Math.hypot(d.px, d.pz) <= w.R - .8 && d.px > 5); assert.equal(hits(ev, 'bus_end').length, 1); assert.ok(d.at - of(ev, 'bus.board')[0].at <= RIDE); assert.notEqual(w.f[1].st, 'fall');
 });
 test('รถไม่สนว่าใครปัก: เจ้าของในกรอบก็โดนรับ ลงไม่ทันโดนเท เจ็บนิดเดียว', () => {
-  const w = stop(world()); put(w, 0, 0, 0); put(w, 1, 0, 6); const ev = run(w, 90); assert.equal(of(ev, 'bus.board')[0].own, 1); assert.equal(of(ev, 'bus.dump')[0].own, 1); assert.equal(w.f[0].hp, 97);
+  const w = stop(world()); put(w, 0, 0, 0); put(w, 1, 0, 6); const ev = run(w, 90); assert.equal(of(ev, 'bus.board')[0].own, 1); assert.equal(of(ev, 'bus.dump')[0].own, 1); assert.equal(w.f[0].hp, 100 - 3 * bite(w));
 });
 test('อยู่บนรถกดกระโดด = กดกริ่ง ลงกลางทาง เจ็บน้อยกว่า   เจ้าของลงแล้วขยับได้เลย', () => {
   const go = (i, press) => { const w = stop(world()); put(w, i, 0, 0); put(w, 1 - i, 0, 6); const P = [undefined, undefined]; P[i] = t => ({ jump: press && t === 42 }); const ev = run(w, 90, ...P); return [w, ev]; };
@@ -29,7 +29,7 @@ test('กดกระโดดค้างไว้ก่อนขึ้นร�
 test('ขวางเลนนอกกรอบโดนชนออกข้าง ยกการ์ดหันหารถรับได้ เจ้าของก็โดน', () => {
   const go = o => { const w = far(stop(world())); put(w, 1, -4, .4, { face: -Math.PI / 2, ...o }); return run(w, 60, undefined, () => ({ guard: !!o })); }; assert.equal(hits(go(), 'bus_b').length, 1); assert.ok(hits(go(), 'bus_b')[0].dz > 0);
   const w = far(stop(world())); put(w, 1, -4, .4); let ev = run(w, 60, undefined, () => ({ guard: true, x: -1 })); assert.equal(hits(ev, 'bus_b').length + of(ev, 'block').length, 1);
-  const q = stop(world()); put(q, 0, -4, 0); put(q, 1, 0, 6); ev = run(q, 60); assert.equal(of(ev, 'bus.self').length, 1); assert.equal(q.f[0].hp, 97);
+  const q = stop(world()); put(q, 0, -4, 0); put(q, 1, 0, 6); ev = run(q, 60); assert.equal(of(ev, 'bus.self').length, 1); assert.equal(q.f[0].hp, 100 - 3 * bite(q));
 });
 test('ออกจากเลนทันไม่โดนอะไร', () => { const w = far(stop(world(), 58)); put(w, 1, .2, 0); const ev = run(w, 120, undefined, i => ({ z: i > 20 && i < 50 ? -1 : 0, run: true })); assert.equal(ev.filter(e => e.type === 'hit' || e.type === 'bus.board').length, 0); });
 test('ฟาดป้ายแล้วรถเปลี่ยนเลน   ไฟหน้าติดแล้วหันไม่ได้', () => {
@@ -91,7 +91,7 @@ test('สี่คน: คนบนรถโดนคนอื่นตีหล
 });
 test('สี่คนเล่นจริงหลายตา: ไม่ค้าง ค่าไม่เพี้ยน เริ่มใหม่ได้ผลเดิม', () => {
   let ko = 0; for (const items of [['bus', 'bus', 'bus', 'bus'], ['bus', 'hook', 'flip', 'bus'], ['soul', 'bus', 'umb', 'seal']]) for (let s = 1; s <= 3; s++) {
-    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 4500 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'bus') { const k = f.k; assert.ok(k.hits.length <= 4 && [k.o, k.t, k.b].every(l => l.length === k.hits.length) && k.p.by !== f.id && Number.isFinite(front(k))); } } } return w; };
+    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 9000 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'bus') { const k = f.k; assert.ok(k.hits.length <= 4 && [k.o, k.t, k.b].every(l => l.length === k.hits.length) && k.p.by !== f.id && Number.isFinite(front(k))); } } } return w; };
     const a = go(); assert.deepEqual(structuredClone(go().f), structuredClone(a.f)); if (a.phase === 'over') ko++;
   } assert.ok(ko >= 7, 'จบยกได้จริง ' + ko);
 });

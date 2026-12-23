@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test from 'node:test'; import { bite } from '../js/pace.js';
 import assert from 'node:assert/strict';
 import { createWorld, step, nextRound, matchOver, NONE, MOVES, ITEMS, ARENA } from '../js/sim.js';
 import { think, newBrain } from '../js/bot.js';
@@ -42,7 +42,7 @@ test('ติดตรา 4 วินาที แล้วสกิลค้า�
   const m = mk(); run(m, 60, i => ({ atk: i % 7 === 0 && i < 40 })); assert.ok(m.f[1].mark > 150 && m.f[1].markBy === 0);
 });
 test('ร่มกันครบ 3 ครั้ง สกิลถัดไปเป่ารอบตัว แล้วกลับเป็นปกติ', () => { const w = mk(['umb', 'glove']); w.f[0].charge = 2; w.f[0].guardT = 0; const e1 = run(w, 30, i => ({ guard: i < 16 }), at(2, { atk: true })); assert.ok(e1.some(e => e.type === 'charged')); run(w, 40); assert.equal(run(w, 40, at(0, { skill: true })).find(e => e.type === 'swing').move, 'uS'); assert.equal(w.f[0].charge, 0); });
-test('ร่มเป่าคนข้างหน้าถอยไกลกว่า 2 เมตร แต่ไม่โดนคนข้างหลัง', () => { const w = mk(['umb', 'glove'], 2.4), x = w.f[1].x; run(w, 60, at(0, { skill: true })); assert.ok(w.f[1].x > x + 2); });
+test('ร่มเป่าคนข้างหน้าถอยเกือบ 2 เมตร ยิ่งเจ็บยิ่งไกล แต่ไม่โดนคนข้างหลัง', () => { const w = mk(['umb', 'glove'], 2.4), x = w.f[1].x; run(w, 60, at(0, { skill: true })); assert.ok(w.f[1].x > x + 1.8); const q = mk(['umb', 'glove'], 2.4); q.f[1].hp = 25; run(q, 60, at(0, { skill: true })); assert.ok(q.f[1].x > x + 3); });
 test('ตกฉาก: ครั้งแรกคว้าขอบได้ ครั้งที่สองตกรอบ', () => {
   const w = mk(); w.f[1].x = 9.4; const ev = run(w, 120); assert.ok(ev.some(e => e.type === 'grab')); assert.ok(!w.f[1].out); assert.ok(Math.hypot(w.f[1].x, w.f[1].z) < ARENA);
   w.f[1].x = 9.4; w.f[1].y = 0; const e2 = run(w, 120); assert.ok(e2.some(e => e.type === 'out' && e.how === 'fall')); assert.equal(w.wins[0], 1);
@@ -130,7 +130,7 @@ test('ทิ้งป้ายหลอกรัวๆ อย่างเดี�
 });
 test('แก้ทางด้วยชุดเริ่มต้น: ร่มหมุนสะท้อนแฟลชใส่คนถ่าย', () => { const w = cam(4, 'umb'), ev = run(w, 60, snap, i => ({ guard: i === 14, atk: i === 14 })); assert.ok(ev.some(e => e.type === 'reflect')); assert.ok(w.f[0].hp < 100); assert.equal(w.f[1].hp, 100); });
 test('ภาพหมู่: ไม่ทำอะไรโดนแน่ กลับมาแตะเงาทันแล้วไม่โดน', () => {
-  const go = b => { const w = cam(8); w.f[0].ult = 100; run(w, 200, at(0, { ult: true }), b); return w.f[1].hp; };
+  const go = b => { const w = cam(8); w.f[0].ult = 100; run(w, 200, at(0, { ult: true }), b); return 100 - (100 - w.f[1].hp) / bite(w); };
   assert.ok(go(() => ({ z: .5 })) <= 80); assert.equal(go(i => i < 29 ? {} : ({ z: i < 80 ? 1 : -1 })), 100);
 });
 
