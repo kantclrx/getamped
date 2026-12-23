@@ -24,8 +24,9 @@ export const MAPS = {
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
   wide: { name: 'ลานกว้าง', seats: [4, 8], close: [35 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
-  cat,
+  // ลำดับมีผล: ห้องที่ฉากเดิมเล่นไม่ได้ (เช่น 5-8 คน) เริ่มที่ฉากแรกในรายการที่รับคนได้ พิซซ่าจึงอยู่ก่อนแมว
   pizza: pizza({ disc, wedge, cut, M: DMath }),
+  cat,
 };
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;

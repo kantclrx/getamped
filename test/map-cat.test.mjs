@@ -1,6 +1,6 @@
 // ฉากแมวยักษ์กับจุดแดง: node --test test/map-cat.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createWorld, step, nextRound, NONE, ITEMS, MOVES } from '../js/sim.js'; import { CAT, cat, reach } from '../js/maps/cat.js'; import { mapsKey, rules } from '../js/maps.js'; import { slotsOf } from '../js/moves.js'; import { puffed, belled, held, COVER, PUFF } from '../js/drops.js';
+import { createWorld, step, nextRound, NONE, ITEMS, MOVES } from '../js/sim.js'; import { CAT, cat, reach } from '../js/maps/cat.js'; import { mapsKey, rules, suits, MAPS } from '../js/maps.js'; import { slotsOf } from '../js/moves.js'; import { puffed, belled, held, COVER, PUFF } from '../js/drops.js';
 import { hashWorld, cloneWorld, flipWorld, stateText, readState, pack, unpack } from '../js/net.js'; import { turnWorld } from '../js/party.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { think, newBrain } from '../js/bot.js';
 const K = Object.keys(ITEMS);
 const world = (items = ['umb', 'umb'], o = {}) => { const w = createWorld({ items, map: 'cat', ...o }); while (w.phase !== 'fight') step(w, []); return w; };
@@ -94,4 +94,7 @@ test('อุ้งเท้าตบคนใส่ระฆัง พองล�
 });
 test('ใส่ระฆังหรือพองลมไม่ใช่ที่ซ่อนจากจุดแดง: ตีโดนก็ได้จุดไป แล้วส่งต่อได้', () => {
   for (const [k, t] of [['bell', COVER], ['bun', PUFF]]) for (const b of ['atk', 'skill']) { const w = loot(['umb', 'umb'], [], [wear(k, 1, t)]); put(w, 0, 0, 0, { face: Math.PI / 2 }); put(w, 1, 1.1, 0); dot(w, { by: 0 }); const ev = run(w, 30, tap(0, b)); assert.equal(by(w), 1, k + b); assert.equal(ev.filter(e => e.type === 'cat.pass').length, 1, k + b); }
+});
+test('ฉากเริ่มต้น: 2-4 คนลานกลม 5-8 คนพิซซ่า (เมื่อเปิดแล้ว) ส่วนแมวเลือกเองได้ทุกจำนวน', () => {
+  const was = MAPS.pizza.open; MAPS.pizza.open = 1; try { for (const n of [2, 3, 4]) assert.equal(suits('ring', n), 'ring'); for (const n of [5, 6, 7, 8]) assert.equal(suits('ring', n), 'pizza'); for (const n of [2, 3, 4, 5, 6, 7, 8]) assert.equal(suits('cat', n), 'cat'); } finally { MAPS.pizza.open = was; }
 });
