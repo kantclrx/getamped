@@ -15,14 +15,14 @@ import { KITS } from './kits/index.js';
 import { Hunt } from './hunt.js';
 import { LAWS } from './loot.js';
 import { Portraits } from './portrait.js';
-import { VIEWS } from './kits/views.js';
+import { SKINS, skinFor, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 
 /* ---------- ค่าที่ผู้เล่นตั้งเอง ---------- */
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const opt = { flash: !calm, shake: !calm, sound: true, buzz: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', pad: {} };
+const opt = { flash: !calm, shake: !calm, sound: true, buzz: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', pad: {}, form: {} }; // form = ร่างของแต่ละชิ้นที่เลือกไว้ { ของ: ร่าง }
 try { const o = JSON.parse(localStorage.getItem('punch-lab') || '{}'); for (const k in opt) if (typeof o[k] === typeof opt[k] && o[k] !== null) opt[k] = o[k]; opt.slow = false; if (!ITEMS[opt.item]) opt.item = 'glove'; if (!LOOKS[opt.look]) opt.look = 0; if (!['easy', 'mid', 'hard'].includes(opt.level)) opt.level = 'mid'; if (![0, 60, 100, 150].includes(opt.lag)) opt.lag = 0; } catch { /* ใช้ค่าเริ่มต้น */ }
 const save = () => { try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
 
@@ -50,8 +50,9 @@ let w = createWorld({ items: [opt.item, 'umb'], practice: true }), mode = 'demo'
 const snap = () => w.f.map(f => ({ x: f.x, y: f.y, z: f.z, t: f.t, face: f.face, serial: f.serial, box: f.box && { x: f.box.x, y: f.box.y, z: f.box.z } }));
 let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = snap();
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
-const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = m => VIEWS[MOVES[m]?.kit], TH = m => MOVES[m]?.kit ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
-const dress = () => { looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; w.f.forEach((f, i) => { for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(geo(i, f.item), f.item); }); };
+const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = (m, id) => viewOf(MOVES[m]?.kit, id), TH = m => MOVES[m]?.kit ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
+const dress = () => { looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(geo(i, skins[i]), f.item, skins[i]); }); };
+let forms = [opt.form]; // ร่างที่แต่ละที่นั่งเลือกไว้ ที่นั่งไหนไม่มีก็ร่างเดิม   โดนขโมยของ ร่างติดของไปด้วย
 
 // จำกัดแสงวาบทั้งจอไม่เกิน 3 ครั้งในทุกช่วง 1 วินาที
 function flashFrames(list) {
@@ -66,14 +67,14 @@ const shake = v => { if (opt.shake) C.trauma = Math.max(C.trauma, v); };
 const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tag: (...a) => tag(...a), call: (...a) => call(...a) };
 const EV = {
   // ห้องล่า
-  steal(e) { const f = w.f[e.a], o = w.f[e.b]; dress(); for (const q of [f, o]) { fx.dust(q.x, q.z, 16, 5, .34); for (let i = 0; i < 7; i++) fx.smokeTrail(q.x, .4 + i * .22, q.z); fx.crash({ x: q.x, y: 1.1, z: q.z, dx: 0, dz: 0 }, true); } acts[e.a].flash = acts[e.b].flash = 1; snd.pop(); snd.rewind(); shake(.6); buzz([0, 30, 40, 30]); hitAt.set(o.x, 1.4, o.z); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[-1, 60]]); call('ขอยืมหน่อยนะ!', 1); tag({ x: f.x, y: 1.5, z: f.z }, `คุณได้${ITEMS[e.his].name}มาแทน`, 1); },
+  steal(e) { const f = w.f[e.a], o = w.f[e.b]; [forms[e.a], forms[e.b]] = [forms[e.b], forms[e.a]]; dress(); for (const q of [f, o]) { fx.dust(q.x, q.z, 16, 5, .34); for (let i = 0; i < 7; i++) fx.smokeTrail(q.x, .4 + i * .22, q.z); fx.crash({ x: q.x, y: 1.1, z: q.z, dx: 0, dz: 0 }, true); } acts[e.a].flash = acts[e.b].flash = 1; snd.pop(); snd.rewind(); shake(.6); buzz([0, 30, 40, 30]); hitAt.set(o.x, 1.4, o.z); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[-1, 60]]); call('ขอยืมหน่อยนะ!', 1); tag({ x: f.x, y: 1.5, z: f.z }, `คุณได้${ITEMS[e.his].name}มาแทน`, 1); },
   gust(e) { snd.wind(false); call('ลมกำลังมา', 1); }, rock(e) { fx.aim(e.x, e.z, .3, fxC.orange, fxC.pink, 1.5); snd.ping(); },
   crash(e) { fx.land({ ...e, f: 15 }); fx.crash({ x: e.x, y: .6, z: e.z, dx: 0, dz: 0 }, false); for (let i = 0; i < 8; i++) fx.add({ k: 'shard', p: new V(e.x, .4, e.z), v: new V((Math.random() - .5) * 9, 3 + Math.random() * 5, (Math.random() - .5) * 9), g: 15, w: .16, h: .2, dr: 9, life: .6, ca: fxC.orange, cb: fxC.violet, z: 3 }); snd.land(14); snd.crack(); shake(.5); },
-  swing(e) { const m = MOVES[e.move]; drillSwing(e); if (e.id === 1 && mode === 'hunt') { const c = hunt.cue(e.move), o = w.f[1]; if (c) tag({ x: o.x, y: 2, z: o.z }, c, 1); } const v = KV(e.move); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
+  swing(e) { const m = MOVES[e.move]; drillSwing(e); if (e.id === 1 && mode === 'hunt') { const c = hunt.cue(e.move), o = w.f[1]; if (c) tag({ x: o.x, y: 2, z: o.z }, c, 1); } const v = KV(e.move, e.id); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
   step(e) { snd.step(); fx.dust(e.x, e.z, 2, 1.6, .16, Math.atan2(-e.dx, -e.dz)); },
   jump(e) { snd.jump(); fx.dust(e.x, e.z, 4, 2, .18); },
   land(e) { fx.land(e); snd.land(e.f); if (e.id !== undefined) acts[e.id].squash = Math.min(.28, e.f * .02); if (e.f > 7) shake(e.spawn ? .3 : .32); },
-  slam(e) { fx.land({ ...e, f: 15 }); snd.land(14); shake(.45); acts[e.id].squash = .2; const v = KV(e.move); if (v?.slam) v.slam(VK, e); else if (e.move === 'gj') { fx.aim(e.x, e.z, .3); snd.glass(.8); } else if (e.move === 'sd') { fx.pulse(e.x, e.z, 2.4, true); snd.bass(1.1); } else fx.gust(e.x, .4, e.z, 0, true); },
+  slam(e) { fx.land({ ...e, f: 15 }); snd.land(14); shake(.45); acts[e.id].squash = .2; const v = KV(e.move, e.id); if (v?.slam) v.slam(VK, e); else if (e.move === 'gj') { fx.aim(e.x, e.z, .3); snd.glass(.8); } else if (e.move === 'sd') { fx.pulse(e.x, e.z, 2.4, true); snd.bass(1.1); } else fx.gust(e.x, .4, e.z, 0, true); },
   aim(e) { fx.aim(e.x, e.z, .30); },
   rift(e) { fx.rift(e.x, e.y, e.z); snd.glass(.5); },
   swap(e) { fx.rift(e.ax, e.ay + 1, e.az, 1.25); fx.rift(e.bx, e.by + 1, e.bz, 1.25); snd.tear(); for (const a of acts) a.flash = Math.max(a.flash, .6); },
@@ -113,7 +114,7 @@ const EV = {
   hit(e) {
     const lv = e.lv, d = acts[e.to], th = TH(e.move);
     hitAt.set(e.x, e.y, e.z); fx.hit(e); snd.hit(lv, e.combo); if (th === 1 && lv > 1) snd.glass(lv > 2 ? 1 : .55, .02); if (th === 2 && lv > 1) snd.wind(false); if (th === 3) snd.bass(.35 + lv * .15);
-    KV(e.move)?.hit?.(VK, e); if (e.move === 'g3') snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
+    KV(e.move, e.id)?.hit?.(VK, e); if (e.move === 'g3') snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
     d.flash = [0, .7, 1, 1.2, 1.4][lv]; d.jolt(e.react === 'gut' ? 7 : -9 - lv * 3, e.react === 'headL' ? 10 : e.react === 'headR' ? -10 : 0); d.squash = e.up && e.react === 'launch' ? -.10 : .05 * lv;
     if (opt.shake && lv > 1) { C.trauma = Math.min(1, [0, 0, .34, .72, .95][lv]); C.kickV.set(e.dx, e.react === 'launch' ? .9 : 0, e.dz).multiplyScalar([0, 0, 1.6, 4.2, 5.5][lv]); C.fov = [0, 0, -2, -6, -8][lv]; }
     if (lv === 2) { fx.lines.v = .55; fx.lines.fall = 3.4; }
@@ -123,7 +124,7 @@ const EV = {
   },
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
-const fire = e => { const d = e.type.indexOf('.'); if (d < 0) EV[e.type]?.(e); else VIEWS[e.type.slice(0, d)]?.ev?.[e.type.slice(d + 1)]?.(VK, e); };
+const fire = e => { const d = e.type.indexOf('.'); if (d < 0) EV[e.type]?.(e); else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); };
 const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, ballswap: 1, traded: 1 };
 
 /* ---------- ป้ายบนจอ ---------- */
@@ -141,7 +142,7 @@ function hud() {
     put('ul' + i, Math.round(f.ult), v => { $('ul' + i).style.width = v + '%'; $('ug' + i).dataset.full = v >= 100 ? 1 : 0; if (!i) { pads.ult.dataset.ready = v >= 100 ? 1 : 0; $('ready').hidden = v < 100; } });
     put('it' + i, f.item, v => { $('it' + i).textContent = ITEMS[v].name; });
     put('wn' + i, w.wins[i], v => { $('wn' + i).dataset.n = v; $('wn' + i).setAttribute('aria-label', `ชนะ ${v} ยก`); });
-    put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : VIEWS[f.item]?.pips?.(f) ?? -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
+    put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : viewOf(f.item, i)?.pips?.(f) ?? -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
   });
   put('clock', w.practice ? '' : w.time < SHRINK_AT ? Math.ceil((SHRINK_AT - w.time) / HZ) : 'แคบ', v => { $('clock').textContent = v; });
 }
@@ -230,9 +231,9 @@ let last = 0; const pos = new V(), vel = new V(), zero = new V(), pts = Array.fr
 const COL = [['#ffc526', '#ff7a1f'], ['#b780ff', '#7a35f0'], ['#4fe3d2', '#1fb6cf'], ['#ff9a4e', '#ff3d86'], ['#c8ff4a', '#18b85a']];
 // เอฟเฟกต์ที่เล่นตามเวลาในท่า ไม่ต้องรอให้โดนใคร
 function moveFx(f, a) {
-  const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id), kv = KV(id); VIEWS[f.item]?.tick?.(VK, f, a);
+  const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id), kv = KV(id, f.id); viewOf(f.item, f.id)?.tick?.(VK, f, a);
   if (kv && f.st === 'atk' && !f.stop) kv.move?.(VK, f, a, t, id);
-  const fist = () => a.fistAt(pos, id, t, zero);
+  const fist = () => a.fistAt(pos, id, t, zero, f.id);
   if (f.st === 'atk' && !f.stop && !f.landed) {
     if (m.from > 16 && !m.air && !m.quiet && t > 3 && t < m.from - 2) fx.gather(fist(), t / m.from, th, kv?.tint);
     if (m.from > 16 && !m.air && !m.quiet && t === m.from - 7) { const p = fist(); fx.charge(p, ...kv ? kv.tint : [[fxC.white, fxC.white], [fxC.lilac, fxC.violet], [fxC.aqua, fxC.teal], [fxC.pink, fxC.orange], [fxC.lime, fxC.green]][th]); snd.ping(); }
@@ -296,15 +297,15 @@ function advance(dt) {
     act.twirl = m && ['up', 'up2', 'ur', 'uf', 'uu', 'uS'].includes(f.move) ? .55 : f.st === 'guard' ? .03 : 0;
     act.thump *= Math.exp(-9 * dt); const b = f.box, pb = o.box || b; act.box = b && { x: lerp(pb.x, b.x, a), y: lerp(pb.y, b.y, a), z: lerp(pb.z, b.z, a), a: b.st === 'set' ? 0 : time * 9, tilt: b.st === 'set' ? 0 : .5 };
     act.update(f, pos, turn(o.face, f.face, a), t, time, dt);
-    const gone = (f.st === 'atk' && f.move === 'gj' && f.t > 9 && f.t < 27 && !f.landed) || !!VIEWS[f.item]?.hidden?.(f); act.show(!f.out && !gone, Math.hypot(f.x, f.z) < w.R + .3 && f.y > -.1);
-    const G = act.u.uGlow.value.setRGB(0, 0, 0); VIEWS[f.item]?.glow?.(G, f, t, time);
-    if (m && m.from > 16 && !m.air && t < m.from) G.set(KV(f.move)?.colors[1] || COL[th][1]).multiplyScalar(clamp(t / m.from, 0, 1) * (.9 + .3 * Math.sin(time * 60)));
+    const gone = (f.st === 'atk' && f.move === 'gj' && f.t > 9 && f.t < 27 && !f.landed) || !!viewOf(f.item, i)?.hidden?.(f); act.show(!f.out && !gone, Math.hypot(f.x, f.z) < w.R + .3 && f.y > -.1);
+    const G = act.u.uGlow.value.setRGB(0, 0, 0); viewOf(f.item, i)?.glow?.(G, f, t, time);
+    if (m && m.from > 16 && !m.air && t < m.from) G.set(KV(f.move, i)?.colors[1] || COL[th][1]).multiplyScalar(clamp(t / m.from, 0, 1) * (.9 + .3 * Math.sin(time * 60)));
     else if (m && m.parry && t < m.parry.win) G.set(m.parry.heavy ? '#ffb020' : '#dff6ff').multiplyScalar(.7);
     else if (f.item === 'umb' && f.charge >= 3) G.set('#38e6d6').multiplyScalar(.6 + .4 * Math.sin(time * 12));
     if (m && !m.parry && !m.ult && !m.wind && !m.float && !m.ride && !m.warp && !m.shot && !m.flash && !m.pull && !m.reload && !m.cut && !m.down && !m.toss && !m.recall && !m.notrail && !f.landed && !gone && t > m.from - 3 && t < Math.min(m.to, m.from + 6) + 8) {
-      const to = Math.min(m.to, m.from + 6), big = m.lv > 1 || m.kind === 'skill', st = th > 1 ? .5 : .38, start = m.from > 16 ? m.from - 3 : 2, y = m.air ? f.vy : 0;
-      for (let i = 0; i < fx.TN; i++) { const tt = Math.max(start, Math.min(t, to + 2) - i * st), b = (t - tt) / HZ * .5; act.fistAt(pts[i], f.move, tt, vel.set(-f.vx * b, -y * b, -f.vz * b)); }
-      fx.drawTrail(i, pts, (KV(f.move)?.trail?.width ? KV(f.move).trail.width : f.move === 'ud' ? .13 : th === 3 ? .22 : th > 1 ? .30 : .15) * (big ? 1.5 : 1), t <= to ? 1 : 1 - (t - to) / 8, KV(f.move)?.colors[big ? 1 : 0] || COL[th][big ? 1 : 0], KV(f.move) ? KV(f.move).trail?.kind ?? 0 : th === 3 ? 2 : th === 4 ? 0 : th);
+      const to = Math.min(m.to, m.from + 6), big = m.lv > 1 || m.kind === 'skill', st = th > 1 ? .5 : .38, kv = KV(f.move, i), start = m.from > 16 ? m.from - 3 : 2, y = m.air ? f.vy : 0;
+      for (let i = 0; i < fx.TN; i++) { const tt = Math.max(start, Math.min(t, to + 2) - i * st), b = (t - tt) / HZ * .5; act.fistAt(pts[i], f.move, tt, vel.set(-f.vx * b, -y * b, -f.vz * b), f.id); }
+      fx.drawTrail(i, pts, (kv?.trail?.width ? kv.trail.width : f.move === 'ud' ? .13 : th === 3 ? .22 : th > 1 ? .30 : .15) * (big ? 1.5 : 1), t <= to ? 1 : 1 - (t - to) / 8, kv?.colors[big ? 1 : 0] || COL[th][big ? 1 : 0], kv ? kv.trail?.kind ?? 0 : th === 3 ? 2 : th === 4 ? 0 : th);
     } else fx.drawTrail(i, null);
     // ตรึงท่าจากสถานะ ไม่ใช่จากเหตุการณ์ ภาพจึงถูกเสมอแม้เน็ตทำให้ต้องย้อนเดิน
     const g = f.shade, c = f.cut, keep = (G, s, kind) => { const k = `${s.x} ${s.z}`; if (G.key !== k || s.t < G.age) { G.key = k; G.freeze(acts[i], s.x, s.z, s.face, kind, C.yaw); } G.age = s.t; }; if (g) keep(ghosts[i], g, 1); if (c) keep(cuts[i], c, 2);
@@ -327,13 +328,14 @@ function loop(now) {
 }
 
 /* ---------- ลำดับของตา ---------- */
-const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${k}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look)}"><b>${v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
+const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${myForm(k)}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look, '', myForm(k))}"><b>${v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
+const myForm = k => skinFor(k, opt.form[k]);
 const have = k => opt.all || hunt.owns(k);
 function recard() { if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
-function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; reveal(b); } list(opt.item); }
-function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
+function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; formSwitch($(b + '-i'), opt.item, opt.form, () => { save(); recard(); dress(); }); reveal(b); } list(opt.item); }
+function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); forms = [opt.form]; dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = Object.keys(ITEMS).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
 let refused = false;
@@ -363,9 +365,9 @@ function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'g
 function enterRoom(q) {
   mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.boss ? 1 : 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
 }
-const hunt = new Hunt({ item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d) => faces.get(k, l, d), start: enterRoom, home: () => home(), tryout: () => practice('try'),
+const hunt = new Hunt({ item: () => opt.item, pick(k) { opt.item = k; save(); }, look: () => opt.look, pic: (k, l, d) => faces.get(k, l, d, l === opt.look && !d ? myForm(k) : k), start: enterRoom, home: () => home(), tryout: () => practice('try'),
   // ได้ของแล้ว ตัวละครถือของใหม่โชว์อยู่ข้างหลัง
-  found(item, win) { recard(); paused = false; last = performance.now(); snd.end(win); if (item) { w.f[0].item = item; w.f[0].k = KITS[item]?.state?.() ?? null; dress(); snd.charged(); buzz([0, 40, 60, 40, 60, 120]); } },
+  found(item, win) { recard(); paused = false; last = performance.now(); snd.end(win); if (item) { w.f[0].item = item; w.f[0].k = KITS[item]?.state?.() ?? null; forms = [opt.form]; dress(); snd.charged(); buzz([0, 40, 60, 40, 60, 120]); } },
 });
 let more = null;
 function endRound() {
@@ -408,7 +410,7 @@ const touch = () => document.body.classList.add('touch');
 if (matchMedia('(pointer: coarse)').matches) touch(); fullSay();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(); snd.unlock(); }, true); addEventListener('keydown', () => snd.unlock(), true);
 function list(item) { $('l-name').textContent = 'ท่าของ' + ITEMS[item].name; $('list').innerHTML = SLOTS.map(([k, n]) => { const id = ITEMS[item].slots[k], b = isBase(item, k); return `<dt>${n}</dt><dd${id && !b ? '' : ' class="dim"'}>${id ? MOVES[id].name + (b ? ' (ท่าพื้นฐาน)' : '') : 'ไม่มีท่านี้'}</dd>`; }).join(''); }
-document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(VIEWS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(SKINS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
 recard();
 $('looks').innerHTML = LOOKS.map((l, i) => `<label><input type="radio" name="look" value="${i}"${i === opt.look ? ' checked' : ''}><span><i style="background:${l.color}"></i>${l.name}</span></label>`).join(''); $('looks').onchange = e => { opt.look = +e.target.value; save(); dress(); recard(); };
 $('go').onclick = fight; $('train').onclick = () => practice(); $('b-go').onclick = () => more?.(); $('b-home').onclick = home; $('t-bot').onclick = fight; $('t-hunt').onclick = () => { home(); $('intro').hidden = true; hunt.show(); };
@@ -450,4 +452,4 @@ for (const m of [fx.lines.mesh, ...fx.trails.map(t => t.m)]) m.visible = true; f
 gl.compile(scene, cam); home(); C.trauma = 0;
 document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop);
 // ช่องทางทดสอบอัตโนมัติ
-window.punchLab = { hunt, faces, net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared };
+window.punchLab = { dressAs(list) { forms = list; dress(); }, hunt, faces, net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared };
