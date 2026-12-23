@@ -117,3 +117,6 @@ test('บอตใช้ครบทุกท่า และมุกหลั�
   for (const id of ['bus_1', 'bus_2', 'bus_3', 'bus_s', 'bus_h', 'bus_p', 'bus_d', 'bus_r', 'bus_j', 'bus_o', 'bus_o2', 'bus_g', 'bus_g2', 'bus_k', 'bus_k2', 'bus_u']) assert.ok(used.has(id), 'บอตไม่ใช้ ' + id);
   assert.ok(n['bus.arrive'] / rounds > 1.5, 'รถมา ' + n['bus.arrive'] / rounds); assert.ok(n['bus.board'] / rounds > .5, 'มีคนขึ้นรถ ' + n['bus.board'] / rounds);
 });
+test('ตรงเวลาเป๊ะทุกคันในเกมจริง แม้นาฬิกาหยุดเวลาหรือโซ่ลากคน', () => {
+  let n = 0; for (const foe of ['clock', 'hook', 'amp']) for (let s = 1; s <= 4; s++) { const w = createWorld({ items: ['bus', foe], seed: s * 53 }), b = [newBrain(), newBrain()]; let at = -1, cut = 0; for (let t = 0; t < 5000 && w.phase !== 'over'; t++) for (const e of step(w, [think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')])) { if (e.type === 'bus.plant') { at = t; cut = 0; } else if (e.type === 'bus.early') cut = 1; else if (e.type === 'bus.last') at = -1; else if (e.type === 'bus.arrive' && !e.big && at >= 0 && !cut) { assert.equal(t - at, 179); n++; } } } assert.ok(n > 25, 'รถมา ' + n);
+});
