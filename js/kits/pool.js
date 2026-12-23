@@ -151,7 +151,7 @@ const POOL = {
       if (d < 3 && d > 1.4 && R() < L.rate * .2) { q.jump = true; return true; } void nx; void nz; void r; return false;
     },
     atk({ w, me, q, b, s, d }) {
-      const k = me.k; if (me.move === 'pool_f') q.skillHeld = b.all > 0; if (me.move === 'pool_f' && me.t > 13 || me.move === 'pool_b' && me.t > 28) b.all = 0; if (me.move === 'pool_s' || me.move === 'pool_b') { if (me.move === 'pool_s') q.skillHeld = b.all > 0; const e = Math.hypot(s.x, s.z); if (e > w.R - 5 && d < 3.4) { const x = s.x + s.x / e * 1.5 - me.x, z = s.z + s.z / e * 1.5 - me.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } } if (me.move === 'pool_k') { q.x = b.kx || 0; q.z = b.kz || 0; }
+      const k = me.k; if (me.move === 'pool_f') q.skillHeld = b.all > 0; if (me.move === 'pool_f' && me.t > 13 || me.move === 'pool_b' && me.t > 28) b.all = 0; if (me.move === 'pool_s' || me.move === 'pool_b') { if (me.move === 'pool_s') q.skillHeld = b.all > 0; const e = eyes.rad(w, s.x, s.z); if (e > w.R - 5 && d < 3.4) { const x = s.x + s.x / e * 1.5 - me.x, z = s.z + s.z / e * 1.5 - me.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } } if (me.move === 'pool_k') { q.x = b.kx || 0; q.z = b.kz || 0; }
       if (me.move === 'pool_d' && k.r > 0) { const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || 1; if (l < 4 && d > 2.5) { q.x = x / l; q.z = z / l; } }
     },
     fear(c) {

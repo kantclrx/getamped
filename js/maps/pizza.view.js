@@ -1,12 +1,14 @@
 // ภาพพิซซ่ายักษ์: หน้าพิซซ่า รอยกัดที่ขอบ มือยักษ์ที่มาหยิบ และชีสยืด
 // มืออ่านท่าจากความจำของฉากโดยตรง (เหงากี่ส่วน ดึงไปแล้วกี่ tick) ย้อนเวลาออนไลน์แล้วมือจึงไม่เพี้ยน   ท่าชูชิ้นขึ้นไปกินเป็นภาพอย่างเดียว ชิ้นนั้นไม่มีใครเหยียบได้แล้ว
-import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js'; import { SLICES, BIG, MID, PULL, GRIP, FAR, pulled, need } from './pizza.js';
+import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js'; import { SLICES, BIG, MID, PULL, GRIP, FAR, pulled, need, sliceAt } from './pizza.js';
 const PI = Math.PI, HALF = PI / SLICES, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => u * u * (3 - 2 * u), damp = (k, dt) => 1 - Math.exp(-k * dt), mid = i => (i + .5) * 2 * HALF;
 const SKIN = '#57b9b4', SKIN2 = '#7fd6cd', NAIL = '#fff1c4', CLOTH = '#f0415c', TRIM = '#fff6e4', SAUCE = '#d9402c', CHEESE = '#ffd257', CRUST = '#e39a4a', PEP = '#c8402f';
+// ชิ้นที่ตีกรอบ: x = ชิ้นที่เรายืน y = ชิ้นที่มือกำลังไปจริงๆ   ที่เหลือมีแค่รอยกัด
+shared.uAim = { value: new T.Vector2(-1, -1) };
 SKINS.pizza = {
   deep: .75, lip: 'mix(.33, .02, -y / .75)',
   side: 'vec3 wall(vec2 p, float y, float along){ float drip = -.16 - .34 * pow(.5 + .5 * sin(along * 2.3 + sin(along * .9) * 2.), 3.); return y > drip ? vec3(1., .82, .32) : y > -.46 ? vec3(.99, .86, .62) : vec3(.86, .55, .27); }',
-  top: `
+  top: `uniform vec2 uAim;
   float disc_(vec2 q, vec2 c, float r){ return length(q - c) - r; }
   vec3 skin(int top, vec2 L, vec2 P, float d, vec4 M, float e){
     const float H = ${HALF.toFixed(6)}; vec4 B = top < 0 ? vec4(0.) : uG[top * 3 + 1]; bool pie = top >= 0 && mod(B.w, 2.) > .5; float a = pie ? atan(B.y, B.z) : atan(P.x, P.y), id = mod(floor(mod(a + 6.28318, 6.28318) / (2. * H)), ${SLICES}.), r = pie ? length(L) : length(P), th = pie ? atan(L.x, L.y) : mod(atan(P.x, P.y) + 6.28318, 2. * H) - H;
@@ -27,9 +29,9 @@ SKINS.pizza = {
     float t = hot > .5 ? 1. : hot / .34; for (int i = 0; i < 4; i++) { float on = clamp(t * 4. - float(i), 0., 1.); if (on <= 0.) break; float R = 1.30 * (.55 + .45 * min(1., on * 4.)); vec2 b = vec2(sin((float(i) - 1.5) * H * .49), cos((float(i) - 1.5) * H * .49)) * 12.15; vec2 m = q - b; float bd = length(m) - R + .13 * abs(sin(atan(m.x, m.y) * 7.));
       vec3 bite = mix(vec3(1., .95, .80), vec3(.80, .20, .15), smoothstep(-.24, -.16, bd)); bite = mix(bite, vec3(.45, .16, .22), smoothstep(-.86, -.94, bd)); c = mix(c, bite, smoothstep(e, 0., bd)); c = mix(c, ink, smoothstep(.06 + e, .06, abs(bd))); }
     // ชิ้นที่กำลังถูกเล็ง: กรอบประวิ่งรอบชิ้น หนาขึ้นตามเวลา
-    if (t > .04) { float ed = min((H - abs(th)) * r, min(r - 2.55, 10.8 - r)), wd = .12 + .26 * t, run = step(.42, fract((abs(th) * r > (H * r - .6) ? r : th * r) * .55 - uTime * (.4 + t * 1.6))); c = mix(c, mix(vec3(1., .16, .20), vec3(1., .96, .86), run), smoothstep(wd + e, wd, abs(ed - .12 - wd)) * step(0., ed)); }
+    if (t > .04 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float ed = min((H - abs(th)) * r, min(r - 2.55, 10.8 - r)), wd = .12 + .26 * t, run = step(.42, fract((abs(th) * r > (H * r - .6) ? r : th * r) * .55 - uTime * (.4 + t * 1.6))); c = mix(c, mix(vec3(1., .16, .20), vec3(1., .96, .86), run), smoothstep(wd + e, wd, abs(ed - .12 - wd)) * step(0., ed)); }
     // ใกล้โดนหยิบ: ทั้งชิ้นกะพริบ
-    if (t > .5) { float str = step(.5, fract(r * .55 - uTime * 2.4)); c = mix(c, vec3(1., .20, .16), str * (hot > .5 ? .62 : (t - .5) * .9) * (.6 + .4 * step(.5, fract(uTime * (hot > .5 ? 8. : 3.))))); }
+    if (hot > .5 || t > .5 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float str = step(.5, fract(r * .55 - uTime * 2.4)); c = mix(c, vec3(1., .20, .16), str * (hot > .5 ? .62 : (t - .5) * .9) * (.6 + .4 * step(.5, fract(uTime * (hot > .5 ? 8. : 3.))))); }
     // รอยมีดระหว่างชิ้น และขอบที่ชิ้นข้างๆ หายไปแล้ว
     float cutd = (H - abs(th)) * r; c = mix(c, c * vec3(1.12, 1.06, .9), smoothstep(.22, .18, cutd)); c = mix(c, ink, smoothstep(.04 + e, .04, cutd) * .7);
     if (r < 11.6) { float g2 = -d; c = mix(c, vec3(.88, .27, .17), smoothstep(.55 + e, .55, g2)); c = mix(c, vec3(1., .95, .78), smoothstep(.30 + e, .30, g2)); c = mix(c, ink, smoothstep(.05 + e, .05, abs(g2 - .55))); }
@@ -69,10 +71,10 @@ const COLOR = `if (abs(uInk) > .5) { float k = inkWorld(), b = step(.1, d); vec3
 
 export class View {
   constructor(V) {
-    Object.assign(this, { V, lift: .3, back: 1.6, P: Array.from({ length: PARTS }, () => new T.Matrix4()), H: [0, 1].map(() => ({ on: 0, i: -1, mode: '', r: 20, y: 6, curl: 0, a: 0 })), was: null, eat: null, badge: [], warned: 0 });
+    Object.assign(this, { V, lift: .3, back: 1.6, P: Array.from({ length: PARTS }, () => new T.Matrix4()), see: new T.Vector2(), H: [0, 1].map(() => ({ on: 0, i: -1, mode: '', r: 20, y: 6, curl: 0, a: 0 })), was: null, eat: null, badge: [], warned: 0 });
     const mesh = (g, vs, fs, u, o = {}) => { const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk; ${INK}${SHADE}${fs}`, ...o })); m.frustumCulled = false; m.visible = false; V.scene.add(m); return m; };
-    const OUT = 'void main(){ gl_FragColor = vec4(abs(uInk) > .5 ? vec3(uInk > 0. ? 0. : 1.) : vec3(.12, .06, .17), 1.); }', LIT = `varying vec3 vN, vC, vW; void main(){ vec3 N = normalize(vN), W = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, W), 0.); vec3 c = vC; ${COLOR} }`;
-    const body = (g, n) => { const at = n ? 'attribute float bone; uniform mat4 uP[8];' : 'uniform mat4 uP;', M = n ? 'uP[int(bone + .5)]' : 'uP', u = { uP: { value: n ? this.P : new T.Matrix4() } }; return { u, m: [mesh(g, `attribute vec3 color; ${at} varying vec3 vN, vC, vW; void main(){ mat4 M = ${M}; vec4 q = M * vec4(position, 1.); vW = q.xyz; vN = mat3(M) * normal; vC = color; gl_Position = projectionMatrix * viewMatrix * q; }`, LIT, u),
+    const OUT = 'void main(){ gl_FragColor = vec4(abs(uInk) > .5 ? vec3(uInk > 0. ? 0. : 1.) : vec3(.12, .06, .17), 1.); }', LIT = `varying float vS; varying vec3 vN, vC, vW; void main(){ vec2 g = mod(gl_FragCoord.xy, 4.) - 1.5; if (vS > .02 && max(abs(g.x), abs(g.y)) > 2.4 - vS * 1.2) discard; vec3 N = normalize(vN), W = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, W), 0.); vec3 c = vC; ${COLOR} }`;
+    const body = (g, n) => { const at = n ? 'attribute float bone; uniform mat4 uP[8];' : 'uniform mat4 uP;', M = n ? 'uP[int(bone + .5)]' : 'uP', u = { uP: { value: n ? this.P : new T.Matrix4() }, uSee: { value: this.see } }, side = n ? 'vS = bone < 3.5 ? uSee.x : uSee.y;' : 'vS = max(uSee.x, uSee.y);'; return { u, m: [mesh(g, `attribute vec3 color; ${at} uniform vec2 uSee; varying float vS; varying vec3 vN, vC, vW; void main(){ ${side} mat4 M = ${M}; vec4 q = M * vec4(position, 1.); vW = q.xyz; vN = mat3(M) * normal; vC = color; gl_Position = projectionMatrix * viewMatrix * q; }`, LIT, u),
       mesh(g, `attribute vec3 sn; ${at} uniform vec2 uRes; void main(){ mat4 M = ${M}; vec4 p = projectionMatrix * viewMatrix * M * vec4(position, 1.); vec2 d = (projectionMatrix * viewMatrix * vec4(mat3(M) * sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 3.2 / uRes * 2. * p.w; gl_Position = p; }`, OUT, u, { side: T.BackSide })] }; };
     this.hand = body(hands(), 1); this.food = body(piece(), 0);
     const g = strings(), u = this.str = { uS: { value: new T.Vector4(0, 1, 0, 1) } }, vs = fat => `attribute vec2 aA; attribute vec3 aR; uniform vec4 uS; varying vec3 vN, vW; varying float vU; void main(){ vec2 f = uS.xy, n = vec2(f.y, -f.x), a0 = n * aA.x + f * aA.y; float d = uS.z, side = step(2.6, length(aA)); vec2 a = a0 * (1. + side * d * .72 / length(aA)); float u = aR.x, m = 4. * u * (1. - u), thin = mix(1., .40 + .6 * pow(abs(u * 2. - 1.), 3.), clamp(d * .9, 0., 1.)) * aR.z * .32 * uS.w * smoothstep(.02, .3, d), sag = (.05 + .16 * d) * m;
@@ -90,7 +92,7 @@ export class View {
   }
   on(e, w) {
     const { V } = this, s = V.snd, rdy = s.ready(), a = mid(e.n), x = Math.sin(a), z = Math.cos(a);
-    if (e.type === 'slice') { if (rdy) { s.bass(.7); s.noise(260, 700, .16, .7, { at: .26, type: 'lowpass' }); for (let i = 0; i < 9; i++) s.tone(150 + i * 26, 210 + i * 34, .09, .12, { at: .42 + i * .1, type: 'triangle', dirty: false, wet: .2 }); } V.shake(.25); V.tag({ x: x * 8, y: 1.4, z: z * 8 }, 'ขอชิ้นนี้นะ!', 0); }
+    if (e.type === 'slice') { if (rdy) { s.bass(.7); s.noise(260, 700, .16, .7, { at: .26, type: 'lowpass' }); for (let i = 0; i < 9; i++) s.tone(150 + i * 26, 210 + i * 34, .09, .12, { at: .42 + i * .1, type: 'triangle', dirty: false, wet: .2 }); } V.shake(.25); const me = w.f[0]; if (!me.out && sliceAt(Math, me.x, me.z) === e.n) { V.warn({ x: me.x, y: 1.9, z: me.z }, 'หนีออกจากชิ้นนี้!'); V.buzz([30, 40, 30]); } else V.tag({ x: x * 8, y: 1.4, z: z * 8 }, 'ขอชิ้นนี้นะ!', 0); }
     if (e.type === 'gulp') { const me = w.f[0], mine = !me.out && me.st === 'fall'; if (rdy) { s.tone(900, 240, .12, .35, { type: 'square', dirty: false }); for (const t of [.55, .82, 1.09]) { s.noise(900, 300, .10, .8, { at: t, type: 'lowpass' }); s.noise(3200, 1600, .05, .35, { at: t }); } s.tone(e.k ? 120 : 95, 62, .5, .5, { at: 1.45, type: 'sawtooth', a: .04, wet: .4 }); } V.tag({ x: x * 9, y: 2.4, z: z * 9 }, e.k ? 'หม่ำทั้งคน!' : 'ง่ำ!', 1); if (mine) V.buzz(60); }
   }
   update(w, prev, a, time, dt, seen, C) {
@@ -99,16 +101,16 @@ export class View {
     // เพิ่งหลุดไป: เริ่มท่าชูขึ้นไปกิน
     if (this.was) m.s.forEach((s, i) => { const o = this.was[i]; if (s.up > PULL && o > 0 && o <= PULL) { const h = this.H.find(h => h.i === i) || this.H[0]; this.eat = { i, t: 0, h }; } }); this.was = m.s.map(s => s.up); if (this.eat && (this.eat.t += dt) > 1.5) { this.eat.h.on = 0; this.eat.h.i = -1; this.eat = null; }
     // ใครควรมีมือ: ชิ้นที่กำลังโดนดึง แล้วก็ชิ้นที่ใกล้ครบที่สุด (มือมาด้อมๆ รอ)
-    const act = m.s.findIndex(s => s.up > 0 && s.up <= PULL), home = m.p.find(c => c.by === 0)?.on, rank = i => m.s[i].t + (i === home ? 1 : 0), want = m.s.map((s, i) => i).filter(i => i === act || !m.s[i].up && m.s[i].t > .35).sort((i, j) => (j === act) - (i === act) || rank(j) - rank(i)).slice(0, this.eat ? 1 : 2);
+    const act = m.s.findIndex(s => s.up > 0 && s.up <= PULL), home = m.p.find(c => c.by === 0)?.on, rank = i => m.s[i].t + (i === home ? 1 : 0), want = m.s.map((s, i) => i).filter(i => i === act || !m.s[i].up && m.s[i].t > .35 && (i === home || !m.s.some((s, j) => j !== i && (s.up && s.up <= PULL || s.t > m.s[i].t)))).sort((i, j) => (j === act) - (i === act) || rank(j) - rank(i)).slice(0, this.eat ? 1 : 2), next = act >= 0 ? act : m.s.reduce((b, s, i) => !s.up && s.t > .12 && (b < 0 || s.t > m.s[b].t) ? i : b, -1); shared.uAim.value.set(home ?? -1, next);
     for (const h of this.H) if (h !== this.eat?.h && !want.includes(h.i)) { h.on = Math.max(0, h.on - dt * 5); if (!h.on || h.i >= 0 && want.length > 1) h.i = -1; }
     for (const i of want) if (!this.H.some(h => h.i === i && h !== this.eat?.h)) { const h = this.H.find(h => h !== this.eat?.h && h.i < 0); if (h) { h.i = i; h.on = 0; h.r = BIG + 9; h.y = NaN; h.curl = 0; } }
     this.H.forEach((h, k) => {
-      const P = this.P, o = k * 4; if (h.i < 0) { for (let j = 0; j < 4; j++) P[o + j].makeScale(0, 0, 0); return; }
+      const P = this.P, o = k * 4; if (h.i < 0) { this.see[k ? 'y' : 'x'] = 0; for (let j = 0; j < 4; j++) P[o + j].makeScale(0, 0, 0); return; }
       const e = this.eat?.h === h ? this.eat : null, i = h.i, b = mid(i), sx = Math.sin(b), sz = Math.cos(b), u = up(i), wig = Math.sin(time * 9); let r, y, curl, roll = 0, tilt = 0; const cx = cam.position.x - C.at.x, cz = cam.position.z - C.at.z, near = ease(clamp(((cx * sx + cz * sz) / (Math.hypot(cx, cz) || 1) + .55) / 1.1)); if (!e) h.on = Math.min(1, h.on + dt * 5);
       if (e) { const q = clamp(e.t / .6), g = ease(q), n = e.near ??= near; r = BIG + FAR + g * 5; y = .55 + g * lerp(8.5, -9, n) + Math.max(0, e.t - .6) * lerp(1.5, -6, n); tilt = g * .6; curl = 1; }
       else if (u > 0) { const q = clamp(u / 13), g = q * q; r = lerp(BIG + 1.6, BIG + .15, g) + pulled(u); y = lerp(lerp(3.4, -.6, near), .62, g); curl = clamp((u - 12) / 8); if (u > GRIP) y += Math.sin(time * 60) * .03; }
       else { const t = m.s[i].t; r = BIG + lerp(3.6, 1.6, clamp((t - .35) / .6)) + Math.sin(time * 3) * .15 + near * .9; y = lerp(2.6 + t * .8, -1.5 + t * .7, near) + Math.sin(time * 4.1) * .2; curl = .15 + .15 * wig * wig; roll = Math.sin(time * 2.3) * .08; }
-      const f = u > 0 || e ? 1 : damp(8, dt); h.r += (r - h.r) * f; h.y = Number.isNaN(h.y) ? (near > .5 ? -6 : 5) : h.y + (y - h.y) * f; h.curl += (curl - h.curl) * (u > 0 || e ? 1 : damp(14, dt));
+      this.see[k ? 'y' : 'x'] = near; const f = u > 0 || e ? 1 : damp(8, dt); h.r += (r - h.r) * f; h.y = Number.isNaN(h.y) ? (near > .5 ? -6 : 5) : h.y + (y - h.y) * f; h.curl += (curl - h.curl) * (u > 0 || e ? 1 : damp(14, dt));
       // แขนฝั่งไกลลงมาจากฟ้า ฝั่งใกล้กล้องยื่นขึ้นจากข้างล่าง ไม่บังจอ
       const pitch = lerp(-.55, .62, near) * (1 - tilt * .4), S = 1;
       X.q.setFromEuler(X.e.set(pitch, b, roll, 'YXZ')); X.p.set(sx * h.r, h.y, sz * h.r); X.m.compose(X.p, X.q, X.s.setScalar(S)); P[o].copy(X.m);
@@ -122,7 +124,7 @@ export class View {
     const u = act >= 0 ? up(act) : 0, d = pulled(u), on = d > .02 || e && e.t < .22; for (const q of this.cheese) q.visible = !!on; if (on) { const b = mid(d > .02 ? act : e.i); this.str.uS.value.set(Math.sin(b), Math.cos(b), d > .02 ? d : FAR + e.t * 3, d > .02 ? 1 : Math.max(0, 1 - e.t / .22)); }
     // ป้ายคนเหงา
     const N = need(w.time); let mine = 0; m.p.forEach(c => { const f = w.f[c.by], p = seen[c.by], t = c.t / N, was = prev.mem?.p?.find(q => q.by === c.by)?.t ?? c.t, held = c.t <= was, on = f && p && !f.out && t > .06 && c.t >= was && c.on >= 0 && w.phase === 'fight', b = on || this.badge[c.by] ? this.sign(c.by) : null; if (c.by === 0) mine = t; if (!b) return; b.visible = !!on; if (!on) return; const far = Math.hypot(p.x - cam.position.x, p.y - cam.position.y, p.z - cam.position.z);
-      b.position.set(p.x, p.y + 2.65 + (t > .7 ? Math.abs(Math.sin(time * 14)) * .14 : 0), p.z); b.quaternion.copy(cam.quaternion); b.scale.setScalar(clamp(far / 12, .6, 1.4) * (c.by ? .8 : 1.05)); b.u.uA.value.set(t, t > .5 && !held ? 1 : 0, held ? 1 : 0); if (!c.by && !held && t > .25 && !this.told) { this.told = 1; this.V.tag({ x: p.x, y: 1.9, z: p.z }, 'อยู่คนเดียว มือเล็งชิ้นนี้!', 0); } });
-    if (mine > .5 && !this.warned) { this.warned = 1; this.V.tag({ x: seen[0].x, y: 1.9, z: seen[0].z }, 'รีบไปหาคนอื่น!', 0); this.V.buzz(20); } else if (mine < .1) this.warned = this.told = 0;
+      b.position.set(p.x, p.y + 2.65 + (t > .7 ? Math.abs(Math.sin(time * 14)) * .14 : 0), p.z); b.quaternion.copy(cam.quaternion); b.scale.setScalar(clamp(far / 12, .6, 1.4) * (c.by ? .8 : 1.05)); b.u.uA.value.set(t, t > .5 && !held ? 1 : 0, held ? 1 : 0); if (!c.by && !held && t > .25 && !this.told) { this.told = 1; this.V.warn({ x: p.x, y: 1.9, z: p.z }, 'อยู่คนเดียว มือเล็งชิ้นนี้!'); } });
+    if (mine > .5 && !this.warned) { this.warned = 1; this.V.warn({ x: seen[0].x, y: 1.9, z: seen[0].z }, 'รีบไปหาคนอื่น!'); this.V.buzz(20); } else if (mine < .1) this.warned = this.told = 0;
   }
 }
