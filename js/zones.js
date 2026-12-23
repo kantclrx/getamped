@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { INK, shared } from './look.js';
 import { PULSE, MOVES } from './sim.js';
-import { BEAT } from './moves.js'; import { SKINS, skinOf } from './kits/forms.js';
+import { BEAT } from './moves.js'; import { SKINS, skinOf, formBy } from './kits/forms.js';
 export class Zones {
   constructor(scene, cam) {
     this.cam = cam;
@@ -52,11 +52,11 @@ export class Zones {
     const N = w.f.length; this.grow(N); for (let i = N; i < 4; i++) { if (this.aim[i]) this.aim[i].visible = this.spot[i].visible = this.reel[i].visible = false; for (const id in SKINS) this.kits?.[i + id]?.hide?.(); }
     w.f.forEach((f, i) => { const skin = skinOf(f.item, i); for (const id in SKINS) if (skin === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i }); else this.kits?.[i + id]?.hide?.(); });
     const q = this.cam.quaternion, g = w.gates, s = w.storm;
-    this.gates.forEach((m, i) => { m.visible = !!g; if (!g) return; const p = i ? g.b : g.a, k = Math.min(1, g.t / 9) * Math.min(1, (g.len - g.t) / 14), o = 1 + .25 * Math.max(0, 1 - Math.abs(g.t - 8) / 6); m.u.uK.value = Math.max(0, k) * o; m.position.set(p[0], 1.25, p[1]); m.rotation.y = Math.atan2(this.cam.position.x - p[0], this.cam.position.z - p[1]); });
+    const own = g && formBy(g.by)?.zones; this.gates.forEach((m, i) => { m.visible = !!g && !own; if (!m.visible) return; const p = i ? g.b : g.a, k = Math.min(1, g.t / 9) * Math.min(1, (g.len - g.t) / 14), o = 1 + .25 * Math.max(0, 1 - Math.abs(g.t - 8) / 6); m.u.uK.value = Math.max(0, k) * o; m.position.set(p[0], 1.25, p[1]); m.rotation.y = Math.atan2(this.cam.position.x - p[0], this.cam.position.z - p[1]); });
     const k = s ? Math.min(1, s.t / 22, (s.len - s.t) / 24) : 0;
     for (const m of this.storm) { m.visible = !!s; m.u.uK.value = k; m.scale.set(m.k * (.4 + .6 * k), .3 + .7 * k, m.k * (.4 + .6 * k)); }
     this.disc.visible = !!s && R > 6; this.disc.position.y = .06; this.disc.u.uK.value = k;
-    const i = w.f.findIndex(f => f.mark > 0 && !f.out && f.markBy >= 0), o = w.f[i]; this.tether.visible = this.mark.visible = !!o;
+    const i = w.f.findIndex(f => f.mark > 0 && !f.out && f.markBy >= 0 && !formBy(f.markBy)?.zones), o = w.f[i]; this.tether.visible = this.mark.visible = !!o;
     if (o) { const a = seen[o.markBy], b = seen[i]; this.tether.u.uA.value.set(a.x, a.y + .95, a.z); this.tether.u.uB.value.set(b.x, b.y + .95, b.z); this.tether.u.uK.value = this.mark.u.uK.value = o.mark / 240; this.mark.position.set(b.x, b.y + 2.15, b.z); this.mark.quaternion.copy(q); }
     this.warn.forEach((m, j) => { const i = j === 2 ? 9 : j > 2 ? j - 1 : j, f = w.f[i], b = f?.box, c = w.beat, on = i < 9 ? b?.st === 'set' : !!c; m.visible = !!on; if (!on) return; if (i < 9) { m.position.set(b.x, .04 + i * .004, b.z); m.scale.setScalar(PULSE); m.u.uK.value = (b.t % BEAT) / BEAT; } else { m.position.set(0, .05, 0); m.scale.setScalar(R); m.u.uK.value = (c.t % BEAT) / BEAT; } });
     for (let i = 0; i < N; i++) {

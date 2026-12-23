@@ -114,6 +114,7 @@ export function attackPose(out, move, t, from, skin = '') { if (!made) make();
   let pt = 0, pp = from; for (const [kt, kp, e] of own(ATK, skin, move)) { if (t <= kt) return mix(out, pp, kp, EASE[e](Math.max(0, (t - pt) / (kt - pt)))); pt = kt; pp = kp; }
   return mix(out, pp, pp, 0);
 }
+export const ticksOf = (id, skin = '') => { if (!made) make(); return own(ATK, skin, id).map(k => k[0]); }; // ให้ชุดทดสอบเทียบจังหวะของร่างใหม่
 export const trailSide = (id, skin) => M[id].kit ? PV(skin || M[id].kit).side?.[id] || 'W' : id[0] === 'u' || id[0] === 'c' || (id[0] === 's' && id !== 'sr') ? 'W' : ['g1', 'g3', 'bq2', 'j1'].includes(id) ? 'L' : id === 'kick' ? 'F' : 'R';
 
 const tmp = new Float32Array(N);
@@ -160,7 +161,7 @@ export function poseFor(out, f, t, time, from, skin = f.item) { if (!made) make(
     case 'bow': out.set(BOW); blend = 3; break; // โค้งลา ใช้ในรูปนิ่งเท่านั้น
     default: idle(out, time, it);
   }
-  if (f.k) PV(it)?.adjust?.(out, f, t, time);
+  if (f.k || PV(it)?.bare) PV(it)?.adjust?.(out, f, t, time);
   const u = t / blend; if (u < 1) mix(out, from, out, EASE.out(Math.max(0, u)));
   return out;
 }
