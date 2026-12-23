@@ -23,7 +23,7 @@ const near = (a, b, d = .3) => typeof a === 'number' && typeof b === 'number' ? 
 const ODD = n => n < 60 ? .5 : .2;
 test('มุมของแขก: พลิกแล้วเดินต่อเท่ากับเดินแล้วพลิก ทุกช่องและทุกชนิดเหตุการณ์', () => {
   const kinds = {}, fields = {}; let ticks = 0, off = 0; const line = l => l.map(e => ({ ...e })).sort((x, y) => (x.type + x.id + x.to < y.type + y.id + y.to ? -1 : 1)), count = (o, k, ok) => { const c = o[k] ||= [0, 0]; c[0]++; if (!ok) c[1]++; };
-  for (const items of PAIRS) for (let seed = 1; seed <= 6; seed++) {
+  for (const items of PAIRS) for (let seed = 1; seed <= 3; seed++) { // ยกยาวขึ้นเท่าตัว สามยกต่อคู่ได้จำนวน tick เท่าหกยกเดิม
     let a = createWorld({ items, seed: seed * 991 }); const br = [newBrain(), newBrain()]; for (const f of a.f) f.ult = 100;
     for (let k = 0; k < 6000 && !(a.phase === 'over' && a.pt > 5); k++) {
       const q = [think(a, 0, br[0], 'hard'), think(a, 1, br[1], 'hard')], b = flipWorld(a), ea = step(a, q).slice().map(flipEvent), eb = step(b, [q[1], q[0]]).slice(), fa = flipWorld(a); ticks++;

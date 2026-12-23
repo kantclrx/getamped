@@ -13,7 +13,7 @@ function launch(S, w, f, at = 1.8) { const k = f.k; Object.assign(k, { st: 'up',
 function lose(S, w, f, by, how) { const k = f.k; if (k.st !== 'up' && k.st !== 'dive') return; Object.assign(k, { st: 'lost', t: 0, lag: 0, vx: 0, vz: 0, hits: [] }); S.emit(w, how, { id: f.id, to: by, x: k.x, z: k.z }); }
 // ไฟดูดเจ้าของเอง: เจ็บนิดเดียวแต่เสียจังหวะ และไม่ทำให้น็อก
 function shock(S, w, f, dmg = 4) {
-  if (S.safe(f) || f.y > .5) return; if (!w.practice) f.hp = S.Math.max(1, f.hp - dmg); f.landed = false; f.vx = f.vz = 0; S.set(f, 'hurt'); f.stun = 30; f.react = 'spin'; f.stop = 5; S.emit(w, 'kite.self', { id: f.id, x: f.x, z: f.z });
+  if (S.safe(f) || f.y > .5) return; S.cost(w, f, dmg); f.landed = false; f.vx = f.vz = 0; S.set(f, 'hurt'); f.stun = 30; f.react = 'spin'; f.stop = 5; S.emit(w, 'kite.self', { id: f.id, x: f.x, z: f.z });
 }
 // ไฟฟ้าสลายคลื่นที่คู่ต่อสู้ยิงมา ถ้าผ่านเข้ามาในระยะ
 function zapShots(S, w, f, x, z, r) { if (!w.shots.length) return; w.shots = w.shots.filter(s => { if (s.by === f.id || S.hyp(s.x - x, s.z - z) > r) return true; S.emit(w, 'kite.fizz', { id: f.id, x: s.x, z: s.z }); return false; }); }
