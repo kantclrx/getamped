@@ -1,6 +1,6 @@
 // กติกาของก้ามแยกพิภพ: สองฝั่งรอยไถลสวนทางกัน ครั้งที่สองกลับทาง ฟาดหมุดแล้วกลับทาง ไหลไปสุดแค่ริมขอบ
 import test from 'node:test'; import assert from 'node:assert/strict';
-import CLAW, { WIDE, WARN, FLIP, GO, FAR, LONG, where, pin, drift, ready, live } from '../js/kits/claw.js'; import { createWorld, step, NONE } from '../js/sim.js'; import { MAPS, slab, rules, under, ground } from '../js/maps.js'; import { cloneWorld, hashWorld, flipWorld } from '../js/net.js';
+import CLAW, { SOFT, WIDE, WARN, FLIP, GO, FAR, LONG, where, pin, drift, ready, live } from '../js/kits/claw.js'; import { createWorld, step, NONE } from '../js/sim.js'; import { MAPS, slab, rules, under, ground } from '../js/maps.js'; import { cloneWorld, hashWorld, flipWorld } from '../js/net.js';
 const world = (items = ['claw', 'glove'], at = [[-3, 0], [0, 1]], map) => { const w = createWorld({ items, seed: 5, ...(map ? { map } : {}) }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: at[i][0], z: at[i][1], y: 0, vx: 0, vz: 0, st: 'idle', t: 0, inv: 0, face: Math.atan2(-at[i][0], -at[i][1]) })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((_, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const line = (w, s = 0, o = {}) => { w.f[s].k.ln = { x: -2.5, z: 0, a: Math.PI / 2, l: LONG, c: LONG, t: 30, n: 0, d: 1, w: 0, g: 0, p: 0, y: 0, big: 0, tx: 0, tz: 0, by: w.f[s].id, hits: [], ...o }; return w; };
@@ -22,10 +22,11 @@ test('ฟาดหมุด: ไถลเองกลับทาง พาเ�
 test('หมุดใหญ่: ยืนห่างหนึ่งเมตรครึ่ง หันเฉียงไป 45 องศาก็ยังฟาดโดน', () => { for (const s of [-1, 1]) { const w = line(world(undefined, [[-6, -3], [3 + 1.5, 0]])); w.f[1].face = -Math.PI / 2 + s * .78; w.f[0].x = -7; assert.equal(of(run(w, 20, undefined, tap('atk')), 'pin').length, 1); } });
 test('ไหลไปสุดแค่ริมขอบ ยืนหมิ่นพอดี ไม่ตกเอง   โดนหมัดส่งต่อแล้วตกจริง', () => {
   const w = line(world(undefined, [[-3, 4], [7.6, -1]]), 0, { x: 2.6 }); run(w, 70, tap('skill')); const f = w.f[1], r = Math.hypot(f.x, f.z); assert.ok(r > w.R - .16 && r <= w.R - .09, String(r)); assert.equal(f.st, 'idle');
-  Object.assign(w.f[0], { x: f.x - 1.2, z: f.z, st: 'idle', t: 0, face: Math.PI / 2 }); f.hp = 40; let fell = false; run(w, 160, i => { if (w.f[1].st === 'fall' || w.f[1].ledge || w.f[1].out) fell = true; return { atk: i % 12 === 0 }; }); assert.ok(fell, 'ชุดตีครบสามที่ริมขอบ ต้องส่งลง');
+  Object.assign(w.f[0], { x: f.x - 1.2, z: f.z, st: 'idle', t: 0, face: Math.PI / 2 }); f.hp = 40; let fell = false; run(w, 160, i => { if (w.f[1].st === 'fall' || w.f[1].ledge || w.f[1].out) fell = true; return { atk: i % 12 === 0 }; }); assert.ok(fell, 'ชุดตีครบที่ริมขอบ ต้องส่งลง');
 });
 test('โดนขัดตอนสั่ง พื้นไม่ขยับ', () => { const w = line(world(undefined, [[-3.4, 0], [-4.6, 0]])); const ev = run(w, 60, tap('skill', 2), tap('atk')); assert.equal(of(ev, 'slide').length, 0); assert.equal(of(ev, 'stop').length, 1); });
 test('มีรอยอยู่แล้วกดสกิลค้าง: พื้นสั่นหลอก แล้วกรีดขวางใหม่ รอยเก่าไม่ไถล', () => { const w = line(world()); const ev = run(w, 60, () => ({ skill: true, skillHeld: true })); assert.equal(of(ev, 'slide').length, 0); assert.equal(of(ev, 'cut').length, 1); assert.ok(w.f[0].k.ln.x !== -2.5); });
+test('กรีดซ้ำที่เดิมได้รอยสั้น เดินไปที่ใหม่ได้รอยเต็ม ทิ้งไว้ห้าวิก็เต็ม', () => { const go = f => { const w = world(undefined, [[-4, 0], [4, 4]]); run(w, 60, tap('skill')); w.f[0].k.ln = null; f(w); run(w, 40, tap('skill')); return w.f[0].k.ln.l; }; assert.equal(go(() => {}), SOFT.l); assert.equal(go(w => { w.f[0].z -= 2.8; }), LONG); assert.equal(go(w => run(w, SOFT.t)), LONG); });
 test('สองรอยซ้อนกัน ไปกับรอยที่ใกล้สุดรอยเดียว ใกล้เท่ากันพอดีไม่ไปไหน', () => {
   const n = (x, z, a, d = 1) => ({ x, z, a, l: 5.5, d, big: 0 }), A = n(-2.5, 0, Math.PI / 2), B = n(-2.5, 1.5, Math.PI / 2); assert.equal(drift(Math, [A, B], { x: 0, z: .5 }).n, A); assert.equal(drift(Math, [B, A], { x: 0, z: .5 }).n, A); assert.equal(drift(Math, [A, B], { x: 0, z: 1.2 }).n, B); assert.equal(drift(Math, [A, B], { x: 0, z: .75 }), null); assert.equal(drift(Math, [A], { x: 9, z: 0 }), null);
 });

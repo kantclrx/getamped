@@ -4,10 +4,13 @@
 // - ใครฟาดหมุดปลายรอย พื้นไถลทันทีแบบกลับทาง   ฟาดตอนเจ้าของกำลังสั่ง ก็กลับทางเหมือนกัน
 // - ไหลไปสุดแค่ริมขอบ ไม่ตกเอง แต่ยืนหมิ่นพอดีให้หมัดถัดไปส่งลง   ช่องว่างกลางฉากนับเป็นขอบ
 // - หลายรอยซ้อนกัน: ใครอยู่ใกล้รอยไหนสุดไปกับรอยนั้นรอยเดียว ใกล้เท่ากันพอดี = ไม่ไปไหน
+// - กรีดซ้ำที่เดิม พื้นตรงนั้นร่วนแล้ว ได้รอยสั้น ต้องเดินไปที่ใหม่ก่อนจึงยาวเต็ม
 // - เวลาหยุดทับรอยตรงไหน รอยนั้นหยุดทั้งเส้น พอปล่อยจึงไปต่อ
 export const LONG = 5.5, WIDE = 1.8, ON = .42, RUN = 16, LIFE = 360, WARN = 17, FLIP = 13, GO = 24, FAR = 2.4, BIG = 3, SKY = 2.8, PIN = .8; // รอยยาว / กว้างข้างละ / คร่อมรอย / กรีดกี่ tick / รอยอยู่นาน / เตือนก่อนไถล / เตือนเมื่อฟาดหมุด / ไถลกี่ tick / ไกล / ไกลตอนอัลติ / วงใต้ตัวตอนหนีบฟ้า / หมุดใหญ่แค่ไหน
 import { eyes } from '../maps.js';
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
+const FARS = ['amp', 'cam', 'kite']; // ของที่ยิงจากไกล (บอตใช้)
+export const DASH = { v: 11.5 }; // ปูไถลข้างเร็วแค่ไหน
 const LOOSE = ['air', 'fall', 'ledge', 'climb', 'spawn', 'win'], LAID = { skill: 'claw_x', hold: 'claw_h', rskill: 'claw_t' };
 const ev = (S, w, type, f, more) => S.emit(w, 'claw.' + type, { id: f.id, x: f.x, z: f.z, ...more });
 // จุดเทียบกับรอย: u = ไกลจากโคนตามรอย   s = ห่างรอย (บวก = ข้างขวา)   ใช้ได้ทั้งกติกา บอต และภาพ
@@ -23,6 +26,8 @@ export function drift(M, lines, o) {
 }
 const loose = o => o.out || o.y > .25 || LOOSE.includes(o.st);
 export const linesOf = w => w.f.filter(f => !f.out && f.k && f.k.ln).map(f => f.k.ln);
+export const SOFT = { r: 2.6, t: 300, l: 2.2 }; // พื้นร่วน: รัศมีกี่เมตรจากจุดที่กรีดล่าสุด นานกี่ tick เหลือรอยยาวเท่าไร
+export const soft = (M, f) => { const o = f.k.o; return !!o && M.abs(o.x - f.x) < SOFT.r && M.abs(o.z - f.z) < SOFT.r && (o.x - f.x) * (o.x - f.x) + (o.z - f.z) * (o.z - f.z) < SOFT.r * SOFT.r; };
 const land = (S, w, x, z, pad = .5) => S.rad(w, x, z) <= w.R - pad;
 // กรีดรอยจาก x z ไปทาง a   ตัดหัวท้ายที่ไม่มีพื้นออก ช่องว่างกลางทางข้ามได้
 function slit(S, w, f, x, z, a, l, big = 0) {
@@ -35,6 +40,7 @@ const arm = (S, w, f, d, t, p, by) => { const n = f.k.ln; n.d = d; n.w = t; n.p 
 
 // ฉากสาธิต: วางรอยพร้อมใช้จากเราไปหาเขา
 function lay(f, o, off = 0) { const a = Math.atan2(o.x - f.x, o.z - f.z) + off; f.k.ln = { x: f.x + Math.sin(a) * .35, z: f.z + Math.cos(a) * .35, a, l: LONG, c: LONG, t: 0, n: 0, d: 1, w: 0, g: 0, p: 0, y: 0, big: 0, tx: 0, tz: 0, by: f.id, hits: [] }; }
+const see0 = L => Math.round(L.see * .8); // บอตเห็นก้ามเงื้อช้าแค่ไหน
 const CLAW = {
   id: 'claw',
   item: { name: 'ก้ามแยกพิภพ', style: 'สายแยกแผ่นดิน', range: 'ผสม', quirk: 'กรีดพื้นเป็นรอย แล้วสั่งให้สองฝั่งไถลสวนทางกัน ระวังคนฟาดหมุดให้พื้นพาเราไปเอง',
@@ -45,16 +51,15 @@ const CLAW = {
     { text: 'ก้ามเงื้อสูง ก้าวออกข้าง รอยกรีดวิ่งตรงอย่างเดียว', on: ['claw_s'] },
   ],
   moves: {
-    claw_1: { light: 1, name: 'หนีบ', from: 6, to: 8, next: 13, len: 28, dmg: 5, reach: 1.5, side: .7, step: 2.8, push: 1.4, stun: 21, react: 'headL', chain: 'claw_2' },
-    claw_2: light({ name: 'หนีบอีกที', from: 7, to: 9, next: 14, len: 31, dmg: 4, reach: 1.55, side: .75, step: 2.8, push: 1.4, stun: 21, react: 'gut', chain: 'claw_3' }),
-    claw_3: light({ name: 'ดีดก้าม', from: 11, to: 14, next: 24, len: 42, dmg: 7, lv: 2, reach: 1.7, side: .8, step: 3, push: 5.6, up: 5, react: 'launch' }),
+    claw_1: { light: 1, name: 'หนีบ', from: 6, to: 8, next: 13, len: 28, dmg: 6, reach: 1.5, side: .7, step: 2.8, push: 1.4, stun: 21, react: 'headL', chain: 'claw_3' },
+    claw_3: light({ name: 'ดีดก้าม', from: 11, to: 14, next: 24, len: 42, dmg: 8, lv: 2, reach: 1.7, side: .8, step: 3, push: 5.6, up: 5, react: 'launch' }),
     claw_s: { skill: 1, aim: 1, name: 'กรีดพิภพ', from: 19, to: 19, next: 99, len: 34, dmg: 0, hold: 'claw_h', quiet: 1 },
     claw_h: heavy({ aim: 1, name: 'กรีดขวาง', from: 26, to: 26, next: 99, len: 42, dmg: 0, quiet: 1 }),
-    claw_c: heavy({ name: 'โดนรอยกรีด', dmg: 6, lv: 2, push: 1.6, stun: 26, react: 'gut' }),
+    claw_c: heavy({ name: 'โดนรอยกรีด', dmg: 7, lv: 2, push: 1.6, stun: 26, react: 'gut' }),
     claw_x: { skill: 1, name: 'ขยับพิภพ', hold: 'claw_h', from: WARN, to: WARN, next: 99, len: 27, dmg: 0, quiet: 1 },
-    claw_l: heavy({ name: 'ขาแยก', dmg: 9, lv: 3, push: 4.6, up: 5.6, react: 'blast' }),
-    claw_d: { light: 1, name: 'ปูไถลข้าง', from: 11, to: 19, next: 99, len: 42, dmg: 6, lv: 2, reach: 1.45, side: .8, push: 4.4, up: 4.6, react: 'launch' },
-    claw_r: { skill: 1, name: 'วิ่งไถพื้น', from: 18, to: 33, next: 99, len: 54, dmg: 7, lv: 2, reach: 1.05, side: .7, push: 5, up: 5, react: 'launch' },
+    claw_l: heavy({ name: 'ขาแยก', dmg: 12, lv: 3, push: 4.6, up: 5.6, react: 'blast' }),
+    claw_d: { light: 1, name: 'ปูไถลข้าง', from: 11, to: 19, next: 99, len: 42, dmg: 8, lv: 2, reach: 1.45, side: .8, push: 4.4, up: 4.6, react: 'launch' },
+    claw_r: { skill: 1, name: 'วิ่งไถพื้น', from: 18, to: 33, next: 99, len: 54, dmg: 8, lv: 2, reach: 1.05, side: .7, push: 5, up: 5, react: 'launch' },
     claw_t: { skill: 1, name: 'ลากปลายรอย', from: 17, to: 17, next: 99, len: 36, dmg: 0, quiet: 1 },
     claw_j: { light: 1, name: 'ก้ามปักพื้น', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 6, shape: 'round', reach: 1.4, push: 3.6, up: 4.6, react: 'launch', drop: 1, land: 22 },
     claw_b: heavy({ name: 'รอยดีดเด้ง', dmg: 7, lv: 2, push: 1.4, up: 7.2, react: 'launch' }),
@@ -67,22 +72,23 @@ const CLAW = {
     claw_uc: heavy({ name: 'รอยผ่าพิภพ', dmg: 10, lv: 3, push: 3, up: 5, react: 'blast' }),
   },
   // ln = รอย: x z โคน  a ทิศ  l ยาว  c กรีดไปถึงไหน  n ไถลไปกี่ครั้ง  d ทาง  w เตือนอีกกี่ tick  g ไถลอีกกี่ tick  p 1 = คนอื่นสั่งหรืออัลติ ยกเลิกไม่ได้  y มุมที่ยังต้องลาก  by คนที่ได้ดาเมจ
-  // v = พื้นใต้ก้ามที่หนีบฟ้า   m = คนที่พื้นพาไปหลังรับหมัด   to = คนที่จะสวนกลับ   j = เพิ่งลงพื้น
-  state: () => ({ ln: null, v: null, m: null, j: 0, to: null }),
+  // v = พื้นใต้ก้ามที่หนีบฟ้า   m = คนที่พื้นพาไปหลังรับหมัด   to = คนที่จะสวนกลับ   o = จุดที่กรีดล่าสุด พื้นยังร่วน   far = กรีดขวางไกลกี่เมตร   j = เพิ่งลงพื้น
+  state: () => ({ ln: null, v: null, m: null, j: 0, to: null, o: null, far: 3.5 }),
   slots: f => ready(f.k?.ln) ? { ...CLAW.item.slots, ...LAID } : null,
   act(S, w, f, q, m, u) {
     const k = f.k, M = S.Math, id = f.move, t = f.t, o = S.nearest(w, f), fx = M.sin(f.face), fz = M.cos(f.face), end = () => { if (t >= m.len) S.set(f, 'idle'); return true; }, still = () => { u.drag(.75); u.move(); u.clampEdge(); }, aim = () => { if (o) f.face = S.dirTo(f, o); };
     if (id === 'claw_s' || id === 'claw_h') {
-      still(); if (t < m.from - 6) aim(); if (t !== m.from) return end();
-      if (id === 'claw_s') slit(S, w, f, f.x + fx * .35, f.z + fz * .35, f.face, LONG);
-      else { const d = o ? M.max(2, M.min(4.6, S.hyp(o.x - f.x, o.z - f.z))) : 3.5, a = S.wrap(f.face - M.PI / 2); slit(S, w, f, f.x + fx * d - M.sin(a) * LONG / 2, f.z + fz * d - M.cos(a) * LONG / 2, a, LONG); }
+      still(); if (t < m.from - 6) aim(); if (id === 'claw_h' && t === m.from - 10) k.far = o ? M.max(2, M.min(4.6, S.hyp(o.x - f.x, o.z - f.z))) : 3.5; if (t !== m.from) return end(); // กรีดขวาง: เล็งไกลใกล้ไว้ก่อน 10 tick ขยับทันก็หลบได้
+      const len = soft(M, f) ? SOFT.l : LONG; k.o = { x: f.x, z: f.z, t: 0 };
+      if (id === 'claw_s') slit(S, w, f, f.x + fx * .35, f.z + fz * .35, f.face, len);
+      else { const d = len < LONG ? 2 : k.far || 3.5, a = S.wrap(f.face - M.PI / 2); slit(S, w, f, f.x + fx * d - M.sin(a) * len / 2, f.z + fz * d - M.cos(a) * len / 2, a, len); }
       return end();
     }
     if (id === 'claw_x') { still(); if (t === 1 && ready(k.ln)) { arm(S, w, f, next(k.ln), WARN, 0, f.id); ev(S, w, 'warn', f, { dir: k.ln.a, d: k.ln.d }); } return end(); }
     if (id === 'claw_t') { still(); if (t < 10) aim(); if (t === m.from && ready(k.ln)) { const n = k.ln, r = o ? S.wrap(M.atan2(o.x - n.x, o.z - n.z) - n.a) : .7; n.y = M.max(-.7, M.min(.7, r + (r < 0 ? -.25 : .25))); n.hits = []; ev(S, w, 'drag', f); } return end(); }
     if (id === 'claw_g2' || id === 'claw_k2') { const v = k.to && w.f.find(p => p.id === k.to.by && !p.out); if (v && t < m.from) f.face = S.dirTo(f, v); return false; } // พื้นพาเขาไปแล้ว หันตามไปหนีบให้ถึงตัว
     if (id === 'claw_d') { // เดินข้างแบบปู: อ้อมไปหาด้านข้างเขา
-      if (t < 5) aim(); if (t < 18 && t > 3) { const d = o ? S.hyp(o.x - f.x, o.z - f.z) : 3, a = f.face + (d > 1.3 ? M.max(0, 1.15 - t * .075) : 0); f.vx = M.sin(a) * (d > 1.1 ? 9.6 : 2); f.vz = M.cos(a) * (d > 1.1 ? 9.6 : 2); u.move(); u.clampEdge(); if (o && t < 14) f.face = S.dirTo(f, o); } else still(); return end();
+      if (t < 5) aim(); if (t < 18 && t > 3) { const d = o ? S.hyp(o.x - f.x, o.z - f.z) : 3, a = f.face + (d > 1.3 ? M.max(0, 1.15 - t * .075) : 0); f.vx = M.sin(a) * (d > 1.1 ? DASH.v : 2); f.vz = M.cos(a) * (d > 1.1 ? DASH.v : 2); u.move(); u.clampEdge(); if (o && t < 14) f.face = S.dirTo(f, o); } else still(); return end();
     }
     if (id === 'claw_r') {
       if (t < 9) aim(); if (t < m.from) { still(); return true; } if (t === m.from) slit(S, w, f, f.x + fx * .3, f.z + fz * .3, f.face, 3.6);
@@ -107,7 +113,7 @@ const CLAW = {
   guide: {
     rule: 'กรีดพื้นเป็นรอย กดสกิลอีกที สองฝั่งไถลสวนทางกัน ใครฟาดหมุดปลายรอย พื้นกลับทาง',
     tips: {
-      claw_1: ['กดรัว หนีบสองที แล้วดีดเขาลอย', 'ใช้ตอนยืนใกล้กัน หรือตอนพื้นพาเขามาหาเรา'],
+      claw_1: ['หนีบหนึ่งที กดอีกทีดีดเขาลอย', 'ใช้ตอนยืนใกล้กัน หรือตอนพื้นพาเขามาหาเรา'],
       claw_s: ['กรีดพื้นเป็นรอยยาวตรงไปหาเขา', 'ใช้ตอนเขาอยู่ห่าง แล้วกดสกิลอีกทีให้พื้นไถล'],
       claw_h: ['กรีดรอยขวางไว้ตรงตัวเขา', 'ใช้ตอนเขาอยู่ใกล้ขอบ พื้นจะพาเขาออกข้าง'],
       claw_d: ['วิ่งข้างแบบปู อ้อมไปหนีบเขาลอย', 'ใช้ตอนเขาอยู่ห่างสองสามก้าว'],
@@ -126,13 +132,16 @@ const CLAW = {
   chase: { foes: ['glove', 'umb', 'cam', 'hook', 'kite'], laws: ['ice', 'moon', 'wind', 'glass'], hp: [50, 42], back: 'ปูเดินข้างหนีออกจากกระเป๋าโจร กว่าโจรจะรู้ มันก็ถึงบ้านคุณแล้ว',
     say: [[(f, o, d) => ready(f.k.ln) && d < 5, ['claw_x'], 'รอยสวยดี ไม่เห็นขยับเลย กดสกิลอีกทีไม่เป็นเหรอ'], [(f, o, d) => !f.k.ln && d > 2.5, ['claw_s', 'claw_h'], 'ปูไม่กรีดพื้น ก็แค่ปูธรรมดานะ']] },
   bot: {
-    rush: .3, near: 1.6, range: true,
+    rush: .3, near: 1.4, range: true, cut: 3, side: 4.2, back: .06, // cut = อยากกรีดแค่ไหน  back = เดินข้างถอยออกบ่อยแค่ไหน  side = ปูไถลข้างจากไกลสุดกี่เมตร
     think(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, n = k.ln, down = ['down', 'air', 'rise'].includes(s.st), free = ['idle', 'walk', 'run'].includes(me.st);
-      if (d < 1.8 && s.st === 'atk' && b.gk !== s.seq) { b.gk = s.seq; const x = R(); if (x < L.block * .2) { q.guard = q.atk = true; return true; } if (x < L.block * .32) { q.guard = q.skill = true; return true; } }
+      if (d < 1.8 && s.st === 'atk' && b.gk !== s.seq) { b.gk = s.seq; const x = R(); if (x < L.block * .13) { q.guard = q.atk = true; return true; } if (x < L.block * .22) { q.guard = q.skill = true; return true; } }
       if (n && n.p && n.w > 0 && inside(Math, n, me) && b.jk !== w.tick - n.t && R() < L.block * .3) { b.jk = w.tick - n.t; q.jump = true; return true; } // เขาฟาดหมุดเรา โดดหนีพื้นของตัวเอง
       if (me.ult >= 100 && d < 6 && !down && s.st !== 'atk' && R() < L.rate) { q.ult = true; return true; }
       if (!free) return false;
+      if ((!n || n.n && !live(n)) && !down && d > 2.2 && d < 6 && s.st === 'atk' && s.t > 22 && b.cx !== s.seq && !soft(Math, me)) { b.cx = s.seq; if (R() < .35 + L.block * .5) { q.skill = true; b.load = 0; return true; } } // เขาเพิ่งพลาด กรีดใส่ตอนยังขยับไม่ได้
+      const far = FARS.includes(s.item); // คนยิงไกล: ถอยไปกรีดใหม่มีแต่เสีย ขี่พื้นของตัวเองเข้าไปหาแทน
+      if (far && d > 2.3 && ready(n)) { const m = where(Math, n, me), dir = next(n); if (m.u > -.6 && m.u < n.l - 1 && Math.abs(m.s) < WIDE - .1 && Math.cos(Math.atan2(nx, nz) - n.a) > .75) { if (m.s * dir < -.1) { q.skill = true; b.load = 0; go(nx, nz, true); return true; } go(Math.cos(n.a) * dir * .8 + nx * .6, -Math.sin(n.a) * dir * .8 + nz * .6, true); return true; } }
       if (ready(n)) {
         const u = where(Math, n, s), on = u.u > -.1 && u.u < n.l + .1 ? Math.abs(u.s) : 9, dir = next(n), side = u.s >= 0 ? 1 : -1, to = -side * dir, mine = inside(Math, n, me);
         const ex = s.x + Math.sin(n.a) * to * 2, ez = s.z + Math.cos(n.a) * to * 2, toMe = Math.hypot(ex - me.x, ez - me.z), rim = eyes.rad(w, ex, ez) > w.R - .5;
@@ -140,11 +149,13 @@ const CLAW = {
         if (on > WIDE && d > 2.4 && d < 5 && u.u > .5 && u.u < n.l + .5 && me.st === 'run' && R() < L.rate * .7) { q.skill = true; go(nx, nz, true); return true; }
         if (on > WIDE && !down && d > 2.4 && d < 6 && s.st !== 'atk' && R() < L.rate * 1.1) { q.skill = true; b.load = 1; return true; } // เขาออกไปนอกแถบ: ขู่ให้พื้นสั่นแล้วกรีดขวางใหม่
         if (on < .7 && d < 2.6 && R() < L.rate * .5) { q.jump = true; b.v = 0; return true; }
-        if (mine && d > 2.6 && R() < .5) { go(Math.cos(n.a) * (mine.s < 0 ? 1 : -1) , -Math.sin(n.a) * (mine.s < 0 ? 1 : -1)); return true; }
-      } else if (!n || n.n) { if (!live(n) && !down && d > 2 && d < 6 && s.st !== 'atk' && R() < L.rate * 1.6) { q.skill = true; b.load = R() < .3 || eyes.rad(w, s.x, s.z) > w.R - 2 && R() < .5 ? 1 : 0; if (d > 3 && me.st === 'run' && R() < .6) go(nx, nz, true); return true; } }
-      if (d < 2.6 && !down && s.st !== 'atk' && !s.st.startsWith('hurt') && eyes.rad(w, me.x, me.z) < w.R - 2.4 && R() < .06) { b.out = w.tick + 26; b.os = R() < .5 ? 1 : -1; } // เดินข้างแบบปูถอยไปกรีดใหม่
+        if (mine && !far && d > 2.6 && R() < .5) { go(Math.cos(n.a) * (mine.s < 0 ? 1 : -1) , -Math.sin(n.a) * (mine.s < 0 ? 1 : -1)); return true; }
+      } else if ((!n || n.n && !live(n)) && soft(Math, me) && !down && d > 2) { if (!b.os) b.os = R() < .5 ? 1 : -1; if (eyes.rad(w, me.x + nz * b.os * 1.2, me.z - nx * b.os * 1.2) > w.R - 1) b.os = -b.os; go(nz * b.os * .9 + nx * .3, -nx * b.os * .9 + nz * .3, true); return true; // พื้นร่วน เดินข้างไปหาที่ใหม่
+      } else if (!n || n.n) { if (!live(n) && !down && d > 2 && d < 6 && s.st !== 'atk' && R() < L.rate * CLAW.bot.cut) { q.skill = true; b.load = R() < .3 || eyes.rad(w, s.x, s.z) > w.R - 2 && R() < .5 ? 1 : 0; if (d > 3 && me.st === 'run' && R() < .6) go(nx, nz, true); return true; } }
+      if (d < 2.6 && !far && !down && s.st !== 'atk' && !s.st.startsWith('hurt') && eyes.rad(w, me.x, me.z) < w.R - 2.4 && R() < CLAW.bot.back) { b.out = w.tick + 26; b.os = R() < .5 ? 1 : -1; } // เดินข้างแบบปูถอยไปกรีดใหม่
       if (b.out > w.tick) { go(-nx * .8 + nz * b.os * .6, -nz * .8 - nx * b.os * .6, true); return true; }
-      if (d > 2.6 && d < 3.5 && !down && me.st === 'run' && R() < L.rate * .5) { q.atk = true; go(nx, nz, true); return true; }
+      if (far && d > 1.6 && !down && !(d > 3 && d < 5.5 && !n && R() < .2)) { if (d < 3.5 && me.st === 'run' && R() < L.rate * 1.5) q.atk = true; if (!(b.zig > w.tick)) { b.zig = w.tick + 18 + R() * 22; b.os = b.os === 1 ? -1 : 1; } const k = d > 2.6 ? .75 : .2; go(nx * .8 + nz * b.os * k, nz * .8 - nx * b.os * k, true); return true; } // เดินเฉียงซ้ายขวาแบบปู คลื่นวิ่งตรงจะไม่โดน
+      if (d > 2.6 && d < CLAW.bot.side && !down && me.st === 'run' && R() < L.rate * 1.4) { q.atk = true; go(nx, nz, true); return true; }
       if (d > 1.4 && d < 3 && !down && R() < L.rate * .06) { q.jump = true; b.v = 1; return true; }
       return false;
     },
@@ -152,7 +163,7 @@ const CLAW = {
     air({ me, q, b, d, L, R }) { if (me.t > 6 && d < 3 && R() < .3) { if (b.v) q.skill = true; else q.atk = true; return true; } return false; },
     // คนที่สู้กับก้าม: ขี่พื้นไปตี ข้ามฝั่ง กระโดด ออกจากแถบ หรือไปฟาดหมุดใส่เจ้าของ   b.force = บังคับคำตอบ (ใช้วัดผล)
     fear(c) {
-      const { w, me, o, q, b, L, d, r, nx, nz, R, go } = c, n = o.k?.ln; if (!n) { b.cl = 0; return false; } const free = ['idle', 'walk', 'run'].includes(me.st), see = Math.round(L.see * .6);
+      const { w, me, o, q, b, L, d, r, nx, nz, R, go } = c, n = o.k?.ln; if (o.st === 'atk' && (o.move === 'claw_s' || o.move === 'claw_h') && o.t >= see0(L) && d > 1.7 && d < 6.4) { if (b.ds !== o.seq) { b.ds = o.seq; b.dg = R() < .3 + L.block * .6; b.de = R() < .5 ? 1 : -1; } if (b.dg) { if (o.move === 'claw_h') { const e = d > 3.4 || o.t > 20 ? 1 : -1; go(nx * e, nz * e, true); } else go(nz * b.de, -nx * b.de, true); return true; } } if (!n) { b.cl = 0; return false; } const free = ['idle', 'walk', 'run'].includes(me.st), see = Math.round(L.see * .6);
       const key = w.tick - n.t; if (b.cl !== key) { b.cl = key; b.cs = 0; b.ca = b.force || (v => v < .3 ? 'ride' : v < .5 ? 'cross' : v < .8 ? 'jump' : 'leave')(R()); b.pinit = !b.force && R() < .55 || b.force === 'pin'; }
       const u = where(Math, n, me), here = inside(Math, n, me), p = pin(Math, n), px = p.x - me.x, pz = p.z - me.z, pl = Math.hypot(px, pz) || .01, act = b.ca;
       if (n.c < n.l) { if (n.t < see || !here || Math.abs(u.s) > .9) return false; const e = u.s < 0 ? 1 : -1; go(Math.cos(n.a) * e, -Math.sin(n.a) * e, true); return true; }
@@ -176,7 +187,7 @@ const wave = (S, i, n) => S.Math.PI / 2 / n * S.Math.sin(S.Math.PI * (i + .5) / 
 function shift(S, w, L) {
   const M = S.Math, go = [], push = w.f.map(() => [0, 0]);
   for (const f of L) {
-    const k = f.k, n = k.ln; if (k.v) k.v.t++; if (!n) continue; const s = M.sin(n.a), c = M.cos(n.a); if ([.05, .5, 1].some(u => S.still(w, f, n.x + s * n.l * u, n.z + c * n.l * u))) continue;
+    const k = f.k, n = k.ln; if (k.v) k.v.t++; if (k.o && ++k.o.t > SOFT.t) k.o = null; if (!n) continue; const s = M.sin(n.a), c = M.cos(n.a); if ([.05, .5, 1].some(u => S.still(w, f, n.x + s * n.l * u, n.z + c * n.l * u))) continue;
     n.t++; const tail = land(S, w, n.x, n.z, .2), tip = land(S, w, n.x + s * n.l, n.z + c * n.l, .2); if (!tail) { n.x += s * .15; n.z += c * .15; } if (!tail || !tip) { n.l -= .15; if (n.c > n.l) n.c = n.l; if (n.l < 1.2) { shut(S, w, f); continue; } }
     if (n.c < n.l) { const a = n.c; n.c = M.min(n.l, n.c + (n.big ? n.l : LONG) / RUN); n.tx = n.x + s * n.c; n.tz = n.z + c * n.c; const from = w.f.find(o => o.id === n.by && !o.out) || f; let ret = null; for (const o of w.f) if (o !== from && !o.out && o.y < .6 && !n.hits.includes(o.id)) { const q = where(M, n, o); if (M.abs(q.s) < .55 && q.u > a - .4 && q.u < n.c + .4) { n.hits.push(o.id); const e = q.s < 0 ? 1 : -1; if (S.touchHit(w, from, o, S.MOVES[n.big ? 'claw_uc' : 'claw_c'], n.x + s * q.u, n.z + c * q.u, c * e, -s * e) === 'reflect' && !n.big) ret ||= o; } } if (ret) { back(S, w, f, ret); continue; } if (n.c >= n.l) { n.by = f.id; ev(S, w, 'laid', f, { big: n.big }); if (n.big) arm(S, w, f, 1, WARN, 1, f.id); } continue; }
     if (n.y) { const r = M.max(-.07, M.min(.07, n.y)), was = n.a; n.y = M.abs(n.y - r) < 1e-6 ? 0 : n.y - r; n.a = S.wrap(n.a + r); for (const o of w.f) if (o !== f && !o.out && o.y < .4 && !n.hits.includes(o.id)) { const q = where(M, n, o), p = where(M, { ...n, a: was }, o); if (q.u > .3 && q.u < n.l + .2 && (q.s * p.s <= 0 || M.abs(q.s) < .3)) { n.hits.push(o.id); const e = r > 0 ? 1 : -1; S.touchHit(w, f, o, S.MOVES.claw_c, n.x + s * q.u, n.z + c * q.u, c * e, -s * e); } } continue; }
