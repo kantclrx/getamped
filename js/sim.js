@@ -264,7 +264,7 @@ function stepFighter(w, f, q) {
     case 'fall': {
       if (f.buf.skill > 0 && saved(w, f)) break;
       f.vy -= GRAV / HZ; f.y += f.vy / HZ; drag(.96); move();
-      if (f.y < -.9 && !f.ledge && f.hp > 0 && rad(w, f.x, f.z) < w.R + 3.2) { f.ledge = 1; [f.x, f.z] = rim(w, f.x, f.z, .28); f.y = -1.18; f.vx = f.vy = f.vz = 0; f.face = inward(w, f.x, f.z); set(f, 'ledge'); emit(w, 'grab', { id: f.id, x: f.x, z: f.z }); }
+      const [ex, ez] = f.y < -.9 && !f.ledge && f.hp > 0 && rad(w, f.x, f.z) < w.R + 3.2 ? rim(w, f.x, f.z, .28) : [99, 99]; if (hyp(ex - f.x, ez - f.z) < 3.3) { f.ledge = 1; [f.x, f.z] = [ex, ez]; f.y = -1.18; f.vx = f.vy = f.vz = 0; f.face = inward(w, f.x, f.z); set(f, 'ledge'); emit(w, 'grab', { id: f.id, x: f.x, z: f.z }); }
       else if (f.y < -7) eliminate(w, f, 'fall');
       break;
     }
@@ -273,6 +273,7 @@ function stepFighter(w, f, q) {
     case 'spawn': f.vy -= GRAV / HZ; f.y += f.vy / HZ; if (f.y <= 0) { f.y = 0; emit(w, 'land', { x: f.x, z: f.z, f: 14, spawn: 1 }); set(f, 'rise'); } break;
     case 'win': if (w.phase === 'fight' && f.t >= 50) set(f, 'idle'); break;
   }
+  if (!isRound(w) && f.y > 0 && f.y < .2 && ['idle', 'walk', 'run', 'guard', 'lower'].includes(f.st)) f.y = 0; // โดนตีตอนเท้าเกือบแตะพื้น หายมึนแล้วต้องเหยียบพื้น ไม่งั้นลอยค้างเหนือรูไม่มีวันตก   ลานกลมก็เป็นได้แต่ยังไม่แก้ ผลจะได้เท่าเดิมทุกบิต
   if (edge() && f.y <= 0 && !['fall', 'ledge', 'climb'].includes(f.st) && !f.out && !(f.st === 'atk' && MOVES[f.move].reel)) { f.vy = Math.min(f.vy, 0); set(f, 'fall'); emit(w, 'slip', { id: f.id, x: f.x, z: f.z }); }
 }
 

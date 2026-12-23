@@ -193,8 +193,15 @@ function count(e) { if (e.combo < 2) return; const c = $('combo'); $('n').textCo
 let urgent = 0, later = null;
 function warn(e, text) { urgent = 0; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); tagT = urgent = 1.3; }
 function call(text, small = 0, delay = 0) { if (urgent > 0 && w.phase === 'fight') { later = [text, small, delay]; return; } const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); }
-const tagP = new V(); let tagT = 0, tagW = 0;
-function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight') return; $('tag').style.animationDuration = ''; tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
+const tagP = new V(); let tagT = 0, tagW = 0, tagX = 0, tagY = 0, keep = null;
+// ปุ่มกับก้านที่เห็นอยู่ตอนนี้ เผื่อขนาดคำแล้ว: จุดกลางคำต้องไม่ตกในกรอบไหนเลย
+const pads_ = h => ['stick', 'atk', 'skill', 'guard', 'jump', 'ult'].map(k => $(k).getBoundingClientRect()).filter(q => q.width).map(q => [q.left - tagW, q.right + tagW, q.top - h, q.bottom + h]);
+// จุดว่างที่ใกล้ (x, y) ที่สุดในกรอบ x0..x1, y0..y1
+function vacant(x, y, x0, x1, y0, y1) {
+  const free = (a, b) => a >= x0 && a <= x1 && b >= y0 && b <= y1 && !keep.some(k => a > k[0] && a < k[1] && b > k[2] && b < k[3]); if (free(x, y)) return [x, y];
+  let best = [x, y], far = 1e9; for (const a of [x, ...keep.flatMap(k => [k[0], k[1]])]) for (const b of [y, ...keep.flatMap(k => [k[2], k[3]])]) { const d = Math.hypot(a - x, b - y); if (d < far && free(a, b)) { far = d; best = [a, b]; } } return best;
+}
+function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight') return; $('tag').style.animationDuration = ''; tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; keep = null; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
 function hud() {
@@ -394,7 +401,8 @@ function advance(dt) {
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
   if (urgent > 0 && ((urgent -= dt) <= 0 || w.phase !== 'fight')) { urgent = 0; if (later) call(...later); later = null; }
-  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, at = Math.min(tagW, W / 2); $('tag').style.transform = `translate(${clamp((pos.x + 1) * W / 2, at, Math.max(at, (urgent > 0 ? .7 : 1) * W - at)).toFixed(1)}px,${clamp((1 - pos.y) * 50, 18, 80)}vh) translateX(-50%)`; }
+  // คำลอยตามคน แต่หลบปุ่มกับก้านเสมอ   เลื่อนไปหาที่ว่างแบบนุ่มๆ แล้วกันซ้ำอีกที ระหว่างเลื่อนจึงไม่ผ่านใต้ปุ่ม   ต้องใช้ translate ไม่ใช่ transform เพราะ scale ตอนเด้งจะคูณตำแหน่งใน transform ไปด้วย
+  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, H = innerHeight, at = Math.min(tagW, W / 2), x1 = Math.max(at, W - at), x = clamp((pos.x + 1) * W / 2, at, x1), y = clamp((1 - pos.y) * H / 2, H * .18, H * .8), first = !keep; keep ||= pads_(20); const [a, b] = vacant(x, y - 7, at, x1, H * .18 - 7, H * .8 - 7), k = first ? 1 : damp(14, dt); tagX = lerp(first ? 0 : tagX, a - x, k); tagY = lerp(first ? 0 : tagY, b + 7 - y, k); const [X, Y] = vacant(x + tagX, y - 7 + tagY, at, x1, H * .18 - 7, H * .8 - 7); $('tag').style.translate = `calc(${X.toFixed(1)}px - 50%) ${(Y + 7).toFixed(1)}px`; }
   if (playing) hud();
 }
 function draw() { gl.render(scene, cam); }
@@ -443,7 +451,7 @@ function show(practice) {
 }
 // ของในตะลุมบอนไม่ซ้ำกัน เห็นท่าก็รู้ว่าใคร
 const deal = (n, keep = []) => { const out = [opt.item]; for (let i = 1; i < n; i++) { const free = Object.keys(ITEMS).filter(k => !out.includes(k) && !keep.includes(k)); out.push(keep[i] && !out.includes(keep[i]) ? keep[i] : free[Math.floor(Math.random() * free.length)]); } return out; };
-function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ items: deal(opt.count), map: suits(arena(), opt.count), drops: opt.drops }); show(false); call('ตะลุมบอน!', 1); return; } reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item], map: suits(arena(), 2), drops: opt.drops }); show(false); call('ยก 1'); }
+function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ items: deal(opt.count), map: suits(arena(), opt.count), drops: opt.drops }); show(false); call('ตะลุมบอน!', 1); return; } reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item], map: isMap(linked) ? linked : suits(opt.map, 2), drops: opt.drops }); show(false); call('ยก 1'); }
 function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true, map: suits(arena(), opt.count) }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
 // หนึ่งห้องของการล่า: ยกเดียวจบ
 function enterRoom(q) {

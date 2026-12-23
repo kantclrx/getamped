@@ -88,3 +88,13 @@ test('สู้สองคนออนไลน์: ฉากตามเจ้
 });
 test('ไฟล์ของแต่ละชิ้นและบอตไม่คิดว่าสนามเป็นวงกลม', () => assert.deepEqual(scan(), []));
 test('ลายเซ็นฉากเปลี่ยนเมื่อฉากเปลี่ยน', () => { const a = mapsKey(), old = MAPS.wide.close; MAPS.wide.close = [1, 2]; assert.notEqual(mapsKey(), a); MAPS.wide.close = old; assert.equal(mapsKey(), a); MAPS.wide.key = () => 'x'; assert.notEqual(mapsKey(), a); delete MAPS.wide.key; });
+test('พิซซ่า: คว้าขอบได้เฉพาะที่มีพื้นให้ปีนจริง และชิ้นที่โดนกินไปทั้งคนไม่มีขอบกลางอากาศ', () => {
+  let r = 5; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
+  for (const up of [[85, 0, 0, 0, 0, 0, 0, 0], [85, 85, 0, 85, 0, 0, 0, 0], [60, 0, 85, 0, 0, 0, 0, 0], Array(8).fill(85)]) {
+    const w = world('pizza', ['umb', 'cam', 'glove']); w.time = 900; w.mem.s.forEach((s, i) => { s.up = up[i]; });
+    for (let i = 0; i < 4000; i++) { const x = (rnd() - .5) * 32, z = (rnd() - .5) * 32, d = rules.rad(w, x, z); if (d <= w.R || d >= w.R + 3.2) continue; const [a, b] = rules.rim(w, x, z, .28); if (Math.hypot(a - x, b - z) >= 3.3) continue; const [c, e] = rules.rim(w, a, b, .28, 1.26); assert.ok(rules.rad(w, c, e) <= w.R - .5, `${up} ${x},${z}`); }
+  }
+  const w = world('pizza', ['umb', 'cam', 'glove']), f = w.f[0], a = Math.PI / 8; w.time = 600; w.f.forEach((o, i) => { if (i) Object.assign(o, { x: i - 1.5, z: 0 }); }); Object.assign(f, { x: Math.sin(a) * 8, z: Math.cos(a) * 8 }); w.mem.s[0].up = 1; let grab = 0; for (let i = 0; i < 200; i++) for (const e of step(w, w.f.map(() => NONE))) if (e.type === 'grab' && e.id === 0) grab++; assert.equal(grab, 0); assert.ok(f.out);
+});
+test('พิซซ่า: ยืนลอยเหนือพื้นนิดเดียวตอนชิ้นหาย ก็ต้องตก', () => { const w = world('pizza', ['umb', 'cam', 'glove']), f = w.f[0], a = Math.PI / 8; w.time = 600; w.f.forEach((o, i) => { if (i) Object.assign(o, { x: i - 1.5, z: 0 }); }); w.mem.s[0].up = 85; Object.assign(f, { x: Math.sin(a) * 9, z: Math.cos(a) * 9, y: .02, st: 'idle' }); for (let i = 0; i < 120; i++) step(w, w.f.map(() => NONE)); assert.ok(f.out); });
+test('พิซซ่า: รอยแยกของตกย้ายหนีจากชิ้นที่มือดึง', () => { const w = world('pizza', ['umb', 'cam', 'glove'], { drops: true }), a = Math.PI / 8; w.time = 600; w.drop.n = 50; w.f.forEach((o, i) => Object.assign(o, { x: i - 1, z: 0 })); w.drop.on = [{ n: 0, k: 'bun', st: 'warn', x: Math.sin(a) * 8, z: Math.cos(a) * 8, t: 60, by: -1, rest: 0, u: 0, sh: 0 }]; w.mem.s[0].up = 1; for (let i = 0; i < 100; i++) { step(w, w.f.map(() => NONE)); for (const o of w.drop.on) assert.ok(rules.rad(w, o.x, o.z) <= w.R && !rules.hot(w, o.x, o.z)); } assert.equal(w.drop.on.length, 1); });

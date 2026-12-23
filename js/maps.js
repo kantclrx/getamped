@@ -82,7 +82,7 @@ const lens = H => ({
   home: (w, x, z) => { if (isRound(w)) { const r = H(x, z) || 1; return [-x / r, -z / r]; } const p = probe(ground(w), x, z); return [-p.nx, -p.nz]; },
   inside: (w, x, z, pad = .4) => { if (isRound(w)) { const r = H(x, z), l = min(1, (w.R - pad) / (r || 1)); return [x * l, z * l]; } return tuck(ground(w), x, z, pad); },
   // ย้ายไปอยู่ตรงขอบ เลยออกไป a - b เมตร (ลบ = เข้ามาข้างใน)
-  rim: (w, x, z, a = 0, b = 0) => { if (isRound(w)) { const l = (w.R + a - b) / (H(x, z) || 1); return [x * l, z * l]; } const p = probe(ground(w), x, z), k = a - b - p.d; return [x + p.nx * k, z + p.nz * k]; },
+  rim: (w, x, z, a = 0, b = 0) => { if (isRound(w)) { const l = (w.R + a - b) / (H(x, z) || 1); return [x * l, z * l]; } const g = ground(w); for (let n = 0; n < 6; n++) { const p = probe(g, x, z), k = a - b - p.d; if (abs(k) < 1e-6) break; x += p.nx * k; z += p.nz * k; } return [x, z]; }, // มุมที่ขอบสองเส้นชนกันต้องขยับหลายรอบ รอบเดียวได้จุดลอยในอากาศ
 });
 // ฉากกำลังเล็งตรงนี้อยู่ไหม (อุ้งเท้าแมว ฯลฯ): ของตกถามก่อนเลือกที่ จะได้ไม่เตือนสองอย่างซ้อนกัน   ฉากไหนไม่มีช่อง hot = ไม่เคยเล็ง
 const hot = (w, x, z) => !!w.mem && !!mapOf(w).hot?.(w, x, z);
