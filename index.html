@@ -143,6 +143,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 .btn::after{content:"";position:absolute;inset:-13px;border-radius:50%}.btn[data-down]{scale:.88;filter:brightness(1.25)}
 .btn[data-ctr="1"]{background:var(--gold)!important;color:var(--ink)}#skill[data-ctr="1"]{font-size:16px}
 #atk{right:22px;bottom:24px;width:100px;height:100px;background:var(--red);font-size:27px}
+#atk[data-thing=near]{background:var(--gold);color:var(--ink)}#atk[data-thing=held]{background:#ff7a1a;color:var(--ink)}
 #skill{right:136px;bottom:14px;background:#7a35f0}
 #guard{right:116px;bottom:104px;background:#0d7f96}
 #jump{right:22px;bottom:138px;background:var(--cream);color:var(--ink);font-size:17px}
@@ -329,6 +330,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
         <label class="row"><span>ภาพแวบขาวดำ<small>ปิดได้ถ้าไวต่อแสงกะพริบ</small></span><input type="checkbox" id="o-flash"><span></span></label>
         <label class="row"><span>จอสั่นและซูม</span><input type="checkbox" id="o-shake"><span></span></label>
         <label class="row"><span>เสียง</span><input type="checkbox" id="o-sound"><span></span></label>
+        <label class="row"><span>ของตกในสนาม<small>มีผลตั้งแต่ตาหน้า ห้องเพื่อนใช้ค่าของเจ้าห้อง</small></span><input type="checkbox" id="o-drops"><span></span></label>
         <label class="row"><span>เครื่องสั่น<small>ใช้ได้เฉพาะเครื่องและแอปที่รองรับ</small></span><input type="checkbox" id="o-buzz"><span></span></label>
         <label class="row"><span>ช้าลง 4 เท่า<small>ไว้ดูเอฟเฟกต์ชัดๆ</small></span><input type="checkbox" id="o-slow"><span></span></label>
         <label class="row"><span>ยืมของทุกชิ้น<small>สำหรับทดสอบ: ใช้ของที่ยังไม่ได้ล่าในโหมดอื่นได้</small></span><input type="checkbox" id="o-all"><span></span></label>

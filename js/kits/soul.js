@@ -18,7 +18,7 @@ function feel(S, w, f, d, why) {
 const count = (k, id) => { const c = KIND[id]; if (!c) return; k.rep = c === k.use && c !== 'a' ? (k.rep < 3 ? k.rep + 1 : 3) : 0; k.use = c; };
 function huff(S, w, f) { // งอน: ลอยไปอยู่ทางกลางลานเสมอ ไม่ไปลอยนอกขอบ
   const k = f.k, r = S.rad(w, f.x, f.z), o = S.nearest(w, f), a = r > 2.4 ? S.inward(w, f.x, f.z) : o ? S.dirTo(o, f) : f.face + 3.14, p = S.inside(w, f.x + S.Math.sin(a) * 3, f.z + S.Math.cos(a) * 3, 1.2);
-  k.off = SULK; k.fx = f.x; k.fz = f.z; k.x = p[0]; k.z = p[1]; k.fly = FLY; k.poke = 0; k.log = []; k.rep = 0; k.use = '-'; S.emit(w, 'soul.huff', { id: f.id, x: f.x, y: f.y, z: f.z, x2: k.x, z2: k.z });
+  k.off = SULK; k.fx = f.x; k.fz = f.z; k.x = p[0]; k.z = p[1]; k.fly = FLY; k.poke = 0; k.log = []; k.rep = 0; k.use = ''; S.emit(w, 'soul.huff', { id: f.id, x: f.x, y: f.y, z: f.z, x2: k.x, z2: k.z });
 }
 function back(S, w, f, mood, how) { const k = f.k; S.emit(w, 'soul.back', { id: f.id, x: k.x, z: k.z, x2: f.x, z2: f.z, how }); k.off = 0; k.m = mood; k.calm = CALM; }
 function sheath(S, w, f, id, len) { // จุดที่ฟันผ่าน แล้วค่อยขาดทีหลังตอนเก็บดาบ
@@ -81,7 +81,7 @@ const SOUL = {
     ],
     show: { soul_c: { gap: 3.6, me: '10-60 skill, 96-150 mash', set(f) { f.k.m = FULLM; } }, soul_v: { gap: 1.4, me: '8-22 fwd, 8 jump, 20 skill, 62 atk' }, soul_A: { gap: 1.8 }, soul_b: { gap: 3.6 }, soul_S: { gap: 2, len: 110 } },
   },
-  state() { return { m: START, log: [], q: -1, j: 0, use: '-', rep: 0, rel: 0, off: 0, x: 0, z: 0, fx: 0, fz: 0, fly: 0, poke: 0, calm: 0, call: 0, cut: { t: 0, hits: [] } }; },
+  state() { return { m: START, log: [], q: -1, j: 0, use: '', rep: 0, rel: 0, off: 0, x: 0, z: 0, fx: 0, fz: 0, fly: 0, poke: 0, calm: 0, call: 0, cut: { t: 0, hits: [] } }; },
   slots(f) { const s = SOUL.item.slots; return f.k.off > 0 ? BARE : f.k.rel > 0 ? { ...s, atk: 'soul_A', skill: 'soul_S', hold: 'soul_S' } : null; },
   hold(S, w, f) { return f.k.m >= FULLM && !f.k.rel && !f.k.off; },
   act(S, w, f, q, m, u) {

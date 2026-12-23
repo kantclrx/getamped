@@ -26,11 +26,11 @@ export const turnEvent = (e, n, me) => turn(e, ...maps(n, me), '', SAID);
 
 /* ---------- ใบเริ่มยก: ทุกเครื่องสร้างโลกจากใบนี้ ไม่ใช่จากโลกเดิมของตัวเอง ---------- */
 export function open(card) {
-  const w = createWorld({ items: card.items, map: card.map, salt: card.salt }); w.wins = [...card.wins]; w.round = card.round - 1; w.f.forEach((f, i) => { f.ult = card.ult[i]; f.dealt = card.dealt[i]; }); nextRound(w, card.items); return w;
+  const w = createWorld({ items: card.items, map: card.map, salt: card.salt, drops: !!card.drops }); w.wins = [...card.wins]; w.round = card.round - 1; w.f.forEach((f, i) => { f.ult = card.ult[i]; f.dealt = card.dealt[i]; }); nextRound(w, card.items); return w;
 }
 export function readCard(c) {
-  if (!c || typeof c !== 'object' || !int(c.n, 1, 1e6) || !int(c.round, 1, 99) || !Array.isArray(c.items) || !isMap(c.map) || !isSalt(c.salt)) return null; const n = c.items.length, nums = (l, max) => Array.isArray(l) && l.length === n && l.every(v => typeof v === 'number' && v >= 0 && v <= max);
-  return n >= 2 && n <= SEATS && c.items.every(isItem) && nums(c.wins, 2) && nums(c.ult, 1e4) && nums(c.dealt, 1e7) && Array.isArray(c.seats) && c.seats.length === n && c.seats.every(s => s === '' || isId(s)) ? { n: c.n, round: c.round, map: c.map, salt: c.salt, items: [...c.items], wins: [...c.wins], ult: [...c.ult], dealt: [...c.dealt], seats: [...c.seats] } : null;
+  if (!c || typeof c !== 'object' || !int(c.n, 1, 1e6) || !int(c.round, 1, 99) || !Array.isArray(c.items) || !isMap(c.map) || !isSalt(c.salt) || c.drops !== undefined && c.drops !== 1) return null; const n = c.items.length, nums = (l, max) => Array.isArray(l) && l.length === n && l.every(v => typeof v === 'number' && v >= 0 && v <= max);
+  return n >= 2 && n <= SEATS && c.items.every(isItem) && nums(c.wins, 2) && nums(c.ult, 1e4) && nums(c.dealt, 1e7) && Array.isArray(c.seats) && c.seats.length === n && c.seats.every(s => s === '' || isId(s)) ? { n: c.n, round: c.round, map: c.map, salt: c.salt, ...(c.drops ? { drops: 1 } : {}), items: [...c.items], wins: [...c.wins], ult: [...c.ult], dealt: [...c.dealt], seats: [...c.seats] } : null;
 }
 
 /* ---------- หนึ่งยก ---------- */
@@ -110,7 +110,7 @@ for (const k of ['show', 'ease']) Book.prototype[k] = Rollback.prototype[k];
 /* ---------- ทั้งห้อง: ใครเป็นเจ้าห้อง ใครนั่งไหน เริ่มยก ปิดบัญชี และรับช่วงต่อ ---------- */
 export class Party {
   constructor({ me, now = () => performance.now(), delay = 2, level = 'mid', rand = Math.random, wait = 15000 }) {
-    Object.assign(this, { me, now, delay, level, rand, wait, s: Math.floor(rand() * 1e9), q: 0, ep: 0, lead: '', r: 0, order: [], phase: 'lobby', size: 3, card: null, book: null, bases: [], from: -1, peers: new Map(), item: 'glove', map: HOME, ready_: 0, up: false, upAt: now(), born: now(), hid: false, crowd: [], seed: 1, got: [], away: [], endAt: 0, ahead: 0, raw: 0, fresh: true, rtt: 0, rests: 0 });
+    Object.assign(this, { me, now, delay, level, rand, wait, s: Math.floor(rand() * 1e9), q: 0, ep: 0, lead: '', r: 0, order: [], phase: 'lobby', size: 3, card: null, book: null, bases: [], from: -1, peers: new Map(), item: 'glove', map: HOME, drops: false, ready_: 0, up: false, upAt: now(), born: now(), hid: false, crowd: [], seed: 1, got: [], away: [], endAt: 0, ahead: 0, raw: 0, fresh: true, rtt: 0, rests: 0 });
     this.onstart = () => {}; this.onend = () => {};
   }
   get host() { return this.lead === this.me; }
@@ -182,9 +182,9 @@ export class Party {
   bots(items) { return items.map((it, i) => { if (it) return it; const free = Object.keys(ITEMS).filter(k => !items.includes(k)); return items[i] = free[Math.floor(this.rand() * free.length)]; }); }
   deal() { // ตาใหม่
     const here = this.people().filter(id => this.alive(id)).slice(0, SEATS), n = Math.max(this.size, here.length), seats = Array.from({ length: n }, (_, i) => here[i] || ''), z = seats.map(() => 0);
-    this.write({ n: this.n + 1, round: 1, map: suits(this.map, n), salt: Math.floor(this.rand() * 2 ** 31), items: this.bots(seats.map(id => id && this.itemOf(id))), wins: z, ult: z, dealt: z, seats });
+    this.write({ n: this.n + 1, round: 1, map: suits(this.map, n), salt: Math.floor(this.rand() * 2 ** 31), ...(this.drops ? { drops: 1 } : {}), items: this.bots(seats.map(id => id && this.itemOf(id))), wins: z, ult: z, dealt: z, seats });
   }
-  next() { const w = this.book.w; if (matchOver(w)) return this.deal(); const r = w.winner; this.write({ n: this.n + 1, round: w.round + 1, map: w.map, salt: w.salt, items: this.bots(this.card.seats.map((id, i) => id && this.peers.has(id) || id === this.me ? this.itemOf(id) : i !== r && this.rand() < .35 ? '' : w.f[i].item)), wins: [...w.wins], ult: w.f.map(f => f.ult), dealt: w.f.map(f => f.dealt), seats: [...this.card.seats] }); }
+  next() { const w = this.book.w; if (matchOver(w)) return this.deal(); const r = w.winner; this.write({ n: this.n + 1, round: w.round + 1, map: w.map, salt: w.salt, ...(w.drop ? { drops: 1 } : {}), items: this.bots(this.card.seats.map((id, i) => id && this.peers.has(id) || id === this.me ? this.itemOf(id) : i !== r && this.rand() < .35 ? '' : w.f[i].item)), wins: [...w.wins], ult: w.f.map(f => f.ult), dealt: w.f.map(f => f.dealt), seats: [...this.card.seats] }); }
   write(card) { this.phase = 'play'; this.change(); this.begin(card); this.crowd = []; this.got = card.seats.map(id => id ? this.book.base : -1); }
   begin(card) { const fresh = !this.card || this.card.n !== card.n; this.card = card; this.book = new Book({ card, seat: card.seats.indexOf(this.me), delay: this.delay }); this.bases = []; if (fresh) this.from = -1; this.away = []; this.ahead = 0; this.fresh = true; this.endAt = 0; this.told = false; this.onstart(card); }
   mind(s) { // บอตคิดที่เครื่องเจ้าห้องเครื่องเดียว   ตัวสุ่มแยกจากโลก ไม่งั้นโลกเจ้าห้องจะไม่เหมือนคนอื่น

@@ -59,9 +59,9 @@ export class Online {
   close() { if (!this.open || this.stay) return; this.leaveRoom(); this.open = false; this.lobby?.close(); this.lobby = null; clearInterval(this.timer); this.timer = 0; $('rooms').hidden = true; if (this.api?.links) mark(''); }
   // เพื่อนเดิมไปแล้ว รอคนใหม่ในห้องเดิม
   again() { this.duel = null; this.ended = this.broken = false; $('lost').hidden = $('ping').hidden = true; this.stay = true; this.hooks.home(); this.stay = false; $('rooms').hidden = false; if (this.table.state === 'gone') this.table.renew(); else { const n = this.room; this.leaveRoom(); this.join(n); } this.paint(); }
-  pair(me) { const d = this.duel = new Duel({ me }); d.onstart = () => this.start(); if (this.tapped || !this.api.links) d.ready(this.hooks.item()); this.table.set({ lk: this.hooks.look(), fm: this.hooks.form() }); this.send(); this.paint(); }
+  pair(me) { const d = this.duel = new Duel({ me }); d.drops = !!this.hooks.drops?.(); d.onstart = () => this.start(); if (this.tapped || !this.api.links) d.ready(this.hooks.item()); this.table.set({ lk: this.hooks.look(), fm: this.hooks.form() }); this.send(); this.paint(); }
   start() { this.ended = false; this.said = ''; this.last = [{}, {}]; this.put = {}; $('rooms').hidden = $('lost').hidden = true; $('ping').hidden = false; this.hooks.start(this.duel.view()); }
-  ready(item) { this.table?.set({ fm: this.hooks.form() }); this.duel.ready(item); this.send(); }
+  ready(item) { this.table?.set({ fm: this.hooks.form() }); this.duel.drops = !!this.hooks.drops?.(); this.duel.ready(item); this.send(); }
   send() { this.sentAt = performance.now(); this.table?.set({ m: this.duel.message() }); }
   // ข้อมูลเพี้ยนจากอีกฝั่งต้องไม่ทำให้หน้าเว็บเราพัง
   guard(f) { try { return f(); } catch (e) { console.warn('net', e); this.broken = true; return undefined; } }
