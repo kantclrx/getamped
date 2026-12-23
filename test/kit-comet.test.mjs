@@ -126,6 +126,10 @@ test('สี่คน: คนที่สามตีคนขี่ คนท�
   const c = scoop(); Object.assign(c.f[2], { x: c.f[0].x + 1.8, z: 0 }); const ev = run(c, 20); assert.equal(hits(ev, 'comet_f')[0].to, 2); assert.equal(c.f[0].k.r.by, 1);
   const d = scoop(); d.f[1].out = true; run(d, 2); assert.equal(d.f[0].k.r.by, -1);
 });
+test('โดนพาเลยขอบแต่ทิ้งร่างลวงไว้ก่อน: กดสกิลสลับกลับเข้าสนามได้ มังกรปล่อยเอง ไม่ดึงตามไป', () => {
+  const w = world(3.6); w.f[0].x = 2.4; w.f[1].x = 6; let swap = -1, ok = 0; run(w, 130, (i, w) => mountUp()(i, w), (i, w) => { const f = w.f[1]; if (i === 20) f.fake = { x: -3, y: 0, z: 0, vy: 0, face: 0, t: 30, len: 150, used: 0, pose: 0 }; const go = swap < 0 && w.f[0].k.r.by === 1 && f.x > w.R + .1; if (go) swap = i; if (swap > 0 && i === swap + 2) { ok = f.x < 0 && w.f[0].k.r.by < 0; } return { skill: go }; });
+  assert.ok(swap > 0, 'ไม่เคยถูกพาเลยขอบ'); assert.ok(ok, 'สลับแล้วยังติดอยู่'); assert.ok(!w.f[1].out);
+});
 test('ขี่แล้วพาคนไป: สลับที่นั่งและย้อนเวลาได้ผลเดิม', () => {
   for (const hop of [-1, 45, 58]) { const a = world(4), b = world(4, ['glove', 'comet']); Object.assign(b.f[0], { x: 2, face: -Math.PI / 2 }); Object.assign(b.f[1], { x: -2, face: Math.PI / 2 }); let c = null;
     for (let i = 0; i < 150; i++) { const p = { ...NONE, ...mountUp(hop, { z: .5 })(i) }, q = { ...NONE, z: i > 30 ? -1 : 0 }; step(a, [p, q]); step(b, [q, p]); if (c) step(c, [p, q]); if (i === 44) c = JSON.parse(JSON.stringify(a)); for (const n of [0, 1]) assert.deepEqual([a.f[n].x, a.f[n].z, a.f[n].y, a.f[n].st, a.f[n].hp], [b.f[1 - n].x, b.f[1 - n].z, b.f[1 - n].y, b.f[1 - n].st, b.f[1 - n].hp], `กด ${hop} tick ${i}`); }
