@@ -19,7 +19,10 @@ test('จุดอ่อนข้อหนึ่ง: เงาอยู่นอ
   const go = B => { const w = lake(world(9), 6.6, 0); put(w, 0, 0, 5); put(w, 1, 4.55, 0); const ev = run(w, 60 + WARN, tap(0), B); return [of(ev, 'slip').filter(e => e.id === 1).length, of(ev, 'pool.over').filter(e => e.to === 1)]; };
   const [a, o] = go(); assert.equal(o[0].oops, 1); assert.equal(a, 1); assert.equal(go(i => ({ x: i > 32 ? -1 : 0, run: i > 32 }))[0], 0);
 });
-test('จุดอ่อนข้อสอง: กระโดดพ้นน้ำตอนพลิกไม่โดน   ยืนกลางบ่อพอดีไม่ขยับไปไหน', () => {
+test('จุดอ่อนข้อสอง: เห็นน้ำหมุนแล้ว 0.3 วิ วิ่งออกทันจากครึ่งนอกของบ่อ   ใกล้กลางออกไม่ทัน แต่ก็แทบไม่ขยับ', () => {
+  const go = z => { const w = lake(world(9)); put(w, 0, 5, 0); put(w, 1, 0, z); return of(run(w, 20 + WARN, tap(0), i => ({ z: i > 32 ? 1 : 0, run: i > 32 })), 'pool.over').length; }; let least = 9; for (let z = 0; z < WIDE; z += .1) if (!go(z)) { least = z; break; } assert.ok(least <= WIDE / 2, 'ออกทันตั้งแต่ ' + least.toFixed(1));
+});
+test('กระโดดพ้นน้ำตอนพลิกไม่โดน   ยืนกลางบ่อพอดีไม่ขยับไปไหน', () => {
   const w = lake(world(9)); put(w, 0, 5, 0); put(w, 1, 1.2, 0); assert.equal(of(run(w, 20 + WARN, tap(0), i => ({ jump: i === WARN - 6 })), 'pool.over').length, 0);
   const v = lake(world(9)); put(v, 0, 5, 0); put(v, 1, 0, 0); const o = of(run(v, 16 + WARN, tap(0)), 'pool.over')[0]; near(o.x2, 0); near(o.z2, 0);
 });

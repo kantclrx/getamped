@@ -31,10 +31,10 @@ const POOL = {
     slots: { atk: 'pool_1', skill: 'pool_s', hold: 'pool_b', dash: 'pool_d', rskill: 'pool_r', jatk: 'pool_j', jskill: 'pool_v', gatk: 'pool_g', gskill: 'pool_w', ult: 'pool_u' } },
   weak: [
     { text: 'เงาตัวเองอยู่นอกขอบเมื่อไร รีบเดินให้เงากลับเข้าสนาม', on: ['pool_f'], cue: 'ดูเงา!' },
-    { text: 'น้ำเริ่มหมุนแล้ว กระโดดให้พ้นน้ำพอดี พลิกแล้วไม่โดน', on: ['pool_f'] },
+    { text: 'น้ำเริ่มหมุน รีบออกจากบ่อแล้ววิ่งไปตีเจ้าของเลย', on: ['pool_f'] },
     { text: 'จันทร์เต็มดวงตกตรงกลาง ก้าวพ้นกลางวงแล้วยกการ์ดค้างไว้', on: ['pool_u'], cue: 'พ้นกลางแล้วกัน!' },
   ],
-  chase: { foes: ['glove', 'pan', 'amp', 'clock', 'umb'], laws: ['sumo', 'ice', 'wind', 'glass'], hp: [44, 34], back: 'โจรสั่งพลิกตอนเงาตัวเองอยู่นอกขอบ น้องหงายคาบกระบวยว่ายหงายท้องกลับมาหาคุณ',
+  chase: { foes: ['glove', 'pan', 'amp', 'clock', 'umb'], laws: ['sumo', 'ice', 'wind', 'glass'], hp: [36, 29], back: 'โจรสั่งพลิกตอนเงาตัวเองอยู่นอกขอบ น้องหงายคาบกระบวยว่ายหงายท้องกลับมาหาคุณ',
     say: [[(f, o, d) => !f.k.r && d > 1.6 && d < 4, ['pool_s', 'pool_b'], 'ปลานั่นว่ายหงายท้อง ป่วยหรือเปล่า อย่ากดสกิลเทน้ำใส่ฉันนะ'], [(f, o, d, w) => f.k.r > 0 && !f.k.f && !f.k.c && wet(f.k, o) && Math.hypot(...mirror(f.k, o)) > w.R, ['pool_f'], 'บ่อตื้นแค่นี้ ฉันยืนแช่เท้าได้ทั้งวัน คุณไม่กล้าสั่งพลิกหรอก']] },
   moves: {
     pool_1: { light: 1, name: 'เคาะกระบวย', from: 7, to: 9, next: 15, len: 31, dmg: 5, reach: 1.45, side: .7, step: 2.8, push: 2.4, stun: 21, react: 'headL', chain: 'pool_2' },
