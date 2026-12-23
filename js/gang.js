@@ -51,7 +51,8 @@ export class Gang {
   drop() { this.runs++; this.c?.leave(); this.c = this.party = null; this.ended = this.fresh = this.live = false; this.off = this.idle = 0; $('lost').hidden = $('ping').hidden = true; }
   close() { if (!this.open) return; this.drop(); this.open = false; this.room = ''; clearInterval(this.timer); this.timer = 0; $('gang').hidden = true; mark(''); }
   look_() {
-    if (!this.party || !this.c) return; const all = this.c.peers().filter(p => !p.sameTab), good = all.filter(p => p.presence.v === manyset()); this.party.look(good.map(p => ({ peer: p.peer, m: p.presence.m })), this.c.connected());
+    if (!this.party || !this.c) return; const all = this.c.peers().filter(p => !p.sameTab && p.presence.v), good = all.filter(p => p.presence.v === manyset()); this.party.look(good.map(p => ({ peer: p.peer, m: p.presence.m })), this.c.connected());
+    // คนที่เพิ่งเข้ามายังคิดเลขรุ่นไม่เสร็จจะยังไม่มี v: รอก่อน ไม่นับว่าคนละรุ่น
     // เกมคนละรุ่น: โหลดหน้าใหม่ให้เองหนึ่งครั้ง ถ้ายังไม่ตรงแปลว่าอีกฝั่งเก่ากว่า ให้บอกตรงๆ
     const alien = all.length > good.length && !this.party.book; if (!alien) this.old = this.alienAt = 0; else if (performance.now() - (this.alienAt ||= performance.now()) > 1500 && !this.old) { this.old = good.length ? 2 : 1; const mine = manyset(); let was = mine; try { was = sessionStorage.getItem(TRIED); sessionStorage.setItem(TRIED, mine); } catch { /* จำไม่ได้ก็ไม่โหลดเอง */ } if (was !== mine) location.reload(); }
   }
