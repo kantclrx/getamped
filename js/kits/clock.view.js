@@ -1,4 +1,5 @@
 // นาฬิกาย้อนเวลา: ภาพ ท่าทาง เสียง   ภาษาภาพ = ลายแกะโลหะ (เส้นขีดขนาน) หน้าปัดเลขโรมัน เฟือง สีทองเก่ากับกรมท่า
+import { eyes } from '../maps.js';
 import * as T from '../../vendor/three.module.min.js'; import { KITS } from './index.js';
 import { covers } from '../crew.js'; import CLOCK, { FULL, PINNED, RUSH, PAST, LATE, STILL, WIND, EMPTY, KEEP, stopped, ghost, past, zoneOf } from './clock.js';
 const MV = CLOCK.moves, HEAVY = ['clock_s', 'clock_o', 'clock_a'];
@@ -164,7 +165,7 @@ function field({ i, scene, add, PLAIN }) {
     hide, update(f, seen, { w, R, i }) {
       look.i = i; const k = f.k, src = look.acts?.[i]; if (!k || f.out || !src || src.kind !== 'clock') { hide(); return; }
       if (w.phase === 'over') { // ฉลองชนะ: ตัวอดีตทำตามช้าไปหนึ่งจังหวะ
-        hide(); const H = hist[i], h = H[H.length - 46]; if (f.st !== 'win' || f.t < 50 || !h) return; const G = men[0] ||= mould(scene, src); if (G.parts[2].geometry !== src.parts[2].geometry) G.wear(src.parts[2].geometry, 'clock'); G.pose.set(h.p); G.wob.set(0, 0); G.squash = 0; const e = w.R - .8, x = seen.x - Math.cos(f.face) * 1.15, z = seen.z + Math.sin(f.face) * 1.15, l = Math.hypot(x, z), c = l > e ? e / l : 1; G.at.set(x * c, 0, z * c); G.face = f.face; G.k = { s: FULL }; G.solve(G.pose); G.show(true, false); G.u.uGlow.value.setRGB(1, 0, 0); G.u.uFade.value = Math.min(1, (f.t - 50) / 20); return;
+        hide(); const H = hist[i], h = H[H.length - 46]; if (f.st !== 'win' || f.t < 50 || !h) return; const G = men[0] ||= mould(scene, src); if (G.parts[2].geometry !== src.parts[2].geometry) G.wear(src.parts[2].geometry, 'clock'); G.pose.set(h.p); G.wob.set(0, 0); G.squash = 0; const x = seen.x - Math.cos(f.face) * 1.15, z = seen.z + Math.sin(f.face) * 1.15, [X, Z] = eyes.inside(w, x, z, .8); G.at.set(X, 0, Z); G.face = f.face; G.k = { s: FULL }; G.solve(G.pose); G.show(true, false); G.u.uGlow.value.setRGB(1, 0, 0); G.u.uFade.value = Math.min(1, (f.t - 50) / 20); return;
       }
       const full = k.s >= FULL, trip = f.st === 'atk' && f.move === 'clock_r', p = ghost(f), far = Math.hypot(p[0] - seen.x, p[1] - seen.z), H = hist[i];
       if (trip && f.t <= 5 && k.px.length > 2 || trip && !H.trip) { const n = k.px.length; H.trip = [.06, .34, .62, .88].map(v => { const a = v * (n - 1), j = Math.min(n - 2, Math.floor(a)), r = a - j; return n < 2 ? null : { v, x: k.px[j] + (k.px[j + 1] - k.px[j]) * r, z: k.pz[j] + (k.pz[j + 1] - k.pz[j]) * r, h: H[Math.max(0, H.length - 1 - f.t - Math.round((1 - v) * (n - 1) * 6))] }; }); } else if (!trip) H.trip = null;
