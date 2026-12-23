@@ -1,6 +1,6 @@
 // กติกาของป้ายรถเมล์ผี: รถมาในสามวินาทีเป๊ะ รับทุกคนในกรอบไม่ว่าใคร ชนคนขวางเลน หันได้เมื่อโดนฟาด ไม่ทิ้งใครนอกฉาก
 import test from 'node:test'; import assert from 'node:assert/strict';
-import BUS, { WAIT, HEAD, FRAME, RIDE, SOON, CUT, NOTE, front } from '../js/kits/bus.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
+import BUS, { WAIT, HEAD, FRAME, RIDE, STAY, SOON, CUT, NOTE, front } from '../js/kits/bus.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
 const world = (gap = 2, items = ['bus', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });
@@ -72,6 +72,13 @@ test('รถไม่ทิ้งใครนอกฉาก ไม่ว่า�
   for (const R of [8.6, 5, 2.4]) for (const law of [null, ['sumo'], ['ice'], ['moon']]) for (let a = 0; a < 12; a++) for (const big of [0, 1]) for (const press of [0, 1]) {
     const w = createWorld({ items: ['bus', 'glove'], seed: 3, law }); w.phase = 'fight'; w.R = R; const r = Math.max(0, R - .7) * ((a % 4) / 3), g = a * 2.1; stop(w, 6, { x: Math.sin(g) * r, z: Math.cos(g) * r, a: a * .5236, big }); for (const f of w.f) Object.assign(f, { x: w.f[0].k.x + (f.id ? .3 : -.3) * (r > .5 ? -Math.sin(g) : 1), z: w.f[0].k.z, st: 'idle', inv: 0 });
     let ride = 0; for (let t = 0; t < 130; t++) { step(w, w.f.map(() => ({ ...NONE, jump: press && t % 9 === 0 }))); w.R = R; const k = w.f[0].k; for (const id of k.hits) { ride++; assert.ok(Math.hypot(w.f[id].x, w.f[id].z) <= R, 'อยู่บนรถนอกสนาม'); } if (t < 100 && !press) for (const f of w.f) assert.notEqual(f.st, 'fall', `ตก R${R} a${a} big${big} ${law}`); } void ride;
+  }
+});
+test('ทุกเที่ยวนั่งอย่างน้อย 0.6 วิ ปักตรงไหนก็กดกริ่งทัน แล้วรถจึงออก', () => {
+  assert.ok(STAY < RIDE); for (const R of [8.6, 5]) for (let a = 0; a < 24; a++) for (const press of [0, 1]) {
+    const w = createWorld({ items: ['bus', 'glove'], seed: 3 }); w.phase = 'fight'; w.R = R; const r = (R - .7) * ((a % 4) / 3), g = a * 2.1; stop(w, 6, { x: Math.sin(g) * r, z: Math.cos(g) * r, a: a * .2618 }); const k = w.f[0].k; put(w, 0, -k.x * .8 - Math.cos(k.a) * 3, -k.z * .8 + Math.sin(k.a) * 3); put(w, 1, k.x, k.z);
+    let on = 0, off = 0, bell = 0, gone = 0; for (let t = 1; t < 130; t++) { step(w, [NONE, { ...NONE, jump: !!press && on > 0 && t === on + 30 }]); w.R = R; for (const e of w.events) { if (e.type === 'bus.board' && e.to === 1) on = t; if (['bus.dump', 'bus.bell'].includes(e.type) && e.to === 1) { off = t; bell = e.type === 'bus.bell'; } if (e.type === 'bus.leave') gone = t; } }
+    assert.ok(on && off, `ต้องขึ้นและลง R${R} a${a}`); if (press) assert.ok(bell, `กดแล้วต้องลงได้ R${R} a${a}`); else assert.ok(off - on >= 36 && off - on <= RIDE, `นั่ง ${off - on}`); assert.ok(gone >= off && k.s === 0, 'รถต้องออกไป ไม่ค้าง');
   }
 });
 test('ท่าหนักเตือนอย่างน้อย 17 และค้างไม่เกินหนึ่งวินาที', () => { assert.ok(RIDE <= 60); for (const [id, m] of Object.entries(MOVES)) if (id.startsWith('bus_')) { if (m.kind === 'skill' && !m.parry && !m.sub && m.dmg) assert.ok(m.from >= 17, id); assert.ok((m.stun || 0) <= 60, id); } });
