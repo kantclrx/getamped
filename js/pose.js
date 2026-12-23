@@ -106,6 +106,7 @@ let made = false; const make = () => { made = true;
 const LOWER = P({ h: [.02, .62, .08], hr: [.25, .1, .05], c: [.45, .1, .08], n: [.25, 0, 0], R: [-.36, .82, .30], L: [.38, .80, .32], W: [0, -.3, .9], wo: .3 });
 const JUMP = P({ h: [0, .84, 0], hr: [.05, -.3, 0], c: [.05, 0, 0], n: [-.1, .3, 0], R: [-.42, 1.35, .10], L: [.42, 1.40, .15], r: [-.14, .42, -.12], l: [.14, .52, .22], rp: .7, lp: .2, W: [-.4, .8, .2] });
 const HANG = P({ h: [0, .66, .02], hr: [0, 0, 0], c: [-.1, 0, 0], n: [-.35, 0, 0], R: [-.24, 1.30, .34], L: [.24, 1.30, .34], r: [-.12, .05, -.05], l: [.12, .02, .05], rp: .9, lp: .9, W: [0, .4, 1] });
+const BOW = P({ h: [0, .74, -.16], hr: [.30, .1, 0], c: [.62, 0, 0], n: [.30, 0, .1], R: [.06, .92, .42], L: [.66, 1.02, -.10], r: [-.12, .09, -.24], l: [.15, .09, .26], rp: .2, rs: 1, W: [0, .1, 1] });
 const WIN = P({ h: [0, .80, 0], hr: [0, 0, 0], c: [-.18, 0, 0], n: [-.25, 0, 0], R: [-.24, 2.02, .10], L: [.36, .92, .08], r: [-.2, .09, 0], l: [.2, .09, 0], rp: 0, rs: 1.3, W: [0, 1, .1], wo: 1 });
 
 export function mix(out, a, b, u) { for (let i = 0; i < N; i++) out[i] = a[i] + (b[i] - a[i]) * u; return out; }
@@ -113,6 +114,7 @@ export function attackPose(out, move, t, from, skin = '') { if (!made) make();
   let pt = 0, pp = from; for (const [kt, kp, e] of own(ATK, skin, move)) { if (t <= kt) return mix(out, pp, kp, EASE[e](Math.max(0, (t - pt) / (kt - pt)))); pt = kt; pp = kp; }
   return mix(out, pp, pp, 0);
 }
+export const ticksOf = (id, skin = '') => { if (!made) make(); return own(ATK, skin, id).map(k => k[0]); }; // ให้ชุดทดสอบเทียบจังหวะของร่างใหม่
 export const trailSide = (id, skin) => M[id].kit ? PV(skin || M[id].kit).side?.[id] || 'W' : id[0] === 'u' || id[0] === 'c' || (id[0] === 's' && id !== 'sr') ? 'W' : ['g1', 'g3', 'bq2', 'j1'].includes(id) ? 'L' : id === 'kick' ? 'F' : 'R';
 
 const tmp = new Float32Array(N);
@@ -156,9 +158,10 @@ export function poseFor(out, f, t, time, from, skin = f.item) { if (!made) make(
     case 'climb': mix(out, HANG, RISE, EASE.io(Math.min(1, t / 12))); blend = 2; break;
     case 'spawn': out.set(LAUNCH); out[3] = .1; out[6] = .1; out[9] = .2; out[13] = 1.7; out[16] = 1.66; blend = 1; break;
     case 'win': out.set(WIN); { const j = Math.abs(Math.sin(t * .13)); out[1] += j * .22; out[13] += j * .2; out[19] += j * .2; out[22] += j * .2; } blend = 9; break;
+    case 'bow': out.set(BOW); blend = 3; break; // โค้งลา ใช้ในรูปนิ่งเท่านั้น
     default: idle(out, time, it);
   }
-  if (f.k) PV(it)?.adjust?.(out, f, t, time);
+  if (f.k || PV(it)?.bare) PV(it)?.adjust?.(out, f, t, time);
   const u = t / blend; if (u < 1) mix(out, from, out, EASE.out(Math.max(0, u)));
   return out;
 }

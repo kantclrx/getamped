@@ -60,14 +60,14 @@ const torso = pts => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 22);
 
 function limbs(b, c) {
   for (const s of [-1, 1]) {
-    const a = s < 0 ? 3 : 6, l = s < 0 ? 9 : 12;
+    const a = s < 0 ? 3 : 6, l = s < 0 ? 9 : 12, k = c.small || 1, z = q => q.map(v => v * k); // small = ย่อกำปั้นให้หลบเข้าไปในของที่สวมทับ
     b.add(cap(.078, UA), c.sleeve, { bone: a }).add(ball, c.shoulder, { bone: a, scale: [.112, .11, .112] });
     b.add(cap(.068, FA - .04), c.fore, { bone: a + 1 }).add(ball, c.elbow, { bone: a + 1, scale: [.08, .08, .08] });
     b.add(cap(.108, TH), c.thigh, { bone: l }).add(cap(.09, SH - .06), c.shin, { bone: l + 1 }).add(ball, c.knee, { bone: l + 1, scale: [.104, .10, .104] });
     // กำปั้นใหญ่กว่าจริง เพราะเป็นพระเอกของเกม
-    b.add(ball, c.fist, { bone: a + 2, at: [0, .06, 0], scale: [.142, .138, .15] });
-    b.add(ball, c.fist, { bone: a + 2, at: [0, .145, .01], scale: [.125, .075, .118] });
-    b.add(ball, c.fist2, { bone: a + 2, at: [-s * .095, .07, .085], scale: [.055, .085, .052], rot: [0, 0, s * .5] });
+    b.add(ball, c.fist, { bone: a + 2, at: [0, .06, 0], scale: z([.142, .138, .15]) });
+    if (!c.small) b.add(ball, c.fist, { bone: a + 2, at: z([0, .145, .01]), scale: z([.125, .075, .118]) });
+    if (!c.small) b.add(ball, c.fist2, { bone: a + 2, at: z([-s * .095, .07, .085]), scale: z([.055, .085, .052]), rot: [0, 0, s * .5] });
     b.add(tube, c.cuff, { bone: a + 2, at: [0, -.065, 0], scale: [.105, .075, .105] });
     b.add(ball, c.shoe, { bone: l + 2, at: [0, .015, .075], scale: [.108, .098, .195] });
     b.add(ball, c.sole, { bone: l + 2, at: [0, -.045, .075], scale: [.118, .05, .21] });
@@ -113,7 +113,7 @@ function gear(b, item) {
 export function heroGeometry(item, look = 0) {
   if (look) return OUTFIT[look](item);
   const red = '#e3243b', dark = '#2a2438', white = '#fff6e6', skin = '#ffc79a', hair = '#23202f', b = new Build();
-  limbs(b, { sleeve: red, shoulder: red, fore: skin, elbow: skin, thigh: dark, shin: dark, knee: dark, fist: white, fist2: '#ffe2c0', cuff: red, shoe: red, sole: white, shoe2: white, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+  limbs(b, { sleeve: red, shoulder: red, fore: skin, elbow: skin, thigh: dark, shin: dark, knee: dark, fist: white, fist2: '#ffe2c0', cuff: red, shoe: red, sole: white, shoe2: white, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
   b.add(ball, dark, { scale: [.205, .17, .17] });
   b.add(tube, white, { at: [0, .085, 0], scale: [.20, .055, .165] });
   b.add(ball, white, { at: [.13, .02, .13], scale: [.045, .13, .03], rot: [-.2, 0, .25] });
@@ -199,7 +199,7 @@ const OUTFIT = {
   // อัศวิน: หมวกเกราะปากแหลม พู่ยาว ไหล่ซ้ายใหญ่ข้างเดียว (ไหล่ขวาว่างไว้แบกลำโพง)
   1(item) {
     const blue = '#2f5cf0', deep = '#1c3bb0', steel = '#dfe7f5', gray = '#a9b6d3', dark = '#262b45', b = new Build();
-    limbs(b, { sleeve: dark, shoulder: blue, fore: steel, elbow: blue, thigh: dark, shin: steel, knee: blue, fist: steel, fist2: gray, cuff: blue, shoe: steel, sole: dark, shoe2: blue, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+    limbs(b, { sleeve: dark, shoulder: blue, fore: steel, elbow: blue, thigh: dark, shin: steel, knee: blue, fist: steel, fist2: gray, cuff: blue, shoe: steel, sole: dark, shoe2: blue, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
     b.add(orb, dark, { scale: [.205, .17, .17] }).add(tube, steel, { at: [0, .085, 0], scale: [.212, .06, .178] });
     b.add(torso([[.001, 0], [.18, .0], [.215, .10], [.275, .24], [.265, .33], [.17, .41], [.001, .43]]), blue, { bone: 1, scale: [1, 1, .78] });
     b.add(hoop(.165, .038), steel, { bone: 1, at: [0, .41, 0], scale: [1, 1, .9] });
@@ -228,7 +228,7 @@ const OUTFIT = {
   // จอมเวท: หมวกปีกกว้างปลายพับ ผ้าคลุม ชุดบาน
   2(item) {
     const green = '#1f9d4d', deep = '#0f6b3a', cream = '#fff3d8', skin = '#ffc79a', hair = '#7a3420', dark = '#23323a', boot = '#5a2f2a', gold = '#ffc21f', lime = '#c9e265', b = new Build();
-    limbs(b, { sleeve: green, shoulder: green, fore: skin, elbow: green, thigh: dark, shin: cream, knee: cream, fist: cream, fist2: '#ffe2c0', cuff: deep, shoe: boot, sole: cream, shoe2: boot, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+    limbs(b, { sleeve: green, shoulder: green, fore: skin, elbow: green, thigh: dark, shin: cream, knee: cream, fist: cream, fist2: '#ffe2c0', cuff: deep, shoe: boot, sole: cream, shoe2: boot, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
     b.add(orb, dark, { scale: [.19, .16, .16] });
     b.add(torso([[.001, 0], [.165, .0], [.180, .10], [.215, .24], [.205, .33], [.14, .40], [.001, .43]]), green, { bone: 1, scale: [1, 1, .76] });
     b.add(tube, boot, { at: [0, .085, 0], scale: [.188, .055, .155] }).add(new T.BoxGeometry(.08, .075, .03), gold, { at: [0, .085, .155] });
@@ -254,7 +254,7 @@ const OUTFIT = {
     // หมวก
     const H = { bone: 2, at: [0, .335, -.01], rot: [-.16, 0, item === 'amp' ? -.16 : -.10] };
     // พับปีกหมวกหลบของ: ลำโพงอยู่ไหล่ขวา นวมยกบังหน้า
-    const fold = { amp: a => -Math.sin(a), glove: a => Math.cos(a), cam: a => Math.cos(a) }[item] || (() => 0);
+    const fold = { amp: a => -Math.sin(a), glove: a => Math.cos(a), cam: a => Math.cos(a) }[SKINS[item]?.of || item] || (() => 0);
     sheet(b, (u, v) => { const a = u * 6.2832, k = Math.max(0, fold(a)) ** 2 * v, r = lerp(.15, .45, v) * (1 - k * .38); return [Math.sin(a) * r, .02 + Math.sin(a * 2 + .6) * .035 * v * v - v * v * .035 + k * v * .27, Math.cos(a) * r]; }, [26, 4], green, deep, { ...H, th: .02 });
     b.add(sweep([[0, .0, 0], [0, .14, -.01], [0, .30, -.035], [.01, .45, -.10], [.05, .53, -.23], [.08, .47, -.36]], [[.245, .24], [.215, .21], [.155, .15], [.105, .10], [.065, .062], [.008, .008]], { seg: 14, n: 14, up: [0, 0, 1] }), green, H);
     b.add(tube, cream, { ...H, at: [0, .372, -.013], scale: [.243, .095, .24] });
@@ -264,7 +264,7 @@ const OUTFIT = {
   // จิ้งจอก: หูตั้ง หน้ากากขาว ผ้าพันคอยาวสองหาง
   3(item) {
     const coat = '#3b4263', deep = '#262a42', white = '#f4f6fb', red = '#e3243b', b = new Build();
-    limbs(b, { sleeve: coat, shoulder: coat, fore: white, elbow: deep, thigh: coat, shin: white, knee: coat, fist: white, fist2: '#cfd6e6', cuff: deep, shoe: deep, sole: white, shoe2: deep, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+    limbs(b, { sleeve: coat, shoulder: coat, fore: white, elbow: deep, thigh: coat, shin: white, knee: coat, fist: white, fist2: '#cfd6e6', cuff: deep, shoe: deep, sole: white, shoe2: deep, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
     b.add(orb, coat, { scale: [.21, .175, .175] }).add(tube, white, { at: [0, .085, 0], scale: [.196, .07, .162] });
     b.add(torso([[.001, 0], [.165, .0], [.185, .10], [.232, .24], [.225, .33], [.145, .40], [.001, .43]]), coat, { bone: 1, scale: [1, 1, .74] });
     for (const s of [-1, 1]) {
@@ -298,7 +298,7 @@ const OUTFIT = {
   // จอมโจร: หมวกทรงสูงเอียง หน้ากากยิ้ม ผ้าคลุมหางนกนางแอ่น  ผู้เล่นเลือกไม่ได้
   4(item) {
     const plum = '#3a1552', deep = '#1f0c31', gold = '#ffc93c', white = '#fff6e6', wine = '#c2185b', b = new Build();
-    limbs(b, { sleeve: plum, shoulder: deep, fore: plum, elbow: plum, thigh: deep, shin: deep, knee: deep, fist: white, fist2: '#e5d8ef', cuff: white, shoe: deep, sole: gold, shoe2: deep, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+    limbs(b, { sleeve: plum, shoulder: deep, fore: plum, elbow: plum, thigh: deep, shin: deep, knee: deep, fist: white, fist2: '#e5d8ef', cuff: white, shoe: deep, sole: gold, shoe2: deep, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
     b.add(orb, deep, { scale: [.185, .16, .155] }).add(tube, gold, { at: [0, .085, 0], scale: [.182, .035, .150] });
     b.add(torso([[.001, 0], [.155, .0], [.172, .10], [.235, .25], [.232, .34], [.145, .40], [.001, .43]]), plum, { bone: 1, scale: [1, 1, .74] });
     // เสื้อกั๊ก กระดุมทอง และผ้าผูกคอ
@@ -327,7 +327,7 @@ const OUTFIT = {
 
 export function dummyGeometry(item, y = '#ffb81c') {
   const k = '#2b2a33', w = '#fff3d6', b = new Build();
-  limbs(b, { sleeve: y, shoulder: k, fore: y, elbow: k, thigh: y, shin: y, knee: k, fist: y, fist2: y, cuff: k, shoe: k, sole: w, shoe2: y, ...(item === 'glove' ? GLOVE : {}) }); gear(b, item);
+  limbs(b, { sleeve: y, shoulder: k, fore: y, elbow: k, thigh: y, shin: y, knee: k, fist: y, fist2: y, cuff: k, shoe: k, sole: w, shoe2: y, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
   b.add(ball, k, { scale: [.20, .16, .17] });
   b.add(tube, k, { bone: 1, at: [0, .02, 0], scale: [.12, .12, .11] });
   b.add(torso([[.001, .03], [.165, .04], [.215, .14], [.255, .26], [.235, .35], [.13, .42], [.001, .43]]), y, { bone: 1, scale: [1, 1, .78] });
@@ -473,6 +473,7 @@ export class Actor {
       this.limb(hp, foot, TH, SH, pole, M[l], M[l + 1]);
       M[l + 2].compose(v1.set(P[fi], P[fi + 1], P[fi + 2]), q.setFromEuler(e.set(P[R_ ? 24 : 25], s * .22 + P[4] * .25, 0, 'YXZ')), one).premultiply(R);
     }
+    SKINS[this.dressed]?.wrists?.(this, M, T); // ของที่สวมอยู่กับมือทั้งสองข้าง ต้องรอให้รู้ก่อนว่ามืออยู่ไหน
   }
   weapon(P, R, M) {
     const view = SKINS[this.dressed]; if (view) { this.hand(P, R, M, view); return; }
@@ -527,7 +528,7 @@ export class Actor {
   }
   // ตำแหน่งกำปั้น (หรือปลายร่ม) ย้อนหลัง ใช้วาดเส้นตามหมัดให้โค้งเรียบแม้หมัดเร็วแค่ 2-3 เฟรม
   fistAt(out, move, t, back, id = -1) {
-    const kit = MOVES[move].kit, skin = !kit ? '' : kit === this.kind ? this.dressed : skinOf(kit, id), P = attackPose(this.scratch, move, Math.max(0, t), this.from, skin), k = trailSide(move, skin), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
+    const kit = MOVES[move].kit, skin = !kit ? SKINS[this.dressed]?.of ? this.dressed : '' : kit === this.kind ? this.dressed : skinOf(kit, id), P = attackPose(this.scratch, move, Math.max(0, t), this.from, skin), k = trailSide(move, skin), h = k === 'L' ? 15 : k === 'F' ? 18 : 12;
     out.set(P[h], P[h + 1], P[h + 2]); if (k === 'W') { v2.set(P[32], P[33], P[34]).normalize(); out.addScaledVector(v2, kit ? SKINS[skin].reach ?? .72 : move[0] === 's' ? .42 : .72); }
     out.applyMatrix4(this.rootAt(P, new T.Matrix4())); if (back) out.add(back); return out;
   }
