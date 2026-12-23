@@ -83,5 +83,8 @@ export class Sound {
   bell(n = 1) { if (!this.ready()) return; for (let i = 0; i < n; i++) { this.tone(660, 655, .7, .30, { at: i * .17, dirty: false, wet: .6 }); this.tone(1590, 1580, .45, .13, { at: i * .17, dirty: false, wet: .6 }); this.noise(4000, 1500, .03, .4, { at: i * .17 }); } }
   warn() { if (!this.ready()) return; for (let i = 0; i < 3; i++) this.tone(440, 440, .13, .2, { at: i * .22, type: 'square', dirty: false }); this.tone(60, 34, 1.4, .9); }
   end(win) { if (!this.ready()) return; (win ? [523, 659, 784, 1047] : [440, 370, 311]).forEach((f, i) => this.tone(f, f, .28, .24, { at: i * .12, type: 'triangle', dirty: false, wet: .5 })); }
+  bong(v = .6) { if (!this.ready()) return; for (const [f, d, k] of [[164, 1.5, 1], [331, 1.1, .5], [447, .7, .35], [689, .4, .25]]) this.tone(f, f * .985, d, .5 * v * k, { dirty: false, wet: .5 }); this.noise(1800, 700, .05, .4 * v); }
+  leak() { if (!this.ready()) return; this.tone(r(300, 420), 210, .07, .13, { type: 'square', dirty: false }); }
+  note(n, last) { if (!this.ready()) return; const f = 523 * 2 ** (n / 12) * (last ? 1.06 : 1); this.tone(f, f, .16, .16, { type: 'triangle', dirty: false, wet: .4 }); this.tone(f * 2, f * 2, .08, .06, { dirty: false }); }
   step() { if (!this.ready()) return; this.noise(420, 180, .045, .16, { type: 'lowpass' }); }
 }
