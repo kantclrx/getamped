@@ -27,6 +27,9 @@ const parry = (c, i) => ({ guard: i < 2, skill: i === 0 }), holdTap = (c, i) => 
 const T = (name, o) => ({ name, near: 5, len: 60, far: 240, ...o });
 const inShade = r => c => c.o.k.st === 'up' && hyp(c.o.k.x - c.me.x, c.o.k.z - c.me.z) < r, outShade = c => { const k = c.o.k; if (hyp(k.x - c.me.x, k.z - c.me.z) < 2.4) { let x = c.me.x - k.x, z = c.me.z - k.z; if (hyp(x, z) < .3) { x = c.nz; z = -c.nx; } return go(c, x, z); } return {}; };
 const outOf = (g) => c => { const [x, z] = g(c); let a = c.me.x - x, b = c.me.z - z; if (hyp(a, b) < .3) { a = -c.nx; b = -c.nz; } return go(c, a, b); };
+// รถสาย 61: อยู่ในทางของรถไหม แล้วออกข้างเลนทางที่ใกล้กว่า
+const laneOf = c => { const k = c.o.k, s = Math.sin(k.a), z = Math.cos(k.a), dx = c.me.x - k.x, dz = c.me.z - k.z; return [dx * s + dz * z, dx * z - dz * s, k.big ? 1.45 : .95]; }, inLane = c => c.o.k.s > 0 && Math.abs(laneOf(c)[1]) < laneOf(c)[2] + .4;
+const offLane = c => { if (!c.o.k.s || c.o.k.e) return {}; const [, m, l] = laneOf(c), k = c.o.k; if (Math.abs(m) > l + .7) return {}; c.mem.g ??= (m >= 0 ? 1 : -1) * (c.r > c.w.R - 1.6 && (Math.cos(k.a) * c.me.x - Math.sin(k.a) * c.me.z) * m > 0 ? -1 : 1); return go(c, Math.cos(k.a) * c.mem.g, -Math.sin(k.a) * c.mem.g); };
 const round = c => { c.mem.s ??= c.me.x * c.nz - c.me.z * c.nx > 0 ? -1 : 1; const r = c.r || 1, s = c.mem.s, k = c.r > c.w.R - 2.6 ? .8 : c.r < 2.4 ? -.6 : 0; return go(c, c.me.z / r * s - c.me.x / r * k, -c.me.x / r * s - c.me.z / r * k); }; // วิ่งวนรอบสนามไม่หยุด
 const seeDragon = c => { const k = c.o.k, l = k.st === 1 ? hyp(c.me.x - k.x, c.me.z - k.z) : c.d + .4; return { guard: (k.st === 1 || c.o.move === 'comet_t' && c.o.st === 'atk' && k.st === 0 && c.o.t > 12) && l < 2.7 + c.j * .1 }; }; // มังกรดาวหาง: ยกการ์ดตอนมันเกือบถึงตัว
 export const HINTS = {
@@ -100,6 +103,11 @@ export const HINTS = {
       T('กันแล้ววิ่งไปตีเจ้าของ', { ...sw('comet_t'), near: 6, len: 110, kind: 'guard', follow: (c, i) => { const k = c.o.k; if (k.st === 3 && k.w || c.o.st === 'atk' && c.o.move === 'comet_x') c.mem.hit = 1; return c.mem.hit ? hit(c, i) : seeDragon(c); }, also: { กันอย่างเดียวไม่ตาม: seeDragon }, mark: e => e.type === 'comet.glint' })],
     [T('มังกรวนอยู่ ออกจากวงแล้วไปตีเจ้าของ', { ...evt('comet.ring', (e, c) => e.id === c.o.id), near: 9, len: 80, follow: (c, i) => { const k = c.o.k; return k.st === 2 && hyp(c.me.x - k.cx, c.me.z - k.cz) < 1.7 ? outOf(() => [k.cx, k.cz])(c) : hit(c, i); }, also: { ถอย: away } })],
     [T('วงใหญ่ วิ่งออก', { ...sw('comet_u'), near: 9, len: 120, follow: c => { const u = c.o.k.u; return hyp(c.me.x - u.x, c.me.z - u.z) < 3.6 ? to(c, c.me.x * 2 - u.x + .01, c.me.z * 2 - u.z, true) : {}; } })]],
+  bus: [
+    [T('ไฟหน้าติดแล้ว ออกจากกรอบกับเลน', { ...evt('bus.lamp', (e, c) => e.id === c.o.id), near: 9, len: 60, far: 260, ok: c => inLane(c), by: ['bus_in', 'bus_b', 'bus_end'], follow: offLane, also: { ไม่สนรถตีเขา: hit, วิ่งหนีเขา: away } })],
+    [T('โดนรับขึ้นรถแล้ว กดกระโดด', { ...evt('bus.board', (e, c) => e.to === c.me.id && !c.o.k.big), busy: 1, near: 14, len: 50, far: 200, by: ['bus_end'], follow: (c, i) => ({ jump: i % 10 === 0 }), mark: (e, c) => e.type === 'bus.bell' && e.to === c.me.id })],
+    [T('ไฟดับ วิ่งออกข้างเลน', { ...evt('bus.last', (e, c) => e.id === c.o.id), near: 12, len: 60, far: 260, by: ['bus_in', 'bus_u2'], follow: offLane, also: { วิ่งหนีเขา: away, ตีเขา: hit } })],
+  ],
   pan: [
     [T('ไข่ไหม้แล้วรีบตี', { ...evt('pan.cook', (e, c) => e.id === c.o.id && e.n === 2), near: 7, len: 80, follow: hit, also: { ถอย: away }, mark: e => e.type === 'pan.flare' })],
     [T('โดนโยนแล้วกดทีเดียว', { ...evt('hit', (e, c) => ['pan_t', 'pan_k2'].includes(e.move) && e.to === c.me.id && !e.ko), busy: 1, near: 9, len: 90, follow: c => { if (c.o.move !== 'pan_c' || c.o.st !== 'atk') return {}; c.mem.p ??= c.t + 18 + c.j; return { atk: c.t === c.mem.p }; }, also: { กดรัว: (c, i) => ({ atk: i % 6 === 0 }) }, mark: e => e.type === 'pan.stomp' })],
