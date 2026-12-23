@@ -1,5 +1,6 @@
 // มีดตราวาร์ป: ปักมีดติดยันต์ไว้ในสนาม แล้ววาร์ปไปหามีดเล่มที่ชี้ เส้นที่วาร์ปผ่านคมเหมือนใบมีด วางจุดดีๆ ก็ฟันได้โดยไม่ต้องเข้าใกล้
 // มีดมี 3 เล่ม m = [x, z, dx, dz, สถานะ, เวลา]   สถานะ 0 กำลังบิน 1 ปักอยู่ 2 โดนเตะไถลไป 3 หลุดขอบ ลอยอยู่เหนือเหว
+import { eyes } from '../maps.js';
 export const KNIVES = 3, TAG = 200, LOCK = 8, HOLD_POSE = 28, POSE = 110, STEP = 8, FLY = 22, BACK_T = 100; // แปะหลังอยู่นานเท่านี้ / ล็อกจุดหมายก่อนวาร์ปกี่ tick / อัลติ: ค้างท่ากี่ tick เวลาที่เริ่มค้าง เวลาต่อหนึ่งเส้น / มีดบินนานสุด / กระดาษที่จุดเดิมอยู่นานเท่านี้
 const V = 15, BASE = { atk: 'seal_1', skill: 'seal_t', hold: 'seal_w', dash: 'seal_d', rskill: 'seal_r', jatk: 'seal_j', jskill: 'seal_v', gatk: 'seal_g', gskill: 'bq', ult: 'seal_u' };
 const WARPS = ['seal_w', 'seal_h', 'seal_v'], T_TAG = 8, T_HOME = 9; // เลขปลายทางพิเศษ: หลังคนโดนแปะ / จุดที่เพิ่งจากมา
@@ -25,7 +26,7 @@ function choose(S, w, f, u, home) {
 const segDist = (S, ax, az, bx, bz, x, z) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1, t = S.Math.max(0, S.Math.min(1, ((x - ax) * dx + (z - az) * dz) / l)); return S.hyp(ax + dx * t - x, az + dz * t - z); };
 // วาร์ป: ตัวหายไปโผล่ที่จุดหมาย ใครขวางเส้นโดนกรีด (ไปหลังคนโดนแปะไม่กรีด เพราะได้ตำแหน่งไปแล้ว)
 function blink(S, w, f, m, x, z, cut) {
-  const k = f.k, ax = f.x, az = f.z, dx = x - ax, dz = z - az, d = S.hyp(dx, dz) || .01; k.ox = ax; k.oz = az; k.o = BACK_T; if (S.hyp(ax, az) > w.R) k.o = 0;
+  const k = f.k, ax = f.x, az = f.z, dx = x - ax, dz = z - az, d = S.hyp(dx, dz) || .01; k.ox = ax; k.oz = az; k.o = BACK_T; if (S.rad(w, ax, az) > w.R) k.o = 0;
   f.x = x; f.z = z; f.vx = f.vz = 0; f.serial++; S.emit(w, 'seal.blink', { id: f.id, ax, az, x, z, jump: 1, cut: cut ? 1 : 0 });
   if (cut && d > 1.2) for (const o of S.foes(w, f)) if (!S.safe(o) && o.y < 1.6 && segDist(S, ax, az, x, z, o.x, o.z) < .85) { S.touchHit(w, f, o, m, o.x, o.z, dx / d, dz / d); f.hits.push(o.id); }
   const o = S.nearest(w, f); if (o) f.face = S.dirTo(f, o);
@@ -161,15 +162,15 @@ export default {
           const steep = f.st === 'atk' && ['seal_j', 'seal_v'].includes(f.move), r = S.touchHit(w, f, e, S.MOVES[steep ? 'seal_j' : 'seal_t'], p[0], p[1], p[2], p[3]);
           if (r === 'hit') { p[4] = 9; stick(S, w, f, e); k.fc = 0; } else if (r === 'reflect') { p[4] = 2; p[2] *= -12; p[3] *= -12; p[5] = 0; } else { p[4] = 1; p[5] = 0; S.emit(w, 'seal.plant', { id: f.id, x: p[0], z: p[1] }); }
         }
-        const r = S.hyp(p[0], p[1]); if (p[4] === 0 && (p[5] >= FLY || r > w.R - .25)) { [p[0], p[1]] = S.inside(w, p[0], p[1], .25); p[4] = 1; p[5] = 0; S.emit(w, 'seal.plant', { id: f.id, x: p[0], z: p[1] }); }
+        const r = S.rad(w, p[0], p[1]); if (p[4] === 0 && (p[5] >= FLY || r > w.R - .25)) { [p[0], p[1]] = S.inside(w, p[0], p[1], .25); p[4] = 1; p[5] = 0; S.emit(w, 'seal.plant', { id: f.id, x: p[0], z: p[1] }); }
       } else if (p[4] === 2) {
         p[0] += p[2] / S.HZ; p[1] += p[3] / S.HZ; p[2] *= .94; p[3] *= .94;
-        if (S.hyp(p[0], p[1]) > w.R + .15) { const r = S.hyp(p[0], p[1]); p[2] = p[0] / r * 1.4; p[3] = p[1] / r * 1.4; p[4] = 3; p[5] = 0; S.emit(w, 'seal.void', { id: f.id, x: p[0], z: p[1] }); }
+        if (S.rad(w, p[0], p[1]) > w.R + .15) { const [hx, hz] = S.home(w, p[0], p[1]); p[2] = -hx * 1.4; p[3] = -hz * 1.4; p[4] = 3; p[5] = 0; S.emit(w, 'seal.void', { id: f.id, x: p[0], z: p[1] }); }
         else if (p[5] > 40) { p[4] = 1; p[5] = 0; }
       } else if (p[4] === 3) { if (p[5] < 40) { p[0] += p[2] / S.HZ; p[1] += p[3] / S.HZ; } if (p[5] > 200) p[4] = 9; }
       else if (p[4] === 1) {
         const wave = w.shots.find(q => q.by !== f.id && S.hyp(q.x - p[0], q.z - p[1]) < 1.15); if (wave) { p[2] = wave.dx * 11.5; p[3] = wave.dz * 11.5; p[4] = 2; p[5] = 0; S.emit(w, 'seal.kick', { id: f.id, to: wave.by, x: p[0], z: p[1], dx: p[2], dz: p[3] }); continue; } // คลื่นเสียงปัดมีดปลิวได้
-        if (S.hyp(p[0], p[1]) > w.R - .05) [p[0], p[1]] = S.inside(w, p[0], p[1], .1); // สนามหด มีดขยับตาม
+        if (S.rad(w, p[0], p[1]) > w.R - .05) [p[0], p[1]] = S.inside(w, p[0], p[1], .1); // สนามหด มีดขยับตาม
         if (p[5] > 30 && S.hyp(p[0] - f.x, p[1] - f.z) < .5 && ['idle', 'walk', 'run'].includes(f.st)) { p[4] = 9; S.emit(w, 'seal.pick', { id: f.id, x: p[0], z: p[1] }); }
       }
     }
@@ -191,7 +192,7 @@ export default {
   bot: {
     near: 1.75,
     think(c) {
-      const { w, me, o, q, L, d, nx, nz, R, go, b, r, s } = c, k = me.k, n = left(me), up = !['down', 'rise', 'ledge', 'climb', 'air', 'fall'].includes(o.st), A = k.m.filter(p => p[4] === 1);
+      const { w, me, o, q, L, d, nx, nz, R, go, b, r, s, hx, hz } = c, k = me.k, n = left(me), up = !['down', 'rise', 'ledge', 'climb', 'air', 'fall'].includes(o.st), A = k.m.filter(p => p[4] === 1);
       if (me.st === 'ledge' || me.st === 'fall') return false;
       // อัลติเต็มแล้ว: ปักให้ได้สองเล่มก่อน แล้วปล่อยตอนเขาอยู่ในวงหรือใกล้เส้น
       if (me.ult >= 100 && A.length > 1 && d > 1.4 && d < 6.5) { const P = [[me.x, me.z], ...A], mx = P.reduce((a, p) => a + p[0], 0) / P.length, mz = P.reduce((a, p) => a + p[1], 0) / P.length; if (Math.hypot(o.x - mx, o.z - mz) < 2.4 && R() < L.rate * 2.5) { q.ult = true; return true; } }
@@ -204,13 +205,13 @@ export default {
       if (up && k.tag > 0 && d > 1.8 && R() < (L.rate - .03) * 1.8) return warp(null);
       if (d < 1.7 && s.st === 'guard') { if (n > 0 && R() < L.rate * 1.6) { b.load = false; q.skill = true; return true; } go(nz * b.strafe * .5 - nx * .3, -nx * b.strafe * .5 - nz * .3); return true; } // เขากันอยู่: แปะใส่หน้า ไม่ตีใส่โล่
       if (d < 1.9 && s.st === 'atk' && b.doll !== s.seq) { b.doll = s.seq; if (R() < L.block * .3) { q.guard = q.atk = true; return true; } }
-      if (d < 1.6 && A.length && c.r > w.R - 2 && R() < .10) { const p = A.reduce((a, p) => Math.hypot(...p.slice(0, 2)) < Math.hypot(...a.slice(0, 2)) ? p : a); return warp(p); } // โดนต้อนริมขอบ หนีไปมีดกลางสนาม
-      if (r > w.R - 3.2 && d > 2 && R() < L.block * L.block * 2.4) { const x = -me.x / r + nz * b.strafe * .5, z = -me.z / r - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); return true; } // กลับเข้ากลางก่อน
+      if (d < 1.6 && A.length && c.r > w.R - 2 && R() < .10) { const p = A.reduce((a, p) => eyes.rad(w, p[0], p[1]) < eyes.rad(w, a[0], a[1]) ? p : a); return warp(p); } // โดนต้อนริมขอบ หนีไปมีดกลางสนาม
+      if (r > w.R - 3.2 && d > 2 && R() < L.block * L.block * 2.4) { const x = hx + nz * b.strafe * .5, z = hz - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); return true; } // กลับเข้ากลางก่อน
       if (me.st === 'run' && d > 2.6 && d < 5 && n > 0 && R() < L.rate * .6) { q.skill = true; return true; }
       if (d > 2.3 && d < 6.2 && n > 0 && R() < L.rate * (A.length < 2 ? 1.5 : .7)) { b.load = false; q.skill = true; go(nx * .5, nz * .5); return true; }
       if (d > 2 && A.length && R() < .02 && me.st === 'walk') { q.jump = true; return true; }
       // เดินอ้อมให้มีดอยู่อีกฝั่งของเขา
-      if (A.length && d > 1.9 && d < 5) { const p = A[0], ox = o.x - p[0], oz = o.z - p[1], l = Math.hypot(ox, oz); if (l > .6 && l < 5) { const tx = o.x + ox / l * 2.4 - me.x, tz = o.z + oz / l * 2.4 - me.z, tl = Math.hypot(tx, tz) || 1; if (tl > .5 && Math.hypot(me.x + tx, me.z + tz) < w.R - 1 && R() < .8) { go(tx / tl, tz / tl, tl > 2.5); return true; } } }
+      if (A.length && d > 1.9 && d < 5) { const p = A[0], ox = o.x - p[0], oz = o.z - p[1], l = Math.hypot(ox, oz); if (l > .6 && l < 5) { const tx = o.x + ox / l * 2.4 - me.x, tz = o.z + oz / l * 2.4 - me.z, tl = Math.hypot(tx, tz) || 1; if (tl > .5 && eyes.rad(w, me.x + tx, me.z + tz) < w.R - 1 && R() < .8) { go(tx / tl, tz / tl, tl > 2.5); return true; } } }
       return false;
     },
     atk(c) {

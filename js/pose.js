@@ -120,7 +120,7 @@ export function attackPose(out, move, t, from, skin = '') { if (!made) make();
   return mix(out, pp, pp, 0);
 }
 export const ticksOf = (id, skin = '') => { if (!made) make(); return own(ATK, skin, id).map(k => k[0]); }; // ให้ชุดทดสอบเทียบจังหวะของร่างใหม่
-export const trailSide = (id, skin) => M[id].kit ? PV(skin || M[id].kit).side?.[id] || 'W' : id[0] === 'u' || id[0] === 'c' || (id[0] === 's' && id !== 'sr') ? 'W' : ['g1', 'g3', 'bq2', 'j1'].includes(id) ? 'L' : id === 'kick' ? 'F' : 'R';
+export const trailSide = (id, skin) => M[id].kit ? PV(skin || M[id].kit).side?.[id] || 'W' : skin && PV(skin).side?.[id] || (id[0] === 'u' || id[0] === 'c' || (id[0] === 's' && id !== 'sr') ? 'W' : ['g1', 'g3', 'bq2', 'j1'].includes(id) ? 'L' : id === 'kick' ? 'F' : 'R');
 
 const tmp = new Float32Array(N);
 function idle(out, time, item) {

@@ -18,6 +18,9 @@ test('ปุ่ม: อัดแล้วคลายได้ค่าเดิ
 // ทุก tick: พลิกแล้วเดิน ต้องเท่ากับเดินแล้วพลิก ถ้าลืมพลิกช่องไหน ช่องนั้นหรือเหตุการณ์ชนิดนั้นจะผิดทุกครั้งที่โผล่มา
 // ผิดได้นานๆ ครั้งเมื่อทั้งคู่กระทบกันใน tick เดียว เพราะกติกาคิดลำดับ 0 ก่อนจริงๆ
 const near = (a, b, d = .3) => typeof a === 'number' && typeof b === 'number' ? a === b || (!(Number.isInteger(a) && Number.isInteger(b)) && Math.abs(a - b) < d) : typeof a !== 'object' || a === null || b === null ? a === b : Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => near(a[k], b[k], /^v[xz]$/.test(k) ? 9 : .3));
+// ลืมพลิกช่องไหนจะผิดเกือบทุกครั้ง   ส่วนลำดับที่นั่งทำให้ผิดได้นานๆ ครั้ง: รู้ตัวช้าไป 1 tick (ป้ายรถบังลูก มังกรรู้ว่าคนขี่โดนตี) หรือกระโดดสูงพอดีเส้นตอนคลื่นแม่เหล็กผ่าน
+// เหตุการณ์ที่เกิดไม่ถึง 60 ครั้งเลขแกว่งมาก ยอมถึงครึ่ง   สองเครื่องเดินลำดับเดียวกันเสมอ โลกจึงไม่หลุดจากกัน
+const ODD = n => n < 60 ? .5 : .2;
 test('มุมของแขก: พลิกแล้วเดินต่อเท่ากับเดินแล้วพลิก ทุกช่องและทุกชนิดเหตุการณ์', () => {
   const kinds = {}, fields = {}; let ticks = 0, off = 0; const line = l => l.map(e => ({ ...e })).sort((x, y) => (x.type + x.id + x.to < y.type + y.id + y.to ? -1 : 1)), count = (o, k, ok) => { const c = o[k] ||= [0, 0]; c[0]++; if (!ok) c[1]++; };
   for (const items of PAIRS) for (let seed = 1; seed <= 6; seed++) {
@@ -31,7 +34,7 @@ test('มุมของแขก: พลิกแล้วเดินต่อ
     assert.equal(hashWorld(flipWorld(flipWorld(a))), hashWorld(a));
   }
   console.log(`พลิกมุม: ${ticks} tick ต่างเพราะลำดับ ${off} ชนิดเหตุการณ์ (ครั้ง/ต่าง):`, Object.entries(kinds).map(([k, v]) => k + ' ' + v.join('/')).join(', ')); assert.ok(off < ticks * .01, off + '');
-  for (const [k, [n, bad]] of [...Object.entries(kinds), ...Object.entries(fields)]) assert.ok(bad <= Math.max(1, n * .2), `${k} ${bad}/${n}`);
+  for (const [k, [n, bad]] of [...Object.entries(kinds), ...Object.entries(fields)]) assert.ok(bad <= Math.max(1, n * ODD(n)), `${k} ${bad}/${n}`);
   assert.deepEqual(flipEvent({ type: 'port', id: -1, x: 1 }), { type: 'port', id: -1, x: 1 }); assert.deepEqual(flipEvent({ type: 'parry', id: 0, to: 1, by: 'up' }), { type: 'parry', id: 1, to: 0, by: 'up' }); assert.deepEqual(flipEvent({ type: 'gates', a: [0, 1], b: [1, 0] }), { type: 'gates', a: [0, 1], b: [1, 0] });
   assert.deepEqual(flipEvent({ type: 'swap', a: 0, b: 1, ay: 1, by: 0 }), { type: 'swap', a: 1, b: 0, ay: 1, by: 0 }); assert.deepEqual(flipEvent({ type: 'round', winner: 1 }), { type: 'round', winner: 0 }); assert.equal(flipEvent({ type: 'round', winner: -1 }).winner, -1);
 });
@@ -46,7 +49,7 @@ test('เน็ตขาดไป 5 วินาทีแล้วกลับ�
   assert.ok(L.P[0].d.rb.cur - at <= 30); L.P.forEach((p, i) => { p.d.receive = f[i]; }); L.run(300000); assert.ok(L.P.every(p => p.d.done && p.d.resyncs === 0)); assert.equal(hashWorld(L.P[0].d.rb.w), hashWorld(L.P[1].d.rb.w));
 });
 test('ข้อความมั่วจากอีกฝั่งไม่ทำให้พังหรือเปลี่ยนโลก', () => {
-  const R = rand(77), junk = [null, -1, 1e99, NaN, 'x', '<b>', [], {}, [1, 2], true, { length: 5 }, '__proto__', 3.5]; const d = new Duel({ me: 1, now: () => 0 }); d.ready('glove'); d.receive({ q: 1, n: 0, r: [1, 'umb'] }); assert.ok(d.playing); for (let i = 0; i < 100; i++) d.tick(() => NONE);
+  const R = rand(77), junk = [null, -1, 1e99, NaN, 'x', '<b>', [], {}, [1, 2], true, { length: 5 }, '__proto__', 3.5]; const d = new Duel({ me: 1, now: () => 0 }); d.ready('glove'); d.receive({ q: 1, n: 0, r: [1, 'umb', 'ring', 5] }); assert.ok(d.playing); for (let i = 0; i < 100; i++) d.tick(() => NONE);
   const good = stateText(d.rb.w), h = hashWorld(d.rb.snaps[d.rb.cf]);
   for (let i = 0; i < 4000; i++) { const m = { q: d.lastQ + 1, n: 1, f: 100, a: 80, b: 75, i: '', d: 0, k: 5, c: 1, g: 0, r: [2, 'glove'] }; for (let j = 0; j < 3; j++) m['qnfabidkcgrsxeh'[Math.floor(R() * 15)]] = junk[Math.floor(R() * junk.length)]; if (R() < .4) m.s = [1, d.rb.cf, good.replace(/\d+/g, x => R() < .02 ? ['null', '"a"', '{}', '1e400'][Math.floor(R() * 4)] : x).slice(0, R() < .3 ? 900 : 9999)]; if (m.s && m.s[2] === good) continue; d.receive(m); for (const w of [d.rb.w]) assert.ok(w.f.every(f => Number.isFinite(f.x))); d.tick(() => NONE); d.view(); d.events(); }
   assert.ok(readState(good)); for (const [a, b] of [["'item':'glove'", "'item':'toString'"], ["'phase':'fight'", "'phase':'x'"], ["'hp':100", "'hp':null"], ["'id':1", "'id':0"]]) if (good.includes(a)) assert.equal(readState(good.replace(a, b)), null, a);

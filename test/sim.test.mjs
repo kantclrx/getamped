@@ -119,6 +119,15 @@ test('ป้ายหลอก: ใครตีหรือเดินชนโ
   const c = set(); run(c, 220); assert.equal(c.f[0].cut, null); assert.equal(c.f[1].hp, 100);
   const d = set(); assert.ok(!run(d, 100, i => ({ x: 1 }), () => ({ z: 1 })).some(e => e.type === 'boom'));
 });
+test('ป้ายหลอกบังได้เฉพาะตอนขวางอยู่หน้าเจ้าของ ป้ายที่อยู่ข้างหลังไม่ช่วย', () => {
+  const go = (me, sign) => { const w = cam(8); Object.assign(w.f[0], { x: me, z: 0, cut: { x: sign, z: 0, face: 0, t: 20 } }); Object.assign(w.f[1], { x: 0, z: 0, face: Math.atan2(me, 0) }); const ev = run(w, 30, () => ({}), at(0, { atk: true })); return { boom: ev.some(e => e.type === 'boom'), hurt: 100 - w.f[0].hp }; };
+  const back = go(1.1, 1.6), front = go(1.6, 1.0); assert.ok(!back.boom && back.hurt > 0, JSON.stringify(back)); assert.ok(front.boom, JSON.stringify(front));
+});
+test('ทิ้งป้ายหลอกรัวๆ อย่างเดียวชนะบอตไม่ได้: บอตเห็นซ้ำแล้วเลิกรอปัด เข้าไปตีเลย', () => {
+  let win = 0; for (const foe of ['hook', 'umb', 'kite']) for (let s = 1; s <= 5; s++) { const items = ['cam', foe], w = createWorld({ items, seed: s * 77 }), b = newBrain();
+    for (let t = 0; t < 30000; t++) { const f = w.f[0], o = w.f[1], dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz) || 1; step(w, [{ ...NONE, x: dx / d, z: dz / d, run: true, skill: f.st === 'run' && d < 4 }, think(w, 1, b, 'hard')]); if (w.phase === 'over' && w.pt > 30) { if (matchOver(w)) break; nextRound(w, items); } }
+    if (w.wins[0] > w.wins[1]) win++; } assert.ok(win <= 3, `ชนะ ${win} จาก 15`);
+});
 test('แก้ทางด้วยชุดเริ่มต้น: ร่มหมุนสะท้อนแฟลชใส่คนถ่าย', () => { const w = cam(4, 'umb'), ev = run(w, 60, snap, i => ({ guard: i === 14, atk: i === 14 })); assert.ok(ev.some(e => e.type === 'reflect')); assert.ok(w.f[0].hp < 100); assert.equal(w.f[1].hp, 100); });
 test('ภาพหมู่: ไม่ทำอะไรโดนแน่ กลับมาแตะเงาทันแล้วไม่โดน', () => {
   const go = b => { const w = cam(8); w.f[0].ult = 100; run(w, 200, at(0, { ult: true }), b); return w.f[1].hp; };

@@ -3,6 +3,7 @@
 // - เราโดดลงมา เขาเด้ง   เขาโดดลงมา เราเด้ง   ยืนเฉยๆ อยู่แค่ลอย ออกท่าค้างอยู่ตีลังกา   ยกการ์ดหรือลอยอยู่ไม่โดน
 // - หนึ่งการโดดดีดได้หนึ่งครั้ง คนที่โดนดีดลอยลงมาไม่ดีดกลับ จึงไม่เด้งกันไม่รู้จบ
 // - กระโดด+สกิล = แลกความสูงกันตรงๆ เราลงพื้น เขาขึ้นไปแทนที่เรา
+import { eyes } from '../maps.js';
 export const ROPE = 330, HOP = 5.4, TUMBLE = 5.6, RISE = 40, HIGH = 2.1, SWAP = 9, FAR = 3.7, PALM = 1.35, GRAB = 42, UP = 72, HUGE = 3; // คานอยู่นานแค่ไหน / เด้งเบา / ตีลังกา / กดคานนานสุด / ยกสูงสุด / แลกความสูงใช้กี่ tick / แลกได้ไกลแค่ไหน / รัศมีฝ่ามือดาว / มือหุบ tick ไหน / ทุ่มลง tick ไหน / ยักษ์ยกสูงแค่ไหน
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FREE = ['idle', 'walk', 'run', 'lower'], ev = (S, w, type, f, more) => S.emit(w, 'scale.' + type, { id: f.id, x: f.x, y: f.y, z: f.z, ...more });
@@ -135,14 +136,14 @@ const SCALE = {
       void k; return false;
     },
     atk({ me, q, b, d, s }) { if (me.move === 'scale_t' && me.t < 13) q.skillHeld = b.press > 0; if (me.move === 'scale_h') q.skillHeld = me.t < b.press && !(d < 1.4 && s.st === 'atk'); },
-    air({ w, me, o, q, d, nx, nz, r, R, L, go }) {
-      if (r > w.R - 1.4) go(-me.x / r, -me.z / r); else go(nx * .8, nz * .8); const p = mate(w, me);
+    air({ w, me, o, q, d, nx, nz, r, R, L, go, hx, hz }) {
+      if (r > w.R - 1.4) go(hx, hz); else go(nx * .8, nz * .8); const p = mate(w, me);
       if (me.t > 9 && me.vy < 4) { if (d < FAR - .4 && o.y < 1 && R() < L.rate * (p ? 1.6 : 2.6)) q.skill = true; else if ((d < 1.4 || p) && R() < L.rate * 1.4) q.atk = true; } return true;
     },
     // คู่ต่อสู้ของตราชั่ง: โดนโยงแล้วโดดเพื่อดีดกลับ เห็นยกเท้าก็โดดหลบ ฝ่ามือดาวขึ้นก็วิ่งออก
     fear(c) {
-      const { w, me, o, q, b, L, s, d, r, R, go } = c, k = o.k, g = k.g;
-      if (g.s && g.t < GRAB) { const x = me.x - g.x, z = me.z - g.z, l = Math.hypot(x, z) || .01, key = 'g' + g.x; if (b.palm !== key) { b.palm = key; b.flee = R() < L.block + .25; } if (b.flee && l < PALM + .5 && g.t > L.see) { const i = Math.hypot(g.x, g.z) > w.R - 2.4 && x * me.x + z * me.z > 0 ? -1 : 1; go(x / l * i, z / l * i, true); return true; } }
+      const { w, me, o, q, b, L, s, d, r, R, go, hx, hz } = c, k = o.k, g = k.g;
+      if (g.s && g.t < GRAB) { const x = me.x - g.x, z = me.z - g.z, l = Math.hypot(x, z) || .01, key = 'g' + g.x; if (b.palm !== key) { b.palm = key; b.flee = R() < L.block + .25; } if (b.flee && l < PALM + .5 && g.t > L.see) { const i = eyes.rad(w, g.x, g.z) > w.R - 2.4 && x * hx + z * hz < 0 ? -1 : 1; go(x / l * i, z / l * i, true); return true; } }
       if (mate(w, o) !== me) return false;
       if (s.st === 'atk' && s.move === 'scale_t' && s.t < 20 && b.stomp !== s.seq) { b.stomp = s.seq; if (R() < L.block + .1) { q.jump = true; return true; } }
       if (d > 1.7 && r < w.R - 1 && ['idle', 'walk', 'run', 'atk'].includes(s.st) && R() < L.rate * .7) { q.jump = true; return true; }
@@ -174,7 +175,7 @@ function trade(S, w, f, m, u, p) {
   const k = f.k, t = f.t, M = S.Math, s = k.s; if (f.landed) return;
   if (s.by < 0) {
     if (t < m.from) { u.drag(.85); f.vy = M.max(f.vy * .8, .6); f.y += f.vy / S.HZ; u.move(); return true; } if (t > m.from) return; // แลกวืด ร่วงลงไปเสียท่า
-    const o = p || S.nearest(w, f), d = o ? S.hyp(o.x - f.x, o.z - f.z) : 99, y = o ? o.y : 0, x = f.y; if (!o || d > (p ? 5 : FAR) || S.hyp(f.x, f.z) > w.R - .2 || S.touchHit(w, f, o, m, o.x, o.z, d ? (o.x - f.x) / d : 0, d ? (o.z - f.z) / d : 1) !== 'hit' || o.hp <= 0) { if (f.st === 'atk') ev(S, w, 'miss', f); return; }
+    const o = p || S.nearest(w, f), d = o ? S.hyp(o.x - f.x, o.z - f.z) : 99, y = o ? o.y : 0, x = f.y; if (!o || d > (p ? 5 : FAR) || S.rad(w, f.x, f.z) > w.R - .2 || S.touchHit(w, f, o, m, o.x, o.z, d ? (o.x - f.x) / d : 0, d ? (o.z - f.z) / d : 1) !== 'hit' || o.hp <= 0) { if (f.st === 'atk') ev(S, w, 'miss', f); return; }
     f.stop = o.stop = 0; Object.assign(s, { by: o.id, t: 0, p: M.max(x, 1.3) + .35, q: y < .25 ? 0 : y }); f.vx = f.vz = f.vy = 0; grab(S, o, y); k.a = k.b = 2; ev(S, w, 'trade', f, { to: o.id, px: o.x, pz: o.z, py: y }); return true;
   }
   const o = who(w, s.by); if (!held(S, o)) { s.by = -1; S.set(f, 'jump'); f.vy = 0; k.a = 2; return true; }

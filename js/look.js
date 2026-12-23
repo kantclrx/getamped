@@ -8,6 +8,15 @@ export const shared = {
   uRes: { value: new T.Vector2(1, 1) }, uOut: { value: 3 },
   uMood: { value: 0 }, uIce: { value: 0 }, uLo: { value: new T.Color('#160a33') }, uMi: { value: new T.Color('#6a2c8a') }, uHi: { value: new T.Color('#ffb27a') }, // ย้อมสีฉากตามห้องที่ล่า ไม่ย้อมตัวคน
 };
+// พื้นสนามที่เห็นอยู่ตอนนี้ (ground.view.js ใส่ให้ทุกเฟรม)   ลายบนพื้นถาม ground(xz) ได้: ลบ = มีพื้น บวก = เลยขอบไปกี่เมตร
+export const PIECES = 16; Object.assign(shared, { uGn: { value: 0 }, uG: { value: Array.from({ length: PIECES * 3 }, () => new T.Vector4()) } });
+export const GROUND = `
+uniform int uGn; uniform vec4 uG[${PIECES * 3}];
+float piece(int i, vec2 p, out vec2 q){ vec4 A = uG[i * 3], B = uG[i * 3 + 1]; vec2 d = p - A.xy; q = vec2(d.x * B.z - d.y * B.y, d.x * B.y + d.y * B.z);
+  if (mod(B.w, 2.) > .5) { vec2 m = vec2(abs(q.x), q.y), c = vec2(B.x, A.w); float l = length(m) - A.z, v = length(m - c * clamp(dot(m, c), 0., A.z)); return max(l, v * (c.y * m.x - c.x * m.y < 0. ? -1. : 1.)); }
+  vec2 m = abs(q) - A.zw + B.x; return length(max(m, 0.)) + min(max(m.x, m.y), 0.) - B.x; }
+float ground(vec2 p){ float d = 99.; vec2 q; for (int i = 0; i < ${PIECES}; i++) { if (i >= uGn) break; float e = piece(i, p, q); d = uG[i * 3 + 1].w > 1.5 ? max(d, -e) : min(d, e); } return d; }
+`;
 export const LIGHT = 'vec3(.4364, .7928, .4256)';
 export const LIGHT_V = new T.Vector3(.4364, .7928, .4256);
 
