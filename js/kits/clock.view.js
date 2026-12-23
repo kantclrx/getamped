@@ -104,7 +104,7 @@ function weapon(a, { P, M, g, d, k }) {
 }
 
 /* ---------- ของในสนาม: ตัวอดีต รอยเท้า หน้าปัดบอกลาน และช่องที่ท่ากำลังจะเกิดซ้ำ ---------- */
-const hist = [[], [], [], []]; // ท่าทางย้อนหลังของแต่ละคน ใช้วาดเท่านั้น กติกาไม่ได้อ่าน
+const hist = Array.from({ length: 8 }, () => []); // ท่าทางย้อนหลังของแต่ละคน ใช้วาดเท่านั้น กติกาไม่ได้อ่าน
 let dialTex = null;
 function dial() { // หน้าปัดเลขโรมัน วาดครั้งเดียว: แดง = เส้นและเลข เขียว = วงพื้น
   if (dialTex) return dialTex; const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); g.translate(256, 256);
@@ -154,7 +154,7 @@ function field({ i, scene, add, PLAIN }) {
     if (k < .02) discard; gl_FragColor = vec4(c, k * uA.z); }`);
   const dome = add(new T.SphereGeometry(STILL, 28, 8, 0, TAU, 0, Math.PI * .5), PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; float x = vU.x * 12., y = vU.y, ex = fwidth(x), d = .5 - abs(fract(x) - .5); float k = smoothstep(.05 + ex, .05, d) * step(y, .52 * uK) * step(.3, fract(y * 15.)); if (k < .02) discard; gl_FragColor = vec4(mix(vec3(.10, .16, .44), vec3(1., .82, .36), step(d, .03)), k * uA.x * (1. - y * 1.4)); }`); dome.renderOrder = 6;
   // ของที่ค้างแต่ละอย่าง: หมุดหน้าปัดเล็กครอบไว้ กับลูกศรที่พื้นชี้ไปหาคนที่จะโดน
-  const pins = [0, 1, 2, 3].map(() => [
+  const pins = [0, 1, 2, 3, 4, 5, 6, 7].map(() => [
     add(new T.PlaneGeometry(1, 1), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p), a = atan(p.x, p.y) / 6.28318 + .5, e = fwidth(r) * 1.4; float k = smoothstep(.05 + e, .05, abs(r - .90)), t = step(abs(fract(a * 12. + .5) - .5), .10) * step(.70, r) * step(r, .9); float o = smoothstep(.10 + e, .10, abs(r - .90)); if (max(o, t) < .02) discard; gl_FragColor = vec4(mix(vec3(.10, .16, .44), vec3(1., .82, .36), max(k, t)), max(o, t)); }`, { depthTest: false }),
     add(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; float y = (1. - vU.y) * uA.y, x = abs(vU.x - .5) * 2., f = fract((y + x * .28) * 1.7 - uTime * 1.6), e = fwidth(y) * 2.; float k = step(f, .52) * step(x, .86); if (y < .2 || y > uA.y - .1 || k < .5) discard; vec3 c = f < .12 || f > .40 || x > .66 ? vec3(.10, .16, .44) : vec3(1., .82, .36); gl_FragColor = vec4(c, .9 * smoothstep(.0, .5, y)); }`)]);
   for (const [a, b] of pins) { a.renderOrder = 9; b.renderOrder = 2; }
