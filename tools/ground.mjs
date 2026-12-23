@@ -1,6 +1,6 @@
 // หาที่ที่ยังคิดว่าสนามเป็นวงกลมรอบจุด 0,0   node tools/ground.mjs = รายงาน   node tools/ground.mjs fix = แก้แบบกลไกให้ก่อน ที่เหลือแก้มือ (วิธีอยู่ใน docs/kits.md หัวข้อ "พื้นสนาม")
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-const ROOT = fileURLToPath(new URL('../', import.meta.url)), FILES = ['js/bot.js', 'js/crowd.js', 'js/chase.js', ...readdirSync(ROOT + 'js/kits').filter(f => f.endsWith('.js')).map(f => 'js/kits/' + f)];
+const ROOT = fileURLToPath(new URL('../', import.meta.url)), FILES = ['js/bot.js', 'js/crowd.js', 'js/chase.js', 'js/drops.js', 'js/drops.bot.js', ...readdirSync(ROOT + 'js/kits').filter(f => f.endsWith('.js')).map(f => 'js/kits/' + f)];
 const A = '((?:[^(),]|\\([^()]*\\))+)', VS = '(?=\\s*[<>]=?\\s*(?:c\\.|V\\.)?w\\.R)'; // A = ตัวเลขหนึ่งช่อง   VS = กำลังเทียบกับ w.R
 const FIX = [
   [new RegExp(`S\\.hyp\\(${A}, ${A}\\)${VS}`, 'g'), 'S.rad(w, $1, $2)'],
@@ -15,7 +15,7 @@ function names(s) {
   return L.join('\n');
 }
 // ที่ยังเหลือ: ระยะจาก 0,0 (สองช่องเป็น x กับ z ของสิ่งเดียวกัน) หรือหารด้วย r เพื่อหาทิศเข้ากลาง
-const BAD = [[/(?:S\.hyp|Math_?\.hypot|\bhyp)\(([\w.]*?)x, \1z\)(?=\s*[<>-]=?\s*(?:c\.|V\.)?w\.R)/, 'ระยะจากกลางสนามเทียบกับ w.R'], [/me\.[xz] \/ (?:c\.)?(?:r\b|\(r \|\| 1\))/, 'ทิศเข้ากลางสนาม'], [/w\.R [+-] [\d.]+\) \/ /, 'ย้ายไปที่ขอบแบบวงกลม'], [/\.x \/ \w+ \* \((?:c\.|V\.)?w\.R/, 'ย้ายไปที่ขอบแบบวงกลม'], [/me\.x \/ e\b/, 'ทิศเข้ากลางสนาม']];
+const BAD = [[/\b(\w+) = (?:S\.hyp|Math_?\.hypot|\bhyp)\([^()-]*x\b[^()-]*z\b[^()-]*\)(?=[^\n]*\b\1 [<>]=? (?:c\.|V\.)?w\.R)/, 'ระยะจากกลางสนามที่เอาไปเทียบกับ w.R'], [/(?:S\.hyp|Math_?\.hypot|\bhyp)\(([\w.]*?)x, \1z\)(?=\s*[<>-]=?\s*(?:c\.|V\.)?w\.R)/, 'ระยะจากกลางสนามเทียบกับ w.R'], [/me\.[xz] \/ (?:c\.)?(?:r\b|\(r \|\| 1\))/, 'ทิศเข้ากลางสนาม'], [/w\.R [+-] [\d.]+\) \/ /, 'ย้ายไปที่ขอบแบบวงกลม'], [/\.x \/ \w+ \* \((?:c\.|V\.)?w\.R/, 'ย้ายไปที่ขอบแบบวงกลม'], [/\b(\w+)\.x \+ \1\.x \/ \w+/, 'ทิศออกจากกลางสนาม'], [/me\.x \/ e\b/, 'ทิศเข้ากลางสนาม']];
 export function scan() { const out = []; for (const f of FILES) readFileSync(ROOT + f, 'utf8').split('\n').forEach((l, i) => { if (/\/\/ ลานกลมเท่านั้น/.test(l)) return; for (const [re, why] of BAD) { const m = l.match(re); if (m) out.push(`${f}:${i + 1} ${why}: ${l.slice(Math.max(0, m.index - 20), m.index + 60)}`); } }); return out; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'fix') for (const f of FILES) {

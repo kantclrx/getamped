@@ -17,6 +17,7 @@ const dry = (S, w, f, why = 0) => { const k = f.k; if (k.r) ev(S, w, 'dry', f, {
 // ย้ายคนหนึ่งคนไปฝั่งตรงข้าม   ไกลสุดเลยขอบไปนิดเดียว จะได้คว้าขอบทันในครั้งแรก   เงาพ้นขอบแม้นิดเดียวก็ต้องร่วงจริง เกมกลางดึงคนที่พ้นขอบไม่ถึง .7 กลับเข้ามา จึงวางให้เลยระยะนั้น
 function over(S, w, f, o, cx, cz) {
   const x = o.x, z = o.z; let nx = 2 * cx - x, nz = 2 * cz - z; const past = S.rad(w, nx, nz) - w.R; if (past > 0 && (past < .85 || past > 1.4)) [nx, nz] = S.rim(w, nx, nz, past < .85 ? .85 : 1.4);
+  for (let i = 0; past > 0 && i < 6 && S.rad(w, nx, nz) - w.R < .8; i++) [nx, nz] = S.rim(w, nx, nz, .85); // มุมในระหว่างสองแผ่น: พ้นขอบหนึ่งแล้วไปชิดอีกขอบ ดันต่อจนพ้นทั้งคู่
   o.x = nx; o.z = nz; o.vx = -o.vx; o.vz = -o.vz; o.face = S.wrap(o.face + S.Math.PI); o.serial++; S.emit(w, 'pool.over', { id: f.id, to: o.id, x, z, x2: nx, z2: nz, jump: 1, oops: S.rad(w, nx, nz) > w.R ? 1 : 0 });
 }
 // พลิกทั้งบ่อ: คนอื่นมึนนิดหน่อย เจ้าของไม่มึน แต่ย้ายที่เหมือนกัน   อ่านที่ยืนของทุกคนให้ครบก่อนค่อยย้าย
@@ -151,7 +152,7 @@ const POOL = {
       if (d < 3 && d > 1.4 && R() < L.rate * .2) { q.jump = true; return true; } void nx; void nz; void r; return false;
     },
     atk({ w, me, q, b, s, d }) {
-      const k = me.k; if (me.move === 'pool_f') q.skillHeld = b.all > 0; if (me.move === 'pool_f' && me.t > 13 || me.move === 'pool_b' && me.t > 28) b.all = 0; if (me.move === 'pool_s' || me.move === 'pool_b') { if (me.move === 'pool_s') q.skillHeld = b.all > 0; const e = Math.hypot(s.x, s.z); if (e > w.R - 5 && d < 3.4) { const x = s.x + s.x / e * 1.5 - me.x, z = s.z + s.z / e * 1.5 - me.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } } if (me.move === 'pool_k') { q.x = b.kx || 0; q.z = b.kz || 0; }
+      const k = me.k; if (me.move === 'pool_f') q.skillHeld = b.all > 0; if (me.move === 'pool_f' && me.t > 13 || me.move === 'pool_b' && me.t > 28) b.all = 0; if (me.move === 'pool_s' || me.move === 'pool_b') { if (me.move === 'pool_s') q.skillHeld = b.all > 0; const e = eyes.rad(w, s.x, s.z); if (e > w.R - 5 && d < 3.4) { const [hx, hz] = eyes.home(w, s.x, s.z), x = s.x - hx * 1.5 - me.x, z = s.z - hz * 1.5 - me.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } } if (me.move === 'pool_k') { q.x = b.kx || 0; q.z = b.kz || 0; }
       if (me.move === 'pool_d' && k.r > 0) { const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || 1; if (l < 4 && d > 2.5) { q.x = x / l; q.z = z / l; } }
     },
     fear(c) {
