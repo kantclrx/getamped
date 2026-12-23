@@ -111,7 +111,7 @@ function hang({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
   }
   if (h || me.fake || pre || (!glove && !me.film)) return false;
   // กดครั้งแรกคุ้มเมื่อเขายังเอาคืนไม่ได้: ล้มอยู่ หรือยกการ์ดรอ   ใช้ตอนเขากำลังง้างแล้วขาดทุน (วัดแบบสุ่มใช้กับไม่ใช้ในจังหวะเดียวกัน)
-  const k = !glove ? (d > 3 && me.film > 1 && !down ? (r > w.R - 3.6 ? .02 : .008) : floor && d > 1.6 ? .012 : d < 2.4 && !down ? L.rate * .18 : 0) : d < 1.2 || d > 4.4 ? 0 : floor ? .030 : s.st === 'guard' ? .035 : d < 2.6 && !down ? L.rate * .03 : 0;
+  const k = !glove ? (d > 3 && me.film > 1 && !down ? (r > w.R - 3.6 ? .02 : .008) : floor && d > 1.6 ? .012 : d < 2.4 && !down && L.spice > .7 ? .010 : 0) : d < 1.2 || d > 4.4 ? 0 : floor ? L.spice > .7 ? .018 : .030 : s.st === 'guard' ? .035 : d < 2.6 && !down ? L.rate * .03 : 0;
   if (k && R() < k * L.spice) { b.dec = R() < .55 ? 'out' : 'in'; q.jump = true; return true; }
   return false;
 }

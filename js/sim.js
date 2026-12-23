@@ -173,7 +173,9 @@ function choose(w, f, q, air) {
   if (s0) { if (s0.t < 10) return false; b.skill = 0; if (air) ballSwap(w, f, s0); else begin(w, f, 'gx', q); return !air; }
   if (b.skill > 0 && f.fake && !f.fake.used) { if (f.fake.t < 10) return false; b.skill = 0; if (air) fakeSwap(w, f); else begin(w, f, 'gk', q); return !air; }
   if (air && b.skill > 0 && f.snap) { if (f.snap.t < 10) return false; begin(w, f, 'cb', q); return true; }
-  if (air) { const id = b.skill > 0 ? ((f.item === 'cam' && !f.film) || (f.once && ONCE[s.jskill]) ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
+  if (air && f.t < 0) return false; // เพิ่งโผล่จากการสลับร่าง ยังตั้งตัวไม่ทัน
+  if (air && b.skill > 0 && ONCE[s.jskill] && (f.once || f.fake)) { b.skill = 0; return false; } // ใช้ไปแล้ว หรือร่างเก่ายังไม่หาย: ไม่มีอะไรเกิด
+  if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
   // กันแล้วสวน: ถ้าเพิ่งกันสำเร็จ ออกหมัดสวนได้ทันที
   if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 && MOVES[id].parry ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
   if (b.skill > 0) {
@@ -433,7 +435,7 @@ function ballSwap(w, f, s) {
 }
 
 /* ---------- ร่างลวงของนวม กับภาพเซลฟี่ของกล้อง ---------- */
-export const FAKE = 150, SNAP = 180;
+export const FAKE = 150, SNAP = 180, LATE = 12; // LATE = โผล่จากการสลับแล้วกี่ tick ถึงออกท่าได้ เขาจึงมีเวลาเห็น
 // หลุดขอบไปแล้วแต่เตรียมทางไว้: นวมสลับกับร่างลวง กล้องกลับเข้าภาพ
 function saved(w, f) {
   if (f.hp <= 0) return false;
@@ -444,12 +446,12 @@ function saved(w, f) {
 // สองร่างแลกที่กันทั้งตำแหน่งและความสูง ร่างลวงที่เหลืออยู่ตรงเราเดิมยังหลอกให้ตีได้อีกพัก แล้วร่วงแทนเราถ้าตรงนั้นไม่มีพื้น
 function fakeSwap(w, f) {
   const k = f.fake, { x, y, z } = f, low = hyp(x, z) > w.R; emit(w, 'fakeswap', { id: f.id, x, y, z, x2: k.x, y2: k.y, z2: k.z, jump: 1, save: low && hyp(k.x, k.z) <= w.R ? 1 : 0, oops: hyp(k.x, k.z) > w.R ? 1 : 0 });
-  f.x = k.x; f.y = Math.max(.06, k.y); f.z = k.z; f.vx = f.vz = 0; f.vy = 2.6; f.landed = false; f.combo = 0; f.once = 1; set(f, 'jump');
+  f.x = k.x; f.y = Math.max(.06, k.y); f.z = k.z; f.vx = f.vz = 0; f.vy = 2.6; f.landed = false; f.combo = 0; f.once = 1; set(f, 'jump'); f.t = -LATE;
   Object.assign(k, { x, y, z, vy: 0, face: f.face, used: 1, len: Math.max(k.len, k.t + 70), pose: low ? 2 : y > .1 ? 0 : 1 }); const o = nearest(w, f); if (o) f.face = dirTo(f, o);
 }
 function popFake(w, f, o) {
   const k = f.fake; f.fake = null; emit(w, 'fakepop', { id: f.id, to: o.id, x: k.x, y: k.y, z: k.z });
-  o.mark = 180; o.markBy = f.id; const a = dirTo(k, o); o.vx = Math.sin(a) * 3; o.vz = Math.cos(a) * 3; o.landed = false; if (o.y > .1) { o.vy = 3; set(o, 'jump'); } else { set(o, 'hurt'); o.stun = 22; o.react = 'headL'; } o.stop = 5;
+  o.mark = 180; o.markBy = f.id; const a = dirTo(k, o); o.vx = Math.sin(a) * 3; o.vz = Math.cos(a) * 3; o.landed = false; if (o.y > .1) { o.vy = 3; set(o, 'jump'); } else { set(o, 'hurt'); o.stun = 18; o.react = 'headL'; } o.stop = 5;
 }
 function rip(w, f, o) { const s = f.snap; f.snap = null; gain(o, 8); o.stop = Math.max(o.stop, 4); emit(w, 'rip', { id: f.id, to: o.id, x: s.x, y: s.y, z: s.z }); }
 // โดนดูดกลับเข้าภาพ: ระหว่างทางโดนตีไม่ได้ แต่ถ้าภาพโดนฉีกก่อนถึง ก็ร่วงตรงนั้น

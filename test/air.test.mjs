@@ -1,7 +1,7 @@
 // กระโดด+สกิลของนวม (ร่างลวง) และของกล้อง (ภาพเซลฟี่)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, step, NONE, ARENA, MOVES, FAKE, SNAP, FRAME } from '../js/sim.js';
+import { createWorld, step, NONE, ARENA, MOVES, FAKE, SNAP, FRAME, LATE } from '../js/sim.js';
 import { think, newBrain } from '../js/bot.js';
 import { hashWorld, flipWorld, flipEvent, stateText, readState } from '../js/net.js';
 const mk = (items, a = -1, b = 5) => { const w = createWorld({ items }); w.phase = 'fight'; w.pt = 0; w.f.forEach((f, i) => Object.assign(f, { x: [a, b, 0, 0][i], z: [0, 0, 5, -5][i], face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
@@ -21,7 +21,7 @@ test('ร่างลวง: ดันก้านแล้วตัวจริ
 });
 test('ร่างลวง: มีได้ทีละตัว กดซ้ำคือสลับ ไม่ใช่ทิ้งเพิ่ม และทิ้งได้ครั้งเดียวต่อการลอยหนึ่งครั้ง', () => {
   const w = glove(), ev = run(w, 60, i => ({ jump: i === 0, skill: i === 8 || i === 30 || i === 42, x: i > 8 && i < 25 ? -1 : 0 })); assert.equal(ev.filter(e => e.type === 'fake').length, 1); assert.equal(ev.filter(e => e.type === 'fakeswap').length, 1);
-  const q = glove(); q.f[0].fake = doll(2, 1.4); q.f[0].y = 1; q.f[0].st = 'jump'; const e2 = run(q, 40, i => ({ skill: i === 0 || i === 14 })); assert.ok(has(e2, 'fakeswap')); assert.equal(has(e2, 'fake'), undefined); assert.ok(e2.some(e => e.type === 'swing' && e.move === 'kick')); // กดอีกทีกลางอากาศเดิม = เตะ
+  const q = glove(); q.f[0].fake = doll(2, 1.4); q.f[0].y = 1; q.f[0].st = 'jump'; const e2 = run(q, 40, i => ({ skill: i === 0 || i === 14 })); assert.ok(has(e2, 'fakeswap')); assert.equal(has(e2, 'fake'), undefined); assert.equal(has(e2, 'swing'), undefined, 'กดสกิลเกินไม่กลายเป็นท่าอื่น');
 });
 test('ร่างลวง: ยืนอยู่ก็สลับได้ มีจังหวะตบมือให้เห็น 4 tick แล้วร่างลวงยืนแทนที่เดิม', () => {
   const w = glove(-3); w.f[0].fake = doll(1); const ev = run(w, 20, tap), e = has(ev, 'fakeswap'); assert.ok(e.i >= MOVES.gk.from - 1); assert.ok(w.f[0].x > .8); assert.ok(Math.abs(w.f[0].fake.x + 3) < .1); assert.equal(w.f[0].fake.y, 0); assert.equal(w.f[0].fake.used, 1);
@@ -44,6 +44,11 @@ test('ร่างลวง: ยิงจากไกลแตกได้โด
 });
 test('ลูกวาร์ปมาก่อนเสมอ: ลูกลอยอยู่ กดสกิลคือสลับกับลูก ร่างลวงยังอยู่', () => {
   const w = glove(-3, 6); w.f[1].z = 6; run(w, 56, i => ({ skill: i === 0, skillHeld: i < 20 })); assert.equal(w.shots.length, 1); w.f[0].fake = doll(-3, 1.2, -5); const ev = run(w, 10, tap); assert.ok(has(ev, 'ballswap')); assert.equal(has(ev, 'fakeswap'), undefined); assert.equal(w.f[0].fake.used, 0);
+});
+
+test('ร่างลวง: โผล่จากการสลับแล้วเตะทันทีไม่ได้ และทิ้งตัวใหม่ไม่ได้จนตัวเก่าหาย', () => {
+  const w = glove(-3); w.f[0].fake = doll(1); const ev = run(w, 40, i => ({ skill: i === 0, atk: i > 4 && i < 30 })); assert.ok(ev.find(e => e.type === 'swing' && e.move === 'kick').i - has(ev, 'fakeswap').i >= LATE);
+  const q = glove(-3); q.f[0].fake = doll(3, 0, 3, { used: 1, pose: 1 }); assert.equal(has(run(q, 40, leap()), 'fake'), undefined); assert.equal(q.f[0].fake.used, 1);
 });
 
 /* ---------- ภาพเซลฟี่ของกล้อง ---------- */
