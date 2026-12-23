@@ -3,11 +3,11 @@
 // - ยืนในกรอบป้าย = โดนรับขึ้นรถ   ยืนขวางเลนนอกกรอบ = โดนชน   คนติดตั๋ว = รถรับกลางทางได้เลย   เจ้าของโดนเหมือนกันทุกข้อ
 // - อยู่บนรถกดกระโดดคือกดกริ่ง ลงก่อนถึงปลายทางได้   รถจอดก่อนถึงขอบเสมอ ไม่ทิ้งใครนอกฉาก
 // - ฟาดป้ายแล้วป้ายหัน รถเปลี่ยนเลนตาม ทำได้จนกว่าไฟหน้าจะติด
-export const WAIT = 180, HEAD = 40, SPEED = .3, FRAME = 1.05, LANE = .95, NOTE = 300, RIDE = 48, LAST = 1.3, BELL = 8, DOOR = 6; // รถมาในกี่ tick / ไฟหน้าติดก่อนถึงกี่ tick / วิ่ง tick ละกี่เมตร / กรอบป้าย / ครึ่งเลน / ตั๋วติดนานแค่ไหน / นั่งนานสุด / จอดก่อนขอบ / ขึ้นไปกี่ tick ถึงกดกริ่งได้ / กดแล้วประตูเปิดในกี่ tick
+export const WAIT = 180, HEAD = 40, SPEED = .3, OUT = .22, FRAME = 1.05, LANE = .95, NOTE = 300, RIDE = 48, LAST = 1.3, BELL = 5, DOOR = 4; // รถมาในกี่ tick / ไฟหน้าติดก่อนถึงกี่ tick / วิ่ง tick ละกี่เมตร ตอนเข้า ตอนออก / กรอบป้าย / ครึ่งเลน / ตั๋วติดนานแค่ไหน / นั่งนานสุด / จอดก่อนขอบ / ขึ้นไปกี่ tick ถึงกดกริ่งได้ / กดแล้วประตูเปิดในกี่ tick
 export const BIG = { c: 50, lane: 1.45, v: .37 }, REACH = 2.4, HANG = 1.55, SOON = 45, CUT = 60, NEAR = 1.6, FARTH = 4.4, THROW = 34; // เที่ยวสุดท้าย / ไหล่ดันไปหากรอบได้ไกลแค่ไหน / มือที่โหนราวสูงเท่าไร / ลูกที่ยิงมาโดนป้ายลดเวลาได้ถึงเหลือเท่านี้ ครั้งละเท่านี้ / กดแตะปักใกล้ ค้างปาไปปักไกลสุด ใช้กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FREE = ['idle', 'walk', 'run', 'guard', 'lower'], AWAY = ['fall', 'ledge', 'climb', 'spawn', 'win', 'down', 'rise'];
-export const lane = k => k.big ? BIG.lane : LANE, pace = k => k.big ? BIG.v : SPEED;
+export const lane = k => k.big ? BIG.lane : LANE, pace = k => k.big ? BIG.v : k.c > 0 ? SPEED : OUT; // ออกจากป้ายช้าลง คนบนรถจะได้ทันกดกริ่ง
 export const front = k => k.c > 0 ? -k.c * pace(k) : k.g * pace(k); // หน้ารถอยู่ห่างป้ายเท่าไรตามเลน (ลบ = ยังมาไม่ถึง)
 export const rolling = k => !!k && k.s > 0 && !k.e && k.c < (k.big ? BIG.c : HEAD); // รถออกมาแล้วและยังไม่ถึงปลายทาง
 // จุดนี้อยู่ตรงไหนของเลน [ตามเลน, ห่างกลางเลน]   มีไว้ให้บอตกับภาพเท่านั้น กติกาใช้ along ข้างล่าง
@@ -70,10 +70,11 @@ function shove(S, f, o, far) {
   const k = f.k, M = S.Math; if (!k.s || k.big || k.c <= 0) return; const dx = k.x - o.x, dz = k.z - o.z, d = S.hyp(dx, dz), v = S.hyp(o.vx, o.vz); if (d < .05 || d > far || v < .5) return; const push = M.min(17, d / .125); if ((dx * M.sin(f.face) + dz * M.cos(f.face)) / d < .72 && d > .7) return; o.vx = dx / d * push; o.vz = dz / d * push; return true;
 }
 
+const SLOTS = { atk: 'bus_1', skill: 'bus_s', hold: 'bus_h', dash: 'bus_d', rskill: 'bus_r', jatk: 'bus_j', jskill: 'bus_o', gatk: 'bus_g', gskill: 'bus_k', ult: 'bus_u' }, UP = { ...SLOTS, skill: 'bus_p', hold: undefined }; // มีป้ายอยู่แล้ว ปุ่มสกิลคือดันคนเข้ากรอบ
 const BUS = {
   id: 'bus',
   item: { name: 'ป้ายรถเมล์ผี', style: 'สายตรงเวลา', range: 'ผสม', quirk: 'ปักป้ายแล้วรถผีมาในสามวิเป๊ะ รับทุกคนที่ยืนในกรอบ ไม่สนว่าใครปัก',
-    slots: { atk: 'bus_1', skill: 'bus_s', hold: 'bus_h', dash: 'bus_d', rskill: 'bus_r', jatk: 'bus_j', jskill: 'bus_o', gatk: 'bus_g', gskill: 'bus_k', ult: 'bus_u' } },
+    slots: SLOTS },
   weak: [
     { text: 'เลขบนป้ายใกล้หมด ออกจากกรอบกับเลนรถให้ทัน แล้วล่อเขาเข้าแทน', on: ['bus_p'], cue: 'ออกนอกเลน!' },
     { text: 'โดนรับขึ้นรถแล้ว กดกระโดดเพื่อกดกริ่ง ลงก่อนถึงริมขอบ' },
@@ -82,35 +83,55 @@ const BUS = {
   chase: { foes: ['glove', 'pan', 'amp', 'clock', 'umb'], laws: ['ice', 'sumo', 'wind', 'glass'], hp: [48, 40], back: 'โจรยืนโพสรอรถอยู่ในกรอบ พี่ชิดในรับขึ้นไปส่งบ้าน แล้วฝากป้ายกลับมาให้คุณ',
     say: [[(f, o, d) => !f.k.s && d > 1.5 && d < 4, ['bus_s', 'bus_h'], 'ป้ายเก่าขนาดนี้ กดสกิลปักไปรถก็ไม่มาหรอก'], [(f, o, d) => f.k.s > 0 && f.k.c > 40 && f.k.c < 100 && d < 2.4, ['bus_p'], 'ฉันยืนตรงนี้ปลอดภัยดี คุณไม่กล้ากดสกิลดันฉันหรอก']] },
   moves: {
-    bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 7, to: 9, next: 14, len: 31, dmg: 4, reach: 1.5, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
-    bus_2: light({ name: 'ฟาดกลับ', from: 8, to: 10, next: 16, len: 33, dmg: 4, reach: 1.5, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
-    bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 6, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 9, stun: 30, react: 'gut' }),
+    bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 7, to: 9, next: 16, len: 31, dmg: 3, reach: 1.5, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
+    bus_2: light({ name: 'ฟาดกลับ', from: 8, to: 10, next: 20, len: 33, dmg: 3, reach: 1.5, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
+    bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 5, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 9, stun: 30, react: 'gut' }),
     // ---------- ป้ายกับรถ ----------
     bus_s: { skill: 1, name: 'ปักป้าย', lv: 1, from: 19, to: 21, next: 99, len: 38, dmg: 5, reach: 1.7, side: .7, push: 3, stun: 22, react: 'gut', hold: 'bus_h', quiet: 1 },
     bus_h: heavy({ name: 'ปาป้ายเลือกเลน', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
     bus_p: heavy({ name: 'ชิดในหน่อย!', lv: 2, from: 19, to: 23, next: 99, len: 46, dmg: 6, shape: 'cone', reach: 1.9, ang: .8, push: 12, stun: 34, react: 'gut' }),
-    bus_in: heavy({ name: 'รถรับ', lv: 2, dmg: 6, push: 0, stun: 20, react: 'gut' }),
+    bus_in: heavy({ name: 'รถรับ', lv: 2, dmg: 7, push: 0, stun: 20, react: 'gut' }),
     bus_out: heavy({ name: 'ลงป้ายนี้', dmg: 2, push: 3, stun: 20, react: 'headR' }),
-    bus_end: heavy({ name: 'สุดสายแล้ว', lv: 3, dmg: 14, push: 3, up: 6, react: 'launch' }),
-    bus_b: light({ name: 'รถชน', lv: 2, dmg: 12, push: 6, up: 5, react: 'blast' }),
+    bus_end: heavy({ name: 'สุดสายแล้ว', lv: 3, dmg: 17, push: 3, up: 6, react: 'launch' }),
+    bus_b: light({ name: 'รถชน', lv: 2, dmg: 14, push: 6, up: 5, react: 'blast' }),
     // ---------- ท่าอื่น ----------
-    bus_d: { light: 1, name: 'วิ่งไล่รถไม่ทัน', from: 10, to: 19, next: 99, len: 45, dmg: 8, lv: 2, reach: 1.4, step: 10.8, push: 4.5, up: 4.4, react: 'launch' },
-    bus_r: { skill: 1, name: 'ย้ายป้าย', from: 18, to: 32, next: 99, len: 54, dmg: 8, lv: 2, shape: 'round', reach: .95, push: 5, up: 4.6, react: 'spin' },
+    bus_d: { light: 1, name: 'วิ่งไล่รถไม่ทัน', from: 10, to: 19, next: 99, len: 45, dmg: 6, lv: 2, reach: 1.4, step: 10.8, push: 4.5, up: 4.4, react: 'launch' },
+    bus_r: { skill: 1, name: 'ย้ายป้าย', from: 18, to: 32, next: 99, len: 60, dmg: 8, lv: 2, shape: 'round', reach: .9, push: 5, up: 4.6, react: 'spin' },
     bus_j: { light: 1, name: 'ทุ่มเสาลงหัว', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 8, shape: 'round', reach: 1.4, push: 5, up: 4.8, react: 'launch', drop: 1, land: 24 },
     bus_o: { light: 1, name: 'โหนราว', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 20, quiet: 1, notrail: 1 },
     bus_o2: light({ name: 'ปล่อยราวถีบ', air: 1, lv: 2, from: 3, to: 26, next: 99, len: 60, dmg: 13, reach: 1.4, side: 1, push: 7, up: 5, react: 'blast', land: 14 }),
     bus_m: light({ name: 'เที่ยวพิเศษคันเล็ก', dmg: 5, push: 3, stun: 24, react: 'gut' }),
     bus_g: { light: 1, name: 'ขอดูตั๋วค่ะ', parry: { win: 14, to: 'bus_g2' }, len: 44 },
-    bus_g2: light({ name: 'แปะตั๋ว', lv: 2, from: 6, to: 9, next: 99, len: 34, dmg: 8, reach: 1.55, side: .85, step: 6, push: 4, stun: 40, react: 'headL' }),
+    bus_g2: light({ name: 'แปะตั๋ว', lv: 2, from: 6, to: 9, next: 99, len: 34, dmg: 4, reach: 1.55, side: .85, step: 6, push: 4, stun: 40, react: 'headL' }),
     bus_k: { skill: 1, name: 'ป้ายบังตัว', parry: { win: 14, heavy: 1, to: 'bus_k2' }, len: 47, quiet: 1 },
-    bus_k2: heavy({ name: 'พลิกป้ายตบ', lv: 3, from: 9, to: 12, next: 99, len: 42, dmg: 11, reach: 1.75, side: .95, step: 6, push: 8, up: 5.4, react: 'blast' }),
-    bus_u: { skill: 1, aim: 1, name: 'เที่ยวสุดท้าย นาทีที่ 61', lv: 3, from: 30, to: 30, next: 199, len: 96, dmg: 0, ult: 1, inv: [30, 40] },
-    bus_u2: heavy({ name: 'ถึงปลายทางแล้ว', lv: 3, dmg: 17, push: 3, up: 7, react: 'launch' }),
+    bus_k2: heavy({ name: 'พลิกป้ายตบ', lv: 3, from: 9, to: 12, next: 99, len: 42, dmg: 14, reach: 1.75, side: .95, step: 6, push: 8, up: 5.4, react: 'blast' }),
+    bus_u: { skill: 1, aim: 1, name: 'เที่ยวสุดท้าย นาทีที่ 61', lv: 3, from: 30, to: 30, next: 199, len: 66, dmg: 0, ult: 1, inv: [30, 40] },
+    bus_u2: heavy({ name: 'ถึงปลายทางแล้ว', lv: 3, dmg: 21, push: 3, up: 7, react: 'launch' }),
+  },
+  guide: {
+    rule: 'ปักป้ายแล้วสามวินาทีรถผีมารับทุกคนในกรอบ รวมทั้งเรา ใครยืนขวางเลนโดนชน',
+    tips: {
+      bus_1: ['กดรัวฟาดป้ายสามที ทีสุดท้ายผลักเขากระเด็น', 'ใช้ตอนยืนใกล้กัน'],
+      bus_s: ['ปักป้ายตรงหน้า อีกสามวินาทีรถผีมารับคนในกรอบ', 'ปักแล้วรีบออกจากกรอบ แล้วล่อเขาเข้าไปแทน'],
+      bus_h: ['ยิ่งค้าง ป้ายยิ่งไปปักไกล กดทิศเพื่อเลือกทางรถวิ่ง', 'ใช้ปักใกล้เท้าเขา หรือให้รถผ่านทางที่เขาจะหนี'],
+      bus_p: ['พี่ชิดในดันเขาไถลไปหยุดในกรอบป้ายพอดี ทะลุกัน', 'ใช้ตอนเขายืนอยู่ระหว่างเรากับป้าย แล้วรถใกล้มา'],
+      bus_d: ['ไถลตัวเสียบขาเขาจนลอย', 'ใช้ตอนเขาอยู่ห่าง'],
+      bus_r: ['ลากป้ายวิ่งผ่านตัวเขาไปปักที่ใหม่ เลขยังเดินต่อ', 'ใช้ย้ายป้ายไปหาเขา ยังไม่มีป้ายก็แค่เหวี่ยงเสาใส่'],
+      bus_j: ['ทิ้งตัวลงมาพร้อมเสาป้าย คนรอบๆ ลอย', 'ใช้ตอนโดดอยู่ใกล้ๆ ตัวเขา'],
+      bus_o: ['โหนราวรถที่วิ่งผ่านไปด้วยกัน ไม่มีรถก็ได้คันเล็ก', 'ใช้ตอนรถกำลังมา หรือข้ามไปหาเขา คันเล็กลงแล้วเสียท่า'],
+      bus_o2: ['ปล่อยราวแล้วถีบไปข้างหน้าตามแรงรถ', 'ใช้ตอนโหนอยู่แล้วเขาอยู่ข้างหน้า'],
+      bus_g: ['ตั้งท่ารอ เขาตีมา ติดตั๋วให้เขา รถรับเขาได้ทั้งเลน', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้ ตั๋วอยู่ห้าวินาที'],
+      bus_k: ['ยกป้ายบัง รับได้แม้ท่าหนักแล้วตบกลับ', 'ใช้บังของที่ยิงมาด้วย บังได้รถมาเร็วขึ้นหนึ่งวินาที'],
+      bus_u: ['ไฟดับ รถคันใหญ่วิ่งผ่านตัวเขา รับทุกคนในเลนไปเท', 'ใช้ตอนเขาล้มหรือมึนอยู่ เราอย่ายืนในเลน'],
+    },
+    forms: [{ name: 'ตอนมีป้ายปักอยู่', how: 'กดสกิลปักป้ายไว้แล้ว', gap: 1.4, set(f, o) { Object.assign(f.k, { s: 1, x: o.x + 1.4, z: 0, a: 0, c: 74 }); }, show: { bus_p: { gap: 1.4, me: '10 skill', len: 130 } } }],
+    more: [['โหนรถอยู่ แล้วกดตี', 'bus_o2', { at: [-3, 2.6], me: '4 jump, 12 skill, 34 atk', len: 90, set(f) { Object.assign(f.k, { s: 1, x: -2, z: 0, a: Math.PI / 2, c: 26 }); } }]],
+    show: { bus_s: { gap: 1.7, me: '10 skill, 50-70 back left run', foe: '70-120 fwd', len: 270 }, bus_h: { gap: 3.4, me: '10-34 skill', len: 270 }, bus_r: { gap: 3.4 }, bus_o: { gap: 2.6, me: '8 jump, 18 skill' }, bus_u: { gap: 3, len: 150 } },
   },
   // s = มีป้ายไหม  x z a = ป้ายกับทิศรถ  c = อีกกี่ tick ถึง  g = ผ่านป้ายมากี่ tick  e = ถึงปลายทางแล้วกำลังจาก  big = เที่ยวสุดท้าย  hits o t b = คนบนรถ: เลข ยืนเยื้อง ขึ้นมานาน กริ่งอีกกี่ tick เปิดประตู
   // r = โดนชนหรือรับไปแล้ว  p = ตั๋ว: ติดใคร เหลือกี่ tick  h = โหนรถของใครอยู่ นานแค่ไหน  m = ขี่คันเล็กอยู่  d = ก้านชี้ทางไหน (9 = ไม่ชี้)  v l = ทิศกับระยะที่เลือกไว้ (v 9 = ไม่ได้เลือก)  sh = ยกป้ายบังมากี่ tick
   state: () => ({ s: 0, x: 0, z: 0, a: 0, c: 0, g: 0, e: 0, big: 0, hits: [], o: [], t: [], b: [], r: { hits: [] }, p: { by: -1, t: 0 }, h: { by: -1, t: 0 }, m: 0, d: 9, v: 9, l: NEAR, sh: 0 }),
-  pick(S, w, f, id) { const k = f.k; if (id === 'bus_s' && k.s && !k.e && !k.big) return 'bus_p'; }, // มีป้ายอยู่แล้ว ปุ่มสกิลคือดันคนเข้ากรอบ
+  slots: f => f.k?.s && !f.k.e && !f.k.big ? UP : null,
   hold: () => true,
   act(S, w, f, q, m, u) {
     const k = f.k, id = f.move, t = f.t, M = S.Math, o = S.nearest(w, f), fx = M.sin(f.face), fz = M.cos(f.face); k.d = u.mag > .3 ? M.atan2(u.ix, u.iz) : 9;
@@ -119,9 +140,9 @@ const BUS = {
       still(u); k.l = NEAR + M.min(1, M.max(0, t - 6) / THROW) * (FARTH - NEAR); if (t <= 4 || k.v > 8) k.v = S.wrap(f.face + M.PI / 2); if (k.d < 9) k.v = S.wrap(k.v + M.max(-.16, M.min(.16, S.wrap(k.d - k.v)))); if (o) f.face = S.wrap(f.face + M.max(-.1, M.min(.1, S.wrap(S.dirTo(f, o) - f.face))));
       if (q.guard && t > 6) { k.v = 9; S.set(f, 'idle'); return true; } if (t > 6 && !f.held || t > 150) { const v = k.v, l = k.l; S.start(w, f, 'bus_s', S.NONE); f.t = 12; k.v = v; k.l = l; } return true;
     }
-    if (id === 'bus_r') { // ป้ายลากตามหลัง เลขยังเดิน   ไฟหน้าติดแล้วลากไม่ได้
+    if (id === 'bus_r') { // ป้ายลากตามหลัง เลขยังเดิน   ไฟหน้าติดแล้วลากไม่ได้   ไม่มีป้ายก็แค่เหวี่ยงเสา วิ่งกดซ้ำๆ จึงไม่ได้รถฟรี
       if (t < 12) u.drag(.75); else if (t <= m.to) { if (k.d < 9) f.face = S.wrap(f.face + M.max(-.07, M.min(.07, S.wrap(k.d - f.face)))); f.vx = M.sin(f.face) * 7.4; f.vz = M.cos(f.face) * 7.4; } else u.drag(.78); u.move(); u.clampEdge();
-      if (t === 12 && (!k.s || k.e)) plant(S, w, f, f.x - fx, f.z - fz, f.face); if (t >= 12 && t <= m.to + 4 && k.s && !k.big && !k.e && k.c > HEAD) { [k.x, k.z] = S.inside(w, f.x - M.sin(f.face) * 1, f.z - M.cos(f.face) * 1, .6); k.a = f.face; if (t === 13) ev(S, w, 'drag', f); } if (t >= m.len + f.blocked) S.set(f, 'idle'); return true;
+      if (t >= 12 && t <= m.to + 4 && k.s && !k.big && !k.e && k.c > HEAD) { [k.x, k.z] = S.inside(w, f.x - M.sin(f.face) * 1, f.z - M.cos(f.face) * 1, .6); k.a = f.face; if (t === 13) ev(S, w, 'drag', f); } if (t >= m.len + f.blocked) S.set(f, 'idle'); return true;
     }
     if (id === 'bus_o') return strap(S, w, f, q, m, u);
     if (id === 'bus_u') { still(u); if (t === m.from) BUS.cast(S, w, f); if (t >= m.len) S.set(f, 'idle'); return true; }
@@ -129,7 +150,8 @@ const BUS = {
   // เที่ยวสุดท้าย: เลนขวางหน้าเราผ่านตัวเขาพอดี รถเข้าจากฝั่งที่ใกล้เขา จะได้นั่งยาว
   cast(S, w, f) {
     const k = f.k, M = S.Math, o = S.nearest(w, f) || f; let a = S.wrap((o === f ? f.face : S.dirTo(f, o)) + M.PI / 2); const s = k.d < 9 ? M.sin(a) * M.sin(k.d) + M.cos(a) * M.cos(k.d) : -(o.x * M.sin(a) + o.z * M.cos(a)); if (s < 0) a = S.wrap(a + M.PI);
-    [k.x, k.z] = S.inside(w, o.x, o.z, .6); Object.assign(k, { s: 1, a, c: BIG.c, g: 0, e: 0, big: 1, hits: [], o: [], t: [], b: [] }); k.r.hits = []; ev(S, w, 'last', f);
+    const x = o.x - f.x, z = o.z - f.z, d = S.hyp(x, z) || 1, far = o === f ? 0 : M.min(1.3, M.max(0, BIG.lane + .75 - d)); // อยู่ชิดกัน เลื่อนเลนเลยเขาไปหน่อย คนกดจะได้ไม่โดนเองทุกครั้ง
+    [k.x, k.z] = S.inside(w, o.x + x / d * far, o.z + z / d * far, .6); Object.assign(k, { s: 1, a, c: BIG.c, g: 0, e: 0, big: 1, hits: [], o: [], t: [], b: [] }); k.r.hits = []; ev(S, w, 'last', f);
   },
   // ฟาดป้าย: ป้ายหันไปทางที่ฟาด
   touch(S, w, f, h, m, arc) { const k = f.k; if (!k.s || k.big || k.e || k.c <= HEAD || h.hits.includes(9) || !arc(k.x, k.z, .35)) return; h.hits.push(9); k.a = h.face; ev(S, w, 'turn', f, { to: h.id }); },
@@ -144,18 +166,18 @@ const BUS = {
     if (o.st === 'hurt' || o.st === 'stun') { if (m.id === 'bus_p' && shove(S, f, o, REACH)) ev(S, w, 'inside', f, { to: o.id }); else if (m.id === 'bus_3') shove(S, f, o, 1.6); }
   },
   bot: {
-    near: 1.9, rush: .3,
+    near: 2.3,
     think(c) {
       const { w, me, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, down = ['down', 'air', 'rise'].includes(s.st);
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = R(); if (x < .10) { q.guard = q.atk = true; return true; } if (x < .15) { q.guard = q.skill = true; return true; } }
-      const shot = w.shots.find(e => e.by !== me.id && (me.x - e.x) * e.dx + (me.z - e.z) * e.dz > 0 && Math.hypot(me.x - e.x, me.z - e.z) < 3); if (shot && b.sign !== shot.n && me.st !== 'run') { b.sign = shot.n; if (R() < L.block * (k.s ? 1 : .6)) { q.guard = q.skill = true; return true; } }
+      const shot = w.shots.find(e => e.by !== me.id && (me.x - e.x) * e.dx + (me.z - e.z) * e.dz > 0 && Math.hypot(me.x - e.x, me.z - e.z) < 3.4); if (shot && b.sign !== shot.n && me.st !== 'run') { b.sign = shot.n; if (R() < L.block * (k.s ? 1.2 : .8)) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d > 1.2 && d < 6 && !down && R() < L.rate * (s.st === 'atk' || s.st === 'lower' || s.st === 'stun' ? 2 : .7)) { q.ult = true; return true; }
       if (!k.s || k.e) {
         if (d > 1.5 && d < 4.6 && r < w.R - 1 && s.st !== 'atk' && R() < L.rate * (down ? 1.4 : .8)) { b.turn = R() < .6 ? 7 + Math.max(0, d + .9 + R() * .8 - NEAR) / (FARTH - NEAR) * THROW : 0; q.skill = true; return true; }
         if (me.st === 'run' && d > 2 && d < 4 && R() < L.rate * .4) { q.skill = true; return true; } return false;
       }
-      if (k.big) return false; const [mq, ms] = where(k, me.x, me.z), out = Math.abs(ms) < LANE + .6 || Math.hypot(mq, ms) < FRAME + .3, p = front(k), sx = k.x - s.x, sz = k.z - s.z, ds = Math.hypot(sx, sz) || .01, way = (sx * nx + sz * nz) / ds;
-      if (rolling(k) || k.c < 52) { // ใกล้ถึงแล้ว
+      if (k.big) return false; const [mq, ms] = where(k, me.x, me.z), out = Math.abs(ms) < LANE + .75 || Math.hypot(mq, ms) < FRAME + .3, p = front(k), sx = k.x - s.x, sz = k.z - s.z, ds = Math.hypot(sx, sz) || .01, way = (sx * nx + sz * nz) / ds;
+      if (rolling(k) || k.c < 60) { // ใกล้ถึงแล้ว
         const eta = (mq - p) / SPEED; if (eta > 14 && eta < 32 && Math.abs(ms) < LANE + .5 && d > 1.5 && Math.abs(nx * Math.cos(k.a) - nz * Math.sin(k.a)) < .7 && b.strap !== k.x) { b.strap = k.x; if (R() < L.spice * 1.6) { q.jump = true; return true; } }
         if (k.c > 24 && d < 2.2 && ds < REACH && way > .72 && ds > .5 && !down && R() < L.rate * 5) { q.skill = true; return true; }
         if (ds < 1 && d < 1.9 && k.c > 8) { q.atk = R() < L.rate * 3; if (!out) { go(nx * .3, nz * .3); return true; } } // เขายืนในกรอบพอดี ตรึงไว้
@@ -170,7 +192,7 @@ const BUS = {
       const k = me.k; void w; if (me.move === 'bus_s' && me.t < 13 && k.v > 8) q.skillHeld = b.turn > 0; if (me.move === 'bus_h') { q.skillHeld = me.t < b.turn && !(d < 1.7 && s.st === 'atk'); const e = Math.hypot(s.x, s.z) || 1; q.x = s.x / e; q.z = s.z / e; }
       if (me.move === 'bus_o' && k.h.by >= 0 && k.h.t > 3) { const x = s.x - me.x, z = s.z - me.z, f = x * Math.sin(me.face) + z * Math.cos(me.face), side = Math.abs(x * Math.cos(me.face) - z * Math.sin(me.face)); if (f > .3 && f < 3 && side < 1.3 || k.h.t > 7 && R() < .5) q.atk = true; }
     },
-    busy({ w, me, q, L, R }) { if (me.st === 'hurt' && w.f.some(f => f.item === 'bus' && !f.out && f.k?.hits?.includes(me.id)) && R() < L.block * .3) q.jump = true; },
+    busy({ w, me, q, L, R }) { if (me.st === 'hurt' && w.f.some(f => f.item === 'bus' && !f.out && f.k?.hits?.includes(me.id)) && R() < L.block * .6) q.jump = true; },
     fear(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k; if (!k.s || k.e) return false; const [mq, ms] = where(k, me.x, me.z), p = front(k), key = k.x + k.z + k.big; if (b.stop !== key) { b.stop = key; b.brave = R() < L.block + (k.big ? .2 : .35); b.spin = R() < L.block * .35; b.lazy = R() * 16; }
       const tick = k.p.by === me.id && k.p.t > 0, wide = lane(k) + (tick ? .7 : .45), hot = Math.abs(ms) < wide && mq > p - 1 || !k.big && Math.hypot(mq, ms) < FRAME * (tick ? 1.8 : 1) + .35, seen = k.big ? BIG.c - k.c > L.see + b.lazy * .5 : k.c < 58 - b.lazy;

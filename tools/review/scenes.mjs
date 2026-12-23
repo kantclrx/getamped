@@ -224,7 +224,7 @@ export const SCENES = [
   { item: 'bus', move: 'bus_h', far: 4.2, text: 'เขาอยู่ไกล ปาป้ายไปปักหลังเขา', len: 420, play: plantAt(34) },
   { item: 'bus', move: 'bus_h', far: 3, text: 'เขาล้มอยู่ ปาป้ายไปปักใต้ตัวเขา', len: 420, set: lie, play: plantAt(22) },
   { item: 'bus', move: 'bus_d', far: 4.4, text: 'เขาเพิ่งพลาด วิ่งไถลเสียบ', set: stun(50), play: runTap('atk') },
-  { item: 'bus', move: 'bus_r', far: 4.4, text: 'ยังไม่มีป้าย เขาเพิ่งพลาด วิ่งลากป้ายใหม่ผ่านตัวเขา', len: 420, set: stun(64), play: runTap('skill', {}, 2.6) },
+  { item: 'bus', move: 'bus_r', far: 4.4, text: 'ยังไม่มีป้าย เขาเพิ่งพลาด วิ่งเหวี่ยงเสาผ่านตัวเขา', len: 420, set: stun(64), play: runTap('skill', {}, 2.6) },
   { item: 'bus', move: 'bus_r', far: 4.4, text: 'ป้ายอยู่ไกล เขาเพิ่งพลาด วิ่งลากป้ายมาหาเขา', len: 420, set: both2(sign(-7, 140), stun(64)), play: runTap('skill', {}, 2.6) },
   { item: 'bus', move: 'bus_j', far: 1.8, text: 'เขาเพิ่งพลาด โดดทุ่มเสา', set: stun(46), play: jumpTap('atk') },
   { item: 'bus', move: 'bus_o', far: 2.6, text: 'ไม่มีรถ เขาเพิ่งพลาด โหนคันเล็กชน', set: stun(70), play: jumpTap('skill') },

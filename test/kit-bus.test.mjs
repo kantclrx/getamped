@@ -48,9 +48,9 @@ test('ป้ายบังตัว: ลูกที่ยิงมาโดน
   const go = c => { const w = stop(world(5, ['bus', 'amp']), c); put(w, 0, -3, 5, { face: Math.PI / 2 }); put(w, 1, 2, 5, { face: -Math.PI / 2 }); let up = -1; const ev = run(w, 70, (i, q) => { const s = q.shots[0]; if (s && up < 0 && s.x - q.f[0].x < 1.7) up = i; return { guard: up === i, skill: up === i }; }, tap('skill')); return [w, ev]; };
   const [, a] = go(170); assert.equal(of(a, 'absorb').length, 1); assert.equal(of(a, 'bus.early').length, 1); const w = go(100)[0]; assert.ok(w.f[0].k.s && SOON + CUT > 100);
 });
-test('ย้ายป้าย: ลากไปด้วย เลขเดินต่อ   ไม่มีป้ายก็ปักใหม่ให้', () => {
+test('ย้ายป้าย: ลากไปด้วย เลขเดินต่อ   ไม่มีป้ายก็ไม่ปักให้', () => {
   const w = stop(world(12), 150); put(w, 0, -1, 0); const ev = run(w, 50, i => ({ x: 1, run: true, skill: i === 14 })); assert.equal(of(ev, 'bus.plant').length, 0); assert.equal(w.f[0].k.c, 100); assert.ok(w.f[0].k.x > .6);
-  assert.equal(of(run(world(12), 50, i => ({ x: 1, run: true, skill: i === 14 })), 'bus.plant').length, 1);
+  assert.equal(of(run(world(12), 50, i => ({ x: 1, run: true, skill: i === 14 })), 'bus.plant').length, 0);
 });
 test('กดค้างแล้วเอียงก้าน เลือกทิศรถได้', () => { const w = world(6); run(w, 60, i => ({ skill: i === 0, skillHeld: i < 36, x: 0, z: i > 10 ? 1 : 0 })); assert.equal(w.f[0].k.s, 1); assert.ok(Math.abs(w.f[0].k.a) < .2, 'ทิศ ' + w.f[0].k.a); });
 test('โหนราว: คว้ารถที่ผ่านใต้เรา ไปกับรถ ปล่อยแล้วถีบ   ไม่กดก็ลงในสนาม', () => {
@@ -67,6 +67,7 @@ test('เที่ยวสุดท้าย: ยืนเฉยโดนรั
   const go = B => { const w = world(4); w.f[0].ult = 100; return [w, run(w, 160, tap('ult'), B)]; }, [w, a] = go(); assert.equal(hits(a, 'bus_u2').length, 1); assert.ok(!w.f[1].out); const L = of(a, 'bus.last')[0], h = hits(a, 'bus_in')[0]; assert.ok(h.at - L.at >= 28, 'เตือน ' + (h.at - L.at));
   assert.equal(hits(go(i => ({ x: i > 48 ? 1 : 0, run: true }))[1], 'bus_u2').length, 0);
 });
+test('เที่ยวสุดท้ายกดตอนชิดตัว เขาโดน เราไม่โดน และขยับได้ก่อนรถมา', () => { for (const g of [.9, 1.5, 2.2]) { const w = world(g); w.f[0].ult = 100; const ev = run(w, 160, tap('ult')); assert.equal(hits(ev, 'bus_u2').length, 1, g); assert.equal(of(ev, 'bus.board').filter(e => e.own).length, 0, g); } assert.ok(MOVES.bus_u.len < 30 + 50 - 10); });
 test('รถไม่ทิ้งใครนอกฉาก ไม่ว่าปักตรงไหน หันทางไหน สนามเล็กแค่ไหน', () => {
   for (const R of [8.6, 5, 2.4]) for (const law of [null, ['sumo'], ['ice'], ['moon']]) for (let a = 0; a < 12; a++) for (const big of [0, 1]) for (const press of [0, 1]) {
     const w = createWorld({ items: ['bus', 'glove'], seed: 3, law }); w.phase = 'fight'; w.R = R; const r = Math.max(0, R - .7) * ((a % 4) / 3), g = a * 2.1; stop(w, 6, { x: Math.sin(g) * r, z: Math.cos(g) * r, a: a * .5236, big }); for (const f of w.f) Object.assign(f, { x: w.f[0].k.x + (f.id ? .3 : -.3) * (r > .5 ? -Math.sin(g) : 1), z: w.f[0].k.z, st: 'idle', inv: 0 });
@@ -107,7 +108,7 @@ test('สลับที่นั่งแล้วผลเหมือนเ�
 test('ย้อนเวลาแล้วได้ผลเดิม', () => {
   let air = 0;
   for (const items of [['bus', 'bus'], ['glove', 'bus'], ['bus', 'kite']]) {
-    const w = createWorld({ items, seed: 9 }), b = [newBrain(), newBrain()], log = []; for (let t = 0; t < 1500; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); step(w, q); }
+    const w = createWorld({ items, seed: 9 }), b = [newBrain(), newBrain()], log = []; for (let t = 0; t < 2600; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); step(w, q); }
     const a = createWorld({ items, seed: 9 }); let c = createWorld({ items, seed: 9 }); log.forEach((q, t) => { step(a, structuredClone(q)); if (t % 9 === 0) { const keep = JSON.parse(JSON.stringify(c)); for (let n = 0; n < 6; n++) step(c, structuredClone(log[Math.max(0, t - 1)])); c = keep; } step(c, structuredClone(q)); if (a.f.some(f => f.k?.hits?.length)) air++; assert.deepEqual(JSON.parse(JSON.stringify(c.f)), JSON.parse(JSON.stringify(a.f))); });
   } assert.ok(air > 30, 'ต้องได้ลองตอนมีคนบนรถด้วย ' + air);
 });
