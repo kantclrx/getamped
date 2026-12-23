@@ -1,7 +1,7 @@
 // เดิมพันของ: ก่อนดวลจอมโจร วางของหนึ่งชิ้นได้ แพ้แล้วเขาใส่กลับบ้าน ไปชิงคืนเมื่อไรก็ได้   ไฟล์นี้มีแต่กติกาและข้อมูลที่เก็บ ไม่มีภาพ จึงทดสอบได้ (ภาพอยู่ใน bet.view.js)
 // ของที่อยู่กับโจรไม่เคยถูกลบออกจากคลัง (own) จดแยกไว้ที่นี่ที่เดียว ข้อมูลตรงนี้พังหรือหาย ของก็แค่กลับมาหาผู้เล่น
 // n = เลขรุ่น เพิ่มทุกครั้งที่เดิมพันเปลี่ยนสถานะ   หน้าต่างหรือรหัสที่ถือเลขเก่ากว่าสั่งอะไรไม่ได้ จึงเอาของกลับสองรอบไม่ได้
-import { LAWS, HEARTS, rand } from './loot.js'; import { MOVES, slotsOf } from './moves.js';
+import { START, LAWS, HEARTS, rand } from './loot.js'; import { MOVES, slotsOf } from './moves.js';
 const TALLY = ['asked', 'bet', 'won', 'lost', 'same', 'back', 'got'], int = (v, max = 1e6) => Number.isInteger(v) && v >= 0 && v <= max, num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
 export const fresh = seed => ({ v: 1, id: (seed % 2147483646 + 1).toString(36), n: 0, held: null, live: null, eye: [], skip: 0, tally: Object.fromEntries(TALLY.map(k => [k, 0])) });
 
@@ -69,12 +69,13 @@ export class Book {
   carry() { const { v, id, n, held, live, eye } = this.pull(); return n ? { v, id, n, held, live, eye } : undefined; }
 }
 // รับรหัสย้ายของ ก่อนรวมคลัง   คืนรายชื่อของที่ยังไม่ให้เข้าคลัง เพราะโจรถืออยู่และเครื่องนี้ค้างได้ทีละชิ้น
-// สายเดียวกัน (id ตรง) เชื่อเลขรุ่นที่ใหม่กว่า รหัสเก่าจึงเอาของที่เสียไปแล้วกลับมาไม่ได้   ของที่เครื่องนี้มีอยู่แล้วแบบไม่ค้าง ไม่โดนริบ
+// สายเดียวกัน (id ตรง) เชื่อเลขรุ่นที่ใหม่กว่า รหัสเก่าจึงเอาของที่เสียไปแล้วกลับมาไม่ได้   ของที่เครื่องนี้ล่ามาเองแล้ว ไม่โดนริบ
 export function receive(book, raw, coming) {
   const s = book.pull(), had = [...book.own()], o = raw && clean(raw, book.all, [...new Set([...had, ...coming])], 1), it = o?.held?.item || o?.live?.item; if (!o || !o.n) return [];
   const adopt = n => { Object.assign(s, { n, held: o.held, live: o.live, eye: o.eye }); };
   if (o.id === s.id) { if (o.n > s.n) { adopt(o.n); book.io.set(JSON.stringify(s)); } return []; }
-  if (it && had.includes(it)) return []; if (!s.n) { s.id = o.id; adopt(o.n); book.io.set(JSON.stringify(s)); return []; }
+  if (it && had.includes(it) && !START.includes(it)) return []; // ชิ้นเริ่มต้นมีทุกเครื่องอยู่แล้ว ถ้าค้างก็ต้องค้างตามมา
+  if (!s.n) { s.id = o.id; adopt(o.n); book.io.set(JSON.stringify(s)); return []; }
   if (!it) return []; if (s.held || s.live) return [it]; const n = s.n + 1; s.held = o.held && { ...o.held, no: n }; s.live = o.live; s.n = n; book.io.set(JSON.stringify(s)); return [];
 }
 

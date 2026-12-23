@@ -48,6 +48,7 @@ test('ย้ายเครื่อง: เครื่องปลายทา
   const s = loot(1, 2); s.own = [...own]; const a = tab(box(), s.own); lose(a, a.place('seal', O, RUN)); const n = loot(1, 8), b = tab(box(), n.own, 50); lose(b, b.place('cam', O, RUN)); const g = unpack(pack(s, a.carry()), ALL), wait = receive(b, g.bet, g.own); assert.deepEqual(wait, ['seal']); assert.deepEqual(b.gone, ['cam']);
   const c = tab(box(), [...own], 60); receive(c, g.bet, g.own); assert.deepEqual(c.gone, [], 'มีอยู่แล้วไม่ค้าง ไม่โดนริบ');
 });
+test('ย้ายเครื่อง: ชิ้นเริ่มต้นที่เสียไป ย้ายไปเครื่องใหม่ก็ยังอยู่กับโจร', () => { const s = loot(1, 2), a = tab(box(), s.own); lose(a, a.place('amp', O, RUN)); const g = unpack(pack(s, a.carry()), ALL), b = tab(box(), [...START], 50); assert.deepEqual(receive(b, g.bet, g.own), []); b.pull(); assert.deepEqual(b.gone, ['amp']); });
 test('รหัสรุ่นก่อนยังใช้ได้ และรหัสที่ส่วนเดิมพันเสียก็ยังได้ของ', () => { const s = loot(1, 2); s.own = [...own]; for (const x of [undefined, 5, { v: 1, n: 3, held: { item: 'zzz' } }, { v: 1, n: 'x' }]) { const g = unpack(pack(s, x), ALL), b = tab(box(), [...START]); assert.deepEqual(receive(b, g.bet, g.own), []); assert.ok(g.own.includes('seal')); assert.deepEqual(b.gone, []); } });
 
 test('คืนเดียวกันตัดที่ตีห้า', () => { const t = Date.UTC(2026, 0, 5, 22), z = 0; assert.equal(evening(t, z), evening(t + 4 * 36e5, z)); assert.notEqual(evening(t, z), evening(t + 8 * 36e5, z)); });

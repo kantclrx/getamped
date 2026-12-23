@@ -21,7 +21,7 @@ export class Bet {
   ask() {
     const r = this.t.run; if (!this.may(r)) return this.t.gate(); const two = pair(this.t.s.own, ALL, r.offer); this.book.asked(); this.pick = '';
     $('b2-foe').src = this.h.pic(r.offer.item, THIEF, this.t.hid(r.offer.item) ? INK : ''); $('b2-prize').innerHTML = two.map(k => `<img alt="" src="${this.h.pic(k, THIEF, INK)}">`).join('');
-    $('b2-win').textContent = two.length > 1 ? 'ได้เปิดสมุดโจร เห็นตัวเป้าต่อไปสองชิ้น แล้วเลือกเองว่าจะล่าชิ้นไหน' : 'ได้เปิดสมุดโจร เห็นตัวเป้าชิ้นสุดท้าย';
+    $('b2-win').textContent = two.length > 1 ? 'ได้เปิดสมุดโจร เห็นตัวเป้าต่อไปสองชิ้น เลือกเองได้' : 'ได้เปิดสมุดโจร เห็นตัวเป้าชิ้นสุดท้าย';
     $('b2-pick').innerHTML = this.t.s.own.map(k => this.t.card(k, 'b2-pick', false)).join(''); $('b2-yes').disabled = true; $('b2-yes').textContent = 'เลือกของที่จะวาง'; this.t.only('bet'); $('b2-no').focus({ preventScroll: true });
   }
   place() { const r = this.t.run, k = this.book.place(this.pick, r.offer, { ...r, level: r.rooms[r.at].level }); if (k) { r.bet = k; r.item = this.pick; this.h.snd('charged'); } this.t.gate(); }
