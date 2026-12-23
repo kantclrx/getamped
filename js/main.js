@@ -83,7 +83,7 @@ function quiet(fn) {
 }
 
 // เครื่องมือที่ไฟล์ภาพของแต่ละชิ้นใช้ได้
-const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tip: e => fakeTip(e), tag: (...a) => tag(...a), call: (...a) => call(...a) };
+const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }, shake: v => shake(v), buzz: p => buzz(p), flash: l => flashFrames(l), lines(v, fall = 2) { fx.lines.v = v; fx.lines.fall = fall; }, tip: e => fakeTip(e), tag: (...a) => tag(...a), warn: (...a) => warn(...a), call: (...a) => call(...a) };
 let dropTold = 0;
 const EV = {
   // ของที่ตกจากรอยแยก
@@ -188,9 +188,12 @@ const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, 
 let comboT, last_ = {};
 function pop(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function count(e) { if (e.combo < 2) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
-function call(text, small = 0, delay = 0) { const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); }
+// คำเตือนที่เกี่ยวกับตัวเราโดยตรง (ฉากกำลังเล็งเรา) ชนะข้อความอื่นทั้งหมดครู่หนึ่ง ข้อความกลางจอรอขึ้นทีหลัง   จบยกแล้วไม่ต้องรอ
+let urgent = 0, later = null;
+function warn(e, text) { urgent = 0; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); tagT = urgent = 1.3; }
+function call(text, small = 0, delay = 0) { if (urgent > 0 && w.phase === 'fight') { later = [text, small, delay]; return; } const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); }
 const tagP = new V(); let tagT = 0, tagW = 0;
-function tag(e, text, good) { tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
+function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight') return; $('tag').style.animationDuration = ''; tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
 function hud() {
@@ -388,7 +391,8 @@ function advance(dt) {
   // impact frame: เปลี่ยนสีทั้งโลกแวบเดียว โดยไม่ต้องวาดภาพซ้ำ
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
-  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, at = Math.min(tagW, W / 2); $('tag').style.transform = `translate(${clamp((pos.x + 1) * W / 2, at, W - at).toFixed(1)}px,${clamp((1 - pos.y) * 50, 18, 80)}vh) translateX(-50%)`; }
+  if (urgent > 0 && ((urgent -= dt) <= 0 || w.phase !== 'fight')) { urgent = 0; if (later) call(...later); later = null; }
+  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, at = Math.min(tagW, W / 2); $('tag').style.transform = `translate(${clamp((pos.x + 1) * W / 2, at, Math.max(at, (urgent > 0 ? .7 : 1) * W - at)).toFixed(1)}px,${clamp((1 - pos.y) * 50, 18, 80)}vh) translateX(-50%)`; }
   if (playing) hud();
 }
 function draw() { gl.render(scene, cam); }

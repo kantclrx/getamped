@@ -1,11 +1,11 @@
 // บอตกับของตกในสนาม: แย่งไหม ใช้ตอนไหน หลบยังไง   เห็นช้าเท่าที่บอตเห็นทุกอย่าง   คืน true = ตัดสินใจแล้ว
-import { MOVES } from './sim.js'; import { held, puffed, belled, FALL, REACH, FIST, LEAK, SEAT, SONG, PUFF, COVER } from './drops.js'; import { slotsOf } from './moves.js';
-export function dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
-  const D = w.drop; if (!D || w.phase !== 'fight') return false; const free = !['down', 'rise', 'air', 'fall', 'ledge'].includes(s.st), cx = -me.x / (r || 1), cz = -me.z / (r || 1), or = Math.hypot(o.x, o.z);
+import { MOVES } from './sim.js'; import { held, puffed, belled, FALL, REACH, FIST, LEAK, SEAT, SONG, PUFF, COVER } from './drops.js'; import { slotsOf } from './moves.js'; import { eyes } from './maps.js';
+export function dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, hx: cx, hz: cz, ux, uz, R, go }) {
+  const D = w.drop; if (!D || w.phase !== 'fight') return false; const free = !['down', 'rise', 'air', 'fall', 'ledge'].includes(s.st), or = eyes.rad(w, o.x, o.z);
   const once = (k, key, p) => { const m = b.gifts ||= {}; if (m[k]?.[0] !== key) m[k] = [key, R() < p]; return m[k][1]; }; // ตัดสินใจครั้งเดียวต่อเหตุการณ์
   // อยู่ในระฆัง: เดินไปหาเขาแล้วตีจากข้างใน   ถ้าเขากำลังง้างหนักใส่ ตีก่อน
   const bell = belled(w, me); if (bell) { const heavy = s.st === 'atk' && MOVES[s.move].kind === 'skill' && s.t < (MOVES[s.move].from || 0); if (COVER - bell.t > L.see && ((d < 1.9 && R() < L.rate * 2) || (heavy && d < 2.6 && R() < L.parry))) q.atk = true; go(nx, nz); return true; }
-  const puff = puffed(w, me); if (puff) { if (puff.t < LEAK * (.5 + L.spice * .6)) { const k = d < 3.4 ? 1 : 0; go(k ? -nx : me.x / (r || 1), k ? -nz : me.z / (r || 1)); if (r > w.R - 1.6) go(me.x / r, me.z / r); return true; } if (d > 1.4) { go(nx, nz); return true; } return false; } // ใกล้หมด: หันก้นใส่เขา หรือหันก้นเข้ากลาง
+  const puff = puffed(w, me); if (puff) { if (puff.t < LEAK * (.5 + L.spice * .6)) { const k = d < 3.4 ? 1 : 0; go(k ? -nx : ux, k ? -nz : uz); if (r > w.R - 1.6) go(ux, uz); return true; } if (d > 1.4) { go(nx, nz); return true; } return false; } // ใกล้หมด: หันก้นใส่เขา หรือหันก้นเข้ากลาง
   // เพลงเล่นอยู่: ไปหาเก้าอี้ว่างที่ใกล้สุด ไม่ว่างก็ไล่คนที่นั่งอยู่
   const G = D.song; if (G && SONG - G.t > L.see) {
     const at = G.c.find(c => c.by === me.id); if (at) { const x = at.x - me.x, z = at.z - me.z; if (d < 1.7 && free) { if (R() < L.rate * 1.6) q.atk = true; else if (s.st === 'atk' && R() < L.block) b.held = 10; } if (Math.hypot(x, z) > SEAT * .5) go(x, z); else if (d < 1.7) return !!q.atk || b.held > 0; return true; }

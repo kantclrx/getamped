@@ -197,7 +197,7 @@ function plan(w, id, b, level) {
     else if (x < L.parry + .35) { b.plan = 'back'; b.until = w.tick + 20; }
   }
   if (b.held > 0) { q.guard = true; return q; }
-  if (w.drop && dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, R, go })) return q;
+  if (w.drop && dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
 
   // ใกล้ขอบ กลับเข้ากลางก่อน
   if (r > w.R - 1.7 && ux * nx + uz * nz < 0 && R() < .8) { const sx = nz * b.strafe, sz = -nx * b.strafe; go(hx * .8 + sx * .6, hz * .8 + sz * .6); if (d < 2 && R() < L.rate) q.atk = true; return q; }

@@ -26,7 +26,7 @@ const weight = o => braced(o) ? 0 : o.y > .1 ? 1.5 : o.st === 'atk' ? .5 : 1;
 function put(k, s) { if (k.s.length >= MAXS + 3) k.s.shift(); k.s.push({ x: 0, z: 0, y: 0, vx: 0, vz: 0, p: 1, n: 0, st: 0, t: 0, by: -1, ...s }); }
 function lose(S, f, n) { const k = f.k, M = S.Math; for (let i = 0; i < n && k.a.length; i++) { const a = f.face + 2.1 + i * 2.1, c = k.a.pop(); put(k, { x: f.x, z: f.z, y: 1, vx: M.sin(a) * 4, vz: M.cos(a) * 4, p: c % 2 ? 1 : -1, n: c >> 1, st: 3, by: f.id }); } }
 // แรงประจำตัวเบาๆ ไม่ดันใครตกขอบ ต้องโดนเด้งหรือโดนตีเท่านั้นถึงตก
-function nudge(S, w, p, x, z) { const r = S.hyp(p.x + x, p.z + z); if (r > w.R - .5 && r > S.hyp(p.x, p.z)) return; p.x += x; p.z += z; }
+function nudge(S, w, p, x, z) { const r = S.rad(w, p.x + x, p.z + z); if (r > w.R - .5 && r > S.rad(w, p.x, p.z)) return; p.x += x; p.z += z; }
 function stagger(S, o, n, react = 'gut') { S.set(o, 'hurt'); o.stun = n; o.react = react; o.vx = o.vz = 0; o.landed = false; }
 
 // ฉากสาธิต: เขาติดขั้วเดียวกับเราอยู่แล้ว (เหมือนเพิ่งโดนตี)   s = -1 คือขั้วต่าง

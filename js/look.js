@@ -9,7 +9,7 @@ export const shared = {
   uMood: { value: 0 }, uIce: { value: 0 }, uLo: { value: new T.Color('#160a33') }, uMi: { value: new T.Color('#6a2c8a') }, uHi: { value: new T.Color('#ffb27a') }, // ย้อมสีฉากตามห้องที่ล่า ไม่ย้อมตัวคน
 };
 // พื้นสนามที่เห็นอยู่ตอนนี้ (ground.view.js ใส่ให้ทุกเฟรม)   ลายบนพื้นถาม ground(xz) ได้: ลบ = มีพื้น บวก = เลยขอบไปกี่เมตร
-export const PIECES = 16; Object.assign(shared, { uGn: { value: 0 }, uG: { value: Array.from({ length: PIECES * 3 }, () => new T.Vector4()) } });
+export const PIECES = 20; Object.assign(shared, { uGn: { value: 0 }, uG: { value: Array.from({ length: PIECES * 3 }, () => new T.Vector4()) } });
 export const GROUND = `
 uniform int uGn; uniform vec4 uG[${PIECES * 3}];
 float piece(int i, vec2 p, out vec2 q){ vec4 A = uG[i * 3], B = uG[i * 3 + 1]; vec2 d = p - A.xy; q = vec2(d.x * B.z - d.y * B.y, d.x * B.y + d.y * B.z);
