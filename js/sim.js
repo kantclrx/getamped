@@ -575,4 +575,6 @@ function touchHit(w, f, o, m, x, z, dx, dz) {
 }
 const inside = (w, x, z, pad = .4) => { const r = hyp(x, z), l = Math.min(1, (w.R - pad) / (r || 1)); return [x * l, z * l]; };
 // เครื่องมือที่ไฟล์ของแต่ละชิ้นใช้ได้
-const S = { many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, ticks };
+// ชิ้นไหนก็ถามได้: ของเราที่ลอยอยู่ตรงนี้ถูกหยุดเวลาไว้ไหม / ของที่คนนี้ปล่อยไปแล้วกำลังบินอยู่ (นอกจาก w.shots กับลำโพง)
+const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.(S, w, o, x, z)), flying = (w, f) => KIT(f)?.flying?.(f) || [];
+const S = { still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, ticks };

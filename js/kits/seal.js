@@ -146,13 +146,14 @@ export default {
       if (t >= m.len) S.set(f, 'idle'); return true;
     }
   },
+  flying: f => f.k.m.filter(p => p[4] === 0).map(p => ({ x: p[0], z: p[1], back() { p[4] = 2; p[2] *= -12; p[3] *= -12; p[5] = 0; } })),
   tick(S, w, f) {
     const k = f.k; if (k.o > 0) k.o--;
     if (k.l.length && !(f.st === 'atk' && f.move === 'seal_u')) { k.l = []; k.u = 0; S.emit(w, 'seal.snap', { id: f.id, x: f.x, z: f.z }); }
     if (!(f.st === 'atk' && WARPS.includes(f.move))) k.to = -1;
     if (k.tag > 0) { const o = w.f[k.by]; if (--k.tag === 0 || !o || o.out) { k.tag = 0; k.by = -1; S.emit(w, 'seal.peel', { id: f.id, x: o ? o.x : f.x, z: o ? o.z : f.z }); } }
     for (const p of k.m) {
-      p[5]++;
+      if (p[4] === 0 && S.still(w, f, p[0], p[1])) continue; p[5]++;
       if (p[4] === 0) {
         p[0] += p[2] * V / S.HZ; p[1] += p[3] * V / S.HZ;
         for (const e of S.foes(w, f)) {
