@@ -3,8 +3,11 @@
 // - เรียกแล้วมันบินมาหา "ที่ที่เรายืนอยู่ตอนนี้" เราจึงเดินเลือกแนวขากลับได้   ร้อนแล้วต้องกดรับให้ทัน ไม่งั้นโดนลากไปทั้งตัว
 // - ใครยืนในวงตอนเรียก โดนสายพันแล้วหมุนเป็นลูกข่าง ไม่เลือกว่าใคร เจ้าของก็ด้วย
 // - มันหลงของเงา: กันตอนมันเกือบถึงตัว มันเห็นเงาตัวเองในการ์ด ตื่นเต้นบินกลับไปชนเจ้าของ
-export const ARM = 0, OUT = 1, RING = 2, HOME = 3, DIZZY = 4; // มังกรอยู่ไหน: บนแขน / พุ่งไป / วนไล่หาง / บินกลับ / นอนเวียนหัว
+export const ARM = 0, OUT = 1, RING = 2, HOME = 3, DIZZY = 4, RIDE = 5; // มังกรอยู่ไหน: บนแขน / พุ่งไป / วนไล่หาง / บินกลับ / นอนเวียนหัว / ให้เราขี่อยู่
 export const LAP = 40, LAPS = 3, WIDE = 1.15, FLY = 26, LONG = 5.4, HOLD = 14, GLINT = 9, NAP = 110, PRAISE = 28, VAIN = 84, BIG = 92, BITE = 1.55, KEEN = 22; // วนรอบละกี่ tick / กี่รอบถึงเวียนหัว / วงกว้างแค่ไหน / ขาไปนานเท่าไร / สายยาวสุด / กดรับก่อนถึงได้กี่ tick / กันใหม่ๆ ไม่เกินกี่ tick / นอนนานแค่ไหน / ชมนานเท่านี้ร้อนขึ้นขั้นหนึ่ง / ชมเกินนี้ไม่ยอมไป / อัลติ / วนนานเท่านี้ถึงยอมทำงานตอนเรียก
+// ขี่มังกร: ขึ้นหลังนานแค่ไหน / วิ่งนานแค่ไหนก่อนสะบัด / กี่ tick ร้อนขึ้นขั้นหนึ่ง / อุ้มคนไปได้นานแค่ไหน / นั่งสูงแค่ไหน   ยิ่งร้อนยิ่งเร็ว ยิ่งเลี้ยวยาก ยิ่งส่าย
+export const MOUNT = 16, TRIP = 52, WARM = 17, CARRY = 46, SEAT = .95, FAST = [6.2, 7.8, 9.4], TURN = [.085, .055, .032], SWAY = [0, .022, .048];
+export const rides = f => !!f.k && f.k.st === RIDE && f.st === 'atk' && f.move === 'comet_o';
 export const loose = f => !!f.k && f.k.st !== ARM;
 export const heat = k => { const n = k.n + (k.st === RING ? (k.t / LAP | 0) : 0); return n > 2 ? 2 : n; }; // ร้อนขั้นไหน 0-2
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
@@ -34,12 +37,56 @@ function call(S, w, f) {
   home(S, w, f, n); k.v = 0; k.hits = spun; ev(S, w, 'call', f, { n });
 }
 
+/* ---------- ขี่มังกรดื้อ ----------
+   ขึ้นหลังแล้วมันพุ่งไปเอง เราได้แค่ดึงหัว ชนใครคนนั้นติดอยู่บนจมูกมันไปด้วย เขาก็ดึงหัวมันได้เหมือนกัน   มันไม่สนขอบสนาม
+   กดตีหรือสกิลอีกทีก่อนมันสะบัด = เราโดดลง มังกรพุ่งต่อ (คนที่ติดอยู่ปลิวไปทางนั้น)   ไม่กด = ร่วงกันหมด */
+const guest = (S, w, f) => { const r = f.k.r; return r.by < 0 ? null : w.f.find(o => o.id === r.by && !o.out && o.st === 'air' && o.combo === r.c && o.hp > 0 && S.hyp(o.x - f.x, o.z - f.z) < 2.2) || null; };
+const fling = (S, w, f, o, id) => { const k = f.k, M = S.Math; k.r.by = -1; o.y = M.max(o.y, .3); S.touchHit(w, f, o, S.MOVES[id], o.x, o.z, M.sin(k.a), M.cos(k.a)); };
+// ปลิวตกจากหลังมัน: อยู่ในอากาศจนถึงพื้นแล้วก้นจ้ำเบ้า โล่งให้ตี
+function thrown(S, w, f, v, up, to) { const k = f.k, M = S.Math; f.buf.atk = f.buf.skill = f.buf.jump = 0; S.start(w, f, 'comet_p', S.NONE); f.face = k.a; f.vx = M.sin(k.a) * v; f.vz = M.cos(k.a) * v; f.vy = up; f.y = M.max(f.y, .3); const n = k.n; faint(S, w, f, k.x, k.z); ev(S, w, 'buck', f, { to, n }); }
+function hop(S, w, f) {
+  const k = f.k, M = S.Math, o = guest(S, w, f), n = k.n, v = FAST[n] * .35;
+  if (o) { fling(S, w, f, o, 'comet_e' + n); ring(S, w, f, k.x, k.z); k.n = n > 1 ? 1 : 0; } else { const a = k.a; fly(S, w, f, n); k.a = a; }
+  ev(S, w, 'hop', f, { n, to: o ? o.id : -1 });
+  f.buf.atk = f.buf.skill = 0; S.set(f, 'jump'); f.vx = M.sin(f.face) * v; f.vz = M.cos(f.face) * v; f.vy = 6;
+}
+function mount(S, w, f, q, m, u) {
+  const k = f.k, t = f.t, M = S.Math; k.g = 1; if (t === 1) { go(k, RIDE); k.n = 0; k.a = f.face; k.r = { by: -1, t: 0, c: 0, x: 0, z: 0 }; k.x = f.x; k.z = f.z; ev(S, w, 'mount', f); }
+  const turn = (a, r) => { k.a = S.wrap(k.a + M.max(-r, M.min(r, S.wrap(a - k.a)))); };
+  if (t < MOUNT) { const o = S.nearest(w, f); turn(k.d < 9 ? k.d : o ? S.dirTo(f, o) : k.a, .11); u.drag(.8); } else {
+    const n = M.min(2, (t - MOUNT) / WARM | 0); if (t === MOUNT) ev(S, w, 'ride', f); if (n > k.n) { k.n = n; ev(S, w, 'boil', f, { n }); }
+    let x = u.ix * u.mag, z = u.iz * u.mag; if (k.r.by >= 0) { x += k.r.x * .7; z += k.r.z * .7; } if (S.hyp(x, z) > .3) turn(M.atan2(x, z), TURN[n]);
+    k.a = S.wrap(k.a + M.sin((t - MOUNT) * .3) * SWAY[n]); f.vx = M.sin(k.a) * FAST[n]; f.vz = M.cos(k.a) * FAST[n];
+  }
+  f.face = k.a; f.vy = 0; f.y += (SEAT - f.y) * .16; u.move();
+  if (t > MOUNT + 6 && (f.buf.skill > 0 || f.buf.atk > 0)) { hop(S, w, f); return; }
+  if (t >= MOUNT + TRIP) shed(S, w, f);
+}
+function shed(S, w, f) { const o = guest(S, w, f); if (o) fling(S, w, f, o, 'comet_l'); thrown(S, w, f, 4.5, 4.6, o ? o.id : -1); }
+function ride(S, w, f) {
+  const k = f.k, r = k.r, M = S.Math, o = guest(S, w, f), x = M.sin(k.a), z = M.cos(k.a); if (!o) r.by = -1; k.t++;
+  if (!rides(f)) { if (o) { r.by = -1; o.vy = 2.5; } ev(S, w, 'spill', f); faint(S, w, f, f.x, f.z); return; } // คนขี่โดนตี: คนที่ติดอยู่หลุดด้วย
+  k.x = f.x + x * .5; k.z = f.z + z * .5;
+  if (o) {
+    r.t++; if (r.t > CARRY + 8) { r.by = -1; o.vy = 2.5; return; } // คนขี่โดนหยุดเวลาอยู่ คนที่ติดไม่ต้องรอ
+    const l = S.hyp(o.vx, o.vz); r.x = o.stop || l < .02 ? 0 : o.vx / M.max(.13, l); r.z = o.stop || l < .02 ? 0 : o.vz / M.max(.13, l); // แรงก้านของเขา อ่านจากความเร็วที่เขาฝืนได้ใน tick นี้
+    o.x = f.x + x * 1.05; o.z = f.z + z * 1.05; o.y = .6; o.vx = o.vy = o.vz = 0; o.face = S.wrap(k.a + M.PI); if (r.t >= CARRY && !f.stop) { shed(S, w, f); return; }
+  }
+  if (f.stop || f.t < MOUNT) return; const far = o ? 1.2 : .6; // มีคนอยู่บนจมูก ก็ยื่นไปชนได้ไกลขึ้น
+  for (const e of S.foes(w, f)) {
+    if (e === o || k.hits.includes(e.id) || e.y > 1.35 || S.safe(e) || S.hyp(e.x - f.x - x * far, e.z - f.z - z * far) > (o ? .95 : .74)) continue;
+    k.hits.push(e.id); const low = e.y < .3, got = S.touchHit(w, f, e, S.MOVES[r.by < 0 ? 'comet_i' : 'comet_f'], k.x, k.z, x, z);
+    if (got === 'block' || got === 'reflect' || got === 'absorb') { if (o) { r.by = -1; o.vy = 2.5; } ev(S, w, 'glint', f, { to: e.id }); thrown(S, w, f, 3.4, 5.4, -1); return; } // เห็นเงาตัวเองในการ์ด เบรกตัวโก่ง คนขี่ข้ามหัวเขาไป
+    if (got === 'hit' && r.by < 0 && low && e.st === 'air' && e.hp > 0 && e.combo < 4) { Object.assign(r, { by: e.id, t: 0, c: e.combo, x: 0, z: 0 }); ev(S, w, 'scoop', f, { to: e.id }); }
+  }
+}
+
 const COMET = {
   id: 'comet',
   item: { name: 'มังกรดาวหาง', style: 'สายเลี้ยงมังกร', range: 'ใกล้', quirk: 'ปล่อยไปมันวิ่งไล่หางตัวเองเป็นวง ยิ่งวนยิ่งร้อน เรียกกลับแล้วต้องรับให้ทัน ไม่งั้นโดนลาก',
     slots: { atk: 'comet_1', skill: 'comet_t', hold: 'comet_h', dash: 'comet_d', rskill: 'comet_r', jatk: 'comet_j', jskill: 'comet_o', gatk: 'comet_g', gskill: 'comet_k', ult: 'comet_u' } },
   weak: [
-    { text: 'กดกันตอนมังกรเกือบถึงตัว มันบินไปลากเจ้าของ แล้ววิ่งไปตีซ้ำ', on: ['comet_t', 'comet_c'], cue: 'กดกัน!' },
+    { text: 'กดกันตอนมังกรเกือบถึงตัว มันบินไปลากเจ้าของ แล้ววิ่งไปตีซ้ำ', on: ['comet_t', 'comet_c', 'comet_o'], cue: 'กดกัน!' },
     { text: 'มังกรวนอยู่ เขามือเปล่า รีบออกจากวงแล้ววิ่งไปตีเจ้าของ' },
     { text: 'วงมังกรใหญ่แคบลงช้าๆ วิ่งออกนอกวงให้ทันก่อนมันงับหาง', on: ['comet_u'], cue: 'วิ่งออก!' },
   ],
@@ -68,7 +115,13 @@ const COMET = {
     comet_d: { light: 1, name: 'มังกรลากวิ่ง', from: 11, to: 20, next: 99, len: 47, dmg: 9, lv: 2, reach: 1.45, step: 11, push: 5, up: 4.8, react: 'launch' },
     comet_r: { skill: 1, name: 'ควงดาว', from: 18, to: 30, next: 99, len: 52, dmg: 10, lv: 2, shape: 'round', reach: 1.9, push: 7, up: 5, react: 'spin' },
     comet_j: { light: 1, name: 'ขี่ดาวตก', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 8, shape: 'round', reach: 1.45, push: 5.5, up: 4.8, react: 'launch', drop: 1, land: 24 },
-    comet_o: { light: 1, name: 'เกาะหางลอย', air: 1, from: 99, to: 99, next: 199, len: 62, dmg: 0, land: 12, quiet: 1 },
+    comet_o: { light: 1, name: 'ขี่มังกรดื้อ', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 },
+    comet_i: light({ name: 'ติดจมูกมังกร', dmg: 2, push: 0, up: 1, react: 'launch' }),
+    comet_e0: light({ name: 'ส่งผู้โดยสาร', lv: 2, dmg: 5, push: 5, up: 4.8, react: 'launch' }),
+    comet_e1: light({ name: 'ส่งผู้โดยสารด่วน', lv: 2, dmg: 6, push: 6, up: 5, react: 'launch' }),
+    comet_e2: heavy({ name: 'ส่งผู้โดยสารดาวตก', lv: 3, dmg: 8, push: 7.2, up: 5.4, react: 'blast' }),
+    comet_l: light({ name: 'ร่วงด้วยกัน', dmg: 4, push: 4.5, up: 4.6, react: 'launch' }),
+    comet_p: light({ name: 'โดนสะบัดตก', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 32, quiet: 1, notrail: 1 }),
     comet_g: { light: 1, name: 'พันแขนกัน', parry: { win: 14, to: 'comet_g2' }, len: 44 },
     comet_g2: light({ name: 'งับสวน', lv: 2, from: 6, to: 9, next: 99, len: 34, dmg: 8, reach: 1.6, side: .85, step: 6, push: 6, up: 4.8, react: 'spin' }),
     comet_k: { skill: 1, name: 'ขดเป็นโล่', parry: { win: 14, heavy: 1, to: 'comet_k2' }, len: 47, quiet: 1 },
@@ -83,7 +136,7 @@ const COMET = {
     comet_u2: heavy({ name: 'งับหางเจอแล้ว', lv: 3, dmg: 17, push: 7.5, up: 6.8, react: 'blast' }),
   },
   // st = มังกรอยู่ไหน  x z a = ตำแหน่งกับทิศ  t = นับเวลาในช่วงนี้  n = ร้อนมาแล้วกี่ขั้น  w = ตื่นเต้นหลงเงา  v = โดนกระตุกลากกับพื้น  cx cz p = กลางวงกับมุมที่วิ่งอยู่  h = พักก่อนชนใครอีก
-  // d = ก้านชี้ทางไหน (9 = ไม่ชี้)  hits = เลขคนที่ขานี้โดนไปแล้ว  g = ลอยไปแล้วในรอบกระโดดนี้  u = อัลติ: ใคร เหลือกี่ tick กลางวงอยู่ไหน มุมไหน
+  // r = คนที่ติดไปกับเรา: ใคร นานแค่ไหน โดนตีครั้งที่เท่าไรตอนติด ก้านเขาชี้ทางไหน   d = ก้านชี้ทางไหน (9 = ไม่ชี้)  hits = เลขคนที่ขานี้โดนไปแล้ว  g = ลอยไปแล้วในรอบกระโดดนี้  u = อัลติ: ใคร เหลือกี่ tick กลางวงอยู่ไหน มุมไหน
   // คำอธิบายให้คนเล่น กับฉากสาธิต (วิธีเขียนอยู่ใน docs/kits.md)
   guide: {
     rule: 'ปล่อยมังกรไปมันจะวนไล่หางจนร้อน เรียกกลับแล้วกดตีรับให้ทัน ไม่งั้นโดนมันลาก',
@@ -94,7 +147,7 @@ const COMET = {
       comet_d: ['มังกรลากเราวิ่งชนเขาจนลอย', 'ใช้ตอนเขาอยู่ห่าง'],
       comet_r: ['จับหางมังกรเหวี่ยงรอบตัว ทะลุกัน', 'ใช้ตอนวิ่งเข้าไปแล้วเขายืนกัน หรือโดนรุม'],
       comet_j: ['ขี่มังกรพุ่งลงมาใส่เขา', 'ใช้ตอนโดดอยู่ใกล้ๆ ตัวเขา'],
-      comet_o: ['เกาะหางมังกรลอยไป กดทิศเพื่อเลี้ยว กดตีเพื่อทิ้งตัวลง', 'ใช้หนีหรือข้ามท่าของเขา'],
+      comet_o: ['ขี่มังกรพุ่งชน เขาติดไปด้วย กดสกิลอีกทีเพื่อโดดลง','ยิ่งนานยิ่งเร็วและเลี้ยวยาก ไม่โดดลงโดนสะบัดร่วง'],
       comet_g: ['ตั้งท่ารอ เขาตีมา มังกรงับสวนจนหมุน', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้'],
       comet_k: ['ตั้งท่ารอ รับได้แม้ท่าหนัก แล้วเขาหมุนเป็นลูกข่าง', 'ใช้ตอนเห็นเขาง้างสกิลใส่ใกล้ๆ'],
       comet_u: ['มังกรยักษ์วนล้อมเขา วงแคบลงเรื่อยๆ แล้วงับตรงกลาง', 'ใช้ตอนเขาล้มหรือมึนอยู่ เราอย่าเข้าไปในวง'],
@@ -106,10 +159,10 @@ const COMET = {
     },
     more: [['เรียกมังกรร้อนกลับ แล้วกดตีตอนมันเกือบถึง', 'comet_y', { gap: 3, me: '10 skill, 54-85 back, 115 skill, 138 atk', foe: '80-120 back left', set(f, o) { o.x = 1; o.z = 1.8; } }]],
     forms: [{ name: 'ตอนมังกรไม่อยู่บนแขน', how: 'กดสกิลปล่อยไปแล้ว', gap: 3, lead: '0 skill', at: 75, show: { comet_k1: { gap: 1.1, raw: 1, me: '80-120 mash', set(f) { Object.assign(f.k, { st: DIZZY, x: f.x - 1.6, z: 1, t: 0 }); } }, comet_z: { gap: 3, raw: 1, me: '0-20 run fwd, 18 atk', set(f) { Object.assign(f.k, { st: DIZZY, x: f.x + 1.4, z: .4, t: 0 }); } }, comet_q: { gap: 1.7, raw: 1, set(f) { Object.assign(f.k, { st: DIZZY, x: f.x - 1.6, z: 1, t: 0 }); } }, comet_c: { raw: 1, gap: 3, me: '10 skill, 95 skill' } } }],
-    show: { comet_t: { gap: 3, len: 150 }, comet_h: { gap: 3, me: '10-50 skill', len: 150 }, comet_r: { gap: 3, foe: '0-60 guard' }, comet_o: { gap: 2, me: '8 jump, 18 skill, 20-60 fwd, 62 atk' }, comet_u: { gap: 3, len: 190 } },
-    also: { comet_s: 'comet_y', comet_x: 'comet_y' }, // ท่าที่เกมต่อให้เอง อธิบายไว้ในข้อความของท่าไหน
+    show: { comet_t: { gap: 3, len: 150 }, comet_h: { gap: 3, me: '10-50 skill', len: 150 }, comet_r: { gap: 3, foe: '0-60 guard' }, comet_o: { gap: 3.6, me: '8 jump, 14 skill, 24-60 fwd, 66 skill', len: 170 }, comet_u: { gap: 3, len: 190 } },
+    also: { comet_p: 'comet_o', comet_s: 'comet_y', comet_x: 'comet_y' }, // ท่าที่เกมต่อให้เอง อธิบายไว้ในข้อความของท่าไหน
   },
-  state: () => ({ st: ARM, x: 0, z: 0, a: 0, t: 0, n: 0, w: 0, v: 0, cx: 0, cz: 0, p: 0, h: 0, d: 9, g: 0, hits: [], u: { by: -1, t: 0, x: 0, z: 0, p: 0, h: 0 } }),
+  state: () => ({ st: ARM, x: 0, z: 0, a: 0, t: 0, n: 0, w: 0, v: 0, cx: 0, cz: 0, p: 0, h: 0, d: 9, g: 0, hits: [], r: { by: -1, t: 0, c: 0, x: 0, z: 0 }, u: { by: -1, t: 0, x: 0, z: 0, p: 0, h: 0 } }),
   slots: f => loose(f) ? BARE : null,
   pick(S, w, f, id) {
     const k = f.k; if (id === 'comet_o' && k.g) return 'comet_j';
@@ -132,9 +185,7 @@ const COMET = {
     if (id === 'comet_y') { f.vx += (u.ix * u.mag * 2 - f.vx) * .2; f.vz += (u.iz * u.mag * 2 - f.vz) * .2; u.move(); u.clampEdge(); if (k.st === HOME) f.face = S.wrap(f.face + S.wrap(M.atan2(k.x - f.x, k.z - f.z) - f.face) * .3); if (t >= m.len) S.set(f, 'idle'); return true; }
     if (id === 'comet_x') { const v = t < 24 ? 8.2 * (1 - t / 40) : 0; if (t < 24) { f.vx = M.sin(f.face) * v; f.vz = M.cos(f.face) * v; u.move(); } else still(); if (t >= m.len) S.set(f, 'idle'); return true; } // ไม่มีขอบกั้น ลากตกได้
     if (id === 'comet_r') { u.drag(t < 12 ? .75 : .9); if (t >= 14 && t <= m.to && u.mag > .2) { f.vx += u.ix * u.mag * .7; f.vz += u.iz * u.mag * .7; } u.move(); u.clampEdge(); if (t >= m.len + f.blocked) S.set(f, 'idle'); return true; }
-    if (id === 'comet_o') { // เกาะหางลอย เอียงไปทางไหนก็ได้ กดตีเพื่อทิ้งตัว
-      k.g = 1; f.vy = t < 8 ? 3.2 : M.max(f.vy - .3, -1.5); f.vx += u.ix * u.mag * .42; f.vz += u.iz * u.mag * .42; u.drag(.93); if (t > 10 && f.buf.atk > 0) { S.start(w, f, 'comet_j', q); return true; } f.vy += 0; if (t >= m.len - 1) { S.set(f, 'jump'); return true; } return;
-    }
+    if (id === 'comet_o') { mount(S, w, f, q, m, u); return true; }
     if (id === 'comet_u') { still(); if (t === 1) { k.u.by = -1; if (k.st !== ARM) { go(k, ARM); } } if (t === m.from) COMET.cast(S, w, f); if (t >= m.len) S.set(f, 'idle'); return true; }
   },
   cast(S, w, f) { const u = f.k.u; u.t = BIG; u.p = S.Math.atan2(f.x - u.x, f.z - u.z); u.h = 12; go(f.k, OUT); f.k.x = u.x; f.k.z = u.z; S.emit(w, 'comet.wake', { id: f.id, x: u.x, z: u.z }); },
@@ -142,7 +193,7 @@ const COMET = {
   touch(S, w, f, h, m, arc) { const k = f.k; if (k.u.t > 0 || h === f || k.st !== RING && k.st !== DIZZY || k.st === DIZZY && k.t < 14 || !arc(k.x, k.z, .5)) return; const M = S.Math; ev(S, w, 'bonk', f, { to: h.id }); faint(S, w, f, k.x + M.sin(h.face) * 1.4, k.z + M.cos(h.face) * 1.4); },
   flying: f => [OUT, RING, HOME].includes(f.k.st) && !(f.k.u.t > 0) ? [{ x: f.k.x, z: f.k.z, back(S, w, f, by) { home(S, w, f, 2, true); f.k.hits.push(by.id); } }] : [],
   tick(S, w, f) {
-    const k = f.k, M = S.Math, DT = 1 / S.HZ; if (f.y <= 0) k.g = 0; if (f.stop && k.st !== HOME) return;
+    const k = f.k, M = S.Math, DT = 1 / S.HZ; if (f.y <= 0) k.g = 0; if (k.st === RIDE) { ride(S, w, f); return; } if (f.stop && k.st !== HOME) return;
     if (f.st === 'atk' && f.move === 'comet_u' && f.t < 24) { const u = k.u; if (u.by < 0) u.by = S.nearest(w, f)?.id ?? -1; const o = w.f.find(o => o.id === u.by && !o.out); if (o) { [u.x, u.z] = S.inside(w, o.x, o.z, 1.2); f.face = S.dirTo(f, o); } }
     if (k.u.t > 0) { big(S, w, f); return; } if (k.st === ARM) { if (f.st !== 'atk') k.n = 0; return; }
     if (k.st !== DIZZY && S.still(w, f, k.x, k.z)) return; k.t++; if (k.h > 0) k.h--; const near = (o, r) => S.hyp(o.x - k.x, o.z - k.z) < r && o.y < 1.1;
@@ -180,6 +231,7 @@ const COMET = {
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = k.st === ARM ? R() : 1; if (x < .09) { q.guard = q.atk = true; return true; } if (x < .13) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d < 6 && !down && s.st !== 'jump' && k.st !== HOME && R() < L.rate) { q.ult = true; return true; }
       if (k.st === ARM) {
+        if (d > 2.6 && d < 6 && !down && s.st !== 'guard' && r < w.R - .8 && R() < L.rate * L.block * L.block * 1.5 * (s.st === 'atk' || s.st === 'lower' ? .75 : .42)) { b.mount = w.tick; q.jump = true; return true; } // ขี่มังกรไปชน
         if (d > 2 && d < 4.4 && !down && r < w.R - 1.2 && R() < L.rate * (s.st === 'run' ? 1.6 : 1.1)) { b.praise = d > 3 && s.st !== 'run' && R() < .5 ? PRAISE + 2 + R() * 8 : 0; q.skill = true; return true; }
         if (down && s.st !== 'rise' && d > 1.4 && d < 3.6 && R() < L.rate * .8) { b.praise = PRAISE + 2 + R() * 6; q.skill = true; return true; } // เขาล้มอยู่ ชมมังกรรอ
         return false;
@@ -200,14 +252,29 @@ const COMET = {
       if (d < 2.6 && d > 1.3 && k.st === ARM && R() < L.rate * .2) { q.jump = true; return true; } void open;
       return false;
     },
-    atk({ w, me, q, b, s, d }) {
-      const k = me.k; if (me.move === 'comet_t' && me.t < 13) q.skillHeld = b.praise > 0; if (me.move === 'comet_h') q.skillHeld = me.t < b.praise && !(d < 2 && s.st === 'atk');
+    air({ w, me, q, b, nx, nz, go }) { if (!b.mount || w.tick - b.mount > 12 || me.k.st !== ARM) return false; if (me.t > 2) q.skill = true; go(nx, nz); return true; },
+    atk({ w, me, q, b, s, d, r, L, R, go }) {
+      const k = me.k;
+      if (me.move === 'comet_o') { // ได้คนมาแล้วพาไปขอบ โดดลงก่อนมันสะบัด   ยังไม่ได้ก็หันหาเขา อย่าให้ตกเอง
+        if (b.trip !== me.seq) { b.trip = me.seq; b.mount = 0; b.off = R() < L.combo ? MOUNT + TRIP - 3 - R() * 12 : 999; }
+        const e = r || 1, x = Math.sin(k.a), z = Math.cos(k.a), out = (me.x * x + me.z * z) / e, sx = s.x - me.x, sz = s.z - me.z, l = Math.hypot(sx, sz) || 1, past = sx * x + sz * z < 0;
+        if (k.r.by >= 0) { go(me.x / e, me.z / e); if (r > w.R - .5 && out > .3 || me.t >= b.off) q.skill = true; }
+        else { if (r > w.R - 2.2 && out > .2) go(-me.x / e, -me.z / e); else go(sx / l, sz / l); if (s.st === 'guard' && !past && l < 2.6 && b.wise !== me.seq) { b.wise = me.seq; if (R() < L.block) b.off = 0; } if (me.t > MOUNT + 8 && (past && l > 1.6 && R() < .15 || r > w.R - .5 && out > .2 || me.t >= b.off)) q.skill = true; }
+        return;
+      } if (me.move === 'comet_t' && me.t < 13) q.skillHeld = b.praise > 0; if (me.move === 'comet_h') q.skillHeld = me.t < b.praise && !(d < 2 && s.st === 'atk');
       if (me.move === 'comet_t' && k.st === OUT) { const x = s.x - k.x, z = s.z - k.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } void w;
       if (me.move === 'comet_c') { const e = Math.hypot(s.x, s.z) || 1; if (e > 3) { q.x = s.x / e; q.z = s.z / e; } }
     },
     fear(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k; if (k.u.t > 0) { // มังกรใหญ่: วิ่งออกก่อนวงแคบ
         const x = me.x - k.u.x, z = me.z - k.u.z, l = Math.hypot(x, z) || 1; if (b.big !== o.seq) { b.big = o.seq; b.brave = R() < L.block + .25; } if (b.brave && l < span(k.u.t) + .9) { const e = r > w.R - 1.6 ? 1 : 0; go(x / l - me.x / (r || 1) * e + nz * .3, z / l - me.z / (r || 1) * e - nx * .3, true); return true; } return false;
+      }
+      if (s.st === 'atk' && s.move === 'comet_p' && d < 4.5) { go(nx, nz, d > 2); if (d < 1.8 && (o.landed || o.y < .5)) q.atk = true; return true; } // เขาโดนสะบัดตก รีบเข้าไปตี
+      if (k.st === RIDE) { // เห็นเขาขี่มา: กันให้มันเห็นเงา หลบออกข้าง หรือชกคนขี่
+        if (s.move !== 'comet_o' || k.r.by >= 0) return false; const x = me.x - o.x, z = me.z - o.z, l = Math.hypot(x, z) || 1, a = Math.sin(k.a) * x / l + Math.cos(k.a) * z / l, eta = Math.max(0, MOUNT - k.t) + (l - 1.4) / FAST[k.n] * 60;
+        if (b.rk !== o.seq) { b.rk = o.seq; const p = R(), g = L.block * .8; b.rd = p < g ? 1 : p < g + (1 - g) * .55 ? 2 : p < g + (1 - g) * .75 ? 3 : 0; b.ro = (R() - .5) * 12; b.rs = R() < .5 ? 1 : -1; }
+        if (a < .5 || l > 5.5) return false;
+        if (b.rd === 1) { if (eta < 9 + b.ro) { q.guard = true; b.held = 14; } return true; } if (b.rd === 2 && eta < 36) { go(z / l * b.rs, -x / l * b.rs, true); return true; } if (b.rd === 3 && l < 2.3) { q.atk = true; return true; } return false;
       }
       if (k.st === ARM || k.t < L.see * .5) return false; const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || 1;
       if ((k.st === OUT || k.st === HOME && !k.w && !k.v) && !k.hits.includes(me.id)) { // กันตอนมันเกือบถึงตัว
