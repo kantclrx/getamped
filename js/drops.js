@@ -35,10 +35,10 @@ export const THINGS = {
 const KEYS = Object.keys(THINGS), TYPES = [...new Set(KEYS.map(k => THINGS[k].type))];
 // tick: เตือนก่อนตก นอนได้ ถือได้ พักก่อนหยิบใหม่   เมตร: ระยะหยิบ ระยะหมัด
 export const FALL = 180, LIE = 480, HOLD = 300, REST = 20, REACH = 1.1, FIST = 1.7;
-export const PUFF = 360, LEAK = 60, FAT = 1.2, COVER = 150, SHAKE = 30, SPARE = 360, WAVE = 2.3, SONG = 240, SEAT = .8, RINGS = 3; // ซาลาเปา ระฆัง เก้าอี้
+export const PUFF = 360, LEAK = 60, FAT = 1.2, COVER = 150, SHAKE = 30, SPARE = 360, WAVE = 2.3, SONG = 240, SEAT = .8; // ซาลาเปา ระฆัง เก้าอี้
 const FIRST = 540, EVERY = 840, JIT = 120, SLIM = 5.4; // ชิ้นแรก ห่างกัน บวกอีกไม่เกิน และสนามแคบกว่านี้ไม่มีของใหม่
-/* ---------- พื้น: ถามที่เดียว ฉากที่ไม่เป็นวงกลมเปลี่ยนแค่สองบรรทัดนี้ ---------- */
-export const floor = (S, w, x, z, pad = 0) => S.rad ? S.rad(w, x, z) <= w.R - pad : hyp(x, z) <= w.R - pad;
+/* ---------- พื้น: ถามจาก maps.js ผ่าน S ที่เดียว ---------- */
+export const floor = (S, w, x, z, pad = 0) => S.rad(w, x, z) <= w.R - pad, near = (S, w, x, z, pad) => floor(S, w, x, z, pad) ? [x, z] : floor(S, w, 0, 0, pad) ? [0, 0] : S.inside(w, x, z, pad); // ไม่มีพื้นแล้ว = ลงกลางแทน กลางก็ไม่มี = ที่ใกล้สุด
 const calm = (S, w, x, z) => floor(S, w, x, z, 1.1) && !S.hot?.(w, x, z); // hot = ฉากกำลังเล็งจุดนี้อยู่ ไม่เตือนสองอย่างซ้อนกัน
 // เลขสุ่มที่ทุกเครื่องได้ตรงกัน มาจากเลขประจำตา ยก และลำดับชิ้นเท่านั้น
 const dice = (w, i) => { let h = (w.drop.s * 31 + w.round * 977 + i * 7919) % 2147483647; for (let k = 0; k < 4; k++) h = (h * 48271 + 11) % 2147483647; return h / 2147483647; };
@@ -51,7 +51,7 @@ const alive = w => w.f.filter(f => !f.out);
 function spot(S, w, n) {
   const all = alive(w), avg = all.reduce((a, f) => a + f.hp, 0) / all.length; let best = null, bs = 1e9;
   for (let i = 0; i < 8; i++) {
-    const a = dice(w, n * 20 + 2 + i * 2) * 6.283185307, r = Math.min(4, w.R * .6) * Math.sqrt(dice(w, n * 20 + 3 + i * 2)), x = Math.sin(a) * r, z = Math.cos(a) * r; if (!calm(S, w, x, z)) continue;
+    const a = dice(w, n * 20 + 2 + i * 2) * 6.283185307, r = w.R * (.28 + .42 * Math.sqrt(dice(w, n * 20 + 3 + i * 2))), x = Math.sin(a) * r, z = Math.cos(a) * r; if (!calm(S, w, x, z)) continue;
     let lo = 1e9, hi = -1e9; for (const f of all) { const d = hyp(f.x - x, f.z - z) - Math.max(-.6, Math.min(.6, (f.hp - avg) * .02)); lo = Math.min(lo, d); hi = Math.max(hi, d); } const s = hi - lo + i * .001; if (s < bs) { bs = s; best = [x, z]; }
   }
   return best;
@@ -62,7 +62,7 @@ export const puffed = (w, f) => has(w, f, 'bun'), belled = (w, f) => has(w, f, '
 const LOSE = ['hurt', 'air', 'stun', 'down', 'fall', 'ledge', 'climb', 'spawn'], OFF = ['air', 'stun', 'down', 'fall', 'ledge', 'climb', 'spawn'];
 const lay = (S, w, o, x, z) => { o.by = -1; o.t = 0; if (floor(S, w, x, z, .1)) Object.assign(o, { st: 'lie', x, z, rest: REST }); else o.st = 'gone'; };
 // หลุดมือ = กระเด้งเข้าหากลางสนาม ใครหนีไปถือริมขอบแล้วโดนตี ของกลับไปหาคนอื่น
-const spill = (S, w, o, f) => { const r = hyp(f.x, f.z) || 1, k = Math.max(0, Math.min(r, w.R - .4) - 1.5) / r; lay(S, w, o, f.x * k, f.z * k); };
+const spill = (S, w, o, f) => { const [x, z] = S.inside(w, f.x, f.z, .4), [a, b] = S.home(w, x, z), k = Math.min(1.5, S.rad(w, x, z)); lay(S, w, o, x + a * k, z + b * k); };
 const drop = (w, e) => { w.drop.fx = w.drop.fx.filter(x => x !== e); };
 const unbell = (S, w, e) => { drop(w, e); w.drop.fx.push({ k: 'spare', by: e.by, t: SPARE, s: 0, hits: [] }); const f = w.f[e.by]; S.emit(w, 'dropoff', { id: e.by, x: f.x, z: f.z, y: f.y }); };
 const rocket = (S, w, f) => { const a = f.face; S.start(w, f, 'dr_p', { ...S.NONE }); f.face = a; f.vx = f.vz = 0; f.y = 0; f.vy = 0; S.emit(w, 'dropleak', { id: f.id, x: f.x, z: f.z, dx: -Math.sin(a), dz: -Math.cos(a) }); };
@@ -93,8 +93,8 @@ export function act(S, w, f, m) {
   o.st = 'gone';
   if (m.act === 'eat') { D.fx.push({ k: 'bun', by: f.id, t: PUFF, s: 0, hits: [] }); S.emit(w, 'dropeat', { id: f.id, x: f.x, z: f.z, what: o.k }); }
   else if (m.act === 'song') { // เก้าอี้น้อยกว่าคนหนึ่งตัว ห่างกลางเท่ากันหมด ไม่มีตัวไหนเป็นของคนเปิด
-    const n = Math.max(1, alive(w).length - 1), r = n < 2 ? 0 : Math.min(3, w.R * .6), a0 = dice(w, 7000 + D.n) * 6.283185307, c = [];
-    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283185307, at = [r, r * .5, 0].find(r => floor(S, w, Math.sin(a) * r, Math.cos(a) * r, .5)); if (at !== undefined) c.push({ x: Math.sin(a) * at, z: Math.cos(a) * at, by: -1 }); }
+    const n = Math.max(1, alive(w).length - 1), r = n < 2 ? 0 : Math.min(3, w.R * .6), a0 = dice(w, 7000 + D.n) * 6.283185307, c = [], [cx, cz] = near(S, w, 0, 0, .6);
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283185307, at = [r, r * .5, 0].find(r => floor(S, w, cx + Math.sin(a) * r, cz + Math.cos(a) * r, .5)); if (at !== undefined && (at || !i)) c.push({ x: cx + Math.sin(a) * at, z: cz + Math.cos(a) * at, by: -1 }); }
     if (c.length) { D.song = { by: f.id, t: SONG, c }; S.emit(w, 'dropsong', { id: f.id, x: f.x, z: f.z, n: c.length }); }
   }
   return false;
@@ -111,13 +111,14 @@ export function meet(S, w, f, o, m, dx, dz, far) {
   hurt(d); S.gain(f, d * 1.7); S.gain(o, d * 1.2); if (light) { back(5); o.vx += dx * 1.5; o.vz += dz * 1.5; S.emit(w, 'dropboing', { ...at, dmg: d }); return true; }
   drop(w, p); if (o.y > .3) return false; o.stop = 7; if (!far) f.stop = Math.max(f.stop, 7); S.emit(w, 'dropburst', { ...at, dmg: d }); rocket(S, w, o); return true;
 }
+export const carry = (w, move) => { for (const o of w.drop.on) if (o.st === 'warn' || o.st === 'lie') move(o); for (const c of w.drop.song?.c || []) move(c); }; // พื้นขยับ ของที่อยู่บนพื้นไปด้วย
 export function tickDrops(S, w) {
   const D = w.drop; if (w.phase !== 'fight') { D.on = []; D.fx = []; D.song = null; return; }
   // ประกาศชิ้นใหม่   สนามแคบแล้วไม่มีของใหม่ ช่วงตัดสินจึงไม่มีดวง
   if (w.time === when(w, D.n)) { const n = D.n++, p = w.R > SLIM && D.on.length < (alive(w).length > 5 ? 2 : 1) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
   for (const o of D.on) {
     o.t++; if (o.rest > 0) o.rest--; const bye = (x, z, y = .3) => { o.st = 'gone'; S.emit(w, 'dropgone', { x, y, z, what: o.k, n: o.n }); };
-    if (o.st === 'warn') { if (o.t >= FALL) { const ok = floor(S, w, o.x, o.z, .3); lay(S, w, o, ok ? o.x : 0, ok ? o.z : 0); o.rest = 0; if (o.st === 'lie') S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } } // พื้นตรงนั้นหายไปแล้ว = ลงกลางแทน
+    if (o.st === 'warn') { if (o.t >= FALL) { lay(S, w, o, ...near(S, w, o.x, o.z, .3)); o.rest = 0; if (o.st === 'lie') S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } } // พื้นตรงนั้นหายไปแล้ว = ลงกลางแทน
     else if (o.st === 'held') { const f = w.f[o.by]; o.x = f.x; o.z = f.z; if (f.out || o.t > HOLD) bye(f.x, f.z, f.y + 1); else if (LOSE.includes(f.st)) { S.emit(w, 'droplost', { x: f.x, y: f.y + 1, z: f.z, what: o.k, n: o.n }); spill(S, w, o, f); } }
     else if (o.st === 'fly') { const s = w.shots.find(s => s.n === o.sh); if (s) { o.x = s.x; o.z = s.z; } else if (o.u < (THINGS[o.k].keep || 0) && floor(S, w, o.x, o.z, .1)) { lay(S, w, o, o.x, o.z); S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } else bye(o.x, o.z); }
     else if (o.st === 'lie') {
@@ -152,3 +153,5 @@ export const fitsDrop = (d, n) => d === undefined || keys(d, 5) && int(d.s, 0, 2
   d.on.every(o => keys(o, 10) && Object.hasOwn(THINGS, o.k) && ['warn', 'lie', 'held', 'fly'].includes(o.st) && int(o.n, 0, 999) && int(o.t, 0, 1e4) && int(o.rest, 0, 99) && int(o.u, 0, 9) && int(o.sh, 0, 1e9) && int(o.by, -1, n - 1) && (o.st === 'held') === (o.by >= 0) && num(o.x) && num(o.z)) && once(d.on.filter(o => o.by >= 0).map(o => o.by)) &&
   d.fx.every(e => keys(e, 5) && ['bun', 'bell', 'spare'].includes(e.k) && int(e.by, 0, n - 1) && int(e.t, 0, PUFF) && int(e.s, -60, SHAKE) && list(e.hits, n) && e.hits.every(h => int(h, 0, n - 1))) && once(d.fx.map(e => e.k + e.by)) &&
   (d.song === null || keys(d.song, 3) && int(d.song.by, 0, n - 1) && int(d.song.t, 1, SONG) && list(d.song.c, 7) && d.song.c.length > 0 && d.song.c.every(c => keys(c, 3) && num(c.x) && num(c.z) && int(c.by, -1, n - 1)));
+// ลายนิ้วมือของกติกาในไฟล์นี้: เครื่องคนละรุ่นจะได้ไม่จับคู่กัน
+export const dropsKey = () => [THINGS, FALL, LIE, HOLD, REST, REACH, FIST, PUFF, LEAK, FAT, COVER, SHAKE, SPARE, WAVE, SONG, SEAT, FIRST, EVERY, JIT, SLIM].map(v => JSON.stringify(v)).join() + [floor, near, calm, dice, kindOf, spot, lay, spill, unbell, rocket, verb, steer, act, meet, carry, tickDrops].map(String).join('');
