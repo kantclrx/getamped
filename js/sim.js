@@ -1,6 +1,6 @@
 // กติกาการต่อสู้ล้วนๆ ไม่มีภาพ ไม่มีเสียง เดินทีละ 1/60 วินาที
 // แยกไว้เพื่อให้ทดสอบอัตโนมัติได้ และย้ายไปรันบนเซิร์ฟเวอร์ได้ในด่าน 2
-import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } from './kits/index.js';
+import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import * as DROP from './drops.js';
 export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
@@ -22,9 +22,10 @@ const mk = (id, item) => ({
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
 
-export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0 } = {}) { // map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
+export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
   const w = { tick: 0, seed, map: isMap(map) ? map : HOME, salt, mem: null, events: [], practice, R: ARENA, time: 0, phase: 'ready', pt: 0, round: 1, wins: items.map(() => 0), winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], shotN: 0, f: items.map((it, i) => mk(i, it)) };
   if (law) Object.assign(w, { law, gust: null, rocks: [], sly: 0 }); // มีเฉพาะห้องล่า
+  if (drops && !practice && !law) w.drop = DROP.freshDrop(salt || seed);
   place(w); return w;
 }
 function place(w) {
@@ -34,7 +35,7 @@ function place(w) {
   fresh(w);
 }
 const settleIn = (w, f, i, n) => { const p = spawn({ ...w, time: 0, practice: false, mem: memory(w) }, i, n); if (p) [f.x, f.z] = p; f.face = Math.atan2(-f.x, -f.z); }; // ฉากอื่นมีจุดเกิดของตัวเอง
-const fresh = w => Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [] });
+const fresh = w => Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) });
 export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
 
 const KIT = f => KITS[f.item];
@@ -123,9 +124,10 @@ const GALE = 9, inward = (w, x, z) => { if (isRound(w)) return Math.atan2(-x, -z
 function carried(w, was, flow) {
   const go = ride(was, ground(w), flow); if (!go) return; const move = (q, slack) => { const p = go(q.x, q.z, slack); if (p) { q.x = p[0]; q.z = p[1]; if ('face' in q) q.face = wrap(q.face + p[2]); } };
   for (const f of w.f) { if (f.out) continue; const hang = f.st === 'ledge' || f.st === 'climb'; if (hang || f.y <= .05 && f.st !== 'fall') move(f, hang ? .7 : .05); if (f.box?.st === 'set') move(f.box); if (f.cut) move(f.cut); if (f.shade) move(f.shade); KIT(f)?.carry?.(S, w, f, move, go); }
-  if (w.gates) for (const n of ['a', 'b']) { const p = go(...w.gates[n]); if (p) w.gates[n] = [p[0], p[1]]; }
+  if (w.drop) DROP.carry(w, move); if (w.gates) for (const n of ['a', 'b']) { const p = go(...w.gates[n]); if (p) w.gates[n] = [p[0], p[1]]; }
 }
 
+export const verbOf = (w, f) => w.drop && !f.out && w.phase === 'fight' ? DROP.verb(S, w, f) : null; // คำบนปุ่มตี
 export function step(w, inputs) {
   w.tick++; w.events.length = 0; w.pt++;
   if (w.phase === 'ready' && w.pt >= 75) { w.phase = 'fight'; w.pt = 0; emit(w, 'go', {}); }
@@ -140,7 +142,7 @@ export function step(w, inputs) {
   if (many(w)) aims(w, live ? inputs : []);
   const held = w.f.map(f => f.stop > 0), strikes = [];
   w.f.forEach((f, i) => {
-    const q = live ? inputs[i] || NONE : NONE;
+    let q = live ? inputs[i] || NONE : NONE; if (w.drop) q = DROP.steer(S, w, f, q);
     for (const b of BUTTONS) if (q[b]) f.buf[b] = BUFFER;
     f.held = !!q.skillHeld; f.guardT = q.guard ? 0 : f.guardT + 1;
     if (f.out) return;
@@ -149,7 +151,7 @@ export function step(w, inputs) {
     stepFighter(w, f, q);
     if (f.st === 'atk' && !f.out) strikes.push(f);
   });
-  zones(w); things(w); if (w.law && live) { laws(w); sly(w); }
+  zones(w); things(w); if (w.drop) DROP.tickDrops(S, w); if (w.law && live) { laws(w); sly(w); }
   // ตัดสินหลังทุกคนขยับแล้ว ใครอยู่ลำดับไหนจึงไม่ได้เปรียบ
   for (const f of strikes) if (f.st === 'atk' && f.stop === 0) tryHit(w, f, MOVES[f.move]);
   if (many(w)) settle(w); separate(w);
@@ -180,6 +182,7 @@ function start(w, f, id, q) {
 const begin = start, ONCE = { gj: 1, cj: 1 }; // ทิ้งร่างลวงและเซลฟี่ได้ครั้งเดียวต่อการลอยหนึ่งครั้ง
 function choose(w, f, q, air) {
   const K = KIT(f), begin = (w, f, id, q) => start(w, f, K?.pick?.(S, w, f, id, q) || id, q), s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
+  const D = w.drop && b.atk > 0 && !G && DROP.verb(S, w, f, air); if (D && !(air && f.t < 0)) { start(w, f, D.id, q); return true; } // มือถือของอยู่: ปุ่มตีเป็นของชิ้นนั้น ปุ่มอื่นยังเป็นของเรา
   if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
   const s0 = b.skill > 0 && f.item === 'glove' ? myBall(w, f) : null;
   if (s0) { if (s0.t < 10) return false; b.skill = 0; if (air) ballSwap(w, f, s0); else begin(w, f, 'gx', q); return !air; }
@@ -281,7 +284,7 @@ function stepAttack(w, f, q, m, u) {
   if (f.move === 'gs' && f.t === 12 && f.held) { begin(w, f, w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out) ? 'gh' : 'gb', q); f.t = 4; return; }
   if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true))) { begin(w, f, m.hold, q); f.t = 4; return; }
   if (f.landed) { u.drag(.7); u.move(); u.clampEdge(); if (f.t >= m.len) { f.landed = false; set(f, 'idle'); } return; }
-  if (m.kit && KIT(f)?.act?.(S, w, f, q, m, u)) return;
+  if (m.kit && KIT(f)?.act?.(S, w, f, q, m, u)) return; if (m.thing && w.drop && DROP.act(S, w, f, m)) return;
   if (m.air) {
     if (m.float) {                                   // ร่มลอยตัว: ตกช้าและบังคับทิศได้
       f.vy = f.t < 10 ? 3 : Math.max(f.vy - .35, -1.15); f.vx += u.ix * u.mag * .5; f.vz += u.iz * u.mag * .5; u.drag(.94);
@@ -402,9 +405,11 @@ function land(w, f, o, m, dx, dz, far) {
     }
     emit(w, 'break', at);
   }
+  if (w.drop && DROP.meet(S, w, f, o, m, dx, dz, far)) return;
   const broke = o.st === 'guard' && front;
   o.combo++; const cap = o.combo >= MAX_COMBO;
-  const dmg = Math.max(1, Math.round(m.dmg * (broke ? .6 : 1) * Math.max(.5, 1.1 - o.combo * .1) * (has(w, 'glass') ? 2.2 : 1)));
+  let dmg = Math.max(1, Math.round(m.dmg * (broke ? .6 : 1) * Math.max(.5, 1.1 - o.combo * .1) * (has(w, 'glass') ? 2.2 : 1)));
+  if (m.thing) dmg = Math.min(dmg, Math.max(0, o.hp - 1)); // ของที่เก็บได้น็อกใครไม่ได้ ต้องปิดเอง
   if (!w.practice && !has(w, 'sumo')) o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg; f.dealt += dmg;
   gain(f, dmg * 1.7); gain(o, dmg * 1.2);
   const ko = o.hp <= 0, lv = ko ? 4 : m.lv, stop = ticks(STOP_MS[lv]); if (!far) f.stop = Math.max(f.stop, stop); o.stop = stop; o.landed = false;

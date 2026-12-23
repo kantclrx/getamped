@@ -1,10 +1,10 @@
 // ห้องออนไลน์: จับคู่สองเครื่องในห้องเดียวกัน แล้วส่งข้อความผ่าน presence ของแพลตฟอร์ม
 // ข้อมูลของคนอื่นไม่น่าเชื่อถือ ตรวจชนิดก่อนใช้ทุกครั้ง และไม่เอาไปใส่ HTML
-import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { findRelay } from './webroom.js'; import { mapsKey } from './maps.js';
+import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { findRelay } from './webroom.js'; import { mapsKey } from './maps.js'; import { dropsKey } from './drops.js';
 export const ROOMS = 3;
 // รุ่นของเกม: ลองเดินกติกาจริงทุกชิ้นสั้นๆ แล้วเอาผลมาเป็นลายนิ้วมือ แก้กติกาหรือตารางท่าเมื่อไรเลขก็เปลี่ยนเอง
 let version = ''; export const ruleset = () => {
-  if (version) return version; let h = 1; const add = t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; }, K = Object.keys(ITEMS); add(JSON.stringify([MOVES, ITEMS])); add(mapsKey());
+  if (version) return version; let h = 1; const add = t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; }, K = Object.keys(ITEMS); add(JSON.stringify([MOVES, ITEMS])); add(mapsKey()); add(dropsKey());
   K.forEach((k, n) => { const w = createWorld({ items: [k, K[(n + 1) % K.length]], seed: 77 + n }), r = { n: 9 + n }, q = [0, 0], roll = () => r.n = Math.imul(r.n, 1103515245) + 12345 >>> 0; for (const f of w.f) f.ult = 100;
     for (let t = 0; t < 1500; t++) { for (const i of [0, 1]) if (t % 9 === i * 4) q[i] = roll() >>> 8 & 0x1ffff; step(w, q.map(unpack)); } add(String(hashWorld(w))); }); return version = 'a' + h.toString(36);
 };
