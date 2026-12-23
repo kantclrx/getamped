@@ -29,6 +29,9 @@ function lose(S, f, n) { const k = f.k, M = S.Math; for (let i = 0; i < n && k.a
 function nudge(S, w, p, x, z) { const r = S.hyp(p.x + x, p.z + z); if (r > w.R - .5 && r > S.hyp(p.x, p.z)) return; p.x += x; p.z += z; }
 function stagger(S, o, n, react = 'gut') { S.set(o, 'hurt'); o.stun = n; o.react = react; o.vx = o.vz = 0; o.landed = false; }
 
+// ฉากสาธิต: เขาติดขั้วเดียวกับเราอยู่แล้ว (เหมือนเพิ่งโดนตี)   s = -1 คือขั้วต่าง
+const tag = (f, o, s) => { f.k.m = [{ by: o.id, p: s === -1 ? -f.k.p : f.k.p, t: STAMP }]; };
+
 const MAG = {
   id: 'mag',
   item: { name: 'แม่เหล็กยักษ์', style: 'สายขั้วบวกลบ', range: 'ผสม', quirk: 'ตีใครคนนั้นติดขั้วเรา ขั้วต่างดูด ขั้วเหมือนผลัก แตะสกิลสลับหน้า กดค้างใช้หน้าเดิม',
@@ -63,6 +66,26 @@ const MAG = {
     mag_u: { skill: 1, aim: 1, name: 'ปลุกพญาห่านร้อยเศษ', lv: 3, from: 32, to: 32, next: 199, len: 150, dmg: 0, ult: 1, quiet: 1 },
     mag_ua: heavy({ name: 'ห่านยักษ์จิก', dmg: 3, lv: 2, push: 1.5, stun: 30, react: 'gut' }),
     mag_ub: heavy({ name: 'ห่านยักษ์ทับ', dmg: 6, lv: 3, push: 5, up: 6, react: 'blast' }),
+  },
+  guide: {
+    rule: 'ตีโดนใคร คนนั้นติดขั้วเดียวกับเรา แล้วใช้สกิลเลือกว่าจะดูดหรือผลัก ขั้วต่างดูด ขั้วเหมือนผลัก',
+    tips: {
+      mag_1: ['กดรัวตบด้วยจานสามที ทีสุดท้ายเขาลอย', 'ใช้ตอนยืนใกล้กัน โดนแล้วเขาติดขั้วเรา'],
+      mag_s: ['สลับขั้วเราแล้วปล่อยแรงรอบตัว ทะลุกัน', 'ใช้หลังตีโดนเขา เขาจะถูกดูดมาแปะเรา'],
+      mag_h: ['ปล่อยแรงแบบไม่สลับขั้ว ไกลและแรงกว่ากดแตะ ทะลุกัน', 'ใช้หลังตีโดนเขาแล้วเขาอยู่ใกล้ขอบ เขาจะถูกผลัก'],
+      mag_d: ['พุ่งเอาจานชนเขาลอย', 'ใช้ตอนเขาอยู่ห่าง ถ้าขั้วเหมือนกันเราจะเด้งกลับ'],
+      mag_r: ['นั่งบนจานกลิ้งไปชน กดทิศเพื่อเลี้ยว ทะลุกัน', 'ใช้ตอนเขายืนกัน ใกล้ขอบให้กดกระโดดลงก่อน'],
+      mag_j: ['ทิ้งจานลงมาทับเขา', 'ใช้ตอนโดดอยู่ใกล้ๆ ตัวเขา'],
+      mag_v: ['ถีบหน้าอีกขั้วหลุดไปลอย เราเด้งขึ้นและสลับขั้ว', 'ใช้ตอนอยู่เหนือหัวเขา ใครโดดมาเหยียบก็เด้งได้'],
+      mag_g: ['ตั้งท่ารอ เขาตีมา จานดูดหมัดแล้วเหวี่ยงเขาข้ามไป', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้'],
+      mag_k: ['ตั้งท่ารอ รับได้แม้ท่าหนัก แล้วกระแทกเขาปลิว', 'ใช้ตอนเขาง้างสกิลใส่เรา'],
+      mag_u: ['เรียกห่านเหล็กยักษ์มาจิกเขาสามที', 'ใช้ตอนขั้วต่างกัน ถ้าขั้วเหมือน มันหันมาจิกเรา'],
+      mag_b1: ['ห่านจิกไกลสองที ทีหลังเขาปลิว', 'ใช้ตอนเขายืนห่างเกินหมัดนิดหน่อย'],
+      mag_x: ['สลับขั้วเราแล้วปล่อยแรงรอบตัว ทะลุกัน', 'เหมือนตอนปกติ ใช้หลังตีโดนเขาเพื่อดูดเข้ามา'],
+      mag_t: ['ห่านคายเศษเหล็กทั้งคอออกไปเป็นพัด', 'ใช้ตอนเขาอยู่ไกล ใครโดนจะติดขั้วของเศษ'],
+    },
+    forms: [{ name: 'ตอนคอห่านครบสามชิ้น', how: 'เดินไปหาเศษเหล็กขั้วต่างจากเรา มันจะติดเอง', gap: 1.8, set(f) { f.k.a = [1, 4, 7]; f.k.s = []; }, show: { mag_x: { gap: 3, set: tag }, mag_t: { gap: 3 } } }],
+    show: { mag_s: { gap: 3, set: tag }, mag_h: { gap: 2.4, set: tag }, mag_r: { gap: 3.6, foe: '0-60 guard' }, mag_v: { gap: 1.2, me: '8-20 fwd, 8 jump, 18 skill' }, mag_u: { gap: 2.4, set: (f, o) => tag(f, o, -1) } },
   },
   // p = ขั้วเรา  m = ขั้วที่ติดตัวคนอื่น (ใคร ขั้ว เวลาที่เหลือ)  l = คู่ที่แปะหรือดึงกันอยู่  s = เศษในสนาม (st 0 นอน 1 พุ่งหาเจ้าของ 2 พุ่งออก 3 กลิ้งช้าๆ 4 กำลังหล่นจากฟ้า)  a = เศษที่คอ (ชนิดกับขั้ว)  c dr = นับเศษหล่น
   // fp fd fr = แรงที่เพิ่งปล่อย (อายุ ทิศ รัศมี)  ut ux uz uh = ห่านยักษ์  by = คนที่ห่านเล็ง   v vc = หน้าที่หลุดไปลอยเป็นแป้นเด้ง (ที่ อายุ ขั้ว เหยียบไปกี่ที) กับเวลาพัก
@@ -101,6 +124,8 @@ const MAG = {
     const k = o.k, v = k.v; if (v && v.t > 6 && arc(v.x, v.z, .4)) { k.v = null; put(k, { x: v.x, z: v.z, y: .9, p: -v.p, n: 2, st: 2, vx: S.Math.sin(f.face) * FLY, vz: S.Math.cos(f.face) * FLY, by: f.id }); ev(S, w, 'kick', f, null, { x: v.x, z: v.z, p: -v.p }); } // ตบหน้าที่ลอยอยู่ก็ได้ กลายเป็นเศษพุ่งไป
     for (const s of k.s) if (s.st !== 4 && !(s.by === f.id && s.st === 2) && s.y < 1.4 && arc(s.x, s.z, .5)) { s.p = -s.p; s.st = 2; s.t = 0; s.by = f.id; s.vx = S.Math.sin(f.face) * FLY; s.vz = S.Math.cos(f.face) * FLY; s.y = .7; f.stop = S.Math.max(f.stop, 3); ev(S, w, 'kick', f, null, { x: s.x, z: s.z, p: s.p }); }
   },
+  // เศษที่กำลังพุ่งค้างตอนนาฬิกาหยุดเวลา ปล่อยแล้วพลิกขั้ววิ่งกลับไปหาเจ้าของ   หน้าที่ลอยอยู่กับเศษที่นอนอยู่คือของที่วางไว้แล้ว ไม่หยุด
+  flying: f => f.k.s.filter(s => s.st === 1 || s.st === 2).map(s => ({ x: s.x, z: s.z, back(S, w, f, by) { const x = f.x - s.x, z = f.z - s.z, l = S.hyp(x, z) || 1; s.st = 2; s.t = 0; s.by = by.id; s.p = -f.k.p; s.vx = x / l * FLY; s.vz = z / l * FLY; } })),
   bait(S, w, o, f) { if (S.hyp(o.x - f.x, o.z - f.z) < 3.2) return null; let b = null, bd = 1.6; // เจ้าของอยู่ใกล้ เล็งเจ้าของก่อนเสมอ เศษไม่แย่งเป้า
     for (const s of o.k.s) if (s.st === 0) { const d = S.hyp(s.x - f.x, s.z - f.z); if (d < bd) { bd = d; b = { x: s.x, z: s.z }; } } return b; },
   tick(S, w, f) {
@@ -116,8 +141,11 @@ const MAG = {
     k.l = k.l.filter(q => q.sk > 0 || q.re > 0 || q.pn > 0);
   },
   drill(f, o) { const k = f.k; if (!k) return; k.s = []; k.a = f.move ? k.a : []; k.l = []; k.dr = 90; if (o) k.m = [{ by: o.id, p: k.p, t: STAMP }]; },
+  chase: { foes: ['glove', 'umb', 'soul', 'flip', 'hero'], laws: ['ice', 'moon', 'wind', 'glass'], hp: [50, 42], back: 'สองหน้าบนจานเถียงกันว่าจะไปกับโจรไหม เลยเด้งกลับมาหาคุณทั้งคู่',
+    say: [[(f, o, d) => d > 1.8 && d < 5 && !f.k.hz && poleOf(f, o) === f.k.p, ['mag_s', 'mag_x'], 'ฉันติดขั้วแล้วไง กดสกิลดูดฉันสิ ถ้ากล้า'], [f => f.k.a.length >= ARM, ['mag_t', 'mag_b1'], 'คอห่านครบแล้วเหรอ อย่ากดสกิลค้างคายใส่ฉันนะ']] },
   bot: {
     rush: .7,
+    rest: me => me.k.hz > 40 && me.k.a.length < ARM, // ตะลุมบอน: เพิ่งปล่อยแรงไป คอยังไม่ครบ ถอยไปเก็บเศษก่อน
     think(c) {
       const { me, o, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, w = c.w, p = poleOf(me, o), or = Math.hypot(o.x, o.z), down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq;
       const st = stuckTo(k, me.id); if (st) { if (b.stuck !== w.tick - 1 && st.sk > STICK - 3) b.how = R(); b.stuck = w.tick; if (b.how < .4 + L.block * .5) { q.guard = st.sk < 12; b.held = 0; return true; } if (R() < L.rate * 3) q.atk = true; return true; }
@@ -210,6 +238,7 @@ function boing(S, w, f, a, b, x, z, q) {
 function scraps(S, w, f) {
   const k = f.k, M = S.Math, keep = [], others = w.f.filter(o => o !== f && !o.out), gap = (s, o) => S.hyp(o.x - s.x, o.z - s.z) || .01, close = (s, r, ok) => { let b = null; for (const o of others) { const d = gap(s, o); if (d < r && ok(o)) { r = d; b = o; } } return b; }; let choke = 0;
   for (const s of k.s) {
+    if ((s.st === 1 || s.st === 2) && S.still(w, f, s.x, s.z)) { keep.push(s); continue; } // เวลาหยุดตรงนั้น
     s.t++; const fx = f.x - s.x, fz = f.z - s.z, fd = S.hyp(fx, fz) || .01, opp = s.p !== k.p;
     if (s.st === 4) { s.y -= 11 / S.HZ; if (s.y <= 0) { s.y = 0; s.st = 0; s.t = 0; ev(S, w, 'thud', { id: f.id, x: s.x, z: s.z }); for (const o of others) if (gap(s, o) < .75 && loose(o) && !S.safe(o)) S.touchHit(w, f, o, S.MOVES.mag_c, s.x, s.z, -M.sin(o.face), -M.cos(o.face)); } keep.push(s); continue; }
     if (s.st === 1) { // พุ่งหาเจ้าของ ใครขวางโดน
