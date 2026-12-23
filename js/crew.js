@@ -51,6 +51,8 @@ export class Crew {
   /* ---------- กล้อง: ทุกคนที่ยังอยู่ต้องอยู่ในกรอบ และเข้าใกล้ที่สุดเท่าที่ทำได้ ---------- */
   // บนมือถือแนวนอน มุมล่างสองข้างมีก้านกับปุ่มบังอยู่ คนที่ยืนด้านหน้าจึงต้องอยู่กลางจอกว่าคนด้านหลัง
   // แนวตั้งจอแคบ: ถ้าเก็บครบทุกคนแล้วตัวเล็กเกินไป ให้เลือกเรากับคนที่กำลังยุ่งกับเรา ที่เหลือมีป้ายชี้ที่ขอบจอ
+  // เรากำลังจะหลุดกรอบไหม (กล้องรีบตามได้)
+  losing(p, cam) { A.set(p.x, p.y + 1, p.z).project(cam); return Math.abs(A.x) > .8 || Math.abs(A.y) > .8; }
   frame(w, pts, cam, touch) {
     if (cam.aspect > 1 || w.f[0].out) return this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch);
     const all = this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch); if (all.far <= NEAR) return all;
@@ -58,18 +60,20 @@ export class Crew {
     let P = pts.filter((_, i) => !w.f[i].out && this.keep[i] > T); if (P.length < 2) { let b = null, bd = 99; pts.forEach((p, i) => { const d = Math.hypot(p.x - me.x, p.z - me.z); if (i && !w.f[i].out && d < bd) { bd = d; b = p; } }); if (b && bd < 5) P = [me, b]; }
     const q = this.fit(w, P, pts, cam, touch); if (q.far < NEAR) q.dist *= NEAR / q.far; return q;
   }
+  // คนอื่นที่ถูกตีลอยไม่ต้องถอยกล้องตาม เดี๋ยวก็ตกลงมา ภาพจะได้ไม่ปั๊มเข้าออก
   fit(w, live, pts, cam, touch) {
     const a = Math.atan2(TILT, 1), by = Math.sin(a), bz = Math.cos(a), ty = Math.tan(20 * Math.PI / 180), tx = ty * cam.aspect, wide = cam.aspect > 1, P = live.length ? live : pts;
     let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
     const at = { x: (x0 + x1) / 2, y: .9, z: (z0 + z1) / 2 }, mx = wide ? .84 : .86, up = wide ? .71 : .62, dn = wide ? .71 : .56; let far = wide ? 7.4 : 10;
-    for (const p of P) for (const h of [-.1, 2.35]) { const low = wide && touch ? Math.max(0, Math.min(1, (p.z - at.z) / 1.6)) : 0, side = mx - .32 * low, x = Math.abs(p.x - at.x) + .45, y = p.y + h - at.y, z = p.z - at.z, B = y * by + z * bz, U = y * bz - z * by; far = Math.max(far, B + x / (tx * side), B + (U > 0 ? U / (ty * up) : -U / (ty * dn))); }
+    for (const p of P) for (const h of [-.1, 2.35]) { const low = wide && touch ? Math.max(0, Math.min(1, (p.z - at.z) / 1.6)) : 0, side = mx - .32 * low, x = Math.abs(p.x - at.x) + .45, y = (p === pts[0] ? p.y : Math.min(p.y, .7)) + h - at.y, z = p.z - at.z, B = y * by + z * bz, U = y * bz - z * by; far = Math.max(far, B + x / (tx * side), B + (U > 0 ? U / (ty * up) : -U / (ty * dn))); }
     far = Math.min(far, 34); if (wide) at.y += .13 * ty * far; // ป้ายพลังกินที่ด้านบน เลื่อนภาพลงนิดหนึ่ง คนจะได้ไม่ไปอยู่หลังนาฬิกา
     return { at, dist: far * bz, far };
   }
   // คนที่ยังอยู่แต่หลุดกรอบ: ป้ายรูปทรงประจำตัวที่ขอบจอ ชี้ไปทางที่เขาอยู่ กะพริบถ้ากำลังตีเรา
   edges(w, seen, cam, box, playing) {
-    const e = box.children; w.f.forEach((f, i) => { if (!i) return; const m = e[i - 1]; if (!m) return; A.set(seen[i].x, seen[i].y + 1, seen[i].z).project(cam); const off = playing && !f.out && f.st !== 'fall' && (Math.abs(A.x) > 1.02 || Math.abs(A.y) > 1.02);
-      if (m.hidden === off) m.hidden = !off; if (!off) return; const x = Math.max(-.90, Math.min(.90, A.x)), y = Math.max(-.30, Math.min(.52, A.y)); m.style.transform = `translate(${((x + 1) * 50).toFixed(1)}cqw,${((1 - y) * 50).toFixed(1)}cqh) translate(-50%,-50%)`; m.style.setProperty('--r', Math.atan2(A.x * cam.aspect, A.y).toFixed(2) + 'rad'); const hot = this.threat(w, f) >= 0 ? '1' : '0'; if (m.dataset.hot !== hot) m.dataset.hot = hot; });
+    const e = box.children, put = [], gx = 2 * 46 / (box.clientWidth || 850), gy = 2 * 46 / (box.clientHeight || 390); w.f.forEach((f, i) => { if (!i) return; const m = e[i - 1]; if (!m) return; A.set(seen[i].x, seen[i].y + 1, seen[i].z).project(cam); const off = playing && !f.out && f.st !== 'fall' && (Math.abs(A.x) > 1.02 || Math.abs(A.y) > 1.02);
+      if (m.hidden === off) m.hidden = !off; if (!off) return; const x = Math.max(-.90, Math.min(.90, A.x)); let y = Math.max(-.30, Math.min(.52, A.y)); for (const p of put) if (Math.abs(p[0] - x) < gx && Math.abs(p[1] - y) < gy) y = p[1] - gy; put.push([x, y]); // สองคนอยู่ทางเดียวกัน ป้ายต้องไม่ทับกัน
+      m.style.transform = `translate(${((x + 1) * 50).toFixed(1)}cqw,${((1 - y) * 50).toFixed(1)}cqh) translate(-50%,-50%)`; m.style.setProperty('--r', Math.atan2(A.x * cam.aspect, A.y).toFixed(2) + 'rad'); const hot = this.threat(w, f) >= 0 ? '1' : '0'; if (m.dataset.hot !== hot) m.dataset.hot = hot; });
   }
   /* ---------- ป้ายพลังของบอต ---------- */
   build(w, box, items) {

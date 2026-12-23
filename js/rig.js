@@ -428,7 +428,7 @@ export class Actor {
   xray(on, color) {
     if (!this.ray) { if (!on) return; const S = { stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128 }; this.parts.slice(1).forEach(p => Object.assign(p.material, S, { stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }));
       const m = this.ray = new T.Mesh(this.parts[2].geometry, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: `precision highp float; uniform float uInk; uniform vec2 uRes; uniform vec3 uTint; varying vec3 vN, vC, vW; void main(){ if (abs(uInk) > .5 || abs(vW.y) < .06) discard; if (fract((gl_FragCoord.x + gl_FragCoord.y) / uRes.y * 46.) < .42) discard; gl_FragColor = vec4(uTint, .85); }`, uniforms: { ...this.u, uTint: { value: new T.Color(color) } }, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, stencilWrite: true, ...S, stencilFunc: T.NotEqualStencilFunc })); m.frustumCulled = false; m.renderOrder = 7; this.parts[0].parent.add(m); }
-    this.ray.visible = on; this.ray.geometry = this.parts[2].geometry; this.parts[1].material.stencilWrite = this.parts[2].material.stencilWrite = on;
+    this.ray.visible = on; this.ray.geometry = this.parts[0].geometry; this.parts[1].material.stencilWrite = this.parts[2].material.stencilWrite = on; this.parts[1].renderOrder = this.parts[2].renderOrder = on ? 1 : 0; // ต้องวาดทีหลังคนที่มาบัง ไม่งั้นนับว่าเห็นอยู่
   }
   // แรงสะบัดของหัวและตัวหลังโดนตี
   jolt(x, y) { this.wobV.x += x; this.wobV.y += y; }

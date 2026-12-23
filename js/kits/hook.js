@@ -178,6 +178,10 @@ const HOOK_KIT = {
   holds: f => f.k.sp || f.k.big === 2 ? f.k.by : -1, // กำลังหิ้วใครลอยอยู่
   drill(f) { if (f.k) { free(f.k); f.k.d = 0; f.k.q = null; } },
   bot: {
+    // ตะลุมบอน: ล่ามใครแล้วสู้กับคนนั้นให้จบ
+    pal: me => held(me.k) ? me.k.by : -1,
+    // ปักพื้นแล้วพุ่งแรงเลยจุดปักไปอีก ใกล้ขอบอย่าใช้
+    mend({ w, me, q }) { if (!q.skill && !q.atk || me.y < .05 || me.st === 'atk' || held(me.k)) return; const l = Math.hypot(q.x, q.z), x = l > .1 ? q.x / l : Math.sin(me.face), z = l > .1 ? q.z / l : Math.cos(me.face); if (Math.hypot(me.x + x * 5.2, me.z + z * 5.2) > w.R - .4) { q.skill = q.atk = false; const r = Math.hypot(me.x, me.z) || 1; q.x = -me.x / r; q.z = -me.z / r; } },
     rush: .3,
     think(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, or = Math.hypot(o.x, o.z), down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq;
@@ -206,7 +210,7 @@ const HOOK_KIT = {
     atk({ w, me, o, q, b, r }) { const k = me.k; if (me.move === 'hook_s' || me.move === 'hook_y') q.skillHeld = !!b.load; if (me.move === 'hook_w' && k.sp) { const a = k.sp.a, x = Math.sin(a) * k.sp.dir, z = Math.cos(a) * k.sp.dir, out = (o.x * z - o.z * x) / (Math.hypot(o.x, o.z) || 1); q.skillHeld = !(k.sp.t > 14 && out > .5); } if (me.move === 'hook_l') { const l = Math.hypot(me.x, me.z); if (l > w.R - 2.4) { q.x = -me.x / l; q.z = -me.z / l; } } if (me.move === 'hook_y' && me.t > 30) q.atk = true; if (me.move === 'hook_w' && !k.sp) q.skillHeld = true; },
     // คนโดนล่าม: เห็นตาวาวกดกัน ไม่ก็วิ่งให้โซ่ตึง
     fear(c) {
-      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k;
+      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k; if (w.f.length > 2 && held(k) && k.by !== me.id) return false; // เขาล่ามคนอื่นอยู่ ไม่เกี่ยวกับเรา
       if (k.on === 1) {
         if (LOW.includes(o.st)) return save(c, k);
         if (k.sh > 0) { if (b.wink !== o.seq) { b.wink = o.seq; const x = R(); b.pop = x < L.parry * .7 ? w.tick + 6 + Math.floor(R() * 5) : 0; b.dig = !b.pop && x < L.block * .75 ? 1 : 0; } if (b.pop && w.tick >= b.pop) { b.pop = 0; b.held = 0; q.guard = true; return true; } if (b.pop) { q.guard = false; return true; } if (b.dig) { b.held = 0; q.guard = false; if (k.sh < 3) b.late = w.tick + 3; return true; } return false; }
