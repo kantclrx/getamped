@@ -1,8 +1,8 @@
 // ภาพของรองเท้าแตะแม่: แตะบ้านลายจุดสีฟ้าคราม หูแดงมะเขือเทศ ติดดอกเดซี่ รอยแตะประทับ และเงาแม่ยืนเท้าเอวหลังสนาม
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BLUE = '#6d83ff', CREAM = '#fff1cf', RED = '#ff5442', COCOA = '#5b3226', YOLK = '#ffb52e', INK = '#2a1722', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
-const MUM = [{ up: 0, want: 0, arm: 0 }, { up: 0, want: 0, arm: 0 }]; // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
+const MUM = [0, 1, 2, 3].map(() => ({ up: 0, want: 0, arm: 0 })); // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
 
 /* ---------- แตะหนึ่งข้าง: นิ้วหัวแม่เท้าไปทาง +z พื้นรองเท้าหันลง ---------- */
 function slipper(b, T, bone, at = [0, 0, 0], k = 1) {
@@ -203,7 +203,7 @@ export default {
         const s = w.shots.find(x => x.n === k.n && '134'.includes(x.move[6]) && x.move.startsWith('flip_f')); // วงบอกจังหวะรับ หดลงมาถึงตัวพอดีตอนรับได้
         if (s && !s.hits.length) { const o = w.f.reduce((b, q) => q.id === s.by || q.out ? b : !b || Math.hypot(q.x - s.x, q.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? q : b, null), e = o ? Math.hypot(o.x - s.x, o.z - s.z) : 9, to = o && (o.x - s.x) * s.dx + (o.z - s.z) * s.dz > 0; if (to && e < 4.2) { timing.visible = true; timing.position.set(o.x, .036, o.z); timing.scale.setScalar(.55 + Math.max(0, e - REACH) * .55); timing.u.uA.value.set(1, 0, e < REACH + .7 ? 1 : 0); } }
         // ทางที่แตะจะเลี้ยวไป เป็นลายจุดบนพื้น
-        const mv = f.st === 'atk' ? f.move : '', o = w.f.find(q => q !== f && !q.out); if (o && !k.go && ((mv === 'flip_s' || mv === 'flip_r') && f.t < 17 && f.t > 3 || mv === 'flip_h')) { const big = k.c > 2, turn = big ? .095 : .050, v = (big ? 11.4 : 10.4) / 60; let x = f.x, z = f.z, a = Math.atan2(o.x - x, o.z - z) + k.e * (mv === 'flip_r' ? 1.15 : .42), j = 0; for (let q = 1; q < 80 && j < dots.length; q++) { const d = Math.atan2(Math.sin(Math.atan2(o.x - x, o.z - z) - a), Math.cos(Math.atan2(o.x - x, o.z - z) - a)); a += clamp(d, -turn, turn); x += Math.sin(a) * v; z += Math.cos(a) * v; if (Math.hypot(o.x - x, o.z - z) < .5) break; if (q % 4 === 0) { const m = dots[j++]; m.visible = q < f.t * 7; m.position.set(x, .037, z); m.scale.setScalar((big ? .19 : .145) * (1 + .3 * Math.sin(time * 12 - j))); m.u.uA.value.set(big ? 1 : 0, 0, 0); } } }
+        const mv = f.st === 'atk' ? f.move : '', o = nearest(w, f); if (o && !k.go && ((mv === 'flip_s' || mv === 'flip_r') && f.t < 17 && f.t > 3 || mv === 'flip_h')) { const big = k.c > 2, turn = big ? .095 : .050, v = (big ? 11.4 : 10.4) / 60; let x = f.x, z = f.z, a = Math.atan2(o.x - x, o.z - z) + k.e * (mv === 'flip_r' ? 1.15 : .42), j = 0; for (let q = 1; q < 80 && j < dots.length; q++) { const d = Math.atan2(Math.sin(Math.atan2(o.x - x, o.z - z) - a), Math.cos(Math.atan2(o.x - x, o.z - z) - a)); a += clamp(d, -turn, turn); x += Math.sin(a) * v; z += Math.cos(a) * v; if (Math.hypot(o.x - x, o.z - z) < .5) break; if (q % 4 === 0) { const m = dots[j++]; m.visible = q < f.t * 7; m.position.set(x, .037, z); m.scale.setScalar((big ? .19 : .145) * (1 + .3 * Math.sin(time * 12 - j))); m.u.uA.value.set(big ? 1 : 0, 0, 0); } } }
       },
     };
   },

@@ -2,7 +2,7 @@
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { STEP, HOLD_POSE, POSE, KNIVES } from './seal.js'; import { MOVES } from '../moves.js';
 const RED = '#ef3818', PAPER = '#fff3dc', INK = '#1a171e', STEEL = '#34313c', TAU = 6.283;
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
-const OOPS = [], SIGN = [], LINES = [[], []]; // เพิ่งวาร์ปออกไปกลางอากาศ / โผล่มาแล้วพลาด
+const OOPS = [], SIGN = [], LINES = [[], [], [], []]; // เพิ่งวาร์ปออกไปกลางอากาศ / โผล่มาแล้วพลาด
 const inHand = f => KNIVES - f.k.m.length - (f.k.tag > 0 ? 1 : 0);
 
 // มีดตราหนึ่งเล่ม: ข้างหนึ่งเป็นใบมีดตัดกระดาษปลายเฉียง อีกข้างเป็นตราประทับไม้สีชาด   ปลายใบ y = 0.62 มือจับที่ y = 0 หน้าตรา y = -0.27
