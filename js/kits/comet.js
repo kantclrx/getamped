@@ -6,7 +6,7 @@
 export const ARM = 0, OUT = 1, RING = 2, HOME = 3, DIZZY = 4, RIDE = 5; // มังกรอยู่ไหน: บนแขน / พุ่งไป / วนไล่หาง / บินกลับ / นอนเวียนหัว / ให้เราขี่อยู่
 export const LAP = 40, LAPS = 3, WIDE = 1.15, FLY = 26, LONG = 5.4, HOLD = 14, GLINT = 9, NAP = 110, PRAISE = 28, VAIN = 84, BIG = 92, BITE = 1.55, KEEN = 22; // วนรอบละกี่ tick / กี่รอบถึงเวียนหัว / วงกว้างแค่ไหน / ขาไปนานเท่าไร / สายยาวสุด / กดรับก่อนถึงได้กี่ tick / กันใหม่ๆ ไม่เกินกี่ tick / นอนนานแค่ไหน / ชมนานเท่านี้ร้อนขึ้นขั้นหนึ่ง / ชมเกินนี้ไม่ยอมไป / อัลติ / วนนานเท่านี้ถึงยอมทำงานตอนเรียก
 // ขี่มังกร: ขึ้นหลังนานแค่ไหน / วิ่งนานแค่ไหนก่อนสะบัด / กี่ tick ร้อนขึ้นขั้นหนึ่ง / อุ้มคนไปได้นานแค่ไหน / นั่งสูงแค่ไหน   ยิ่งร้อนยิ่งเร็ว ยิ่งเลี้ยวยาก ยิ่งส่าย
-export const MOUNT = 16, TRIP = 60, WARM = 20, CARRY = 46, SEAT = .95, FAST = [6.2, 7.8, 9.4], TURN = [.085, .055, .032], SWAY = [0, .022, .048];
+export const MOUNT = 16, TRIP = 52, WARM = 17, CARRY = 46, SEAT = .95, FAST = [6.2, 7.8, 9.4], TURN = [.085, .055, .032], SWAY = [0, .022, .048];
 export const rides = f => !!f.k && f.k.st === RIDE && f.st === 'atk' && f.move === 'comet_o';
 export const loose = f => !!f.k && f.k.st !== ARM;
 export const heat = k => { const n = k.n + (k.st === RING ? (k.t / LAP | 0) : 0); return n > 2 ? 2 : n; }; // ร้อนขั้นไหน 0-2
@@ -121,7 +121,7 @@ const COMET = {
     comet_e1: light({ name: 'ส่งผู้โดยสารด่วน', lv: 2, dmg: 6, push: 6, up: 5, react: 'launch' }),
     comet_e2: heavy({ name: 'ส่งผู้โดยสารดาวตก', lv: 3, dmg: 8, push: 7.2, up: 5.4, react: 'blast' }),
     comet_l: light({ name: 'ร่วงด้วยกัน', dmg: 4, push: 4.5, up: 4.6, react: 'launch' }),
-    comet_p: light({ name: 'โดนสะบัดตก', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 36, quiet: 1, notrail: 1 }),
+    comet_p: light({ name: 'โดนสะบัดตก', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 32, quiet: 1, notrail: 1 }),
     comet_g: { light: 1, name: 'พันแขนกัน', parry: { win: 14, to: 'comet_g2' }, len: 44 },
     comet_g2: light({ name: 'งับสวน', lv: 2, from: 6, to: 9, next: 99, len: 34, dmg: 8, reach: 1.6, side: .85, step: 6, push: 6, up: 4.8, react: 'spin' }),
     comet_k: { skill: 1, name: 'ขดเป็นโล่', parry: { win: 14, heavy: 1, to: 'comet_k2' }, len: 47, quiet: 1 },
