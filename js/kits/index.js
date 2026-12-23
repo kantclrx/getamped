@@ -8,6 +8,7 @@ import ring from './ring.js';
 import flip from './flip.js';
 import hero from './hero.js';
 import hook from './hook.js';
+import mag from './mag.js';
 const list = [
   kite,
   clock,
@@ -17,5 +18,6 @@ const list = [
   flip,
   hero,
   hook,
+  mag,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
