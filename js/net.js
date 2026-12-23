@@ -1,6 +1,6 @@
 // สู้กับเพื่อนแบบ rollback: ทุกเครื่องเดินกติกาเองเต็มๆ เดาปุ่มของเพื่อนไปก่อน พอของจริงมาไม่ตรงก็ย้อนไปเดินใหม่
 // ไฟล์นี้ไม่รู้จักเว็บหรือห้อง รับส่งเป็นก้อนข้อมูลเฉยๆ จึงทดสอบใน node ได้
-import { createWorld, nextRound, matchOver, step, NONE, MOVES, ITEMS } from './sim.js'; import { KITS } from './kits/index.js';
+import { createWorld, nextRound, matchOver, step, NONE, MOVES, ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { HOME, isMap, isSalt, fitsMem } from './maps.js';
 
 /* ---------- ปุ่ม: อัดเป็นเลข 17 บิต และปัดทิศให้หยาบเท่ากันก่อนใช้ ---------- */
 const G = 15, FLAGS = ['run', 'atk', 'skill', 'jump', 'ult', 'guard', 'skillHeld'], ONCE = 0b11110; // ปุ่มกดครั้งเดียว ไม่เดาว่ากดซ้ำ
@@ -50,7 +50,7 @@ export function readState(text) {
   const like = createWorld(); if (!clean(s) || !alike(s, like) || !['ready', 'fight', 'over'].includes(s.phase) || ![s.f, s.wins, s.shots].every(Array.isArray) || s.f.length !== 2 || s.wins.length !== 2 || !s.wins.every(Number.isInteger)) return null;
   if (!s.f.every((f, i) => alike(f, like.f[i]) && f.id === i && Object.hasOwn(ITEMS, f.item) && (KITS[f.item]?.state ? alike(f.k, KITS[f.item].state()) : f.k === null) && Array.isArray(f.hits) && alike(f.buf, like.f[i].buf) && Object.hasOwn(ITEMS, f.item) && (f.move === '' || Object.hasOwn(MOVES, f.move)))) return null;
   if (!s.shots.every(q => q && Object.hasOwn(MOVES, q.move) && (q.by === 0 || q.by === 1) && Array.isArray(q.hits))) return null;
-  s.events = []; return s;
+  if (!isMap(s.map) || !isSalt(s.salt) || !fitsMem(s.map, s.mem) || s.storm && !(Number.isFinite(s.storm.x) && Number.isFinite(s.storm.z))) return null; s.events = []; return s;
 }
 
 /* ---------- หนึ่งยก ---------- */
@@ -132,7 +132,7 @@ const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export class Duel {
   // me: 0 เจ้าห้อง 1 แขก    now: นาฬิกา ms
   constructor({ me, delay = 2, now = () => performance.now() }) {
-    Object.assign(this, { me, delay, now, n: 0, rb: null, mineR: null, theirR: null, q: 0, sent: new Map(), lastQ: 0, heard: now(), rtt: 0, raw: 0, ahead: 0, fresh: true, resyncs: 0, chk: null, ask: false, push: null, pushN: 0, got: 0, checks: 0 });
+    Object.assign(this, { me, delay, now, n: 0, rb: null, mineR: null, theirR: null, q: 0, sent: new Map(), lastQ: 0, heard: now(), rtt: 0, raw: 0, ahead: 0, fresh: true, resyncs: 0, chk: null, ask: false, push: null, pushN: 0, got: 0, checks: 0, map: HOME });
     this.onstart = () => {};
   }
   get playing() { return !!this.rb && !this.rb.done; }
@@ -140,10 +140,10 @@ export class Duel {
   get waiting() { return !!this.mineR && this.mineR[0] === this.n + 1; }
   get friendReady() { return !!this.theirR && this.theirR[0] === this.n + 1; }
   // กดพร้อมแล้วเปลี่ยนใจไม่ได้ เพราะอีกฝั่งอาจเริ่มยกไปแล้ว
-  ready(item) { if (this.waiting || this.playing) return; this.mineR = [this.n + 1, item]; this.begin(); }
+  ready(item) { if (this.waiting || this.playing) return; this.mineR = this.me ? [this.n + 1, item] : [this.n + 1, item, this.map, Math.floor(Math.random() * 2 ** 31)]; this.begin(); } // เจ้าห้องเป็นคนบอกฉาก ใช้ตอนเริ่มตาใหม่เท่านั้น
   begin() {
     if (!this.waiting || !this.friendReady || this.playing) return; const items = this.me ? [this.theirR[1], this.mineR[1]] : [this.mineR[1], this.theirR[1]]; let w;
-    if (!this.rb || matchOver(this.rb.w)) w = createWorld({ items }); else { w = cloneWorld(this.rb.w); nextRound(w, items); }
+    if (!this.rb || matchOver(this.rb.w)) { const [, , map, salt] = this.me ? this.theirR : this.mineR; w = createWorld({ items, map, salt }); } else { w = cloneWorld(this.rb.w); nextRound(w, items); }
     this.n++; this.rb = new Rollback({ world: w, me: this.me, delay: this.delay }); this.fresh = true; this.ahead = this.raw = 0; this.chk = this.push = null; this.ask = false; this.got = this.pushN = 0; this.onstart();
   }
   // เครื่องที่เดินนำหน้าเดินช้าลงนิดเดียว จะได้ไม่มีฝั่งไหนโดนย้อนอยู่ฝั่งเดียว
@@ -161,7 +161,7 @@ export class Duel {
     if (!m || typeof m !== 'object' || !int(m.q, this.lastQ + 1, 1e9) || !int(m.n, 0, 1e6)) return false;
     const t = this.now(); this.lastQ = m.q; this.heard = t;
     if (int(m.e, 1, this.q) && int(m.h, 0, 9999) && this.sent.has(m.e)) { const r = Math.max(0, t - this.sent.get(m.e) - m.h); this.rtt = this.rtt ? this.rtt + (r - this.rtt) * .1 : r || 1; for (const k of this.sent.keys()) if (k < m.e) this.sent.delete(k); else break; }
-    if (Array.isArray(m.r) && int(m.r[0], 1, 1e6) && typeof m.r[1] === 'string' && Object.hasOwn(ITEMS, m.r[1])) this.theirR = [m.r[0], m.r[1]];
+    if (Array.isArray(m.r) && int(m.r[0], 1, 1e6) && typeof m.r[1] === 'string' && Object.hasOwn(ITEMS, m.r[1]) && (!this.me || isMap(m.r[2]) && isSalt(m.r[3]))) this.theirR = this.me ? m.r.slice(0, 4) : [m.r[0], m.r[1]];
     const b = this.rb;
     if (b && m.n === this.n && int(m.f, 0, 1e6) && int(m.a, 0, 1e6) && int(m.b, 0, 1e6) && typeof m.i === 'string' && m.i.length < 600) {
       if (m.a > b.ak && m.a < b.loc.length) b.ak = m.a;
@@ -181,7 +181,7 @@ export class Duel {
   wrong() { if (this.me) this.ask = true; else this.send(); }
   send() { const s = stateText(this.rb.snaps[this.rb.cf]), l = [++this.pushN, this.rb.cf]; for (let i = 0; i < s.length; i += PIECE) l.push(s.slice(i, i + PIECE)); this.push = l; this.resyncs++; this.chk = null; }
   repair(m) {
-    const s = m.s; if (!this.me || !Array.isArray(s) || s.length > 8 || !int(s[0], this.got + 1, 1e6) || !int(s[1], 0, 1e6) || s[1] > this.rb.cur + 60) return; const w = readState(s.slice(2).join('')); if (!w) return;
+    const s = m.s; if (!this.me || !Array.isArray(s) || s.length > 8 || !int(s[0], this.got + 1, 1e6) || !int(s[1], 0, 1e6) || s[1] > this.rb.cur + 60) return; const w = readState(s.slice(2).join('')); if (!w || w.map !== this.rb.w.map || w.salt !== this.rb.w.salt) return;
     this.got = s[0]; this.ask = false; this.chk = null; this.resyncs++; this.rb.adopt(s[1], w);
   }
   stats() { const s = this.rb?.stats, b = s ? [...s.back].sort((x, y) => x - y) : []; return { rtt: Math.round(this.rtt), backs: s?.backN || 0, avg: b.length ? b.reduce((x, y) => x + y, 0) / b.length : 0, p95: b.length ? b[Math.floor(b.length * .95)] : 0, stalls: s?.stalls || 0, stallTicks: s?.stallTicks || 0, ticks: s?.ticks || 0, resyncs: this.resyncs, ahead: +this.ahead.toFixed(2) }; }

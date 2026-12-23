@@ -128,7 +128,7 @@ export default {
         if (k.hits.includes(e.id) || e.y > 1.15 || S.hyp(e.x - k.x, e.z - k.z) > .85) continue; k.hits.push(e.id);
         const r = S.touchHit(w, f, e, S.MOVES.kite_r, k.x, k.z, k.dx, k.dz); if (r === 'reflect' || r === 'absorb') { lose(S, w, f, e.id, 'kite.swat'); return; }
       }
-      if (k.t >= 30 || S.hyp(k.x, k.z) > w.R + 1.2 || S.hyp(k.x - f.x, k.z - f.z) > LINE + 1) { k.st = 'up'; k.t = 0; k.vx = k.dx * 5; k.vz = k.dz * 5; tie(S, w, f); }
+      if (k.t >= 30 || S.rad(w, k.x, k.z) > w.R + 1.2 || S.hyp(k.x - f.x, k.z - f.z) > LINE + 1) { k.st = 'up'; k.t = 0; k.vx = k.dx * 5; k.vz = k.dz * 5; tie(S, w, f); }
     } else if (k.st === 'lost' && k.t >= BACK + k.lag) { k.st = 'hand'; k.t = 0; S.emit(w, 'kite.home', { id: f.id, fast: 0 }); }
     // อัลติ: เล็งจุดที่คู่ต่อสู้ยืน สลับกับจุดที่กำลังวิ่งไป ผ่าทุกคนที่อยู่ในวง ล่อกลับมาใส่เจ้าของได้
     if (k.n > 0 && ++k.ut % GAP === 0) { k.n--; if (o) { const lead = k.n % 2 ? .5 : 0, [x, z] = S.inside(w, o.x + o.vx * lead, o.z + o.vz * lead, .3); k.m.push([x, z, 0]); S.emit(w, 'kite.mark', { id: f.id, x, z }); } }
@@ -149,9 +149,9 @@ export default {
     from: (f, id) => id === 'kite_r' && f.k.st === 'up' ? f.k : null, // ว่าวโฉบมาจากตัวว่าว ไม่ใช่จากเจ้าของ
     till: { kite_r: 34 }, // ว่าวยังพุ่งต่อหลังมือปล่อยแล้ว
     think(c) {
-      const { me, o, q, L, d, nx, nz, R, go, w, b, r } = c, k = me.k, rate = .04 + L.rate * .45, tired = ['down', 'rise', 'ledge', 'climb', 'air'].includes(o.st);
+      const { me, o, q, L, d, nx, nz, R, go, w, b, r, hx, hz } = c, k = me.k, rate = .04 + L.rate * .45, tired = ['down', 'rise', 'ledge', 'climb', 'air'].includes(o.st);
       // ถอยแบบโค้งเข้ากลางสนาม ไม่วิ่งตกขอบ
-      const back = run => { const e = Math.max(0, r - (w.R - 3.4)) * .9; let x = -nx + nz * b.strafe * .5 - me.x / (r || 1) * e, z = -nz - nx * b.strafe * .5 - me.z / (r || 1) * e; const l = Math.hypot(x, z) || 1; go(x / l, z / l, run && r < w.R - 1.4); return true; };
+      const back = run => { const e = Math.max(0, r - (w.R - 3.4)) * .9; let x = -nx + nz * b.strafe * .5 + hx * e, z = -nz - nx * b.strafe * .5 + hz * e; const l = Math.hypot(x, z) || 1; go(x / l, z / l, run && r < w.R - 1.4); return true; };
       if (k.st === 'lost') { if (d > 2.8 && R() < rate * 2.5) { q.skill = true; return true; } return d < 3.4 && R() < .6 ? back(d < 2.8) : false; }
       if (tired && d > 1.5) { if (R() < rate * 3) { q.skill = true; b.load = true; return true; } return d < 3 ? back(false) : false; }
       if (d < 2.1) {
@@ -159,7 +159,7 @@ export default {
         if (w.tick < (b.flee || 0)) return back(true); if (R() < rate * .35) { q.jump = true; b.sky = w.tick + 40; return true; } if (R() < .035) b.flee = w.tick + 30; if (d < 1.8 && c.s.st !== 'guard' && R() < .06 - L.rate * .4) { q.atk = true; return true; }
         return false;
       }
-      if (r > w.R - 3.2 && d > 2.2 && R() < .8) { const x = -me.x / r + nz * b.strafe * .5, z = -me.z / r - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); if (me.st === 'run' && R() < .05) q.jump = true; return true; } // กลับเข้ากลางก่อน ค่อยลากว่าว
+      if (r > w.R - 3.2 && d > 2.2 && R() < .8) { const x = hx + nz * b.strafe * .5, z = hz - nx * b.strafe * .5, l = Math.hypot(x, z) || 1; go(x / l, z / l, r < w.R - 1); if (me.st === 'run' && R() < .05) q.jump = true; return true; } // กลับเข้ากลางก่อน ค่อยลากว่าว
       if (c.s.st === 'atk' && d > 2.4 && R() < .85) { go(nz * b.strafe, -nx * b.strafe, r < w.R - 2); return true; } // เขากำลังออกท่า อย่าเพิ่งยืนนิ่งลากว่าว
       if (me.st === 'run' && d < 5.5 && R() < rate * .7) { q.skill = true; return true; }
       if (d < 3.6 && mashing(b)) { b.held = 12; q.guard = d < 3; if (d >= 3) return back(true); return true; } // เขารัวชุดไล่มา: กันแล้วสวน หรือถอยให้พ้นก่อนค่อยลาก
@@ -170,7 +170,7 @@ export default {
     // ลากเงาไปดักหน้า แล้วปล่อยเมื่อทับตัว
     atk(c) {
       const { me, o, q, b, L, R, nx, nz } = c, k = me.k; if (me.move === 'kite_up' || me.move === 'kite_zap') q.skillHeld = !!b.load;
-      if (me.move === 'kite_k' && c.r > c.w.R - 2.2) { c.go(-me.x / c.r, -me.z / c.r); return; } if (me.move !== 'kite_fly') return; q.atk = false; const g = b.log, see = Math.round(L.see * .4 + 9), p = g[Math.max(0, g.length - 1 - see)], e = g[Math.max(0, g.length - 5 - see)], T = (see + 16) * .8 / 4;
+      if (me.move === 'kite_k' && c.r > c.w.R - 2.2) { c.go(c.hx, c.hz); return; } if (me.move !== 'kite_fly') return; q.atk = false; const g = b.log, see = Math.round(L.see * .4 + 9), p = g[Math.max(0, g.length - 1 - see)], e = g[Math.max(0, g.length - 5 - see)], T = (see + 16) * .8 / 4;
       let tx = p.x + (p.x - e.x) * T, tz = p.z + (p.z - e.z) * T; const near = Math.hypot(tx - me.x, tz - me.z), ahead = (tx - me.x) * nx + (tz - me.z) * nz; if (near < 1.5 || ahead < 1.2) { tx = me.x + nx * 1.6; tz = me.z + nz * 1.6; } // เขาวิ่งเข้าหา: วางวงขวางหน้าเรา
       const dx = tx - k.x, dz = tz - k.z, l = Math.hypot(dx, dz) || 1, own = Math.hypot(k.x - me.x, k.z - me.z), v = Math.min(1, l * 1.6); q.x = dx / l * v; q.z = dz / l * v;
       const ripe = k.c >= FULL, come = -((p.x - e.x) * nx + (p.z - e.z) * nz) / 4, eta = come > .05 ? (Math.hypot(p.x - me.x, p.z - me.z) - 1.7) / come : 99, up = !['down', 'rise', 'air', 'ledge', 'climb', 'fall'].includes(o.st), now = up && own > 1.35 && l < .9 && k.c > 6; // รอให้ลุกก่อน ไม่ผ่าคนที่นอนอยู่
@@ -181,13 +181,13 @@ export default {
     },
     // คนที่สู้กับว่าว: เห็นคนลากว่าวให้วิ่งเข้าใส่ เห็นวงจะผ่าให้หลบหรือโดด
     fear(c) {
-      const { me, o, q, b, L, s, d, nx, nz, R, go, w, r } = c, k = o.k; let mx = 0, mz = 0, md = 9;
+      const { me, o, q, b, L, s, d, nx, nz, R, go, w, r, hx, hz } = c, k = o.k; let mx = 0, mz = 0, md = 9;
       for (const p of k.m) if (p[2] > L.see * .6) { const l = Math.hypot(me.x - p[0], me.z - p[1]); if (l < md) { md = l; mx = p[0]; mz = p[1]; } }
       const see = s.st === 'atk' && (s.move === 'kite_zap' || s.move === 'kite_big') && s.seq === o.seq && o.st === 'atk', ds = Math.hypot(me.x - k.x, me.z - k.z);
       if (see && ds < md) { md = ds; mx = k.x; mz = k.z; }
       if (md < 1.9) { // จุดเดียวตัดสินใจครั้งเดียว
         const key = mx + mz * 7; if (b.zapKey !== key) { b.zapKey = key; const x = R(); b.zapDo = x < L.block * .7 ? 1 : x < L.block * .7 + .12 ? 2 : x < L.block * .7 + .12 + L.parry * (me.item === 'umb' ? 1.2 : .4) ? 3 : 0; }
-        if (b.zapDo === 1) { const l = md || 1, hug = md === ds ? .5 : .9; let gx = (me.x - mx) / l + nx * hug, gz = (me.z - mz) / l + nz * hug; const g = Math.hypot(gx, gz) || 1; if (r > w.R - 1.2) { gx -= me.x / r; gz -= me.z / r; } go(gx / g, gz / g, true); return true; }
+        if (b.zapDo === 1) { const l = md || 1, hug = md === ds ? .5 : .9; let gx = (me.x - mx) / l + nx * hug, gz = (me.z - mz) / l + nz * hug; const g = Math.hypot(gx, gz) || 1; if (r > w.R - 1.2) { gx += hx; gz += hz; } go(gx / g, gz / g, true); return true; }
         // กัน+ตี หันหาเจ้าของว่าว: ปัดฟ้าทิ้งได้ ถ้าเป็นร่มจะส่งไฟย้อนสายกลับไป
         if (b.zapDo === 3 && see && s.t > MOVES_FROM[s.move] - 14 - L.see) { go(nx * .5, nz * .5); q.guard = q.atk = true; b.zapDo = 0; return true; }
         if (b.zapDo === 2 && see && s.t > MOVES_FROM[s.move] - 12 - L.see) { q.jump = true; b.zapDo = 0; return true; }

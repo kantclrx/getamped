@@ -17,7 +17,7 @@ function feel(S, w, f, d, why) {
 // ใช้ท่าเดียวกันติดกันกี่ครั้งแล้ว ยิ่งซ้ำยิ่งงอนแรง (ตีชุดธรรมดาไม่นับ มือใหม่จะได้ไม่โดนลงโทษ)
 const count = (k, id) => { const c = KIND[id]; if (!c) return; k.rep = c === k.use && c !== 'a' ? (k.rep < 3 ? k.rep + 1 : 3) : 0; k.use = c; };
 function huff(S, w, f) { // งอน: ลอยไปอยู่ทางกลางลานเสมอ ไม่ไปลอยนอกขอบ
-  const k = f.k, r = S.hyp(f.x, f.z), o = S.nearest(w, f), a = r > 2.4 ? S.Math.atan2(-f.x, -f.z) : o ? S.dirTo(o, f) : f.face + 3.14, p = S.inside(w, f.x + S.Math.sin(a) * 3, f.z + S.Math.cos(a) * 3, 1.2);
+  const k = f.k, r = S.rad(w, f.x, f.z), o = S.nearest(w, f), a = r > 2.4 ? S.inward(w, f.x, f.z) : o ? S.dirTo(o, f) : f.face + 3.14, p = S.inside(w, f.x + S.Math.sin(a) * 3, f.z + S.Math.cos(a) * 3, 1.2);
   k.off = SULK; k.fx = f.x; k.fz = f.z; k.x = p[0]; k.z = p[1]; k.fly = FLY; k.poke = 0; k.log = []; k.rep = 0; k.use = '-'; S.emit(w, 'soul.huff', { id: f.id, x: f.x, y: f.y, z: f.z, x2: k.x, z2: k.z });
 }
 function back(S, w, f, mood, how) { const k = f.k; S.emit(w, 'soul.back', { id: f.id, x: k.x, z: k.z, x2: f.x, z2: f.z, how }); k.off = 0; k.m = mood; k.calm = CALM; }

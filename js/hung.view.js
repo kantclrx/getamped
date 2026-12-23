@@ -1,7 +1,7 @@
 // ของที่ทิ้งค้างไว้กลางอากาศ: ร่างลวงของนวม (ตัวเป่าลมที่หน้าเหมือนเราเป๊ะ) และภาพเซลฟี่ของกล้อง
 // ทุกอย่างอ่านจากสถานะ f.fake กับ f.snap ภาพจึงถูกเสมอแม้เน็ตทำให้ต้องย้อนเดิน
 import * as T from '../vendor/three.module.min.js';
-import { Actor } from './rig.js'; import { FRAME, MOVES } from './sim.js'; import { covers } from './crew.js'; import { formBy } from './kits/forms.js';
+import { eyes } from './maps.js'; import { Actor } from './rig.js'; import { FRAME, MOVES } from './sim.js'; import { covers } from './crew.js'; import { formBy } from './kits/forms.js';
 const M4 = T.Matrix4, V = T.Vector3, at = new V(), S = new M4(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const BOARD = `varying vec2 vU; uniform vec3 uA; void main(){
   vec2 p = (vU - .5) * vec2(1.62, 2.08), w = p - vec2(0., .13); float o = max(abs(p.x) - .77, abs(p.y) - 1.0), in_ = max(abs(w.x) - .65, abs(w.y) - .74), e = fwidth(p.x) * 1.2; if (o > .04) discard;
@@ -36,14 +36,14 @@ export class Hung {
         d.update(who(['jump', 'idle', 'fall'][k.pose], k.pose === 0 ? 9 : k.t, k.pose + 1), at.set(k.x, k.y, k.z), k.face, k.pose === 0 ? 9 : k.t, time, dt);
         // ตัวเป่าลม: พองกว่าตัวจริงนิดเดียว หายใจผิดจังหวะ ใกล้หมดเวลาลมรั่วจนตัวเหี่ยว
         const fat = (1.06 + .05 * b) * (1 + (1 - born) * .35) * (1 - sag * .22), tall = (1 - .02 * b) * (.55 + .45 * born) * (1 - sag * .42), sway = Math.sin(time * 2.6) * (k.used ? .03 : .07) + sag * .35 * Math.sin(time * 15);
-        const form = formBy(i)?.doll?.(d, k, { M4, time, sag, born, b }); if (!form) d.u.uGlow.value.set('#8a3cff').multiplyScalar(.55 + .35 * b); this.bend(d, k.x, k.y, k.z, form || new M4().makeRotationZ(sway).multiply(new M4().makeScale(fat, tall, fat))); d.show(true, Math.hypot(k.x, k.z) < w.R + .3 && k.y > -.1);
+        const form = formBy(i)?.doll?.(d, k, { M4, time, sag, born, b }); if (!form) d.u.uGlow.value.set('#8a3cff').multiplyScalar(.55 + .35 * b); this.bend(d, k.x, k.y, k.z, form || new M4().makeRotationZ(sway).multiply(new M4().makeScale(fat, tall, fat))); d.show(true, eyes.rad(w, k.x, k.z) < w.R + .3 && k.y > -.1);
       } else if (p) {
         const back = f.st === 'atk' && f.move === 'cb' ? clamp(f.t / MOVES.cb.from, .2, 1) : 0, sx = Math.sin(yaw), sz = Math.cos(yaw), pop = 1 + .5 * Math.max(0, 1 - p.t / 7), tilt = Math.sin(time * 1.7 + i) * .05 + (back ? Math.sin(time * 40) * .035 : 0), k_ = (1 - p.t / p.len);
         q.puff = null; d.update(who('atk', MOVES.cj.from, 9), at.set(p.x, p.y, p.z), yaw + .30, MOVES.cj.from, time, dt); const fit = pop * .60;
         const flat = new M4().makeTranslation(sx * .16, .14 * pop, sz * .16).multiply(new M4().makeRotationY(yaw)).multiply(new M4().makeRotationZ(tilt)).multiply(new M4().makeScale(fit, fit, .03)).multiply(new M4().makeRotationY(-yaw)); this.bend(d, p.x, p.y, p.z, flat); d.u.uGhost.value = 2; d.u.uFade.value = clamp(k_ / .18, .1, 1); d.show(true, false);
         q.board.visible = true; q.board.position.set(p.x, p.y + .86 * pop, p.z); q.board.rotation.set(0, yaw, tilt, 'YXZ'); q.board.scale.setScalar(pop * .84); q.board.u.uK.value = k_; const hide = covers(cam, w, seen, { x: p.x, y: p.y + .9, z: p.z }, .8); q.board.u.uA.value.set(back ? 1 : 0, 1 - .6 * hide, 0); // ตะลุมบอน: บังใครอยู่ก็จางลง
         d.u.uFade.value *= 1 - .6 * hide;
-        q.ring.visible = Math.hypot(p.x, p.z) < w.R + .4; q.ring.position.set(p.x, .043 + i * .003, p.z); q.ring.scale.setScalar(FRAME * (back ? 1.12 - .12 * back : 1)); q.ring.u.uA.value.x = back ? 1 : 0;
+        q.ring.visible = eyes.rad(w, p.x, p.z) < w.R + .4; q.ring.position.set(p.x, .043 + i * .003, p.z); q.ring.scale.setScalar(FRAME * (back ? 1.12 - .12 * back : 1)); q.ring.u.uA.value.x = back ? 1 : 0;
       } else if (q.puff) { // ลมรั่ว: ตัวเปล่าๆ ปลิวควงไปทั่ว
         const u = q.puff; u.t += dt; const n = u.t / .8; if (n >= 1) { q.puff = null; d.show(false, false); return; }
         const r = 1.9 * n, a = u.a + u.d * n * 11, x = u.x + Math.sin(a) * r, y = u.y + .3 + .9 * n + Math.sin(n * 23) * .25, z = u.z + Math.cos(a) * r * .6, s = .95 * (1 - n) ** .7 + .08;

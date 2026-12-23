@@ -2,7 +2,7 @@
 // ฝั่งภาพ (main.js) ใช้เหมือน Online ทุกอย่าง: ตัวเราเป็นลำดับ 0 เสมอ
 import { ITEMS, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { Online, WHY, formsOf } from './online.js';
 import { Party, open, seatsFrom, SEATS } from './party.js'; import { getRoom, inClaude, ruleset } from './room.js'; import { newName } from './webroom.js'; import { phone } from './phone.js'; import { WHO, chip } from './crew.js';
-const $ = id => document.getElementById(id), PROTO = 1; // เปลี่ยนรูปแบบข้อความเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่คุยกัน
+const $ = id => document.getElementById(id), PROTO = 2; // เปลี่ยนรูปแบบข้อความเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่คุยกัน
 const ROOM = /#g=([a-z2-9]{10})(?![a-z0-9])/, NAME = /^[a-z2-9]{10}$/, LAST = 'punch-gang', TRIED = 'punch-reload', TINT = ['แดง', 'เหลือง', 'ฟ้า', 'ขาว'], fromLink = () => location.hash.match(/^#g=([a-z2-9]{10})$/)?.[1] || '';
 const memo = v => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST) || ''; } catch { return ''; } }, mark = name => { try { history.replaceState(null, '', location.pathname + location.search + (name ? '#g=' + name : '')); } catch { /* บางแอปไม่ให้แก้ */ } };
 // ลายนิ้วมือ: กติกาสองคนจาก room.js + ลองเดินกติกาสี่คนสั้นๆ + เลขรูปแบบข้อความ
@@ -50,7 +50,8 @@ export class Gang {
   drop() { this.runs++; this.c?.leave(); this.c = this.party = null; this.ended = this.fresh = this.live = false; this.off = this.idle = 0; $('lost').hidden = $('ping').hidden = true; }
   close() { if (!this.open) return; this.drop(); this.open = false; this.room = ''; clearInterval(this.timer); this.timer = 0; $('gang').hidden = true; mark(''); }
   look_() {
-    if (!this.party || !this.c) return; const all = this.c.peers().filter(p => !p.sameTab), good = all.filter(p => p.presence.v === manyset()); this.party.look(good.map(p => ({ peer: p.peer, m: p.presence.m })), this.c.connected());
+    if (!this.party || !this.c) return; const all = this.c.peers().filter(p => !p.sameTab && p.presence.v), good = all.filter(p => p.presence.v === manyset()); this.party.look(good.map(p => ({ peer: p.peer, m: p.presence.m })), this.c.connected());
+    // คนที่เพิ่งเข้ามายังคิดเลขรุ่นไม่เสร็จจะยังไม่มี v: รอก่อน ไม่นับว่าคนละรุ่น
     // เกมคนละรุ่น: โหลดหน้าใหม่ให้เองหนึ่งครั้ง ถ้ายังไม่ตรงแปลว่าอีกฝั่งเก่ากว่า ให้บอกตรงๆ
     const alien = all.length > good.length && !this.party.book; if (!alien) this.old = this.alienAt = 0; else if (performance.now() - (this.alienAt ||= performance.now()) > 1500 && !this.old) { this.old = good.length ? 2 : 1; const mine = manyset(); let was = mine; try { was = sessionStorage.getItem(TRIED); sessionStorage.setItem(TRIED, mine); } catch { /* จำไม่ได้ก็ไม่โหลดเอง */ } if (was !== mine) location.reload(); }
   }

@@ -1,12 +1,12 @@
 // ของที่ค้างอยู่ในสนาม: ประตูมิติ พายุ เส้นตรา และเครื่องหมายบอกว่าใครคือเรา
 import * as T from '../vendor/three.module.min.js';
-import { INK, shared } from './look.js';
+import { INK, GROUND, shared } from './look.js'; import { isRound } from './maps.js'; import { span } from './ground.view.js';
 import { PULSE, MOVES } from './sim.js';
 import { BEAT } from './moves.js'; import { SKINS, skinOf, formBy } from './kits/forms.js';
 export class Zones {
   constructor(scene, cam) {
     this.cam = cam;
-    const add = (g, vs, fs, o = {}) => { const u = { uK: { value: 0 }, uC: { value: new T.Color() }, uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() } }; const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk, uK; uniform vec3 uC; ${INK}${fs}`, transparent: true, depthWrite: false, side: T.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.u = u; scene.add(m); return m; };
+    const add = (g, vs, fs, o = {}) => { const u = { uK: { value: 0 }, uC: { value: new T.Color() }, uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() } }; const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk, uK; uniform vec3 uC; ${INK}${/\bground\(/.test(fs) ? GROUND : ''}${fs}`, transparent: true, depthWrite: false, side: T.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.u = u; scene.add(m); return m; };
     const PLAIN = 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }';
     this.scene = scene; this.add = add; this.PLAIN = PLAIN;
     this.gates = [0, 1].map(i => add(new T.PlaneGeometry(2.3, 2.9), PLAIN, `varying vec2 vU; void main(){
@@ -22,7 +22,7 @@ export class Zones {
       if (abs(uInk) > .5) { gl_FragColor = vec4(vec3(uInk > 0. ? 0. : 1.), 1.); return; }
       vec3 c = mix(vec3(.05, .50, .61), vec3(.31, .89, .82), step(.40, n)); c = mix(c, vec3(1.), step(.60, n + dry * .12)); gl_FragColor = vec4(c, .88); }`));
     this.storm.forEach((m, i) => { m.k = [1, .72, .45][i]; });
-    this.disc = add(new T.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 6.5; float r = length(p), a = atan(p.y, p.x) / 6.28318; if (r > 6.) discard;
+    this.disc = add(new T.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; varying vec3 vW; void main(){ if (abs(uInk) > .5 || ground(vW.xz) > 0.) discard; vec2 p = (vU * 2. - 1.) * 6.5; float r = length(p), a = atan(p.y, p.x) / 6.28318; if (r > 6.) discard;
       float q = fract(a * 5. + r * .35 + uTime * 1.3), w = .34 * (1. - r / 6.) + .05, dry = noise(vec2(q * 20., r * 6. + a * 5.)); float k = step(q, w) * step(.30, dry); if (k < .5) discard; gl_FragColor = vec4(mix(vec3(.31, .89, .82), vec3(1.), step(q, w * .45)), .75 * uK); }`);
     // เส้นโยงตรา: เห็นชัดว่าใครกำลังถูกหมายหัว
     const strip = new T.PlaneGeometry(1, 1, 24, 1);
@@ -44,21 +44,21 @@ export class Zones {
     const spot = () => { const m = add(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p), a = atan(p.x, p.y) / 6.28318 + .5, e = fwidth(r) * 1.5; float k = smoothstep(.10 + e, .10, abs(r - .80)) * step(.12, fract(a * 16.)), on = step(a, uK); vec3 c = mix(vec3(.04, .22, .14), mix(vec3(.62, .95, .22), vec3(1., .22, .18), uA.x), on); k = max(k, step(r, .7) * .28); if (k < .02) discard; gl_FragColor = vec4(c, k * .95); }`); m.renderOrder = 1; return m; }; this.spot = [spot(), spot()];
     const reel = () => { const m = add(strip, `uniform vec3 uA, uB; varying vec2 vU; varying float vL; void main(){ vU = uv; vec3 d = uB - uA; vL = length(d); vec3 s = normalize(vec3(-d.z, 0., d.x) + 1e-5); vec3 p = mix(uA, uB, uv.x) + s * position.y * .34; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`, `varying vec2 vU; varying float vL; void main(){ if (abs(uInk) > .5) discard; float y = abs(vU.y - .5) * 2., x = vU.x * vL * 3.2 - uTime * 2.2, h = step(abs(fract(x * 2.) - .5), .24) * step(.68, y) * step(y, .90), w = step(abs(fract(x) - .5), .41) * step(y, .52); vec3 c = mix(vec3(.03, .10, .07), vec3(1., 1., .9), h); c = mix(c, mix(vec3(.10, .72, .36), vec3(.78, 1., .30), step(.5, fract(floor(x) * .5))), w); if (uK < .25 && fract(uTime * 8.) < .4) discard; gl_FragColor = vec4(c, .92); }`); m.renderOrder = 1; return m; }; this.reel = [reel(), reel()];
     this.ring = add(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; float r = length(vU * 2. - 1.); float k = smoothstep(.09, .05, abs(r - .78)); if (k < .02) discard; gl_FragColor = vec4(.95, .15, .25, k * .9); }`); this.ring.renderOrder = 1;
-    this.grow = n => { while (this.aim.length < n) { this.aim.push(aim()); this.spot.push(spot()); this.reel.push(reel()); this.warn.push(warn()); } }; // ตะลุมบอน: คนที่ 3-4
+    this.grow = n => { while (this.aim.length < n) { this.aim.push(aim()); this.spot.push(spot()); this.reel.push(reel()); this.warn.push(warn()); } }; // ตะลุมบอน: คนที่ 3-8
   }
   // ภาพของค้างในสนามของของรุ่นใหม่ แยกคนละชุดต่อผู้เล่น สร้างเมื่อใช้ครั้งแรก
   kit(i, id) { return (this.kits ||= {})[i + id] ||= SKINS[id].field?.({ T, i, scene: this.scene, cam: this.cam, shared, add: this.add, PLAIN: this.PLAIN }) || {}; }
   update(w, seen, R, time) {
-    const N = w.f.length; this.grow(N); for (let i = N; i < 4; i++) { if (this.aim[i]) this.aim[i].visible = this.spot[i].visible = this.reel[i].visible = false; for (const id in SKINS) this.kits?.[i + id]?.hide?.(); }
+    const N = w.f.length; this.grow(N); for (let i = N; i < 8; i++) { if (this.aim[i]) this.aim[i].visible = this.spot[i].visible = this.reel[i].visible = false; for (const id in SKINS) this.kits?.[i + id]?.hide?.(); }
     w.f.forEach((f, i) => { const skin = skinOf(f.item, i); for (const id in SKINS) if (skin === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i }); else this.kits?.[i + id]?.hide?.(); });
     const q = this.cam.quaternion, g = w.gates, s = w.storm;
     const own = g && formBy(g.by)?.zones; this.gates.forEach((m, i) => { m.visible = !!g && !own; if (!m.visible) return; const p = i ? g.b : g.a, k = Math.min(1, g.t / 9) * Math.min(1, (g.len - g.t) / 14), o = 1 + .25 * Math.max(0, 1 - Math.abs(g.t - 8) / 6); m.u.uK.value = Math.max(0, k) * o; m.position.set(p[0], 1.25, p[1]); m.rotation.y = Math.atan2(this.cam.position.x - p[0], this.cam.position.z - p[1]); });
     const k = s ? Math.min(1, s.t / 22, (s.len - s.t) / 24) : 0;
-    for (const m of this.storm) { m.visible = !!s; m.u.uK.value = k; m.scale.set(m.k * (.4 + .6 * k), .3 + .7 * k, m.k * (.4 + .6 * k)); }
-    this.disc.visible = !!s && R > 6; this.disc.position.y = .06; this.disc.u.uK.value = k;
+    for (const m of this.storm) { m.visible = !!s; if (s) m.position.set(s.x, 0, s.z); m.u.uK.value = k; m.scale.set(m.k * (.4 + .6 * k), .3 + .7 * k, m.k * (.4 + .6 * k)); }
+    this.disc.visible = !!s && (R > 6 || !isRound(w)); if (s) this.disc.position.set(s.x, .06, s.z); this.disc.u.uK.value = k;
     const i = w.f.findIndex(f => f.mark > 0 && !f.out && f.markBy >= 0 && !formBy(f.markBy)?.zones), o = w.f[i]; this.tether.visible = this.mark.visible = !!o;
     if (o) { const a = seen[o.markBy], b = seen[i]; this.tether.u.uA.value.set(a.x, a.y + .95, a.z); this.tether.u.uB.value.set(b.x, b.y + .95, b.z); this.tether.u.uK.value = this.mark.u.uK.value = o.mark / 240; this.mark.position.set(b.x, b.y + 2.15, b.z); this.mark.quaternion.copy(q); }
-    this.warn.forEach((m, j) => { const i = j === 2 ? 9 : j > 2 ? j - 1 : j, f = w.f[i], b = f?.box, c = w.beat, on = i < 9 ? b?.st === 'set' : !!c; m.visible = !!on; if (!on) return; if (i < 9) { m.position.set(b.x, .04 + i * .004, b.z); m.scale.setScalar(PULSE); m.u.uK.value = (b.t % BEAT) / BEAT; } else { m.position.set(0, .05, 0); m.scale.setScalar(R); m.u.uK.value = (c.t % BEAT) / BEAT; } });
+    this.warn.forEach((m, j) => { const i = j === 2 ? 9 : j > 2 ? j - 1 : j, f = w.f[i], b = f?.box, c = w.beat, on = i < 9 ? b?.st === 'set' : !!c; m.visible = !!on; if (!on) return; if (i < 9) { m.position.set(b.x, .04 + i * .004, b.z); m.scale.setScalar(PULSE); m.u.uK.value = (b.t % BEAT) / BEAT; } else { m.position.set(0, .05, 0); m.scale.setScalar(span(w)); m.u.uK.value = (c.t % BEAT) / BEAT; } });
     for (let i = 0; i < N; i++) {
       const f = w.f[i], s = f.shade, M = MOVES[f.move], a = this.aim[i], b = this.spot[i], r = this.reel[i]; a.visible = f.st === 'atk' && !!M.flash && f.t < M.from; if (a.visible) { a.position.set(seen[i].x, .045 + i * .003, seen[i].z); a.rotation.y = f.face; a.u.uK.value = f.t >= M.from - 9 ? 1 : f.t / (M.from - 9) * .99; }
       b.visible = r.visible = !!s; if (!s) continue; const k = s.hot ? 1 - (w.photo?.t || 0) / 144 : 1 - s.t / s.len; b.position.set(s.x, .04 + i * .004, s.z); b.scale.setScalar(.85); b.u.uK.value = r.u.uK.value = k; b.u.uA.value.x = s.hot; r.u.uA.value.set(s.x, .055, s.z); r.u.uB.value.set(seen[i].x, .055, seen[i].z);

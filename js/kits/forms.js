@@ -5,7 +5,11 @@ import { VIEWS } from './views.js';
 import flipSky from './flip.sky.view.js'; import gloveFrog from './glove.frog.view.js'; import kiteWake from './kite.wake.view.js';
 export const FORMS = Object.fromEntries([flipSky, gloveFrog, kiteWake].map(v => [v.id, v]));
 export const SKINS = { ...VIEWS, ...FORMS };
-export const formsOf = item => Object.values(FORMS).filter(v => v.of === item);
+// ร่างตื่น = ไฟล์ <ของ>.wake.view.js รหัส <ของ>_wake   ต้องล้มจอมโจรตัวจริงก่อนถึงใส่ได้ (ดู chase.js) จึงไม่อยู่ใน formsOf   ชิ้นที่ยังไม่มีร่างนี้เกมไม่ชวนเสี่ยง
+const WAKE = /_wake$/;
+export const wakeOf = item => FORMS[item + '_wake'];
+export const isWake = form => WAKE.test(form);
+export const formsOf = item => Object.values(FORMS).filter(v => v.of === item && !isWake(v.id));
 // ค่าที่มาจากเครื่องหรือจากเพื่อน ใช้ไม่ได้ก็กลับเป็นร่างเดิม
 export const skinFor = (item, form) => typeof form === 'string' && Object.hasOwn(FORMS, form) && FORMS[form].of === item ? form : item;
 
