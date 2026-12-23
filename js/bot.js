@@ -92,6 +92,13 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go, ux, uz, hx, hz }) {
   return false;
 }
 
+// รู้แล้วว่าเขารัวชุดตี: อย่าง้างของช้าใส่หน้า ตั้งการ์ดรอ แล้วค่อยสวน   บอตง่ายไม่มีข้อนี้
+function cool(w, id, b, level, q) {
+  const h = b.hab, me = w.f[id], L = LEVELS[level]; if (!L || L.learn < 1 || !h?.mash || h.rep < 3 || !(q.ult || q.skill) || q.guard && !q.ult || busy(me) || me.st === 'jump') return q;
+  const o = w.f[b.eye] || nearest(w, me), s = b.log[Math.max(0, b.log.length - 1 - L.see)]; if (!o || !['atk', 'rise', 'idle'].includes(s?.st) || s.st === 'atk' && !MOVES[s.move].chain && !MOVES[s.move].sub) return q;
+  const S = slotsOf(me), m = MOVES[q.ult ? S.ult : me.st === 'run' && S.rskill || S.skill]; if (!m || !m.ult && (m.from || 0) < 14 && m.hold === undefined || Math.hypot(o.x - me.x, o.z - me.z) > 3.6) return q;
+  q.ult = q.skill = q.skillHeld = false; q.x = q.z = 0; q.guard = true; b.held = 14; return q;
+}
 // ร่างลวงและภาพเซลฟี่: ของที่ตัวเองทิ้งค้างไว้กลางอากาศ แล้วกดสกิลอีกครั้งเพื่อไปหา   คืน true = ตัดสินใจแล้ว
 const live = f => f.fake && !f.fake.used ? f.fake : f.snap;
 function hang({ w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz }) {
@@ -127,7 +134,7 @@ function wary({ w, me, o, q, b, L, s, d, R, go }) {
 }
 export const think = (w, id, b, level) => tread(w, w.f[id], choose(w, id, b, level));
 function choose(w, id, b, level) {
-  const q = plan(w, id, b, level), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
+  const q = cool(w, id, b, level, plan(w, id, b, level)), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
   const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || .01; if (l < 2 && l < Math.hypot(o.x - me.x, o.z - me.z) && smart(b, k, L, () => rng(w), w)) { q.atk = q.skill = false; q.x = -x / l * .6 - z / l * .5; q.z = -z / l * .6 + x / l * .5; } return q;
 }
 function plan(w, id, b, level) {
@@ -153,7 +160,7 @@ function plan(w, id, b, level) {
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
   if (b.held > 0 && s.st === 'atk') { const m = MOVES[s.move]; if (m.kind === 'skill' && m.hold === undefined && !m.parry && !m.ult && m.from - s.t - L.see > 10 && R() < L.block * .4) b.held = 0; } // กันค้างอยู่แล้วเห็นว่าเขาง้างสกิล: กันไม่อยู่ รีบเลิกกัน
   if (b.held === 1 && me.st === 'guard' && !me.ctr && me.t < 70 && b.hab?.use && b.hab.rep > 2) { const m = MOVES[b.hab.mv.at(-1)]; if (m.chain && s.st === 'atk' && d < m.reach + .8) b.held = 8; } // เขายังรัวอยู่ อย่าเพิ่งลดการ์ด
-  if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; } }
+  if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && !(L.learn === 1 && o.inv > 5 && d < 3) && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; if (L.learn === 1 && d < 3) { go(nx, nz); return q; } } }
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3 && !['down', 'rise'].includes(s.st)) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go }); return q; }
   if (me.st === 'jump' && KITS[me.item]?.bot?.air?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
