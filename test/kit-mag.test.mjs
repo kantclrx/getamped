@@ -32,12 +32,22 @@ test('เก็บครบสามได้คอห่าน ชิ้นท�
   const w = world(9); w.f[0].k.a = [1, 1]; w.f[0].k.s = [junk(-3.4, -1)]; let ev = run(w, 40, () => ({ x: 1 })); assert.equal(of(ev, 'goose').length, 1); ev = run(w, 14, i => ({ atk: i === 2 })); assert.ok(ev.some(e => e.type === 'swing' && e.move === 'mag_b1'));
   const c = world(9); c.f[0].k.a = [1, 1, 1]; c.f[0].k.s = [junk(-3.6, -1)]; ev = run(c, 30, () => ({ x: 1 })); assert.equal(of(ev, 'choke').length, 1); assert.ok(c.f[0].k.a.length < ARM);
 });
-test('คอห่านรับหมัดหนักแทน เหลือโดนไม่เกินหก หมัดเบาไม่สะเทือนคอ และไม่ช่วยถ้าน็อก', () => {
+test('คอห่านรับหมัดหนักแทน เหลือโดนไม่เกินครึ่ง หมัดเบาไม่สะเทือนคอ และไม่ช่วยถ้าน็อก', () => {
   const heavy = { ...MOVES.g3, dmg: 14 }, S = n => { const w = world(2); w.f[0].k.a = n ? [1] : []; return w; }, hurt = (w, m, ko) => { const f = w.f[0]; f.hp = ko ? 0 : 100 - m.dmg; const ev = []; MAG_KIT.hurt({ Math, HP: 100, emit: (w, type, e) => ev.push({ type, ...e }), nearest: () => w.f[1] }, w, f, w.f[1], m); return [f.hp, f.k.a.length, ev.some(e => e.type === 'mag.armor')]; };
-  assert.deepEqual(hurt(S(1), heavy), [94, 0, true]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 7 }), [100, 0, true]); assert.deepEqual(hurt(S(0), heavy), [86, 0, false]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 5 }), [95, 1, false]); assert.deepEqual(hurt(S(1), heavy, 1), [0, 0, false]);
+  assert.deepEqual(hurt(S(1), heavy), [93, 0, true]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 7 }), [98, 0, true]); assert.deepEqual(hurt(S(0), heavy), [86, 0, false]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 4 }), [96, 1, false]); assert.deepEqual(hurt(S(1), heavy, 1), [0, 0, false]);
 });
 test('ห่านงับของที่ยิงมาได้หนึ่งลูก แล้วต้องเคี้ยวก่อน', () => { const w = world(5, ['mag', 'cam']); w.f[0].k.a = [1, 1]; const shot = () => w.shots.push({ move: 'cs', by: 1, x: 0, z: 0, dx: -1, dz: 0, t: 0, hits: [], k: 1 }); if (!MOVES.cs?.shot) return; shot(); let ev = run(w, 20); assert.equal(of(ev, 'eat').length, 1); shot(); ev = run(w, 20); assert.equal(of(ev, 'eat').length, 0); });
-test('ลอยได้ครั้งเดียวต่อการกระโดด ลอยค้างนอกเวทีไม่ได้', () => { const w = world(6); w.f[0].x = w.R - .6; let up = 0, max = 0, out = false; run(w, 400, i => ({ x: 1, jump: i % 2 === 0, skill: i % 2 === 1 }), (i, w) => { const f = w.f[0]; up = f.y > .05 ? up + 1 : 0; max = Math.max(max, up); out ||= f.out || f.y < -1; return {}; }); assert.ok(max < 90, String(max)); assert.ok(out, 'ต้องตก'); });
+const high = (w, y = 1.4) => { Object.assign(w.f[0], { st: 'jump', y, vy: 0, t: 5, landed: false }); return w; };
+test('เหยียบหน้าคู่กัด: เราเด้งขึ้นและสลับขั้ว คนข้างใต้โดนโขกแล้วติดขั้วของหน้านั้น', () => { const w = high(world(.6)); const ev = run(w, 30, tap('skill')); assert.equal(of(ev, 'pad').length, 1); assert.equal(hits(ev, 'mag_vh').length, 1); assert.equal(w.f[0].k.p, -1); assert.equal(poleOf(w.f[0], w.f[1]), -1); assert.ok(of(ev, 'spring').some(e => e.to === 0)); });
+test('หน้าที่ลอยอยู่ ใครลงมาเหยียบก็เด้งและได้ขั้วไป เดินชนหน้าจะร่วงเป็นเศษ', () => {
+  const w = world(6); w.f[0].k.v = { x: 3, y: 1, z: 0, t: 30, p: -1, n: 1, h: 0 }; Object.assign(w.f[1], { x: 3, st: 'jump', y: 1.8, vy: -1, t: 20, landed: false }); const ev = run(w, 20); assert.ok(of(ev, 'spring').some(e => e.to === 1)); assert.equal(poleOf(w.f[0], w.f[1]), -1); assert.ok(w.f[1].y > 1);
+  const b = world(6); b.f[0].k.v = { x: 2, y: 1, z: 0, t: 30, p: -1, n: 1, h: 0 }; const e2 = run(b, 40, undefined, () => ({ x: -1 })); assert.equal(of(e2, 'bonk').length, 1); assert.equal(b.f[0].k.v, null); assert.equal(poleOf(b.f[0], b.f[1]), -1);
+});
+test('ถีบหน้าได้ทีละหน้า ใช้ลอยค้างนอกเวทีไม่ได้', () => { const w = world(6); w.f[0].x = w.R - .6; let up = 0, max = 0, out = false; run(w, 500, i => ({ x: 1, jump: i % 2 === 0, skill: i % 2 === 1 }), (i, w) => { const f = w.f[0]; up = f.y > .05 ? up + 1 : 0; max = Math.max(max, up); out ||= f.out || f.y < -1; return {}; }); assert.ok(max < 150, String(max)); assert.ok(out, 'ต้องตก'); });
+test('คนไม่มีขั้ว แรงของจานไม่มีผล ต้องทำให้ติดขั้วก่อน เศษขั้วเดียวกันพุ่งใส่คน', () => {
+  const w = world(3); const ev = run(w, 40, tap('skill')); assert.equal(ev.filter(e => e.type === 'hit').length, 0); assert.equal(poleOf(w.f[0], w.f[1]), 0);
+  const s = world(5); s.f[0].k.s = [junk(-1, -1)]; const e2 = run(s, 60, tap('skill')); assert.ok(hits(e2, 'mag_c').some(e => e.to === 1), 'เศษต้องพุ่งไปหาเขา'); assert.equal(poleOf(s.f[0], s.f[1]), -1);
+});
 test('ปล่อยแรงซ้ำก่อนไฟเต็ม วงแคบกว่าครึ่ง', () => { const w = world(12), ev = run(w, 110, i => ({ skill: i === 0 || i === 45 })), p = of(ev, 'pulse'); assert.equal(p.length, 2); assert.ok(p[1].dim && p[1].r < p[0].r * .6); });
 test('กระโดดตรงจังหวะ แรงลอดใต้เท้า', () => { const w = charged(3, 1), ev = run(w, 30, tap('skill'), tap('jump', 6)); assert.equal(of(ev, 'hop').length, 1); assert.equal(hits(ev, 'mag_pa').length, 0); });
 test('ห่านยักษ์: ขั้วต่างโดนจิก ขั้วเหมือนจิกเจ้าของ และเจ้าของกดสกิลพลิกขั้วทันตอนเรียก', () => {
@@ -77,7 +87,7 @@ test('สี่คน แม่เหล็กสองอัน: เล่น�
   } assert.ok(clang > 5, String(clang)); assert.ok(rounds > 0); });
 test('บอตใช้ครบทุกท่า และแปะแล้วเด้งเกิดบ่อยจริง', () => {
   const used = new Set(), seen = {}; let rounds = 0; for (let s = 1; s <= 28; s++) { const w = createWorld({ items: ['mag', ['glove', 'umb', 'amp', 'cam'][s % 4]], seed: s * 77 }), b = [newBrain(), newBrain()], lv = s % 2 ? 'hard' : 'mid'; for (let t = 0; t < 14000; t++) { for (const e of step(w, [think(w, 0, b[0], lv), think(w, 1, b[1], lv)])) { if (e.type === 'swing' && e.id === 0) used.add(e.move); if (e.type === 'round') rounds++; seen[e.type] = (seen[e.type] || 0) + 1; } if (w.phase === 'over' && w.pt > 30) { if (matchOver(w)) break; nextRound(w, w.f.map(f => f.item)); } } }
-  for (const id of Object.keys(MAG_KIT.moves)) if (!['mag_pa', 'mag_pr', 'mag_pn', 'mag_c', 'mag_ua', 'mag_ub'].includes(id)) assert.ok(used.has(id), 'บอตไม่ใช้ ' + id); assert.ok(seen['mag.boing'] > rounds * 1.5, `เด้ง ${seen['mag.boing']} ใน ${rounds} ยก`); assert.ok(seen['mag.kick'] > rounds, 'ไม่มีใครเตะเศษ');
+  for (const id of Object.keys(MAG_KIT.moves)) if (!['mag_pa', 'mag_pr', 'mag_vh', 'mag_c', 'mag_ua', 'mag_ub'].includes(id)) assert.ok(used.has(id), 'บอตไม่ใช้ ' + id); assert.ok(seen['mag.boing'] > rounds * 1.5, `เด้ง ${seen['mag.boing']} ใน ${rounds} ยก`); assert.ok(seen['mag.kick'] > rounds, 'ไม่มีใครเตะเศษ');
 });
 test('ย้อนเวลาแล้วได้ผลเดิม ทุกที่นั่ง', () => { // อัดปุ่มบอตไว้ก่อน แล้วเล่นซ้ำโดยไม่มีบอตเหมือนตอนต่อเน็ต
   const met = new Set(); for (const [items, seed] of [[['mag', 'mag'], 9], [['glove', 'mag'], 4], [['mag', 'cam'], 21], [['hook', 'mag'], 33]]) {
