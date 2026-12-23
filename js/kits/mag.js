@@ -5,7 +5,7 @@
 // - แตะสกิล = พลิกขั้วแล้วปล่อยแรง   กดค้าง = ปล่อยแรงขั้วเดิม   จึงเลือกได้ทุกครั้งว่าจะดูดหรือผลัก
 // - กระโดดแล้วเหยียบหน้าคู่กัด: หน้านั้นหลุดไปลอยงอนกลางอากาศ เป็นแป้นเด้งที่ใครเหยียบก็ได้ แล้วได้ขั้วของมันไป
 // - เศษที่คอหนึ่งชิ้นแลกงับของที่ยิงมาได้หนึ่งลูก   ครบสามชิ้นเป็นคอห่าน ฟาดไกล   ชิ้นที่สี่ห่านสำลัก
-export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 5, BIG = 5, GUARD = 45, PULSE = [6.4, 8], PAD = { life: 170, wait: 200, n: 3, up: 7.6 }; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนกี่ส่วน (1 = ทั้งหมด) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
+export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 4, BIG = 5, GUARD = 45, PULSE = [6.4, 8], PAD = { life: 170, wait: 200, n: 3, up: 7.6 }; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนกี่ส่วน (1 = ทั้งหมด) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FULL = { atk: 'mag_b1', skill: 'mag_x', dash: 'mag_d', rskill: 'mag_r', jatk: 'mag_j', jskill: 'mag_v', gatk: 'mag_g', gskill: 'mag_k', ult: 'mag_u' };
 const OWN = { dmg: 1, stun: 10, push: 1 }; // เศษตัวเองโขกหัวเจ้าของ เจ็บน้อยกว่าคนอื่น
@@ -39,7 +39,7 @@ const MAG = {
     { text: 'ตอนแปะติดกัน กดกันไว้ พอเด้งแล้วเขาปลิวคนเดียว' },
   ],
   moves: {
-    mag_1: { light: 1, name: 'ตบจาน', from: 5, to: 7, next: 11, len: 26, dmg: 3, reach: 1.36, side: .7, step: 2.6, push: 1.4, stun: 18, react: 'headL', chain: 'mag_2' },
+    mag_1: { light: 1, name: 'ตบจาน', from: 5, to: 7, next: 11, len: 26, dmg: 3, reach: 1.5, side: .7, step: 2.6, push: .6, stun: 18, react: 'headL', chain: 'mag_2' },
     mag_2: light({ name: 'พลิกหลังจานตบ', from: 7, to: 9, next: 13, len: 29, dmg: 3, reach: 1.55, side: .75, step: 2.6, push: .8, stun: 18, react: 'headR', chain: 'mag_3' }),
     mag_3: light({ name: 'ขั้วเหมือนกระแทก', from: 11, to: 14, next: 22, len: 40, dmg: 3, lv: 2, reach: 1.65, step: 2.6, push: 3, up: 5, react: 'launch' }),
     mag_b1: { light: 1, name: 'ห่านจิก', from: 10, to: 12, next: 17, len: 34, dmg: 2, lv: 2, reach: 2.35, side: .6, step: 1.6, push: 1.5, stun: 28, react: 'headL', chain: 'mag_b2' },
@@ -120,7 +120,7 @@ const MAG = {
     rush: .7,
     think(c) {
       const { me, o, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, w = c.w, p = poleOf(me, o), or = Math.hypot(o.x, o.z), down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq;
-      const st = stuckTo(k, me.id); if (st) { if (b.stuck !== w.tick - 1 && st.sk > STICK - 3) b.how = R(); b.stuck = w.tick; if (b.how < .4) { q.guard = st.sk < 12; b.held = 0; return true; } if (R() < L.rate * 3) q.atk = true; return true; }
+      const st = stuckTo(k, me.id); if (st) { if (b.stuck !== w.tick - 1 && st.sk > STICK - 3) b.how = R(); b.stuck = w.tick; if (b.how < .4 + L.block * .5) { q.guard = st.sk < 12; b.held = 0; return true; } if (R() < L.rate * 3) q.atk = true; return true; }
       if (d < 1.9 && tricky) { b.guardKey = s.seq; const x = R(); if (x < L.block * .24) { q.guard = q.atk = true; return true; } if (x < L.block * .36) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d < 6 && !down && p !== k.p && s.st !== 'atk' && R() < L.rate) { q.ult = true; return true; }
       if (me.shade && (me.shade.t < 3 || b.wash) || o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.5) return false; // เงาโดนตรึงหรือมีป้ายขวาง: ให้บอตกลางพาเดินออกก่อน
@@ -133,14 +133,14 @@ const MAG = {
       if (!down && k.a.length >= ARM && d > 2.2 && d < 5.5 && R() < L.rate * 1.6) { q.skill = true; b.load = 1; return true; }
       if (ready && line && !down && d > 1.6 && d < 5 && R() < L.rate * .9) { const n = k.s.find(q => q.st === 0 && (q.x - me.x) * nx + (q.z - me.z) * nz > d); q.skill = true; b.load = n && n.p !== k.p ? 1 : 0; return true; }
       const near = k.s.filter(q => q.st === 0 && Math.hypot(q.x - me.x, q.z - me.z) < 5.6), mine = near.filter(q => q.p === k.p).length, shoot = near.length ? (mine * 2 >= near.length ? 1 : 0) : -1; // เขายังไม่มีขั้ว: ยิงเศษใส่ให้ติดก่อน เลือกหน้าที่มีเศษให้ยิงเยอะกว่า
-      if (fly && !down && d > 1.6 && !k.hz && d < 7.4 && (p || shoot >= 0) && R() < L.rate * 7) { q.skill = true; b.load = p ? (tap === -1 ? 0 : 1) : shoot; return true; }
+      if (fly && !down && d > 1.6 && !k.hz && d < 7.4 && (p || shoot >= 0) && R() < L.rate * 5) { q.skill = true; b.load = p ? (tap === -1 ? 0 : 1) : shoot; return true; }
       if (ready && !p && shoot >= 0 && d > 2 && d < 7 && !down && slow && R() < L.rate * 2) { q.skill = true; b.load = shoot; return true; }
       // เขากำลังง้างจากไกล: เลิกวิ่งตรง เบี่ยงออกข้างก่อน   ตัดสินใจครั้งเดียวต่อหนึ่งท่าของเขา
       if (s.st === 'atk' && d > 2.6) { if (b.dodge !== s.seq) { b.dodge = s.seq; b.side = R() < L.block * 2.2 ? (R() < .5 ? 1 : -1) : 0; } if (b.side) { let x = nz * b.side, z = -nx * b.side; if (x * me.x + z * me.z > 0 && r > w.R - 2.5) { x = -x; z = -z; } go(x, z, true); return true; } }
       // เก็บเศษขั้วต่างที่อยู่ไม่ไกล
-      if (k.a.length < ARM && d > 1.9) { const n = k.s.find(q => q.st === 0 && q.p !== k.p && Math.hypot(q.x - me.x, q.z - me.z) < 5); if (n) { const l = Math.hypot(n.x - me.x, n.z - me.z) || 1; go((n.x - me.x) / l, (n.z - me.z) / l, true); return true; } }
-      if (me.st === 'run' && p !== k.p && d > 1.4 && d < 4 && R() < L.rate * 1.6) { q[R() < (s.st === 'atk' && d > 2 ? 0 : r < w.R - 4 ? .3 : .1) ? 'skill' : 'atk'] = true; go(nx, nz, true); return true; }
-      if (!k.v && !k.vc && d > .8 && d < 2.4 && !down && R() < L.rate * .3) { q.jump = true; go(nx, nz, true); return true; } // กระโดดข้ามหัว แล้วถีบหน้าใส่
+      if (k.a.length < ARM && d > 2.4 && s.st !== 'atk') { const n = k.s.find(q => q.st === 0 && q.p !== k.p && Math.hypot(q.x - me.x, q.z - me.z) < 2.6); if (n) { const l = Math.hypot(n.x - me.x, n.z - me.z) || 1; go((n.x - me.x) / l, (n.z - me.z) / l, true); return true; } }
+      if (me.st === 'run' && p !== k.p && d > 1.4 && d < 2.6 && s.st !== 'atk' && R() < L.rate * .8) { q[R() < (s.st === 'atk' && d > 2 ? 0 : r < w.R - 4 ? .3 : .1) ? 'skill' : 'atk'] = true; go(nx, nz, true); return true; }
+      if (!k.v && !k.vc && d > .8 && d < 2.4 && !down && (s.st !== 'atk' || open) && R() < L.rate * .16) { q.jump = true; go(nx, nz, true); return true; } // กระโดดข้ามหัว แล้วถีบหน้าใส่
       if (d < (k.a.length >= ARM ? 2.5 : 1.6) && (open || R() < L.rate * 1.2)) { q.atk = true; go(nx, nz); return true; }
       return false;
     },
