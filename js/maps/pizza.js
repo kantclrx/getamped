@@ -14,7 +14,7 @@ const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const pizza = ({ disc, wedge, cut, M }) => {
   const HALF = M.PI / SLICES, mid = i => (i + .5) * 2 * HALF;
   // รูของชิ้นที่หายไป: ถ้าชิ้นข้างๆ หายด้วย รูกินเลยเข้าไปในรูข้างๆ ไม่อย่างนั้นรอยต่อระหว่างสองรูจะเหลือเป็นเส้นพื้นบางๆ ให้เกาะ
-  const hole = (s, i) => { const l = s[(i + SLICES - 1) % SLICES].up ? HALF * .9 : 0, r = s[(i + 1) % SLICES].up ? HALF * .9 : 0; return { ...cut(wedge(0, 0, BIG + 1, mid(i) + (r - l) / 2, HALF + (l + r) / 2)), ...(s[i].up ? {} : { m: 0 }) }; };
+  const hole = (s, i) => { const l = s[(i + SLICES - 1) % SLICES].up ? HALF * .9 : 0, r = s[(i + 1) % SLICES].up ? HALF * .9 : 0; return { ...cut(wedge(0, 0, BIG * 4, mid(i) + (r - l) / 2, HALF + (l + r) / 2)), ...(s[i].up ? {} : { m: 0 }) }; };
   return {
     name: 'พิซซ่ายักษ์', seats: [3, 8], close: CLOSE, say: 'อยู่คนเดียวนาน มือยักษ์จะหยิบชิ้นนั้นไปกิน วิ่งเข้าหาคนอื่นไว้', key: () => JSON.stringify([KNOB, FREE, PULL, GRIP, FAR, EACH, EARLY, String(tick), String(closest), PAL, String(need), String(pulled)]),
     R: () => BIG,

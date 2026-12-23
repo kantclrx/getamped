@@ -118,7 +118,7 @@ export function tickDrops(S, w) {
   if (w.time === when(w, D.n)) { const n = D.n++, p = w.R > SLIM && D.on.length < (alive(w).length > 5 ? 2 : 1) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
   for (const o of D.on) {
     o.t++; if (o.rest > 0) o.rest--; const bye = (x, z, y = .3) => { o.st = 'gone'; S.emit(w, 'dropgone', { x, y, z, what: o.k, n: o.n }); };
-    if (o.st === 'warn') { if (o.t >= FALL) { lay(S, w, o, ...near(S, w, o.x, o.z, .3)); o.rest = 0; if (o.st === 'lie') S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } } // พื้นตรงนั้นหายไปแล้ว = ลงกลางแทน
+    if (o.st === 'warn') { if (!floor(S, w, o.x, o.z)) [o.x, o.z] = near(S, w, o.x, o.z, .3); if (o.t >= FALL) { lay(S, w, o, ...near(S, w, o.x, o.z, .3)); o.rest = 0; if (o.st === 'lie') S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } } // พื้นตรงนั้นหายไปแล้ว = ย้ายวงเตือนไปกลางทันที ไม่ให้วงลอยอยู่บนอากาศ
     else if (o.st === 'held') { const f = w.f[o.by]; o.x = f.x; o.z = f.z; if (f.out || o.t > HOLD) bye(f.x, f.z, f.y + 1); else if (LOSE.includes(f.st)) { S.emit(w, 'droplost', { x: f.x, y: f.y + 1, z: f.z, what: o.k, n: o.n }); spill(S, w, o, f); } }
     else if (o.st === 'fly') { const s = w.shots.find(s => s.n === o.sh); if (s) { o.x = s.x; o.z = s.z; } else if (o.u < (THINGS[o.k].keep || 0) && floor(S, w, o.x, o.z, .1)) { lay(S, w, o, o.x, o.z); S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } else bye(o.x, o.z); }
     else if (o.st === 'lie') {

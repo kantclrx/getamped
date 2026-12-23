@@ -264,7 +264,7 @@ function stepFighter(w, f, q) {
     case 'fall': {
       if (f.buf.skill > 0 && saved(w, f)) break;
       f.vy -= GRAV / HZ; f.y += f.vy / HZ; drag(.96); move();
-      if (f.y < -.9 && !f.ledge && f.hp > 0 && rad(w, f.x, f.z) < w.R + 3.2) { f.ledge = 1; [f.x, f.z] = rim(w, f.x, f.z, .28); f.y = -1.18; f.vx = f.vy = f.vz = 0; f.face = inward(w, f.x, f.z); set(f, 'ledge'); emit(w, 'grab', { id: f.id, x: f.x, z: f.z }); }
+      const [ex, ez] = f.y < -.9 && !f.ledge && f.hp > 0 && rad(w, f.x, f.z) < w.R + 3.2 ? rim(w, f.x, f.z, .28) : [99, 99]; if (hyp(ex - f.x, ez - f.z) < 3.3) { f.ledge = 1; [f.x, f.z] = [ex, ez]; f.y = -1.18; f.vx = f.vy = f.vz = 0; f.face = inward(w, f.x, f.z); set(f, 'ledge'); emit(w, 'grab', { id: f.id, x: f.x, z: f.z }); }
       else if (f.y < -7) eliminate(w, f, 'fall');
       break;
     }
