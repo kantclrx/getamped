@@ -437,12 +437,12 @@ function zones(w) {
     if (++s.t > s.len) { w.storm = null; return; }
     for (const f of w.f) {
       if (f.out || f.stop > 0 || safe(f)) continue; const r = hyp(f.x, f.z) || .01, k = f.st === 'guard' ? .35 : 1, p = Math.min(1, s.t / 40) * (4.4 - Math.min(2, r * .22)) * k / HZ;
-      // ดูดเข้าและเหวี่ยงวน วิ่งหนีออกได้ แต่เดินหนีไม่พ้น
+      // ดูดเข้าและเหวี่ยงวน วิ่งหนีออกได้ แต่เดินหนีไม่พ้น   คนปล่อยก็โดนดูดและปลิวด้วย แต่เจ็บแค่ 4 และพายุตัวเองไม่ทำให้น็อก (ตกฉากยังตกได้)
       f.x += (-f.x / r * p) + (-f.z / r) * p * .55; f.z += (-f.z / r * p) + (f.x / r) * p * .55;
       if (r < 1.1 && f.stormT === 0 && f.st !== 'air' && s.t > 20) {
-        const a = Math.atan2(f.x, f.z) + 1.2; f.stormT = 90; f.combo = 0; if (!w.practice) f.hp = Math.max(0, f.hp - 12); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 3]);
+        const a = Math.atan2(f.x, f.z) + 1.2; f.stormT = 90; f.combo = 0; const own = f.id === s.by, dmg = own ? 4 : 10; if (!w.practice) f.hp = Math.max(own ? Math.min(1, f.hp) : 0, f.hp - dmg); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 3]);
         f.vx = Math.sin(a) * 6; f.vz = Math.cos(a) * 6; f.vy = 9.5; f.y = .1; f.react = 'launch'; f.bounce = 0; f.landed = false; set(f, 'air'); f.stop = stop;
-        emit(w, 'hit', { x: f.x, y: 1.1, z: f.z, dx: Math.sin(a), dz: Math.cos(a), id: s.by, to: f.id, move: 'uu', lv: ko ? 4 : 3, ko, dmg: 12, combo: 1, react: 'launch', up: 9, stop, zone: 1 });
+        emit(w, 'hit', { x: f.x, y: 1.1, z: f.z, dx: Math.sin(a), dz: Math.cos(a), id: s.by, to: f.id, move: 'uu', lv: ko ? 4 : 3, ko, dmg, combo: 1, react: 'launch', up: 9, stop, zone: 1 });
       }
     }
   }

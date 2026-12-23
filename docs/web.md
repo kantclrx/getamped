@@ -8,6 +8,13 @@
 **ไม่ต้องให้รหัสหรือกุญแจกับใครเลย** ทั้งเพื่อน ทั้งผู้ช่วยเขียนโค้ด ทุกอย่างกดเองในหน้าเว็บของ Cloudflare กับ GitHub
 
 ## ก. สมัคร Cloudflare
+**เคยมีเว็บที่ลงท้ายด้วย `.pages.dev` หรือ `.workers.dev` แล้ว:** นั่นคือ Cloudflare ไม่ต้องสมัครใหม่ เข้า https://dash.cloudflare.com/login แล้วข้ามไปข้อ 4
+- จำไม่ได้ว่าใช้อีเมลไหน ให้ค้นคำว่า `Cloudflare` ในกล่องอีเมล ถ้าเคยกดเข้าด้วย Google, GitHub หรือ Apple ให้กดปุ่มเดิม
+- เข้าถูกบัญชีแล้วจะเห็นเว็บเก่าอยู่ใน **Workers & Pages** เกมจะเป็นโปรเจกต์ใหม่แยกกัน **อย่าลบหรือแก้เว็บเก่า**
+- ข้อ 6: ถ้าเคยต่อ GitHub ไว้แล้วแต่ไม่เห็น `getamped` ในรายการ ให้เพิ่มสิทธิ์เฉพาะ repo นี้ในหน้าตั้งค่าของ GitHub (Settings > Applications > Cloudflare > Configure)
+- ถ้าเว็บเก่ามีส่วนที่รันโค้ดบน Cloudflare จะใช้โควตาฟรีต่อวันร่วมกับเกม ส่วนไฟล์ธรรมดาไม่นับ
+
+ยังไม่เคยมี:
 1. เปิด https://dash.cloudflare.com/sign-up
 2. ใส่อีเมลและตั้งรหัสผ่านใหม่ที่ไม่ซ้ำกับที่อื่น แล้วกด **Create Account**
 3. เปิดอีเมล กดลิงก์ยืนยันที่ Cloudflare ส่งมา
@@ -64,8 +71,22 @@ Cloudflare ให้ฟรี 100,000 คำขอต่อวัน และ�
 ## เรื่องที่ควรรู้
 - โค้ดใหม่เข้า `main` เมื่อไร เว็บเปลี่ยนทันที คนที่สู้อยู่อาจสะดุดแวบหนึ่งแล้วต่อเอง ถ้าสองเครื่องได้คนละรุ่น เกมจะบอกให้โหลดหน้าใหม่
 - ลิงก์ห้องเดาไม่ได้ แต่ใครได้ลิงก์ไปก็เข้าได้ ถ้าหลุดไปที่อื่นให้กด **เปลี่ยนลิงก์**
-- กดลิงก์ใน LINE หรือ Messenger อาจเปิดในเบราว์เซอร์ของแอปนั้น ซึ่งเก็บของแยกจาก Chrome ใช้รหัสย้ายของข้ามกันได้
+- ลิงก์ห้องมีคำว่า `openExternalBrowser=1` ไว้บอก LINE ให้เปิดใน Chrome หรือ Safari เลย ส่วน Messenger กับ Instagram อาจเปิดในเบราว์เซอร์ของแอปเอง ซึ่งเก็บของแยกจาก Chrome หรือ Safari ใช้รหัสย้ายของข้ามกันได้
 - ตัวส่งต่อไม่เก็บอะไรเลย ไม่มีบัญชี ไม่มีชื่อ ไม่มีประวัติการเล่น
+
+## เพื่อนที่ใช้ iPhone
+- **ของที่ล่าอาจหาย** ถ้าใช้ Safari ไป 7 วันโดยไม่ได้แตะเกมเลย (กติกาของ Apple) กันได้สองทาง: กด **สร้างรหัส** เก็บไว้ในแชตของตัวเอง หรือเพิ่มเกมไปยังหน้าจอโฮม
+- เว็บขอเต็มจอบน iPhone ไม่ได้ ทางเดียวคือใน Safari กด **แชร์ > เพิ่มไปยังหน้าจอโฮม** แล้วเปิดจากไอคอน
+- ของใน Safari กับในไอคอนแยกกัน ต้องย้ายด้วยรหัสครั้งแรก และลิงก์ห้องในแชตจะเปิดที่ Safari เสมอ ถ้าจะเล่นในไอคอน ให้คัดลอกลิงก์แล้วกด **สู้กับเพื่อน > วางลิงก์ของเพื่อน**
+- iPhone ไม่มีการสั่น และสวิตช์ปิดเสียงข้างเครื่องอาจปิดเสียงเกมด้วย
+
+ยังไม่ได้ลองกับ iPhone จริง ขอให้คนที่มีช่วยดู 6 ข้อนี้:
+1. กดลิงก์ห้องใน LINE แล้วเปิดใน Safari และเข้าห้องถูกห้อง
+2. มีเสียงตั้งแต่หมัดแรก สลับไปแอปอื่นแล้วกลับมาก็ยังมี เสียงไม่ช้ากว่าภาพ
+3. ลากจอยจากขอบซ้ายแรงๆ แล้วหน้าไม่ย้อนกลับ แตะรัวๆ แล้วจอไม่ซูม
+4. แนวนอนเห็นปุ่มครบ ไม่โดนแถบ Safari หรือรอยบากบัง ทั้งใน Safari และจากไอคอน
+5. ล็อกจอ 10 วินาทีกลางยกแล้วเปิด เกมต่อเองได้
+6. สู้กับ Android จนจบสองยก แล้วผลตรงกันทั้งสองเครื่อง
 
 ถ้าขึ้นเว็บไม่สำเร็จ: ดูในโปรเจกต์ส่วน **Builds / Deployments** แล้วคัดลอกข้อความสีแดงมาถามได้ ข้อความนั้นไม่มีกุญแจ แต่ลบอีเมลออกก่อนถ้ามี
 ถ้าอยากเลิกให้ Cloudflare อ่าน GitHub: หน้า GitHub **Settings > Applications > Cloudflare Workers and Pages** แล้วถอนออก เว็บยังเปิดอยู่ แค่ไม่อัปเดตเอง
@@ -80,6 +101,7 @@ Cloudflare ให้ฟรี 100,000 คำขอต่อวัน และ�
 | ปุ่มและขั้นตอนข้อ 1-7, 9-12 | เอกสาร Cloudflare: [สมัคร](https://developers.cloudflare.com/fundamentals/account/create-account/) [ต่อ GitHub](https://developers.cloudflare.com/workers/ci-cd/builds/) [สิทธิ์ GitHub](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/) [สาขา](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/) [ชื่อเว็บ](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) |
 | ค่าในข้อ 8 | [ค่าตั้งต้น](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) และ [ชื่อต้องตรง](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/) เอกสารไม่ได้บอกชื่อช่องบนหน้าจอครบทุกช่อง |
 | โควตาและผลเมื่อเต็ม | [ห้อง](https://developers.cloudflare.com/durable-objects/platform/pricing/) [คำขอ](https://developers.cloudflare.com/workers/platform/limits/) [ไฟล์เว็บ](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) |
+| ข้อจำกัดของ iPhone | [ลบข้อมูล 7 วัน และข้อยกเว้นของไอคอน](https://webkit.org/tracking-prevention/) [เต็มจอยังไม่มี](https://bugs.webkit.org/show_bug.cgi?id=206854) [เพิ่มไปยังหน้าจอโฮม](https://support.apple.com/th-th/guide/iphone/iphea86e5236/ios) [ค่าในลิงก์ของ LINE](https://developers.line.biz/en/docs/line-login/using-line-url-scheme/) |
 | ไม่ต้องใช้บัตร | คำโฆษณาใน[หน้าผลิตภัณฑ์](https://www.cloudflare.com/products/workers/) เท่านั้น หน้าสมัครเปิดตรวจจากที่นี่ไม่ได้ |
 
 ยังไม่ได้พิสูจน์ เพราะต้องมีบัญชีจริง: ขึ้นเว็บครั้งแรกผ่าน GitHub พร้อมสร้างห้อง (Durable Object แบบ SQLite) บนแผนฟรี เอกสารบอกว่าแผนฟรีใช้ได้และเราทดลองแพ็กไฟล์ผ่านแล้ว แต่ยังไม่เคยกดจริง, ตำแหน่งของห้องว่าได้อยู่แถวสิงคโปร์จริงไหม, และข้อความที่ Cloudflare ส่งมาตอนโควตาเต็ม
