@@ -13,10 +13,12 @@ const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 
 export const pizza = ({ disc, wedge, cut, M }) => {
   const HALF = M.PI / SLICES, mid = i => (i + .5) * 2 * HALF;
+  // รูของชิ้นที่หายไป: ถ้าชิ้นข้างๆ หายด้วย รูกินเลยเข้าไปในรูข้างๆ ไม่อย่างนั้นรอยต่อระหว่างสองรูจะเหลือเป็นเส้นพื้นบางๆ ให้เกาะ
+  const hole = (s, i) => { const l = s[(i + SLICES - 1) % SLICES].up ? HALF * .9 : 0, r = s[(i + 1) % SLICES].up ? HALF * .9 : 0; return { ...cut(wedge(0, 0, BIG + 1, mid(i) + (r - l) / 2, HALF + (l + r) / 2)), ...(s[i].up ? {} : { m: 0 }) }; };
   return {
     name: 'พิซซ่ายักษ์', seats: [3, 8], close: CLOSE, say: 'อยู่คนเดียวนาน มือยักษ์จะหยิบชิ้นนั้นไปกิน วิ่งเข้าหาคนอื่นไว้', key: () => JSON.stringify([KNOB, FREE, PULL, GRIP, FAR, EACH, EARLY, String(tick), String(closest), PAL, String(need), String(pulled)]),
     R: () => BIG,
-    land: q => [disc(0, 0, BIG), ...q.mem.s.map((s, i) => ({ ...cut(wedge(0, 0, BIG + 1, mid(i), HALF)), ...(s.up ? {} : { m: 0 }) })),
+    land: q => [disc(0, 0, BIG), ...q.mem.s.map((s, i) => hole(q.mem.s, i)),
       ...q.mem.s.map((s, i) => { const a = mid(i), d = pulled(s.up), p = wedge(M.sin(a) * d, M.cos(a) * d, BIG, a, HALF, { hot: s.up ? .9 : s.t * .34 }); return s.up > PULL || !s.up && !s.t ? { ...p, m: 0 } : p; }), disc(0, 0, MID, { tone: 3 })],
     spawn: (i, n) => { const a = mid(M.floor(i * SLICES / n) % SLICES); return [M.sin(a) * 5.4, M.cos(a) * 5.4]; },
     start: q => ({ s: Array.from({ length: SLICES }, () => ({ t: 0, up: 0 })), p: Array.from({ length: q.n }, (_, by) => ({ by, t: 0, on: -1 })), next: 0 }),

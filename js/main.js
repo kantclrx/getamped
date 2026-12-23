@@ -367,7 +367,7 @@ function advance(dt) {
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
   if (urgent > 0 && ((urgent -= dt) <= 0 || w.phase !== 'fight')) { urgent = 0; if (later) call(...later); later = null; }
-  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, at = Math.min(tagW, W / 2); $('tag').style.transform = `translate(${clamp((pos.x + 1) * W / 2, at, W - at).toFixed(1)}px,${clamp((1 - pos.y) * 50, 18, 80)}vh) translateX(-50%)`; }
+  if (tagT > 0) { tagT -= dt; pos.copy(tagP).project(cam); const W = innerWidth, at = Math.min(tagW, W / 2); $('tag').style.transform = `translate(${clamp((pos.x + 1) * W / 2, at, Math.max(at, (urgent > 0 ? .7 : 1) * W - at)).toFixed(1)}px,${clamp((1 - pos.y) * 50, 18, 80)}vh) translateX(-50%)`; }
   if (playing) hud();
 }
 function draw() { gl.render(scene, cam); }
