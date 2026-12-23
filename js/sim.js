@@ -3,7 +3,7 @@
 import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import * as DROP from './drops.js';
 export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
-import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
+import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
 export const SHRINK_AT = 45 * HZ, SHRINK_FOR = 35 * HZ, SMALL = 2.4;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
@@ -651,4 +651,4 @@ function touchHit(w, f, o, m, x, z, dx, dz) {
 const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.(S, w, o, x, z)), flying = (w, f) => KIT(f)?.flying?.(f) || [];
 // ใครเพิ่งตีโดนของในฉากที่ x z รัศมี r   ให้ผลครั้งเดียวต่อท่า   ใช้กับ strikes ที่ tick ของฉากได้มา
 const struck = (strikes, x, z, r = .5) => strikes.find(f => { const m = MOVES[f.move]; if (f.st !== 'atk' || !m.reach || f.t !== m.from) return false; const dx = x - f.x, dz = z - f.z, s = Math.sin(f.face), c = Math.cos(f.face), a = dx * s + dz * c; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || a > -.1 && Math.abs(dx * c - dz * s) < m.side + r * .4); }) || null;
-const S = { struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
+const S = { struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js

@@ -1,6 +1,6 @@
 // ฉากแมวยักษ์กับจุดแดง: node --test test/map-cat.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createWorld, step, nextRound, NONE, ITEMS, MOVES } from '../js/sim.js'; import { CAT, cat, reach } from '../js/maps/cat.js'; import { mapsKey } from '../js/maps.js'; import { slotsOf } from '../js/moves.js';
+import { createWorld, step, nextRound, NONE, ITEMS, MOVES } from '../js/sim.js'; import { CAT, cat, reach } from '../js/maps/cat.js'; import { mapsKey, rules } from '../js/maps.js'; import { slotsOf } from '../js/moves.js'; import { puffed, belled, held, COVER, PUFF } from '../js/drops.js';
 import { hashWorld, cloneWorld, flipWorld, stateText, readState, pack, unpack } from '../js/net.js'; import { turnWorld } from '../js/party.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { think, newBrain } from '../js/bot.js';
 const K = Object.keys(ITEMS);
 const world = (items = ['umb', 'umb'], o = {}) => { const w = createWorld({ items, map: 'cat', ...o }); while (w.phase !== 'fight') step(w, []); return w; };
@@ -73,3 +73,25 @@ test('คนถือวิ่งไวขึ้นเฉพาะตอนว�
   assert.ok(far(1, 0) > far(1, 1) + .1); assert.equal(far(-1, 0).toFixed(6), far(-1, 1).toFixed(6));
 });
 test('หกคนขึ้นไป เหลือสี่คนแล้วจุดที่สองหายไป สองคนสุดท้ายจึงส่งจุดกันได้', () => { const w = world(K.slice(0, 6)); w.f.forEach((f, i) => { if (i > 1) f.out = true; }); run(w, 960); assert.equal(w.mem.dots.length, 1); });
+
+/* ---------- ของตกจากรอยแยกในฉากนี้ ---------- */
+const loot = (items, on = [], fx = []) => { const w = world(items, { drops: true }); w.drop.n = 900; w.drop.on = on; w.drop.fx = fx; return w; };
+const thing = (k, st, o = {}) => ({ n: 1, k, st, x: 0, z: 0, t: 0, by: -1, rest: 0, u: 0, sh: 0, ...o }), wear = (k, by, t) => ({ k, by, t, s: 0, hits: [] });
+test('วงตบกับวงเตือนของตกไม่ซ้อนกันเกินหนึ่งเฟรม แม้คนถือเดินพาวงไปทับ และของยังตกจริง', () => {
+  let near = 0, seen = 0, land = 0, moved = 0; for (let g = 0; g < 24; g++) {
+    const n = [2, 4, 8][g % 3], items = Array.from({ length: n }, (_, i) => K[(g * 5 + i) % K.length]), w = createWorld({ items, map: 'cat', drops: true, seed: g + 1, salt: g * 77 }), B = items.map(n > 2 ? newCrowd : newBrain); let long = 0; const soon = {};
+    for (let t = 0; t < 3600 && w.phase !== 'over'; t++) { for (const e of step(w, w.f.map((f, i) => n > 2 ? brawl(w, i, B[i], 'mid') : think(w, i, B[i], 'mid')))) { if (e.type === 'dropsoon') { seen++; if (soon[e.n]) moved++; soon[e.n] = 1; } if (e.type === 'dropland') land++; }
+      let on = 0; for (const o of w.drop.on) if (o.st === 'warn') for (const d of w.mem.dots) if (d.t >= d.len - CAT.aim - CAT.wig) { near++; if (Math.hypot(o.x - d.x, o.z - d.z) < reach(d, w.R) + 1) on = 1; } long = on ? long + 1 : 0; assert.ok(long < 2, `ซ้อนกัน ${long} เฟรม ยก ${g}`); } }
+  assert.ok(near > 200, `สองวงเปิดพร้อมกันแค่ ${near} เฟรม`); assert.ok(moved > 0, 'ไม่เคยได้ลองย้าย'); assert.ok(land > seen * .4, `ประกาศ ${seen} ตก ${land}`);
+});
+test('ฉากที่ไม่มีช่อง hot ไม่เคยเล็งอะไร และแมวเล็งเฉพาะตั้งแต่ส่ายก้น', () => { const r = createWorld({ items: ['umb', 'umb'] }); assert.equal(rules.hot(r, 0, 0), false); const w = world(); dot(w, { by: 0, x: 2, z: 0, t: 100 }); assert.equal(rules.hot(w, 2, 0), false); dot(w, { t: AIM - CAT.wig }); assert.equal(rules.hot(w, 2, 0), true); assert.equal(rules.hot(w, -5, 0), false); });
+test('อุ้งเท้าตบคนใส่ระฆัง พองลม ถือของ หรือกำลังกิน: เจ็บเต็ม ลอยเหมือนคนอื่น ของหลุด ไม่มีอะไรค้าง', () => {
+  const slap = (on, fx, o = {}) => { const w = loot(['umb', 'umb'], on, fx); put(w, 0, 0, 0, o); put(w, 1, 6, 0); dot(w, { by: 0, x: 0, z: 0, t: 478 }); const ev = run(w, 4), up = w.f[0].st; ev.push(...run(w, 200)); assert.equal(w.f[0].hp, 100 - CAT.dmg); assert.equal(up, 'air'); assert.ok(['idle', 'walk'].includes(w.f[0].st), w.f[0].st); assert.ok(!w.f[0].out); return [w, ev]; };
+  let [w, ev] = slap([], [wear('bell', 0, COVER)]); assert.ok(!belled(w, w.f[0])); assert.equal(ev.filter(e => e.type === 'dropoff').length, 1);
+  [w, ev] = slap([], [wear('bun', 0, PUFF)]); assert.ok(!puffed(w, w.f[0])); assert.equal(ev.filter(e => e.type === 'dropleak').length, 0);
+  [w, ev] = slap([thing('bun', 'held', { by: 0 })], []); assert.ok(!held(w, w.f[0])); assert.equal(ev.filter(e => e.type === 'droplost').length, 1); assert.equal(w.drop.on[0]?.st, 'lie');
+  [w, ev] = slap([thing('bun', 'held', { by: 0 })], [], { st: 'atk', move: 'dr_e', t: 20 }); assert.ok(!puffed(w, w.f[0])); assert.equal(ev.filter(e => e.type === 'dropeat').length, 0);
+});
+test('ใส่ระฆังหรือพองลมไม่ใช่ที่ซ่อนจากจุดแดง: ตีโดนก็ได้จุดไป แล้วส่งต่อได้', () => {
+  for (const [k, t] of [['bell', COVER], ['bun', PUFF]]) for (const b of ['atk', 'skill']) { const w = loot(['umb', 'umb'], [], [wear(k, 1, t)]); put(w, 0, 0, 0, { face: Math.PI / 2 }); put(w, 1, 1.1, 0); dot(w, { by: 0 }); const ev = run(w, 30, tap(0, b)); assert.equal(by(w), 1, k + b); assert.equal(ev.filter(e => e.type === 'cat.pass').length, 1, k + b); }
+});

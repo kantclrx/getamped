@@ -9,6 +9,7 @@ export const CAT = {
   wig: 60, aim: 33,                                     // ส่ายก้น (ยังส่งต่อได้) แล้วจุดหยุดนิ่ง อุ้งเท้าอยู่กลางอากาศ
   r: 2.2, mad: 1.1, big: 5, over: 1.6, dmg: 12, few: 4, touch: 3, keep: 30, fast: .1, lone: 50,
 };
+const TOUCH = ['hit', 'dropbong', 'dropboing', 'dropburst', 'dropcover'], WARN = 1.3; // ตีโดนคนในระฆังหรือคนพองลมก็นับ ไม่งั้นใส่ของแล้วไม่มีวันได้จุด   WARN = วงเตือนของของตก บวกที่คนถือขยับได้ในหนึ่ง tick
 const ON = ['by', 'x', 'z', 't', 'len', 'k', 'n', 'f'], isNum = v => typeof v === 'number' && Number.isFinite(v) && v > -1e4 && v < 1e4, paceAt = time => CAT.pace.find(p => time >= p[0])[1];
 const crowdOf = n => n > 5 ? 2 : 1, FLAT = ['down', 'rise'], GONE = ['fall', 'ledge', 'climb', 'spawn'];
 // ช่วงของรอบ: 0 = ส่งต่อกันได้  1 = แมวส่ายก้น ยังส่งต่อได้  2 = จุดหยุดนิ่ง
@@ -18,13 +19,14 @@ export const reach = (d, R) => Math_.min(CAT.r + CAT.mad * d.n, CAT.big, Math_.m
 export const dotOf = (w, id) => w.mem?.dots?.find(d => d.by === id) || null;
 
 export const cat = {
-  name: 'แมวยักษ์กับจุดแดง', seats: [2, 8], open: 1, round: 1, say: 'ถือจุดแดง = โดนแมวตบ ตีเขาให้จุดไปอยู่ที่เขา', close: CAT.close, key: () => JSON.stringify(CAT) + cat.tick + cat.start + paceAt + phaseOf + reach + crowdOf + FLAT + GONE,
+  name: 'แมวยักษ์กับจุดแดง', seats: [2, 8], open: 1, round: 1, say: 'ถือจุดแดง = โดนแมวตบ ตีเขาให้จุดไปอยู่ที่เขา', close: CAT.close, key: () => JSON.stringify(CAT) + cat.tick + cat.start + paceAt + phaseOf + reach + crowdOf + FLAT + GONE + TOUCH + WARN + cat.hot,
   R: q => CAT.R * (1 - CAT.shrink * q.u),
   start: q => ({ dots: Array.from({ length: crowdOf(q.n) }, (_, i) => ({ by: -1, x: i ? 1.5 : crowdOf(q.n) > 1 ? -1.5 : 0, z: 0, t: i * -240, len: 480, k: 0, n: 0, f: 0 })) }),
   fits: m => Array.isArray(m.dots) && m.dots.length > 0 && m.dots.length < 3 && m.dots.every(d => !!d && typeof d === 'object' && ON.every(k => isNum(d[k])) && Number.isInteger(d.by) && d.by >= -1 && d.by < 8 && d.len >= 200 && d.len <= 480 && d.n >= 0 && d.f >= 0),
   bot, taste,
+  hot: (w, x, z) => w.mem.dots.some(d => d.t >= d.len - CAT.aim - CAT.wig - 1 && Math_.hypot(x - d.x, z - d.z) < reach(d, w.R) + WARN), // ตั้งแต่ส่ายก้นจนตบ
   tick(S, w, m) {
-    const hits = w.events.filter(e => e.type === 'hit' && e.id >= 0 && e.id !== e.to && e.to >= 0), dots = m.dots.map(d => ({ ...d })), taken = id => dots.some(d => d.by === id);
+    const hits = w.events.filter(e => TOUCH.includes(e.type) && e.id >= 0 && e.id !== e.to && e.to >= 0), dots = m.dots.map(d => ({ ...d })), taken = id => dots.some(d => d.by === id);
     if (dots[1]?.t === 0 && w.f.filter(f => !f.out).length <= CAT.few) { S.emit(w, 'cat.drop', { n: 1 }); dots.pop(); } // เหลือไม่กี่คน เหลือจุดเดียว ไม่งั้นสองคนสุดท้ายถือคนละจุด ส่งกันไม่ได้
     dots.forEach((d, i) => {
       if (d.by >= 0 && (!w.f[d.by] || w.f[d.by].out)) { d.by = -1; d.x = d.z = d.f = 0; S.emit(w, 'cat.drop', { n: i }); } // คนถือตกรอบ จุดกลับไปกลางสนาม
