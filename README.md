@@ -26,6 +26,7 @@
 `node --test test/*.mjs`
 ตะลุมบอน: `node tools/four.mjs 4 180` (บอตสู้กันเอง) `node tools/ffa.cjs items` (ทุกชิ้นในเบราว์เซอร์ เปลี่ยน items เป็น cost, slow, flash, camera, lod, reel, hide ได้) `node tools/ffa-shots.cjs <โฟลเดอร์> 850x390` (ถ่ายภาพ)
 วัดสมดุล: `node tools/balance.mjs cam umb hard hard`
+ตะลุมบอนออนไลน์สี่เบราว์เซอร์: `node tools/gang.cjs 4 40 10`
 ออนไลน์สองเบราว์เซอร์ผ่านตัวส่งต่อจริง: `node tools/online.cjs 80 0 cut` (ต้องมี playwright กับ ws) ผลของแพ็กเก็ตหาย: `node tools/tcp.mjs`
 ตรวจของชิ้นใหม่ ว่าท่าไหนมีประโยชน์: `node tools/review.mjs <ชิ้น>` (ผลรอบแรกอยู่ใน `docs/review.md`)
 
