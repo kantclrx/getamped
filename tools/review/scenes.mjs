@@ -20,6 +20,7 @@ export const DUMMIES = {
 /* ฉากบังคับ: ใช้ท่าตามที่ออกแบบไว้ ในจังหวะที่มันควรเก่งที่สุด แล้วเทียบกับปล่อยบอตเล่นเองจากฉากเดียวกัน
    move = ราก   far = ระยะห่างตอนเริ่ม   at = เรายืนห่างกลางสนามเท่าไร (หันเข้ากลาง ค่าลบ = เขาอยู่ฝั่งนอก)   hp = พลังเรา, เขา
    set(f, o, w) = จัดสถานะเพิ่ม   play(i, f, o, w, m) = ปุ่มที่กดใน tick ที่ i (m = สมุดจดของฉากนี้)  คืน null = จบบท ให้บอตเล่นต่อ
+   vs, vsText = บทที่เอามาเทียบแทนบอตเล่นเอง ใช้เมื่อบอตกดท่านี้เองทุกครั้งอยู่แล้วจนผลต่างเป็นศูนย์
    ชิ้นใหม่ที่เครื่องมือบอกว่า "บอตตัดสินไม่ได้" หรือ "น่าสงสัย" ต้องมีฉากอย่างน้อยหนึ่งฉากก่อนสรุป */
 const to = (f, o, run = true, side = 0) => { const dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d - dz / d * side, z: dz / d + dx / d * side, run }; }, dist = (f, o) => Math.hypot(o.x - f.x, o.z - f.z);
 const free = f => ['idle', 'walk', 'run', 'guard'].includes(f.st), lost = f => ['hurt', 'stun', 'air', 'down', 'fall', 'ledge'].includes(f.st);
@@ -167,8 +168,8 @@ export const SCENES = [
   { item: 'pan', move: 'pan_t', far: 1.8, text: 'ไข่สุกพอดี เขาเพิ่งพลาด ตักโยนแล้ววิ่งไปรับ', set: both2(egg(GOLDEGG), stun(40)), play: tapAfter({ skill: true }, catchIt) },
   { item: 'pan', move: 'pan_t', far: 1.8, text: 'ไข่สุกพอดี เขายืนกันอยู่ ตักโยนแล้ววิ่งไปรับ', set: both2(egg(GOLDEGG), guarding), play: tapAfter({ skill: true }, catchIt) },
   { item: 'pan', move: 'pan_t', far: 1.8, text: 'ไข่สุกพอดี เขาเพิ่งพลาด ตักโยนแล้วยืนเฉยไม่รับ', set: both2(egg(GOLDEGG), stun(40)), play: tapAfter({ skill: true }) },
-  { item: 'pan', move: 'pan_b', far: 2.3, text: 'ไข่ไหม้ เขาเพิ่งพลาด ผัดไฟแดงใส่', set: both2(egg(BLACKEGG), stun(40)), play: tapAfter({ skill: true }) },
-  { item: 'pan', move: 'pan_b', far: 2.3, text: 'ไข่ไหม้ เขายืนกันอยู่ ผัดไฟแดงใส่การ์ด', set: both2(egg(BLACKEGG), guarding), play: tapAfter({ skill: true }) },
+  { item: 'pan', move: 'pan_b', far: 2.3, text: 'ไข่ไหม้ เขาเพิ่งพลาด ผัดไฟแดงใส่', vs: runTap('atk', null, 2), vsText: 'ตีเบาแทน', set: both2(egg(BLACKEGG), stun(40)), play: tapAfter({ skill: true }) },
+  { item: 'pan', move: 'pan_b', far: 2.3, text: 'ไข่ไหม้ เขายืนกันอยู่ ผัดไฟแดงใส่การ์ด', vs: tapAfter({ atk: true }), vsText: 'ตีเบาแทน', set: both2(egg(BLACKEGG), guarding), play: tapAfter({ skill: true }) },
   { item: 'pan', move: 'pan_h', far: 2, text: 'ไข่ดิบ เขาล้มอยู่ เร่งไฟจนสุก แล้วตักโยนตอนลุก', set: both2(egg(30), lie), play: (i, f, o, w, m) => { if (lost(f) || i > 170) return null; if (i < 3) return { skill: true, skillHeld: true }; if (f.st !== 'atk') return m.r ? null : {}; if (f.move === 'pan_c') return catchIt(i, f, o); if (m.r || f.k.t > 80 && ['idle', 'guard', 'walk', 'run', 'atk', 'rise'].includes(o.st) && dist(f, o) < 2.4 || f.k.t > 145) { m.r = 1; return {}; } return { ...to(f, o, false), skillHeld: true }; } },
   { item: 'pan', move: 'pan_h', far: 5, text: 'ไข่ดิบ เขาอยู่ไกล เร่งไฟจนไหม้ แล้วรอผัดไฟแดง', set: egg(30), play: (i, f, o, w, m) => { if (lost(f) || i > 170) return null; if (i < 3) return { skill: true, skillHeld: true }; if (f.st !== 'atk') return m.r ? null : {}; if (m.r || f.k.t > 165 && dist(f, o) < 2.9 || f.k.t > 228) { m.r = 1; return {}; } return { ...to(f, o, false), skillHeld: true }; } },
   { item: 'pan', move: 'pan_d', far: 4.4, text: 'เขาเพิ่งพลาด วิ่งไถตักพื้น', set: both2(egg(GOLDEGG), stun(50)), play: runTap('atk') },
@@ -195,12 +196,12 @@ export function runScenes({ item, seeds = 60, only = null }) {
       const me = k & 1, lv = k & 2 ? 'hard' : 'mid', R = (a, b) => a + (b - a) * (k * .6180339887 % 1), w = createWorld({ items: me ? [foe, item] : [item, foe], seed: k * 131 }), f = w.f[me], o = w.f[1 - me], a = k * 2.4, at = s.at ?? 2, far = (s.far ?? 3) + R(-.3, .3);
       w.phase = 'fight'; f.x = Math.sin(a) * at; f.z = Math.cos(a) * at; o.x = Math.sin(a) * (at - far); o.z = Math.cos(a) * (at - far); f.face = Math.atan2(o.x - f.x, o.z - f.z); o.face = Math.atan2(f.x - o.x, f.z - o.z); [f.hp, o.hp] = s.hp || [60, 60]; w.time = 600; const calm = w.f.map(look); s.set?.(f, o, w); const seen = s.surprise ? calm : w.f.map(look); // สมองบอตเริ่มจากภาพที่เห็นมาก่อนแล้ว ไม่ใช่ตอบสนองทันทีเหนือคน
      
-      const v = script => { const x = clone(w); if (!script) s.undo?.(x.f[me], x.f[1 - me], x); const B = [1, 0].map(i => Object.assign(newBrain(), { log: Array(30).fill(seen[i]), hp: x.f[1 - i].hp })), m = {}; let on = script; if (script && s.ult) x.f[me].ult = 100;
-        for (let i = 0; i < (s.len || 300) && x.phase === 'fight'; i++) { const q = [think(x, 0, B[0], lv), think(x, 1, B[1], lv)]; if (on) { const p = s.play(i, x.f[me], x.f[1 - me], x, m); if (p) q[me] = { ...NONE, ...p }; else on = false; } for (const e of step(x, q)) if (script) { if (e.type === 'hit' && e.id === me && e.to !== me && i < 200) m.hit = 1; if (e.type === 'out' && e.how === 'fall' && e.id !== me) m.out = 1; } }
+      const v = (script, play = s.play) => { const x = clone(w); if (!script) s.undo?.(x.f[me], x.f[1 - me], x); const B = [1, 0].map(i => Object.assign(newBrain(), { log: Array(30).fill(seen[i]), hp: x.f[1 - i].hp })), m = {}; let on = !!play; if (script && s.ult) x.f[me].ult = 100;
+        for (let i = 0; i < (s.len || 300) && x.phase === 'fight'; i++) { const q = [think(x, 0, B[0], lv), think(x, 1, B[1], lv)]; if (on) { const p = play(i, x.f[me], x.f[1 - me], x, m); if (p) q[me] = { ...NONE, ...p }; else on = false; } for (const e of step(x, q)) if (script) { if (e.type === 'hit' && e.id === me && e.to !== me && i < 200) m.hit = 1; if (e.type === 'out' && e.how === 'fall' && e.id !== me) m.out = 1; } }
         if (script) { hit += m.hit || 0; out += m.out || 0; } return worth(x, me); };
-      d.push(v(true) - v(false));
+      d.push(v(true) - v(false, s.vs || null));
     }
     const n = d.length, m = d.reduce((x, y) => x + y, 0) / n, se = Math.sqrt(d.reduce((x, y) => x + (y - m) ** 2, 0) / (n - 1) / n);
-    return { move: s.move, text: s.text, m: m * 100, se: se * 100, n, ok: m > 2.6 * se, bad: m < -2.6 * se, result: `${m >= 0 ? '+' : ''}${(m * 100).toFixed(1)}±${(260 * se).toFixed(1)} แต้มเทียบกับบอตเล่นเอง (โดน ${(hit / n * 100).toFixed(0)}% ตกฉาก ${(out / n * 100).toFixed(0)}% n${n})` };
+    return { move: s.move, text: s.text, m: m * 100, se: se * 100, n, ok: m > 2.6 * se, bad: m < -2.6 * se, result: `${m >= 0 ? '+' : ''}${(m * 100).toFixed(1)}±${(260 * se).toFixed(1)} แต้มเทียบกับ${s.vsText || 'บอตเล่นเอง'} (โดน ${(hit / n * 100).toFixed(0)}% ตกฉาก ${(out / n * 100).toFixed(0)}% n${n})` };
   });
 }
