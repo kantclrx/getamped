@@ -5,7 +5,7 @@
 // - แตะสกิล = พลิกขั้วแล้วปล่อยแรง   กดค้าง = ปล่อยแรงขั้วเดิม   จึงเลือกได้ทุกครั้งว่าจะดูดหรือผลัก
 // - กระโดดแล้วเหยียบหน้าคู่กัด: หน้านั้นหลุดไปลอยงอนกลางอากาศ เป็นแป้นเด้งที่ใครเหยียบก็ได้ แล้วได้ขั้วของมันไป
 // - เศษที่คอหนึ่งชิ้นแลกงับของที่ยิงมาได้หนึ่งลูก   ครบสามชิ้นเป็นคอห่าน ฟาดไกล   ชิ้นที่สี่ห่านสำลัก
-export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 4, BIG = 5, GUARD = 45, PULSE = [6.4, 8], PAD = { life: 170, wait: 200, n: 3, up: 7.6 }; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนกี่ส่วน (1 = ทั้งหมด) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
+export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 3, BIG = 5, GUARD = 45, PULSE = [6.4, 8], PAD = { life: 170, wait: 200, n: 3, up: 7.6 }; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนกี่ส่วน (1 = ทั้งหมด) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FULL = { atk: 'mag_b1', skill: 'mag_x', dash: 'mag_d', rskill: 'mag_r', jatk: 'mag_j', jskill: 'mag_v', gatk: 'mag_g', gskill: 'mag_k', ult: 'mag_u' };
 const OWN = { dmg: 1, stun: 10, push: 1 }; // เศษตัวเองโขกหัวเจ้าของ เจ็บน้อยกว่าคนอื่น
@@ -39,7 +39,7 @@ const MAG = {
     { text: 'ตอนแปะติดกัน กดกันไว้ พอเด้งแล้วเขาปลิวคนเดียว' },
   ],
   moves: {
-    mag_1: { light: 1, name: 'ตบจาน', from: 5, to: 7, next: 11, len: 26, dmg: 3, reach: 1.5, side: .7, step: 2.6, push: .6, stun: 18, react: 'headL', chain: 'mag_2' },
+    mag_1: { light: 1, name: 'ตบจาน', from: 5, to: 7, next: 11, len: 26, dmg: 4, reach: 1.5, side: .7, step: 2.6, push: .6, stun: 21, react: 'headL', chain: 'mag_2' },
     mag_2: light({ name: 'พลิกหลังจานตบ', from: 7, to: 9, next: 13, len: 29, dmg: 3, reach: 1.55, side: .75, step: 2.6, push: .8, stun: 18, react: 'headR', chain: 'mag_3' }),
     mag_3: light({ name: 'ขั้วเหมือนกระแทก', from: 11, to: 14, next: 22, len: 40, dmg: 3, lv: 2, reach: 1.65, step: 2.6, push: 3, up: 5, react: 'launch' }),
     mag_b1: { light: 1, name: 'ห่านจิก', from: 10, to: 12, next: 17, len: 34, dmg: 2, lv: 2, reach: 2.35, side: .6, step: 1.6, push: 1.5, stun: 28, react: 'headL', chain: 'mag_b2' },
@@ -48,7 +48,7 @@ const MAG = {
     mag_x: { skill: 1, aim: 1, name: 'พลิกขั้วทั้งคอ', from: 17, to: 17, next: 99, len: 38, dmg: 0, hold: 'mag_t', quiet: 1 },
     mag_h: heavy({ aim: 1, name: 'หน้าเดิมเต็มแรง', from: 29, to: 29, next: 99, len: 52, dmg: 0, quiet: 1 }),
     mag_t: heavy({ aim: 1, name: 'ห่านคายเศษ', from: 22, to: 22, next: 99, len: 42, dmg: 0, quiet: 1 }),
-    mag_pa: heavy({ name: 'โดนดูด', dmg: 6, lv: 2, push: .5, stun: 22, react: 'gut' }),
+    mag_pa: heavy({ name: 'โดนดูด', dmg: 7, lv: 2, push: .5, stun: 22, react: 'gut' }),
     mag_pr: heavy({ name: 'โดนผลัก', dmg: 7, lv: 2, push: 3.5, up: 4.8, react: 'blast' }),
     mag_c: light({ name: 'เศษเหล็กโขก', dmg: 3, lv: 2, push: .5, stun: 24, react: 'headR' }),
     mag_d: { light: 1, name: 'พุ่งจานนำ', from: 10, to: 17, next: 99, len: 60, dmg: 4, lv: 2, reach: 1.3, step: 8, push: 4, up: 4.4, react: 'launch' },
@@ -151,7 +151,6 @@ const MAG = {
       if (s.st === 'atk' && ['mag_s', 'mag_h', 'mag_x', 'mag_t'].includes(s.move) && d < 2.6 && R() < L.block * .4) { q.atk = true; go(nx, nz, d > 1.6); return true; }
       if (s.st === 'atk' && ['mag_s', 'mag_h', 'mag_x'].includes(s.move) && d >= 1.8) { const at = s.move === 'mag_h' ? 29 : 17, now = s.t + L.see; if (b.hop !== s.seq) { b.hop = s.seq; b.leap = R() < L.block * .8; } if (b.leap && at - now <= 7 && at - now >= 3) { q.jump = true; b.held = 0; return true; } }
       if (s.st === 'atk' && s.move === 'mag_u') { const n = k.s.find(q => q.st < 4 && q.p === k.p && Math.hypot(q.x - me.x, q.z - me.z) < 3); if (b.gulp !== s.seq) { b.gulp = s.seq; b.wise = R() < L.block * .45; } if (n && b.wise && mine !== k.p) { const l = Math.hypot(n.x - me.x, n.z - me.z) || 1; go((n.x - me.x) / l, (n.z - me.z) / l, true); return true; } go(nz * b.strafe - me.x / (r || 1) * .5, -nx * b.strafe - me.z / (r || 1) * .5, true); return true; }
-      if (me.item === 'ring' && me.k.c > 14 && d > 1.5 && s.st !== 'atk') { go(nx, nz, true); if (d < 2.4 && R() < L.rate * 2) q.atk = true; return true; } // ไฟหอบแล้วถอยห่าง = ถอยเข้าระยะดูด เดินเข้าไปต่อยแทน
       // มีขั้วติดตัวแล้วยืนระยะกลางคือยืนให้ดูด: เข้าประชิดตอนที่เขายังชาร์จไม่เต็ม   ตัดสินใจครั้งเดียวต่อหนึ่งรอบชาร์จ
       if (k.hz > 0) { if (!(b.dry > w.tick)) { b.dry = w.tick + k.hz; b.near = me.item !== 'cam' && R() < L.block + .2; } if (b.near && d > 1.8 && d < 6 && s.st !== 'atk') { go(nx, nz, true); if (d < 2.6 && R() < L.rate * 2) q.atk = true; return true; } }
       for (const n of k.s) if (n.st === 0 && d > 1.8 && d < 6) { const x = n.x - me.x, z = n.z - me.z, l = Math.hypot(x, z) || 1; if (l < 1.5 && (x * nx + z * nz) / l > .8 && n.p === k.p && R() < L.rate) { q.atk = true; go(nx, nz); return true; } }
@@ -187,7 +186,7 @@ function pair(S, w, f, a, b, own) {
   }
   if (old?.pn > 0) { const g = M.max(0, d - 1) / old.pn, h = braced(a) ? 1 : .82; b.x -= x * g * h; b.z -= z * g * h; a.x += x * g * (1 - h); a.z += z * g * (1 - h); old.pn--; }
   if (pa !== pb && d < 1.12 && M.abs(a.y - b.y) < 1.2 && !(old?.re > 0) && a.y < .4 && b.y < .4 && !S.safe(a) && !S.safe(b)) { const q = link(k, a, b); q.sk = STICK; q.pn = 0; ev(S, w, 'clang', a, b, { p: pa }); return; }
-  if (d < NEAR && !(old?.pn > 0) && w.phase === 'fight') { const g = (pa === pb ? -.7 : 1.9) * (both && pa === pb ? .5 : 1) * (1 - d / NEAR * .5) / S.HZ; if (pa === pb || d > 1) { nudge(S, w, a, x * g * wa, z * g * wa); nudge(S, w, b, -x * g * wb, -z * g * wb); } }
+  if (d < NEAR && !(old?.pn > 0) && w.phase === 'fight') { const g = (pa === pb ? -.7 : 1.5) * (both && pa === pb ? .5 : 1) * (1 - d / NEAR * .5) / S.HZ; if (pa === pb || d > 1) { nudge(S, w, a, x * g * wa, z * g * wa); nudge(S, w, b, -x * g * wb, -z * g * wb); } }
 }
 // ปล่อยแรงรอบตัว โดนทุกคนในวง แต่ละคนโดนดูดหรือผลักตามขั้วของตัวเอง
 function pulse(S, w, f, near, big) {
