@@ -1,14 +1,16 @@
-// ตะลุมบอน 3-4 คน ฝั่งภาพ: ใครเป็นใคร (สี + รูปทรง) ใครกำลังเล็งเรา กล้องที่เห็นครบทุกคน และป้ายพลัง
+// ตะลุมบอน 3-8 คน ฝั่งภาพ: ใครเป็นใคร (สี + รูปทรง) ใครกำลังเล็งเรา กล้องที่เห็นครบทุกคน และป้ายพลัง
 import * as T from '../vendor/three.module.min.js';
 import { MOVES } from './sim.js'; import { eyes, HOME } from './maps.js'; import { skinOf } from './kits/forms.js';
 // ลำดับตรงกับหมายเลขผู้เล่น   รูปทรงใช้คู่กับสีทุกที่ คนตาบอดสีจึงแยกออก
-export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { name: 'บอตเหลือง', color: '#ffb81c', shape: 'square' }, { name: 'บอตฟ้า', color: '#2f8dff', shape: 'tri' }, { name: 'บอตขาว', color: '#f3f0ff', shape: 'gem' }];
+export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { name: 'บอตเหลือง', color: '#ffb81c', shape: 'square' }, { name: 'บอตฟ้า', color: '#2f8dff', shape: 'tri' }, { name: 'บอตขาว', color: '#f3f0ff', shape: 'gem' },
+  { name: 'บอตเขียว', color: '#17b26a', shape: 'cross' }, { name: 'บอตม่วง', color: '#9b5cff', shape: 'star' }, { name: 'บอตเทา', color: '#4a4358', shape: 'slab' }, { name: 'บอตชมพู', color: '#ff8ac6', shape: 'half' }];
 export const chip = (i, text = '') => `<span class="who" style="--c:${WHO[i].color}"><i class="sh ${WHO[i].shape}"></i>${text}</span>`;
 
-const SHAPE = `float shape(vec2 p, float s){ if (s < .5) return length(p); if (s < 1.5) return max(abs(p.x), abs(p.y)) * 1.12; if (s < 2.5) return max(abs(p.x) * .866 + p.y * .5, -p.y) * 1.62 - .02; return (abs(p.x) + abs(p.y)) * .86; }`;
+const SHAPE = `float shape(vec2 p, float s){ if (s < .5) return length(p); if (s < 1.5) return max(abs(p.x), abs(p.y)) * 1.12; if (s < 2.5) return max(abs(p.x) * .866 + p.y * .5, -p.y) * 1.62 - .02; if (s < 3.5) return (abs(p.x) + abs(p.y)) * .86;
+  if (s < 4.5) return min(max(abs(p.x) * 2.6, abs(p.y)), max(abs(p.y) * 2.6, abs(p.x))) * .95; if (s < 5.5) { float k = 6.28318 / 5., a = abs(mod(atan(p.x, p.y) + 3.14159, k) - k * .5); return length(p) * mix(1.9, .92, a / (k * .5)); } if (s < 6.5) return max(abs(p.x) * .92, abs(p.y) * 2.2); return max(length(p), -p.y * 3. + .1); }`;
 const FLOOR = `varying vec2 vU; uniform vec3 uA; ${SHAPE} void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = shape(p, uA.x), e = fwidth(r) * 1.2, w = uA.y;
   float dark = smoothstep(w + .07 + e, w + .07, abs(r - .74)), on = smoothstep(w + e, w, abs(r - .74)), fill = step(r, .74) * uA.z; float k = max(dark * .8, fill); if (k < .02) discard; gl_FragColor = vec4(mix(mix(uC, vec3(.11, .07, .15), step(fill, dark * .8)), uC, on), max(k, on)); }`;
-const HEAD = `varying vec2 vU; uniform vec3 uA; ${SHAPE} void main(){ if (abs(uInk) > .5) discard; float r = shape(vU * 2. - 1., uA.x), e = fwidth(r) * 1.2; if (r > .92) discard; gl_FragColor = vec4(mix(vec3(.11, .07, .15), uC, smoothstep(.62 + e, .62, r)), 1.); }`;
+const HEAD = `varying vec2 vU; uniform vec3 uA; ${SHAPE} void main(){ if (abs(uInk) > .5) discard; float r = shape(vU * 2. - 1., uA.x), e = fwidth(r) * 1.2; if (r > .92) discard; gl_FragColor = vec4(mix(dot(uC, vec3(1.)) < .5 ? vec3(1., .95, .86) : vec3(.11, .07, .15), uC, smoothstep(.62 + e, .62, r)), 1.); }`;
 // ลูกศรเตือนรอบตัวเรา ชี้มาจากทางคนที่เล็ง   uA.x: 0 = แค่จับตา 1 = กำลังตี   uK = ใกล้โดนแค่ไหน
 const WARN = `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 2.; float r = length(p), a = abs(atan(p.x, -p.y)), big = uA.x;
   float inn = .92, out_ = mix(1.12, 1.86, big), half_ = mix(.13, .46, big) * (r - inn + .06) / (out_ - inn), e = fwidth(r) * 1.3; if (r < inn - .05 || r > out_ + .06 || a > half_ + .09 / r) discard;
@@ -55,13 +57,52 @@ export class Crew {
   // บนมือถือแนวนอน มุมล่างสองข้างมีก้านกับปุ่มบังอยู่ คนที่ยืนด้านหน้าจึงต้องอยู่กลางจอกว่าคนด้านหลัง
   // แนวตั้งจอแคบ: ถ้าเก็บครบทุกคนแล้วตัวเล็กเกินไป ให้เลือกเรากับคนที่กำลังยุ่งกับเรา ที่เหลือมีป้ายชี้ที่ขอบจอ
   // เรากำลังจะหลุดกรอบไหม (กล้องรีบตามได้)
-  losing(p, cam) { A.set(p.x, p.y + 1, p.z).project(cam); return Math.abs(A.x) > .8 || Math.abs(A.y) > .8; }
-  frame(w, pts, cam, touch) {
+  losing(p, cam) { A.set(p.x, p.y + 1, p.z).project(cam); const k = this.many ? .6 : .8; return Math.abs(A.x) > k || Math.abs(A.y) > k; }
+  frame(w, pts, cam, touch, free) {
+    this.many = w.f.length > 4; this.eye = this.subject(w, free); if (this.many) return this.close(w, pts, cam, this.eye);
     const NEAR = cam.aspect > 1 ? SIDE : TALL; if (cam.aspect > 1 && w.map === HOME || w.f[0].out) return this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch);
     const all = this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch); if (all.far <= NEAR) return all;
     const me = pts[0], T = w.tick; w.f.forEach((f, i) => { const d = Math.hypot(pts[i].x - me.x, pts[i].z - me.z); if (!i || !f.out && d < 6 && (this.threat(w, f) >= 0 || f.tg === 0 && d < 4 || w.f[0].tg === i && d < 5)) this.keep[i] = T + 70; else if (this.keep[i] > T + 70) this.keep[i] = 0; });
     let P = pts.filter((_, i) => !w.f[i].out && this.keep[i] > T); if (P.length < 2) { let b = null, bd = 99; pts.forEach((p, i) => { const d = Math.hypot(p.x - me.x, p.z - me.z); if (i && !w.f[i].out && d < bd) { bd = d; b = p; } }); if (b && bd < 5) P = [me, b]; }
     const q = this.fit(w, P, pts, cam, touch); if (q.far < NEAR) q.dist *= NEAR / q.far; return q;
+  }
+  /* ---------- 5 คนขึ้นไป: ตามเรากับคนที่ยุ่งกับเรา ---------- */
+  // ตามใครอยู่: ปกติคือเรา   ตกรอบหรือนั่งดู = คนที่สู้กับเราล่าสุด แล้วค่อยเป็นคนที่พลังเยอะสุด แตะจอเปลี่ยนคนได้   จบยก = คนชนะ
+  subject(w, free) {
+    if (w.f.length < 5) return 0; if (w.phase === 'over' && w.winner >= 0) return w.winner; if (!w.f[0].out && !free) { this.pick = -1; return 0; } const up = i => w.f[i] && !w.f[i].out; if (up(this.pick)) return this.pick;
+    let b = up(w.f[0].tg) ? w.f[0].tg : -1; if (b < 0) w.f.forEach((f, i) => { if (!f.out && (b < 0 || f.hp > w.f[b].hp)) b = i; }); return this.pick = Math.max(0, b);
+  }
+  turn(w) { if (w.f.length < 5) return; for (let k = 1, i = this.eye; k < w.f.length; k++) if (!w.f[(i + k) % w.f.length].out) { this.pick = (i + k) % w.f.length; return; } }
+  // ที่ว่างบนจอเป็นพิกเซล: ใต้ป้ายพลังกับนาฬิกา เหนือขอบล่าง และไม่อยู่ใต้ก้านกับปุ่ม   วัดตอนเริ่มยก ตอนหมุนจอ และตอนปุ่มอัลติโผล่ (ก้านวัดครั้งแรกครั้งเดียว เพราะเลื่อนตามนิ้ว)
+  survey(W, H, box) {
+    const r = id => { const q = document.getElementById(id)?.getBoundingClientRect(); return q?.width ? q : null; }, tops = ['foes', 'open'].map(r).filter(Boolean).map(q => q.bottom - box.top), old = this.room, stick = r('stick'), pads = ['atk', 'skill', 'guard', 'jump', 'ult'].map(r).filter(Boolean);
+    this.room = { W, H, top: Math.min(H * .34, Math.max(H * .12, ...tops) + 4), low: H - 10, stick: old?.stick && stick && old.W === W && old.H === H ? old.stick : stick && [stick.top - box.top - 6, stick.right - box.left + 4], pads: pads.map(q => [q.top - box.top - 6, q.left - box.left - 4]) };
+    // ที่วางป้ายขอบจอ: ขอบของที่ว่าง ห่างปุ่มกับก้านพอให้ทั้งป้ายกับลูกศรไม่ทับ
+    const same = old?.keep && old.W === W && old.H === H, ball = q => [(q.left + q.right) / 2 - box.left, (q.top + q.bottom) / 2 - box.top, q.width / 2 + 27], keep = this.room.keep = [...same ? old.keep.slice(0, 1) : stick ? [ball(stick)] : [[-999, -999, 0]], ...pads.map(ball)], x0 = W * .05, x1 = W * .95, y0 = this.room.top + 20, y1 = H * .65;
+    const free = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && !keep.some(([a, b, c]) => Math.hypot(x - a, y - b) < c), spots = this.room.spots = []; for (let y = y0; y <= y1; y += 6) for (let x = x0; x <= x1; x += 6) if (free(x, y) && !(free(x - 6, y) && free(x + 6, y) && free(x, y - 6) && free(x, y + 6))) spots.push([x, y]);
+  }
+  // จุดวางป้ายที่ใกล้ (x, y) ที่สุดและไม่ทับป้ายที่วางไปแล้ว
+  spot(x, y, put, gap) { let best = null, far = 1e9; for (const s of this.room.spots) { const d = Math.hypot(s[0] - x, s[1] - y); if (d < far && !put.some(p => Math.hypot(p[0] - s[0], p[1] - s[1]) < gap)) { far = d; best = s; } } return best; }
+  // ถอยไป far เมตรแล้วทุกคนใน P อยู่ในที่ว่างได้ไหม   ได้ = จุดที่กล้องมอง   ไม่ได้ = null
+  inside(P, far, cam, bare) {
+    const { W, H, top, low, stick, pads } = this.room, a = Math.atan2(TILT, 1), by = Math.sin(a), bz = Math.cos(a), ty = Math.tan(20 * Math.PI / 180), tx = ty * cam.aspect; let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    const at = { x: (x0 + x1) / 2, y: .9, z: (z0 + z1) / 2 }, both = (u, v) => u > 0 && v > 0 ? (u - v) / 2 : u > 0 ? u : v > 0 ? -v : 0;
+    for (let n = 0; n < 6; n++) {
+      let L = 0, R = 0, U = 0, D = 0; for (const p of P) for (const h of [0, 1.1, 2.3]) {
+        const y = Math.min(p.y, p === P[0] ? 2 : .7) + h - .9, z = p.z - at.z, d = far - y * by - z * bz, X = (1 + (p.x - at.x) / (tx * d)) * W / 2, Y = (1 - (y * bz - z * by) / (ty * d)) * H / 2, w = .4 / (tx * d) * W / 2; let l = 8, r = W - 8;
+        if (!bare) { if (stick && Y > stick[0]) l = stick[1]; for (const q of pads) if (Y > q[0]) r = Math.min(r, q[1]); } L = Math.max(L, l - X + w); R = Math.max(R, X + w - r); U = Math.max(U, top - Y); D = Math.max(D, Y - low);
+      }
+      if (Math.max(L, R, U, D) < 3) return at; const sx = both(L, R), sy = both(U, D); at.x -= sx / (W / 2) * tx * far; at.z -= sy / (H / 2) * ty * far / by;
+    }
+    return null;
+  }
+  // คนที่กำลังตีเราต้องอยู่ในจอก่อน (ถอยได้ไกลกว่า) แล้วค่อยคนที่ยุ่งกันอยู่ แล้วค่อยคนใกล้ๆ ถ้าไม่ต้องถอยไกล   ใครเก็บไม่ลงมีป้ายชี้ที่ขอบจอ
+  close(w, pts, cam, s) {
+    if (!this.room) return this.fit(w, [pts[s]], pts, cam, false); const me = pts[s], T = w.tick, wide = cam.aspect > 1, bare = w.f[0].out, near = wide ? 9 : 10.5, cap = wide ? 13 : 17, more = wide ? 17 : 22, calm = wide ? 11.5 : 14; if (this.of !== s) { this.of = s; this.keep = []; this.hot = []; }
+    const on = []; w.f.forEach((f, i) => { if (this.keep[i] > T + 80) this.keep[i] = 0; if (this.hot[i] > T + 80) this.hot[i] = 0; if (i === s || f.out) return; const d = Math.hypot(pts[i].x - me.x, pts[i].z - me.z); if (!s && this.threat(w, f) >= 0) this.hot[i] = T + 45; if (d < 7 && (f.tg === s && d < 5 || w.f[s].tg === i)) this.keep[i] = T + 72; on.push({ p: pts[i], d, k: this.hot[i] > T ? 0 : this.keep[i] > T ? 1 : d < 9 ? 2 : 3 }); });
+    on.sort((a, b) => a.k - b.k || a.d - b.d); const P = [me]; let far = calm; for (const o of on) { if (o.k > 2) break; const m = Math.max(far, [more, cap, calm][o.k]); if (this.inside([...P, o.p], m, cam, bare)) { P.push(o.p); far = m; } }
+    let lo = near, hi = far, at = this.inside(P, lo, cam, bare); if (at) hi = lo; else { at = this.inside(P, hi, cam, bare) || { x: me.x, y: .9, z: me.z }; for (let n = 0; n < 5; n++) { const m = (lo + hi) / 2, q = this.inside(P, m, cam, bare); if (q) { at = q; hi = m; } else lo = m; } }
+    return { at, dist: hi * Math.cos(Math.atan2(TILT, 1)), far: hi, n: P.length };
   }
   // คนอื่นที่ถูกตีลอยไม่ต้องถอยกล้องตาม เดี๋ยวก็ตกลงมา ภาพจะได้ไม่ปั๊มเข้าออก
   fit(w, live, pts, cam, touch) {
@@ -72,10 +113,13 @@ export class Crew {
     far = Math.min(far, 34); if (wide) at.y += .13 * ty * far; // ป้ายพลังกินที่ด้านบน เลื่อนภาพลงนิดหนึ่ง คนจะได้ไม่ไปอยู่หลังนาฬิกา
     return { at, dist: far * bz, far };
   }
+  // อยู่ในจอแต่มองไม่เห็นเพราะอยู่ใต้ป้ายพลังหรือปุ่ม
+  covered(A, bare) { const q = this.room; if (!q) return false; const X = (1 + A.x) * q.W / 2, Y = (1 - A.y) * q.H / 2; return Y < q.top - 24 || !bare && q.pads.some(([t, l]) => Y > t + 20 && X > l + 20); }
   // คนที่ยังอยู่แต่หลุดกรอบ: ป้ายรูปทรงประจำตัวที่ขอบจอ ชี้ไปทางที่เขาอยู่ กะพริบถ้ากำลังตีเรา
   edges(w, seen, cam, box, playing) {
-    const e = box.children, put = [], gx = 2 * 46 / (box.clientWidth || 850), gy = 2 * 46 / (box.clientHeight || 390); w.f.forEach((f, i) => { if (!i) return; const m = e[i - 1]; if (!m) return; A.set(seen[i].x, seen[i].y + 1, seen[i].z).project(cam); const off = playing && !f.out && f.st !== 'fall' && (Math.abs(A.x) > 1.02 || Math.abs(A.y) > 1.02);
-      if (m.hidden === off) m.hidden = !off; if (!off) return; const x = Math.max(-.90, Math.min(.90, A.x)); let y = Math.max(-.30, Math.min(.52, A.y)); for (const p of put) if (Math.abs(p[0] - x) < gx && Math.abs(p[1] - y) < gy) y = p[1] - gy; put.push([x, y]); // สองคนอยู่ทางเดียวกัน ป้ายต้องไม่ทับกัน
+    const e = box.children, put = [], many = w.f.length > 4, wide = many ? 36 : 46, gx = 2 * wide / (box.clientWidth || 850), gy = 2 * wide / (box.clientHeight || 390), q = this.room, W = q?.W || 850, H = q?.H || 390, taken = [], roof = .52; w.f.forEach((f, i) => { if (!i) return; const m = e[i - 1]; if (!m) return; A.set(seen[i].x, seen[i].y + 1, seen[i].z).project(cam); const off = playing && !f.out && f.st !== 'fall' && (Math.abs(A.x) > 1.02 || Math.abs(A.y) > 1.02 || many && this.covered(A, w.f[0].out)) && !(many && w.phase === 'over');
+      if (m.hidden === off) m.hidden = !off; if (!off) return; let x = Math.max(-.90, Math.min(.90, A.x)), y = Math.max(-.30, Math.min(roof, A.y)); for (const p of put) if (Math.abs(p[0] - x) < gx && Math.abs(p[1] - y) < gy) y = p[1] - gy; // สองคนอยู่ทางเดียวกัน ป้ายต้องไม่ทับกัน
+      const X = (x + 1) * W / 2, Y = (1 - y) * H / 2, s = q && (many || q.keep.some(([a, b, c]) => Math.hypot(X - a, Y - b) < c)) && (many ? this.spot((1 + Math.max(-.9, Math.min(.9, A.x))) * W / 2, (1 - A.y) * H / 2, taken, 42) : this.spot(X, Y, taken, 46)); if (s) { x = s[0] * 2 / W - 1; y = 1 - s[1] * 2 / H; } put.push([x, y]); taken.push([(x + 1) * W / 2, (1 - y) * H / 2]); // ป้ายต้องไม่ทับปุ่มหรือก้าน
       m.style.transform = `translate(${((x + 1) * 50).toFixed(1)}cqw,${((1 - y) * 50).toFixed(1)}cqh) translate(-50%,-50%)`; m.style.setProperty('--r', Math.atan2(A.x * cam.aspect, A.y).toFixed(2) + 'rad'); const hot = this.threat(w, f) >= 0 ? '1' : '0'; if (m.dataset.hot !== hot) m.dataset.hot = hot; });
   }
   /* ---------- ป้ายพลังของบอต ---------- */

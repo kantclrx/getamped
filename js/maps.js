@@ -30,6 +30,9 @@ export const MAPS = {
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;
 
+// ฉากที่เหมาะกับคนเท่านี้: ใช้อันที่เลือกถ้าเหมาะ ไม่งั้นอันแรกที่เปิดให้เลือกและเหมาะ ไม่มีเลยก็ลานเดิม   ฉากลองที่เปิดด้วยลิงก์ไม่ถูกเปลี่ยน
+export const suited = n => Object.keys(MAPS).filter(k => MAPS[k].open && n >= MAPS[k].seats[0] && n <= MAPS[k].seats[1]), suits = (map, n) => { const l = suited(n); return l.includes(map) || isMap(map) && !MAPS[map].open ? map : l[0] || HOME; };
+
 /* ---------- เวลา ---------- */
 export const clock = w => w.practice ? w.phase === 'fight' ? w.pt : 0 : w.time; // ในห้องซ้อม พื้นขยับได้แต่ไม่แคบลง
 export const closing = w => w.law ? ROOM.close : mapOf(w).close;
