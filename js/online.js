@@ -8,14 +8,16 @@ const $ = id => document.getElementById(id), HOW = 'เลือกห้อง�
 const ROOM = /#r=([a-z2-9]{10})(?![a-z0-9])/, LAST = 'punch-room', fromLink = () => location.hash.match(/^#r=([a-z2-9]{10})$/)?.[1] || '', memo = v => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST) || ''; } catch { return ''; } };
 const mark = name => { try { history.replaceState(null, '', location.pathname + location.search + (name ? '#r=' + name : '')); } catch { /* บางแอปไม่ให้แก้ */ } };
 const LIMIT = 'วันนี้เล่นกันครบโควตาฟรีของเว็บแล้ว เล่นกับเพื่อนได้อีกหลัง 7 โมงเช้า ระหว่างนี้ล่าของหรือสู้บอตได้ตามปกติ';
-const WHY = { limit: LIMIT, down: 'ต่อเข้าห้องไม่ได้ เช็กเน็ตแล้วกดลองใหม่ ถ้าเน็ตปกติแปลว่าตัวกลางของเว็บมีปัญหา รอสักพัก', twin: 'ห้องนี้เปิดซ้ำอยู่ในอีกแท็บ เกมย้ายไปแท็บนั้นแล้ว', crowd: 'มีคนเปิดลิงก์นี้พร้อมกันเยอะเกินไป ลองใหม่อีกที หรือสร้างลิงก์ใหม่', bad: 'ลิงก์นี้ไม่สมบูรณ์ ขอลิงก์ใหม่จากเพื่อน' };
+export const WHY = { limit: LIMIT, down: 'ต่อเข้าห้องไม่ได้ เช็กเน็ตแล้วกดลองใหม่ ถ้าเน็ตปกติแปลว่าตัวกลางของเว็บมีปัญหา รอสักพัก', twin: 'ห้องนี้เปิดซ้ำอยู่ในอีกแท็บ เกมย้ายไปแท็บนั้นแล้ว', crowd: 'มีคนเปิดลิงก์นี้พร้อมกันเยอะเกินไป ลองใหม่อีกที หรือสร้างลิงก์ใหม่', bad: 'ลิงก์นี้ไม่สมบูรณ์ ขอลิงก์ใหม่จากเพื่อน' };
+// ร่างของของแต่ละชิ้นที่เพื่อนแต่งไว้ ค่ามาจากเครื่องเขา ตรวจก่อนใช้
+export const formsOf = v => Object.fromEntries(Object.keys(ITEMS).map(k => [k, skinFor(k, v && typeof v === 'object' && Object.hasOwn(v, k) ? v[k] : '')]));
 export class Online {
   // hooks: item() start(โลก) end() resume() home() full()
   constructor(hooks) {
     Object.assign(this, { hooks, api: undefined, table: null, lobby: null, duel: null, room: 0, open: false, moved: false, ended: false, sentAt: 0, note: '', put: {}, last: [{}, {}] });
     $('r-list').append(...Array.from({ length: ROOMS }, (_, i) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.className = 'room'; n.textContent = `ห้อง ${i + 1}`; b.append(n, s); b.onclick = () => this.join(i + 1); return b; }));
-    $('r-back').onclick = () => { if (this.room && !this.api?.links) this.leaveRoom(); else hooks.home(); }; $('l-home').onclick = () => hooks.home(); $('l-again').onclick = () => this.again();
-    $('r-go').onclick = () => { this.tapped = true; if (this.duel) this.go(); else if (this.table?.state === 'error') this.enter(this.room); this.paint(); };
+    $('r-back').onclick = () => { if (this.room && !this.api?.links) this.leaveRoom(); else hooks.home(); }; $('l-home').onclick = () => hooks.home();
+    $('r-go').onclick = () => { this.tapped = true; if (this.table?.state === 'old') return location.reload(); if (this.duel) this.go(); else if (this.table?.state === 'error') this.enter(this.room); this.paint(); };
     $('r-share').onclick = () => this.share(); $('r-copy').onclick = () => this.copy(); $('r-new').onclick = () => { this.enter(newName()); }; $('r-paste').onclick = () => this.paste(); $('r-paste').hidden = !phone().home;
     addEventListener('hashchange', () => { const n = fromLink(); if (n && n !== this.room && !inClaude()) { if (this.api?.links && this.open) { if (this.on) hooks.home(); this.show(false, n); } else this.boot(); } });
     document.addEventListener('visibilitychange', () => this.table?.set({ h: document.hidden ? 1 : null }));
@@ -23,11 +25,11 @@ export class Online {
   // เลขตัวละครของเพื่อนมาจากเครื่องเขา ตรวจก่อนใช้ ถ้าซ้ำกับเราให้เห็นเป็นตัวถัดไป
   look(n, mine) { const v = this.table?.seen?.lk, k = Number.isInteger(v) && v >= 0 && v < n ? v : 0; return k === mine ? (k + 1) % n : k; }
   // ร่างของของแต่ละชิ้นที่เพื่อนแต่งไว้ (ภาพกับเสียงเท่านั้น ไม่เข้ากติกาและไม่เข้าลายนิ้วมือของโลก)  ส่งทั้งชุด จะได้ไม่บอกว่าเลือกชิ้นไหน
-  forms() { const v = this.table?.seen?.fm; return Object.fromEntries(Object.keys(ITEMS).map(k => [k, skinFor(k, v && typeof v === 'object' && Object.hasOwn(v, k) ? v[k] : '')])); }
+  forms() { return formsOf(this.table?.seen?.fm); }
   get on() { return !!this.duel?.rb; }
   // ปิดหน้าไปไม่ต้องหยุดตาม: ตัวจับเวลานี้ทำงานแม้ไม่ได้วาดภาพ
   async show(tapped = true, name = '') {
-    this.tapped = tapped; this.want = name; this.open = true; this.note = ''; $('rooms').hidden = false; this.timer ||= setInterval(() => this.beat(), 100); this.paint();
+    this.hooks.use(); this.tapped = tapped; this.want = name; this.open = true; this.note = ''; $('rooms').hidden = false; this.timer ||= setInterval(() => this.beat(), 100); this.paint();
     if (this.api) return this.links(); this.api = undefined; const slow = setTimeout(() => { if (this.api === undefined && !this.note) { this.note = 'ยังต่อไม่ติด ขอเวลาอีกสักครู่...'; this.paint(); } }, 6000);
     const api = this.asking ||= getRoom(); this.api = await api; clearTimeout(slow); this.asking = null; if (!this.open) return;
     this.note = this.api ? '' : inClaude() ? 'เล่นกับเพื่อนไม่ได้จากหน้านี้ ต้องเปิดลิงก์เกมใน Claude และล็อกอินก่อน' : 'เว็บที่เปิดอยู่นี้ไม่มีตัวกลางสำหรับเล่นกับเพื่อน'; if (this.api?.links) return this.links(); if (this.api) { this.lobby = new Lobby(this.api); this.lobby.open(); } this.paint();
@@ -84,13 +86,13 @@ export class Online {
   }
   text(id, v) { if (this.put[id] !== v) { this.put[id] = v; $(id).textContent = v; } }
   invite(T, D, state) {
-    const alone = !D, bad = state === 'error' || state === 'denied', ask = !bad && !this.tapped; $('r-list').hidden = true; $('r-link').hidden = !this.room || !alone || (bad && T.why !== 'crowd'); $('r-go').hidden = !ask && !bad; this.text('r-go', bad ? 'ลองใหม่' : 'พร้อมสู้');
+    const alone = !D, bad = state === 'error' || state === 'denied', ask = !bad && !this.tapped; $('r-list').hidden = true; $('r-link').hidden = !this.room || !alone || (bad && T.why !== 'crowd'); const old = state === 'old'; $('r-go').hidden = !ask && !bad && !old; this.text('r-go', old ? 'โหลดหน้าใหม่' : bad ? 'ลองใหม่' : 'พร้อมสู้'); $('r-many').hidden = !alone;
     if (this.put.url !== this.room) { this.put.url = this.room; $('r-url').value = this.room ? this.link : ''; }
     this.text('r-say', bad ? WHY[T.why] || WHY.down : D ? (ask ? 'เจอเพื่อนแล้ว กดพร้อมสู้ได้เลย' : T.away ? 'เจอเพื่อนแล้ว แต่เขายังเปิดหน้าอื่นอยู่ กลับมาเมื่อไรเริ่มเลย' : 'เจอเพื่อนแล้ว รอเพื่อนกดพร้อม') : state === 'full' ? 'ห้องนี้มีคนสู้กันครบสองคนแล้ว รอตรงนี้ พอว่างจะได้เข้าเอง' : state === 'old' ? 'เกมสองเครื่องเป็นคนละรุ่น ให้โหลดหน้าใหม่ทั้งสองเครื่อง' : !T || state === 'join' ? 'กำลังเข้าห้อง...' : T.cut ? 'เน็ตของคุณหลุด กำลังต่อใหม่ให้' : this.said || (ask ? 'เข้าห้องแล้ว รอเพื่อนที่ส่งลิงก์กลับมาที่เกม กดพร้อมสู้ไว้ก่อนได้' : 'ส่งลิงก์นี้ให้เพื่อน เพื่อนกดแล้วเจอกันในห้องนี้ ลิงก์เดิมใช้เล่นรอบหน้าได้อีก'));
   }
   paint() {
     const T = this.table, D = this.duel, state = T?.state;
-    if (this.api?.links) this.invite(T, D, state); else $('r-link').hidden = $('r-go').hidden = true;
+    if (this.api?.links) this.invite(T, D, state); else $('r-link').hidden = $('r-go').hidden = $('r-many').hidden = true;
     if (!D) {
       const n = this.lobby?.counts();
       [...$('r-list').children].forEach((b, i) => { const c = n?.[i + 1] || 0; b.disabled = !this.api || (this.room > 0 && this.room !== i + 1); b.setAttribute('aria-pressed', this.room === i + 1); const s = !this.api || !n ? '' : this.room === i + 1 ? 'คุณอยู่ห้องนี้' : c === 0 ? 'ว่าง' : c === 1 ? 'มีคนรออยู่ 1 คน' : 'เต็ม'; if (b.lastChild.textContent !== s) b.lastChild.textContent = s; });
