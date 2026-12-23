@@ -3,7 +3,7 @@
 // ภาษาภาพ = ป้ายร้านตามสั่ง: เส้นซอสตวัด ไฟแก๊สฟ้าปลายเหลือง ใบกะเพรากับพริกหั่นปลิว
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { RAW, GOLD, BURN, END, WET, SLICK, LOW, SOON, CATCH, POT, DROP, stage } from './pan.js';
 const YOLK = '#ffc928', CHILI = '#e8372c', GAS = '#2f9bff', IRON = '#4a4356', STEEL = '#d5dbe0', WOOD = '#b5713a', CREAM = '#fff6e2', LEAF = '#2f9e4f', INK = '#1d1820', TAU = 6.283;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), NO = { toArray() {} }, ACT = [null, null], MID = .74;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), NO = { toArray() {} }, ACT = [null, null, null, null], MID = .74;
 const SKILL = ['pan_e', 'pan_t', 'pan_b', 'pan_h'];
 
 /* ---------- ท่าทาง ---------- */
