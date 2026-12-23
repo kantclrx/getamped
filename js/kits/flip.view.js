@@ -1,4 +1,5 @@
 // ภาพของรองเท้าแตะแม่: แตะบ้านลายจุดสีฟ้าคราม หูแดงมะเขือเทศ ติดดอกเดซี่ รอยแตะประทับ และเงาแม่ยืนเท้าเอวหลังสนาม
+import { eyes } from '../maps.js';
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BLUE = '#6d83ff', CREAM = '#fff1cf', RED = '#ff5442', COCOA = '#5b3226', YOLK = '#ffb52e', INK = '#2a1722', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
@@ -193,7 +194,7 @@ export default {
         P.hold = Math.max(0, P.hold - dt); if (f.k.u > 0 || P.hold > 0 || f.st === 'atk' && f.move === 'flip_u' && f.t > 27) P.want = Math.max(P.want, 1); if (f.st === 'atk' && f.move === 'flip_h' && !k.go) P.want = Math.max(P.want, [.20, .46, .68, .88][k.c]);
         P.up += (P.want - P.up) * (1 - Math.exp(-(P.want > P.up ? 9 : 5) * dt)); P.want = Math.max(0, P.want - dt * 1.5); P.arm = Math.max(0, P.arm - dt * 3.4);
         if (P.up > .03 && !f.out) {
-          const yaw = Math.atan2(cam.position.x, cam.position.z), D = w.R + 1.6 + i * .3, S = .78, y0 = -1.4 - (1 - ease(clamp(P.up, 0, 1))) * 6.6 * S, sway = Math.sin(time * 1.7) * .05; off.set(Math.cos(yaw), 0, -Math.sin(yaw)); const sx = (i ? 1 : -1) * 1.5, X = -Math.sin(yaw) * D + off.x * sx, Z = -Math.cos(yaw) * D + off.z * sx;
+          const yaw = Math.atan2(cam.position.x, cam.position.z), [ex, ez] = eyes.rim(w, -Math.sin(yaw) * 40, -Math.cos(yaw) * 40, 1.6 + i * .3), S = .78, y0 = -1.4 - (1 - ease(clamp(P.up, 0, 1))) * 6.6 * S, sway = Math.sin(time * 1.7) * .05; off.set(Math.cos(yaw), 0, -Math.sin(yaw)); const sx = (i ? 1 : -1) * 1.5, X = ex + off.x * sx, Z = ez + off.z * sx;
           const at = (m, x, y, r = 0) => { m.visible = true; m.position.set(X + off.x * x * S, y0 + y * S, Z + off.z * x * S); m.rotation.set(0, yaw, r, 'YXZ'); m.scale.setScalar(S); m.u.uA.value.set(.90, m === M.body ? 1 : 0, k.c > 2 || k.u === 0 && P.hold > 0 ? 1 : 0); };
           at(M.body, 0, 0, sway * .3); at(M.al, 0, 0, sway * .3); if (P.arm > 0) { const v = 1 - P.arm; at(M.up, .80, 4.2, v < .35 ? .5 + v * 1.4 : 1.0 - (v - .35) * 3.6); } else at(M.ar, 0, 0, sway * .3); at(M.leg, .42, 1.2, Math.max(0, Math.sin(time * 9)) * .16);
         }

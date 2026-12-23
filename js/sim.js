@@ -366,8 +366,8 @@ function tryHit(w, f, m) {
   const from = [[f.x, f.z, f.face]]; if (w.gates && m.shape !== 'round') { const p = through(w, f); if (p) from.push(p); }
   // ตีลำโพงที่วางอยู่ ให้กระเด็นกลับไปหาเจ้าของ
   for (const o of w.f) if (o !== f && o.box?.st === 'set') { const dx = o.box.x - f.x, dz = o.box.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .5 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + .15))) { Object.assign(o.box, { st: 'back', t: 0, hot: 0 }); f.stop = Math.max(f.stop, 4); emit(w, 'boxhit', { id: f.id, to: o.id, x: o.box.x, y: .5, z: o.box.z, dx: fx, dz: fz }); } }
-  // ตีโดนป้ายหลอก ป้ายแตกใส่คนตี
-  for (const o of w.f) if (o !== f && o.cut?.t > 8) { const dx = o.cut.x - f.x, dz = o.cut.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (hyp(dx, dz) < m.reach + .4 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side))) { boom(w, o); if (f.st !== 'atk') return; } }
+  // ตีโดนป้ายหลอก ป้ายแตกใส่คนตี   ป้ายบังได้เฉพาะตอนอยู่หน้าเจ้าของ ถ้าเจ้าของยืนอยู่หน้าป้ายเอง ก็โดนตีไปตรงๆ
+  for (const o of w.f) if (o !== f && o.cut?.t > 8) { const dx = o.cut.x - f.x, dz = o.cut.z - f.z, fx = Math.sin(f.face), fz = Math.cos(f.face), a = dx * fx + dz * fz; if (f.hits.includes(o.id) || (!safe(o) && hyp(o.x - f.x, o.z - f.z) < Math.min(hyp(dx, dz), m.reach + BODY))) continue; if (hyp(dx, dz) < m.reach + .4 && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side))) { boom(w, o); if (f.st !== 'atk') return; } }
   // ฟาดร่างลวง = โดนตราแปะหน้า   ฟาดภาพเซลฟี่ = ฉีกทิ้ง
   for (const o of w.f) if (o !== f && (o.fake || o.snap)) {
     const fx = Math.sin(f.face), fz = Math.cos(f.face), on = q => { if (!q || q.t < 6 || Math.abs(q.y - f.y) > (m.drop || m.float ? 3 : 1.5)) return false; const dx = q.x - f.x, dz = q.z - f.z, a = dx * fx + dz * fz; return hyp(dx, dz) < m.reach + BODY && (m.shape === 'round' || (a > -.1 && Math.abs(dx * fz - dz * fx) < m.side + .1)); };

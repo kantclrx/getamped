@@ -3,6 +3,7 @@
 // ที่ยังเหมือนเดิมให้คู่ต่อสู้รู้ว่าเป็นนวม: ถือสองมือ ข้างในปากเป็นมิติม่วง ตราบนหัว เส้นโยง ขนาดลูก ความสูง วงบนพื้น และจังหวะทุกท่า
 // ร่างที่ตัดทิ้ง: 1) จอมโจรไพ่ กำปั้นยังเป็นกำปั้น ไพ่แบนๆ ก็คือเศษแก้วเดิม = แค่เปลี่ยนสี   2) มือยักษ์ลอยต่อยแทน บังคู่ต่อสู้ และเหมือนของคนอื่น
 // กติกาอยู่ใน moves.js sim.js ไม่รู้จักไฟล์นี้
+import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
 import { LIGHT, shared as S_ } from '../look.js';
 const AZURE = '#19a9f5', TANG = '#ff8a1c', MOON = '#fff3c0', INKB = '#10204f', BELLY = '#ffe7b4', LICK = '#ff4f7b', WARP = '#7a35f0', WATER = '#58d6ff', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, u) => a + (b - a) * u, hump = u => u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI);
@@ -38,7 +39,7 @@ const MOUTH = {
   gb: t => t < 22 ? [.04, t < 9 ? .5 : .15, t / 22, 0] : [t < 31 ? 1.1 : .12, t > 30 ? .4 : .2, 0, 0], gx: t => t < 5 ? [1.1, 1.1, 0, 0] : [0, 0, 1 - t / 18, 1 - t / 18],
   gr: t => t < 9 ? [0, 0, t / 9, t / 9] : t < 25 ? [.9, .9, 0, 0] : [0, 0, .7, .7], gj: t => t < 7 ? [0, .1, ease(t / 6), .2] : [t < 13 ? 1.15 : .3, .4, 0, 0], gk: t => t < 4 ? [1.1, 1.1, 0, 0] : [0, 0, 1 - t / 14, 1 - t / 14],
   gp: t => t < 17 ? [0, 0, 0, ease(t / 3)] : [.3, .3, 0, 0], gq: t => t < 15 ? [0, 0, ease(t / 3), ease(t / 3)] : [.4, .4, 0, 0], gp2: t => t < 5 ? [0, 0, 1 - t / 5, 0] : [t < 14 ? 1 : .1, .1, 0, 0], gq2: t => t < 8 ? [0, 0, .8, .8] : t < 18 ? [1.1, 1.1, 0, 0] : [0, 0, 0, 0],
-  gu: t => t < 26 ? [.05, .05, ease(t / 22), ease(t / 22)] : [1.15, 1.15, 0, 0], dash: t => [SNAP(t, 10, 14), .5, 0, 0], kick: t => [.4 + .4 * Math.sin(t), .4 - .4 * Math.sin(t), 0, 0],
+  gu: t => t < 26 ? [.05, .05, ease(t / 22), ease(t / 22)] : [1.15, 1.15, 0, 0], dash: t => [SNAP(t, 10, 14), .5, 0, 0], kick: t => [.5 + .4 * Math.sin(t * .8), t < 9 ? .55 : .06, 0, ease(t / 5) * (.92 + .08 * Math.sin(t * 1.1))],
 };
 const LIFE = { // นอกจากตอนออกท่า: กบมีชีวิตของมันเอง
   idle(t, time) { const u = time % 3.1 / 3.1, s = Math.floor(time / 3.1) % 2, p = hump(u * 2.4), o = u > .42 && u < .62 ? .34 * Math.abs(Math.sin((u - .42) * 31)) : .03; return s ? [o, .03, p * .75, 0] : [.03, o, 0, p * .75]; },
@@ -50,7 +51,7 @@ Object.assign(LIFE, { walk: LIFE.idle, air: LIFE.fall, stun: LIFE.fall, ledge: L
 const duet = t => t > 47 ? [0, 0] : [hump(t % 24 / 12), hump((t % 24 - 12) / 12)], chomp = t => clamp((t - 50) / 12, 0, 1);
 
 // หันหน้าไปหาคู่ต่อสู้แค่ไหน (0 = ตามแขน)
-const LOOK = { gs: () => 1, gb: t => t < 20 ? .75 : .1, gq2: () => .9, gp2: () => .5, gp: () => .9, gq: () => 1, gh: t => t < 22 ? 1 : .6, g3: t => t < 9 ? .5 : 0, gj: t => t < 7 ? .55 : .9, gk: () => .3, gr: () => .3, gu: t => t < 26 ? .2 : .1, gx: () => .35 };
+const LOOK = { gs: () => 1, gb: t => t < 20 ? .75 : .1, gq2: () => .9, gp2: () => .5, gp: () => .9, gq: () => 1, gh: t => t < 22 ? 1 : .6, g3: t => t < 9 ? .5 : 0, gj: t => t < 7 ? .55 : .9, gk: () => .3, gr: () => .3, gu: t => t < 26 ? .2 : .1, gx: () => .35, kick: () => .45 };
 
 /* ---------- ท่าทาง: นั่งยองแบบกบ ออกหมัดทีไรโดนกบลากไปทั้งตัว ---------- */
 const FLY = { r: [-.16, .26, -.52], l: [.13, .20, -.38], rp: 1.5, lp: 1.3 }, SQUAT = { r: [-.31, .09, -.04], l: [.31, .09, .06] };
@@ -101,8 +102,8 @@ const poses = {
     gu: [[8, { h: [0, .36, .02], hr: [.35, 0, 0], c: [.35, 0, 0], n: [-.60, 0, 0], R: [-.34, .30, .52], L: [.34, .30, .52], ...SQUAT, rs: 1.3, ls: 1.3 }, 'out'], [22, { h: [0, .32, 0], hr: [.35, 0, 0], c: [.40, 0, 0], n: [-.75, 0, 0], R: [-.36, .32, .50], L: [.36, .32, .50], ...SQUAT, rs: 1.8, ls: 1.8 }, 'io'], [26, { h: [0, 1.02, .04], hr: [-.12, 0, 0], c: [-.35, 0, 0], n: [-.35, 0, 0], R: [-.66, 1.92, .22], L: [.66, 1.92, .22], r: [-.40, .52, -.06], l: [.40, .52, -.02], rp: .9, lp: .9, rs: 2.0, ls: 2.0 }, 'in'], [40, { h: [0, .60, .02], hr: [-.05, 0, 0], c: [-.22, 0, 0], n: [-.25, 0, 0], R: [-.62, 1.66, .22], L: [.62, 1.66, .22], ...SQUAT, rs: 1.5, ls: 1.5 }, 'out']],
     // กบฟ้าเห็นของกิน พุ่งไปเลย เจ้าของเกาะอยู่ข้างหลัง
     dash: [[3, { h: [0, .50, -.10], hr: [.20, -.5, 0], c: [.20, -.4, 0], n: [-.2, .9, 0], R: [-.36, .98, -.16], L: [-.04, 1.06, .10], ...SQUAT, rs: 1.3 }, 'out'], [7, { h: [0, .80, .16], hr: [1.15, .15, 0], c: [.15, .20, 0], n: [-1.0, -.3, 0], R: [.02, 1.18, 1.40], L: [.06, 1.04, .86], r: [-.16, .74, -.80], l: [.14, .58, -.74], rp: 1.6, lp: 1.6, rs: 1.75 }, 'in'], [18, { h: [0, .60, .24], hr: [.55, .2, 0], c: [.25, .3, 0], n: [-.6, -.4, 0], R: [.02, 1.10, 1.24], L: [.14, 1.0, .72], r: [-.26, .12, -.50], l: [.24, .09, .22], rp: 1.0, rs: 1.3 }, 'out']],
-    // ถีบสองเท้าด้วยตีนกบ
-    kick: [[3, { h: [0, .84, -.04], hr: [-.25, 0, 0], c: [.25, 0, 0], n: [.1, 0, 0], R: [-.46, 1.30, .10], L: [.46, 1.30, .10], r: [-.13, .62, .28], l: [.13, .62, .28], rp: -.4, lp: -.4 }, 'out'], [5, { h: [0, .84, -.06], hr: [-.85, 0, 0], c: [.15, 0, 0], n: [.55, 0, 0], R: [-.62, 1.34, -.24], L: [.62, 1.34, -.24], r: [-.09, .74, .98], l: [.15, .60, .90], rp: -1.1, lp: -1.1 }, 'in'], [30, { h: [0, .84, -.06], hr: [-.75, 0, 0], c: [.15, 0, 0], n: [.5, 0, 0], R: [-.60, 1.40, -.20], L: [.60, 1.40, -.20], r: [-.10, .70, .92], l: [.15, .58, .84], rp: -1.0, lp: -1.0 }, 'out']],
+    // ไม่ถีบแล้ว: พองกบส้มเป็นลูกบอลเด้ง ขี่ทับลงไปทั้งตัว ขากางสองข้าง
+    kick: [[3, { h: [0, .96, -.04], hr: [.10, 0, 0], c: [.30, 0, 0], n: [-.20, 0, 0], L: [.05, .92, .52], R: [-.30, 1.36, .30], r: [-.30, .56, .12], l: [.30, .56, .12], rp: .3, lp: .3, ls: 1.9 }, 'out'], [5, { h: [0, 1.00, .02], hr: [.42, 0, 0], c: [.38, 0, 0], n: [-.85, 0, 0], L: [.02, .52, .74], R: [-.10, .98, .62], r: [-.56, .60, .34], l: [.56, .60, .34], rp: -.5, lp: -.5, ls: 3.0, rs: 1.0 }, 'in'], [30, { h: [0, 1.04, 0], hr: [.30, 0, 0], c: [.30, 0, 0], n: [-.65, 0, 0], L: [.02, .52, .66], R: [-.52, 1.72, .10], r: [-.58, .68, .26], l: [.58, .68, .26], rp: -.4, lp: -.4, ls: 2.5, rs: 1.3 }, 'out']],
   },
 };
 
@@ -116,7 +117,6 @@ const particles = {
   frog_chomp: `float g = .62 * (1. - smoothstep(.0, .30, t)) + .02, z = smoothstep(1., .72, t); vec2 q = p / max(z, .01); float d = length(q / vec2(.94, .60)) - 1.; d *= .6; float ey = length(q - vec2(-.02, .54)) - .25; d = min(d, ey); float mo = abs(q.y + .04) - (q.x + .42) * g; d = max(d, -mo * .8 * step(-.42, q.x) - 9. * step(q.x, -.42)); a = sm(d) * step(t, .97); c = q.y < -.04 ? vec3(1., .91, .70) : vA; vec2 e = q - vec2(.05, .57); if (length(e) < .165) c = vec3(1., 1., .90); if (length(e - vec2(.05, 0.)) < .085) c = ink; if (length(q - vec2(-.45, .16)) < .11 || length(q - vec2(-.22, .32)) < .07) c = vB; if (d > -.055) c = ink;`,
   // น้ำแตกเป็นมงกุฎ ปลายเป็นหยดกลม
   frog_splat: `if (r < .99) { float n = 9., q = (an / 6.28318 + .5) * n + hash(s), i = floor(q), f = fract(q) - .5, h = hash(i + floor(s * 3.)), R = .16 + .42 * sqrt(t), w = .30 * (1. - t) + .02, sp = sqrt(max(0., 1. - f * f * 6.2)) * (.10 + .26 * h) * (1. - .5 * t), d = max(r - R - sp, R - w - r), L = R + .22 + .22 * h; d = min(d, length(vec2(r - min(L, .90), f * 6.28318 / n * r)) - (.045 + .05 * h) * smoothstep(1., .5, t)); a = sm(d) * step(t, .98); c = d > -.030 ? vB : r > R + sp - .09 ? vec3(1.) : vA; }`,
-  frog_foot: `vec2 q = p; float d = 9., k_ = 0.; for (float i = -1.; i < 2.; i += 1.) { vec2 e = vec2(i * .52, .62 - abs(i) * .16); float h = clamp(dot(q - vec2(0., -.70), e - vec2(0., -.70)) / dot(e - vec2(0., -.70), e - vec2(0., -.70)), 0., 1.); d = min(d, length(q - mix(vec2(0., -.70), e, h)) - .10); d = min(d, length(q - e) - .19); } float w_ = max(abs(q.x) - (q.y + .72) * .46, q.y - .34 - .16 * abs(sin(q.x * 6.))); k_ = min(d, w_); a = sm(k_) * step(t, .97); c = k_ > -.05 ? ink : d < 0. ? vA : mix(vA, vec3(1.), .45);`,
   // วงน้ำซ้อนกัน
   frog_ripple: `if (r < .97) { vec3 u = clamp(vec3(1.25 * t, 1.25 * t - .16, 1.25 * t - .32), 0., 1.), e = abs(vec3(r + .012 * sin(an * 7. + s)) - .22 - .72 * u) - (.058 - .052 * u) * step(.001, u); float d = min(e.x, min(e.y, e.z)); a = sm(d) * smoothstep(1., .6, t); c = d < -.012 ? vA : vB; }`,
   // พระจันทร์ข้างแรม ค่อยๆ หายไป = ทางที่ลูกผ่าน
@@ -129,10 +129,15 @@ const particles = {
 };
 
 /* ---------- เสียง: อ๊บ กลืน คาย ลิ้นตวัด น้ำจ๋อม ---------- */
-const oob = (s, f = 150, v = .3, n = 6, at = 0, up = 1.35) => { if (!s.ready()) return; for (let i = 0; i < n; i++) { const u = i / Math.max(1, n - 1), k = f * (1 + (up - 1) * u); s.tone(k, k * .86, .034, v * (.55 + .45 * Math.sin((u * .8 + .15) * 3.14)), { at: at + i * .027, type: 'square', dirty: false, a: .003, wet: .15 }); s.noise(k * 6, k * 5, .024, v * .5, { at: at + i * .027, q: 3 }); } };
+// เสียงอ๊บ = พัลส์รัวๆ   ใช้ตัวกำเนิดเสียงสองตัวแล้วตั้งเวลาพัลส์ไว้ล่วงหน้า ไม่สร้างใหม่ทุกพัลส์ (ท่าของกบร้องแทบทุกท่า)
+const oob = (s, f = 150, v = .3, n = 6, at = 0, up = 1.35) => { if (!s.ready()) return; const c = s.ctx, t0 = c.currentTime + at, vol = s.vol ?? 1, o = c.createOscillator(), g = c.createGain(), w = c.createGain(), b = c.createBufferSource(), q = c.createBiquadFilter(), h = c.createGain(); o.type = 'square'; b.buffer = s.nb; b.loop = true; q.type = 'bandpass'; q.Q.value = 3; w.gain.value = .15;
+  const beat = (a, t, peak, rise, d) => { const P = Math.max(peak * vol, .0002); a.setValueAtTime(.0001, t); a.exponentialRampToValueAtTime(P, t + rise); a.exponentialRampToValueAtTime(P * (.0001 / P) ** Math.min(1, (.0265 - rise) / d), t + .0265); };
+  for (let i = 0; i < n; i++) { const u = i / Math.max(1, n - 1), k = f * (1 + (up - 1) * u), t = t0 + i * .027; o.frequency.setValueAtTime(k, t); o.frequency.exponentialRampToValueAtTime(k * .86, t + .0265); q.frequency.setValueAtTime(k * 6, t); q.frequency.exponentialRampToValueAtTime(k * 5, t + .024); beat(g.gain, t, v * (.55 + .45 * Math.sin((u * .8 + .15) * 3.14)), .003, .034); beat(h.gain, t, v * .5, .001, .024); } g.gain.linearRampToValueAtTime(0, t0 + n * .027 + .01); h.gain.linearRampToValueAtTime(0, t0 + n * .027 + .01);
+  o.connect(g).connect(s.out); g.connect(w).connect(s.rev); b.connect(q).connect(h).connect(s.out); const end = t0 + n * .027 + .03; o.start(t0); o.stop(end); b.start(t0, Math.random() * .5); b.stop(end); };
 const gulp = (s, v = .5, at = 0, k = 1) => { if (!s.ready()) return; s.tone(420 * k, 95 * k, .11, v, { at, dirty: false, a: .01 }); s.tone(110 * k, 330 * k, .08, v * .8, { at: at + .11, dirty: false, a: .01 }); s.noise(700 * k, 240 * k, .10, v * .5, { at, q: 2 }); };
 const plop = (s, v = .3, k = 1, at = 0) => { if (!s.ready()) return; s.tone(360 * k, 1250 * k, .075, v, { at, dirty: false, a: .004, wet: .35 }); };
 const slap = (s, v = .5, k = 1) => { if (!s.ready()) return; s.noise(3400 * k, 900 * k, .045, v, { q: .6, wet: .2 }); s.tone(820 * k, 170 * k, .06, v * .8, { type: 'triangle' }); s.noise(620, 260, .09, v * .5, { at: .015, q: 1.5 }); };
+const boing = (s, v = .3, k = 1, at = 0) => { if (!s.ready()) return; for (let i = 0; i < 5; i++) { const f = (i % 2 ? 250 : 165) * k * (1 + i * .10); s.tone(f, f * (i % 2 ? .66 : 1.6), .060, v * (1 - i * .16), { at: at + i * .055, type: 'triangle', dirty: false, a: .006 }); } };
 const splash = (s, v = .5) => { if (!s.ready()) return; s.noise(900, 260, .30, v, { type: 'lowpass', wet: .4 }); s.noise(3800, 1400, .22, v * .5, { q: .5, at: .02, a: .02, wet: .5 }); for (let i = 0; i < 4; i++) plop(s, v * .22, rnd(.8, 1.7), .08 + i * .05); };
 const thump = (s, v = .8) => { if (!s.ready()) return; s.tone(96, 34, .5, v, { wet: .15 }); s.noise(260, 90, .3, v * .5, { type: 'lowpass', wet: .3 }); };
 const lunar = (s, f = 294, v = .1, d = 1, at = 0) => { if (!s.ready()) return; for (const [m, g] of [[1, 1], [1.007, .8], [2.01, .35], [2.98, .16]]) s.tone(f * m, f * m * .985, d, v * g, { at, dirty: false, a: d * .25, wet: .9 }); };
@@ -150,7 +155,7 @@ const side = (V, dx, dz) => { const e = V.cam.matrixWorld.elements; return dx * 
 const mouthAt = (a, hand) => { const m = a.m[hand].elements; return [m[12] + m[4] * .20, m[13] + m[5] * .20, m[14] + m[6] * .20]; };
 
 export default {
-  id: 'glove_frog', of: 'glove', name: 'กบกินเดือน', colors: [MOON, AZURE, TANG], dark: '#0f3f86', portrait: .62, poses, particles, zones: 1, trail: { width: .15, kind: 4 },
+  id: 'glove_frog', side: { kick: 'L' }, of: 'glove', name: 'กบกินเดือน', colors: [MOON, AZURE, TANG], dark: '#0f3f86', portrait: .62, poses, particles, zones: 1, trail: { width: .15, kind: 4 },
   limbs: { fist: '#a01c5a', fist2: '#a01c5a', cuff: INKB, small: .62, shoe: AZURE, sole: BELLY, shoe2: INKB },
   gear(b, K) {
     frog(b, K, 5, 15, AZURE, INKB); frog(b, K, 8, 16, TANG, '#7a1f1a');
@@ -172,8 +177,7 @@ export default {
   hitFx(fx, e, { p, d, S, lv, q }) {
     const c = tint; if (!c) return; const m = fx.cam.matrixWorld.elements, r = e.dx * m[0] + e.dz * m[2] >= 0 ? 1 : -1, up = e.react === 'launch', add = (k, w, w1, life, o) => fx.add({ k, p, w, h: Math.abs(w), w1, h1: Math.abs(w1), life, s: rnd(0, 1), ca: c.w, cb: c.d, z: 8, pull: .4, ...o }), body = ['g1', 'g3', 'kick'].includes(e.move) ? c.t : c.a;
     add('frog_splat', S * .5, S * (lv > 1 ? 1.2 : 1.05), .17 + lv * .04, { rot: rnd(0, 6), z: 7, pull: .3 });
-    if (!['gs', 'gu', 'kick'].includes(e.move)) { const B = S * (lv > 1 ? .60 : .66); add('frog_chomp', B * r, B * 1.1 * r, .17 + lv * .035, { rot: up ? r * .8 : r * rnd(-.15, .25), ca: body, cb: c.i, z: 9.2, pull: .6, p: p.clone().addScaledVector(d, -.12) }); if (e.move === 'gq2') add('frog_chomp', -B * r, -B * 1.1 * r, .28, { rot: 0, ca: c.t, cb: c.i, z: 9.1, pull: .6, p: p.clone().addScaledVector(d, .95) }); }
-    if (e.move === 'kick') for (const k of [-1, 1]) add('frog_foot', S * .42, S * .46, .26, { rot: r * -1.2 + k * .25, ca: k > 0 ? c.a : c.t, cb: c.i, z: 9.2, pull: .6, p: p.clone().setY(p.y + k * .20) });
+    if (!['gs', 'gu'].includes(e.move)) { const B = S * (lv > 1 ? .60 : .66); add('frog_chomp', B * r, B * 1.1 * r, .17 + lv * .035, { rot: up ? r * .8 : e.move === 'kick' ? r * -.9 : r * rnd(-.15, .25), ca: body, cb: c.i, z: 9.2, pull: .6, p: p.clone().addScaledVector(d, -.12) }); if (e.move === 'gq2') add('frog_chomp', -B * r, -B * 1.1 * r, .28, { rot: 0, ca: c.t, cb: c.i, z: 9.1, pull: .6, p: p.clone().addScaledVector(d, .95) }); }
     add('cross', S * 1.4, S * 1.4, .09, { h: S * .6, h1: S * .6, rot: rnd(-.4, .4), ca: c.W, cb: c.m, z: 10, pull: .6 });
     fx.add({ k: 'frog_ripple', p, mode: 'face', w: S * .9, h: S * .9, w1: S * (1.1 + lv * .13), h1: S * (1.1 + lv * .13), life: .22 + lv * .04, s: rnd(0, 1), ca: c.W, cb: c.a, z: 6 });
     if (lv > 1) fx.add({ k: 'frog_ripple', p: p.clone().setY(.045), mode: 'ground', w: S, h: S, w1: S * (lv > 2 ? 2.1 : 1.4), h1: S * (lv > 2 ? 2.1 : 1.4), life: .36 + lv * .04, s: rnd(0, 1), ca: c.W, cb: c.d, z: 1 });
@@ -190,7 +194,7 @@ export default {
     else { oob(s, id === 'g2' || id === 'dash' ? 170 : 230, .10, 2 + (m.lv > 1 ? 2 : 0), 0, 1.5); if (s.ready()) s.noise(520, 1700, .09, .16 + .06 * m.lv, { q: 1.1, a: .03 }); }
     return true;
   },
-  hit(V, e) { const s = V.snd, k = 1 + Math.min(e.combo || 1, 6) * .07, l = ['g1', 'g3', 'kick'].includes(e.move); slap(s, .26 + e.lv * .10, 1.15 - e.lv * .1); oob(s, (l ? 235 : 165) * k / (1 + (e.lv - 1) * .18), .11 + e.lv * .03, 2 + e.lv, .02); if (e.move === 'g3') { plop(s, .22, 1.4, .10); V.tag({ x: e.x, y: 1.9, z: e.z }, 'โดนเลียแล้ว!', good(e.id)); } if (e.move === 'gr') V.tag({ x: e.x, y: 1.8, z: e.z }, 'แผล็บ!', good(e.id)); if (e.lv > 2) thump(s, .5); if (e.lv > 3) lunar(s, 196, .10, 1.2, .1); seat(e.id).hot[e.to] = { at: V.w.tick, on: 1 }; },
+  hit(V, e) { const s = V.snd, k = 1 + Math.min(e.combo || 1, 6) * .07, l = ['g1', 'g3', 'kick'].includes(e.move); slap(s, .26 + e.lv * .10, 1.15 - e.lv * .1); oob(s, (l ? 235 : 165) * k / (1 + (e.lv - 1) * .18), .11 + e.lv * .03, 2 + e.lv, .02); if (e.move === 'g3') { plop(s, .22, 1.4, .10); V.tag({ x: e.x, y: 1.9, z: e.z }, 'โดนเลียแล้ว!', good(e.id)); } if (e.move === 'kick') { boing(s, .34, 1.15); V.acts[e.id].jolt(-6, 0); V.tag({ x: e.x, y: 1.9, z: e.z }, 'เด้งดึ๋ง!', good(e.id)); } if (e.move === 'gr') V.tag({ x: e.x, y: 1.8, z: e.z }, 'แผล็บ!', good(e.id)); if (e.lv > 2) thump(s, .5); if (e.lv > 3) lunar(s, 196, .10, 1.2, .1); seat(e.id).hot[e.to] = { at: V.w.tick, on: 1 }; },
   /* ---------- ตัวปลอมที่กบคายไว้: เจ้าของแบบน้ำทั้งตัว ข้างในมีลูกอ๊อดว่าย   ไกลๆ เหมือนตัวจริง ใกล้ๆ ผิดอยู่สองอย่าง: เด้งเป็นวุ้น และถือกบสลับมือ ---------- */
   doll(d, k, { M4, time, sag, born, b }) {
     const m = d.m, x = d.swap ||= new M4(); for (const [p, q] of [[5, 8], [15, 16]]) { x.copy(m[p]); m[p].copy(m[q]); m[q].copy(x); }
@@ -239,7 +243,7 @@ export default {
     if (id === 'gh' && t === 9) slap(V.snd, .3, 1.1);
     if (id === 'gr') { if (t === 11) { splat(V, f.x, .35, f.z, .65, .24); ripple(V, f.x, f.z, .8, .34); drops(V, f.x, .2, f.z, 6, 1, -x, -z); splash(V.snd, .3); } if (t > 12 && t < 25 && t % 4 === 0) { ripple(V, f.x, f.z, .5, .28); drops(V, f.x - x * .4, .5, f.z - z * .4, 2, .6, -x, -z); } if (t === 25) { splat(V, f.x, .06, f.z, .75, .26, { mode: 'ground', z: 1.4 }); plop(V.snd, .2, .9); } }
     if (id === 'dash' && t > 6 && t < 20 && t % 4 === 0) { ripple(V, f.x, f.z, .6, .34); drops(V, f.x - x * .4, .3, f.z - z * .4, 2, .6, -x, -z); }
-    if (id === 'kick' && t === 5) { drops(V, f.x + x * .8, f.y + .75, f.z + z * .8, 4, .6, x, z); if (V.snd.ready()) V.snd.noise(900, 300, .08, .2, { q: 1.4 }); }
+    if (id === 'kick' && t === 5) { boing(V.snd, .22, .8); if (V.snd.ready()) V.snd.noise(900, 300, .08, .16, { q: 1.4 }); }
     if (id === 'gp' || id === 'gq') { if (t === 3) { const p = mouthAt(a, 8); put(V, 'frog_ripple', p[0], p[1], p[2], .3, id === 'gq' ? .95 : .7, .26, { ca: c.W, cb: id === 'gq' ? c.t : c.a, z: 6, pull: .4 }); } }
     if (id === 'gq2' && t === 8) { oob(V.snd, 100, .22, 5); croak(V, f.x + x * .9, 1.35, f.z + z * .9, .85, r); }
     if (id === 'gp2' && t === 5) croak(V, f.x + x * .8, 1.55, f.z + z * .8, .6, r, { rot: r > 0 ? .6 : Math.PI - .6 });
@@ -255,7 +259,7 @@ export default {
     if (f.st === 'win') { const u = f.t % 24; if (f.t < 47 && (u === 2 || u === 14)) { const L = u > 9, p = mouthAt(a, L ? 8 : 5); oob(V.snd, L ? 210 : 140, .22, 6, 0, 1.5); croak(V, p[0], p[1] + .2, p[2], .55, L ? 1 : -1, { rot: L ? .7 : 2.4, cb: paint(V)[L ? 't' : 'a'] }); } if (f.t === 61) { gulp(V.snd, .6, 0, .8); V.tag({ x: f.x, y: 2, z: f.z }, 'งับ!', 1); } if (f.t > 80 && f.t % 40 === 0) oob(V.snd, 90, .13, 5, 0, .8); }
     // เขาตกฉากเพราะเรา: กบยักษ์โผล่จากข้างล่างมางับ เรอ แล้วคายรองเท้า
     for (const o of w.f) if (o !== f) { const h = q.hot[o.id]; if (h?.on && n - h.at < 260 && o.st === 'fall' && o.y < -1) { h.on = 0; q.eat = { t: 0, id: o.id, x: o.x, z: o.z, y: o.y }; splash(V.snd, .4); oob(V.snd, 80, .2, 6, 0, 2); } if (h && !o.out && n % 60 === 0 && n - h.at > 260) h.on = 0; }
-    const E = q.eat; if (E) { const T = E.t += 1, l = Math.hypot(E.x, E.z) || 1, X = E.x / l * Math.min(Math.max(l, w.R + 1.2), w.R + 1.7), Z = E.z / l * Math.min(Math.max(l, w.R + 1.2), w.R + 1.7), c = paint(V); E.X = X; E.Z = Z; if (T === 13) { gulp(V.snd, .8, 0, .7); drops(V, X, .1, Z, 10, 1.1); V.shake(.25); V.tag({ x: X * .9, y: .9, z: Z * .9 }, 'งั่ม!', good(f.id)); } if (T === 50) { oob(V.snd, 62, .34, 12, 0, .8); croak(V, X * .97, .75, Z * .97, 1, side(V, -X, -Z)); V.tag({ x: X * .9, y: 1.1, z: Z * .9 }, 'เอิ๊กกก', good(f.id)); V.fx.add({ k: 'frog_shoe', p: vec(V, X, .5, Z), v: vec(V, -X / l * 4.2, 6.2, -Z / l * 4.2), g: 13, w: .26, h: .24, life: 1.6, dr: 7, s: 0, ca: c.l, cb: c.i, z: 8 }); plop(V.snd, .3, .8); } if (T > 84) q.eat = null; }
+    const E = q.eat; if (E) { const T = E.t += 1, [hx, hz] = eyes.home(w, E.x, E.z), [X, Z] = eyes.rim(w, E.x, E.z, Math.min(Math.max(eyes.rad(w, E.x, E.z) - w.R, 1.2), 1.7)), c = paint(V); E.X = X; E.Z = Z; if (T === 13) { gulp(V.snd, .8, 0, .7); drops(V, X, .1, Z, 10, 1.1); V.shake(.25); V.tag({ x: X + hx, y: .9, z: Z + hz }, 'งั่ม!', good(f.id)); } if (T === 50) { oob(V.snd, 62, .34, 12, 0, .8); croak(V, X + hx * .3, .75, Z + hz * .3, 1, side(V, hx, hz)); V.tag({ x: X + hx, y: 1.1, z: Z + hz }, 'เอิ๊กกก', good(f.id)); V.fx.add({ k: 'frog_shoe', p: vec(V, X, .5, Z), v: vec(V, hx * 4.2, 6.2, hz * 4.2), g: 13, w: .26, h: .24, life: 1.6, dr: 7, s: 0, ca: c.l, cb: c.i, z: 8 }); plop(V.snd, .3, .8); } if (T > 84) q.eat = null; }
   },
 
   /* ---------- ของที่ต้องอยู่ต่อเนื่อง: พระจันทร์ที่กลิ้ง ลิ้น ตราบนหัว ถุงลม ประตูกบยักษ์ เดือนบนฟ้า และภาพแทรก ---------- */
@@ -334,7 +338,7 @@ export default {
         const ult = mv === 'gu' && !f.out, on = ult || g && g.by === i && g.t < g.len - 20; me.sky = clamp(me.sky + (on ? dt * 2.6 : -dt * 1.8), 0, 1); me.night = f.out ? 0 : ease(me.sky) * (!many ? .72 : near(w, i) ? .5 : .25); dusk();
         if (me.sky > .02) { const yaw = Math.atan2(cam.position.x, cam.position.z), D = 12.4, P = sky.position, up = ease(me.sky * 1.6); off.set(Math.cos(yaw), 0, -Math.sin(yaw)); P.set(-Math.sin(yaw) * D, 0, -Math.cos(yaw) * D); const far = P.distanceTo(cam.position), tan = far * Math.tan(cam.fov * Math.PI / 360), S = (many ? 1.05 : 2.0) * far / (far + 9.6) * (cam.aspect < 1 ? .8 : 1); for (let q = 0; q < 2; q++) { eye.copy(P).project(cam); P.addScaledVector(off, (SPOT[many ? i % 4 : i + 4] - eye.x) * tan * cam.aspect); P.y += ((many ? .42 : .50) - eye.y) * tan; } P.y -= (1 - up) * 2.4 * S; sky.visible = true; sky.rotation.set(0, yaw, 0); sky.scale.setScalar(S); const t = ult ? f.t : 60; sky.u.uA.value.set(clamp((t - 6) / 18, 0, 1), ease((t - 23) / 5), 0); }
         if (ult && star(w, i) && f.t > 15 && f.t < 36) { const k = f.t < 25 ? ease((f.t - 15) / 9) : 1 - ease((f.t - 26) / 8); if (k > .01) { jaws.visible = jaw2.visible = true; jaws.u.uA.value.set(k, 0, 1); jaw2.material.uniforms.uA.value.set(k, 0, -1); } }
-        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = w.R + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
+        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
       },
     };
   },
