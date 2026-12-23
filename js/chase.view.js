@@ -1,5 +1,5 @@
 // หน้าจอของโจรตามทวง: จอฉลองแตก จอมโจรโผล่ สู้สองยก แล้วไล่เงาต่อ   กติกาอยู่ใน chase.js
-import { KITS } from './kits/index.js'; import { ITEMS } from './sim.js'; import { THIEF } from './rig.js'; import { offers } from './loot.js';
+import { KITS } from './kits/index.js'; import { ITEMS } from './sim.js'; import { THIEF } from './rig.js';
 import { load, plan, room, heckler, close, spec, CLAIM, patience, FLEE } from './chase.js';
 const $ = id => document.getElementById(id), KEY = 'punch-chase', ALL = Object.keys(ITEMS), R = (a, b) => a + Math.random() * (b - a);
 const KNOCK = [850, 1200], BREAK = 1550, FUSE = 2800; // ms: เคาะกระจกสองที / แตก / ปุ่มนับเองแล้วเริ่ม
@@ -93,16 +93,17 @@ export class Chase {
 
   /* ---------- จบ: เงาสองเงา ---------- */
   end(how) {
-    const l = close(this.s, how); this.s.saw = 1; this.save(); const mid = this.t.run?.chase && how === 'skip'; this.t.run = null; if (!l) return this.t.show(); if (mid) this.h.rest(); const n = ITEMS[l.item].name, t = this.t, o = offers(t.s, ALL), fresh = o.some(q => q.fresh), left = ALL.some(k => !t.owns(k)); t.got = l.item;
+    const l = close(this.s, how); this.s.saw = 1; this.save(); const mid = this.t.run?.chase && how === 'skip'; this.t.run = null; if (!l) return this.t.show(); if (mid) this.h.rest(); const n = ITEMS[l.item].name, t = this.t, o = t.deal(), fresh = o.some(q => q.fresh), left = ALL.some(k => !t.owns(k)); t.got = l.item;
     $('f-title').textContent = how === 'won' ? 'โจรเผ่นไปแล้ว!' : how === 'lost' ? 'โดนฉกไป... เดี๋ยวนะ' : `${n}อยู่กับคุณแล้ว`; $('f-text').textContent = how === 'won' ? `${n}ยังอยู่กับคุณ` : how === 'lost' ? spec(l.item, KITS).back || `${n}ไม่ยอมไปกับโจร วิ่งกลับมาหาคุณเอง` : ITEMS[l.item].quirk;
     $('f-count').textContent = fresh ? how === 'skip' ? 'จอมโจรทิ้งเงาไว้สองเงา ตามไปได้เลย' : 'เขาทำเงาหล่นไว้สองเงา ไล่เงาไหนดี' : left ? 'เบาะแสหมดแล้ว ได้เพิ่ม 2 ใบทุกวันจันทร์ สองเงานี้ไม่มีของใหม่ มีแต่โจรร่างโหดให้ลองมือ' : 'คุณมีครบทุกชิ้นแล้ว สองเงานี้ไม่มีของใหม่ มีแต่โจรร่างโหดให้ลองมือ';
-    $('f-pic').src = this.h.pic(l.item, this.h.look()); $('found').dataset.win = how === 'lost' ? 0 : 1; $('f-shades').innerHTML = o.slice(0, 2).map((q, i) => t.offer(q, i)).join(''); $('f-shades').hidden = false; $('found').dataset.after = how; $('f-redo').hidden = how !== 'lost'; $('f-try').hidden = false; $('f-try').className = $('f-again').className = 'plain'; $('f-again').textContent = 'เบาะแสทั้งหมด';
-    this.tally(); t.only('found'); if (how !== 'skip') this.h.found(null, how === 'won'); $('f-shades').querySelector('button').focus({ preventScroll: true });
+    $('f-pic').src = this.h.pic(l.item, this.h.look()); $('found').dataset.win = how === 'lost' ? 0 : 1; $('f-shades').innerHTML = o.slice(0, 2).map((q, i) => t.offer(q, i)).join(''); $('f-shades').hidden = false; $('found').dataset.after = how; $('f-redo').hidden = how !== 'lost'; t.bet.button(false); $('f-try').hidden = false; $('f-try').className = $('f-again').className = 'plain'; $('f-again').textContent = 'เบาะแสทั้งหมด';
+    this.tally(); t.bet.tally(); t.only('found'); if (how !== 'skip') this.h.found(null, how === 'won'); $('f-shades').querySelector('button').focus({ preventScroll: true });
   }
   plainFound(win) { $('f-shades').hidden = true; $('f-redo').hidden = true; $('f-try').className = 'main'; delete $('found').dataset.after; $('f-again').textContent = 'ล่าต่อ'; this.tally(); if (win) $('f-tally').textContent = ''; }
   // นับไว้ดูเองในเครื่อง ไม่ส่งไปไหน
   tally() { const c = this.s.tally; $('f-tally').textContent = c.hunts + c.met ? `นับในเครื่องนี้: เริ่มล่าเอง ${c.hunts} (ไล่เงา ${c.shade}) · โจรตามทวง ${c.met} เล่น ${c.played} ชนะ ${c.won} แพ้ ${c.lost} ข้าม ${c.skipped}` : ''; }
-  started(shade) { if (this.s.live) close(this.s, 'skip'); this.s.tally.hunts++; if (shade) this.s.tally.shade++; this.save(); }
+  drop() { if (this.s.live) { close(this.s, 'skip'); this.save(); } }
+  started(shade) { this.drop(); this.s.tally.hunts++; if (shade) this.s.tally.shade++; this.save(); }
   // ปิดหน้าไปกลางคัน กลับมาแล้วเลือกได้ว่าจะสู้ต่อหรือปล่อย
   banner() { const l = this.s.live, b = $('h-chase'); b.hidden = !l; if (l) b.innerHTML = `<img alt="" src="${this.pic(l)}"><p>จอมโจรยังรอทวง${ITEMS[l.item].name}อยู่</p><button class="main" data-go="1">ไปรับมือ</button><button class="plain">ช่างเขา</button>`; }
 }

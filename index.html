@@ -71,7 +71,10 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 @keyframes tease{0%{translate:30px 0;opacity:0}100%{translate:0;opacity:1}}
 #f-shades{display:grid;grid-template-columns:1fr 1fr;gap:10px}#f-shades .offer{flex-direction:row;align-items:center}#f-shades .offer img{width:clamp(84px,24vmin,130px);height:clamp(84px,24vmin,130px);flex:none}#f-shades .offer span{padding:4px 12px}
 #found[data-after] #f-pic{width:clamp(84px,24vmin,170px);height:clamp(84px,24vmin,170px)}#found[data-after] .big{font-size:clamp(28px,8vmin,54px)}#f-tally{font-size:13px;color:#a996b8!important}
-#h-chase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 14px 6px 6px;background:#5a2a86}#h-chase img{width:58px;height:58px;object-fit:contain}#h-chase p{flex:1 1 180px}
+/* เดิมพันของ */
+#bet{background:linear-gradient(#1d122680,#1d1226f2 55%)}#b2-top{display:flex;gap:16px;align-items:center}#b2-top>div:nth-child(2){flex:1}#b2-foe{width:clamp(88px,26vmin,170px);height:clamp(88px,26vmin,170px);object-fit:contain;flex:none;background:#5a2a86}#b2-prize{display:flex;gap:6px;flex:none}#b2-prize img{width:clamp(72px,20vmin,130px);height:clamp(72px,20vmin,130px);object-fit:contain;background:repeating-conic-gradient(#ffc526 0 7.5deg,#ff9a2e 0 15deg)}#b2-top p b,#g-ask b{color:var(--gold)}#b2-yes:not(:disabled){background:var(--gold);color:var(--ink)}#b2-yes:disabled{opacity:.55}
+#f-pics{position:relative;flex:none}#f-bow{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#4a3560;opacity:0}[data-bow] #f-bow{animation:bow 2.6s steps(1,end) .5s 2}@keyframes bow{0%,64%{opacity:1}65%,100%{opacity:0}}
+#h-bet,#h-chase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 14px 6px 6px;background:#5a2a86}#h-bet img,#h-chase img{width:58px;height:58px;object-fit:contain}#h-bet p,#h-chase p{flex:1 1 180px}
 
 /* สู้กับเพื่อน */
 #friend{background:#7a35f0}#friend:active{background:#5d20c4}.main:disabled{background:#6b5a7d}
@@ -227,6 +230,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
   <div id="hunt" class="sheet" hidden>
     <div class="head"><div class="big">ล่าจอมโจร</div><p id="h-n"></p></div>
     <p id="h-say"></p>
+    <div id="h-bet" hidden></div>
     <div id="h-chase" hidden></div>
     <div id="h-list"></div>
     <p id="h-count"></p>
@@ -239,12 +243,18 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="g-ask"></p>
     <div id="g-pick" class="cards kit" role="radiogroup" aria-labelledby="g-ask"></div>
     <p id="g-info"></p>
-    <div class="line"><button class="main" id="g-go"></button><button class="plain" id="g-home">เลิกล่ารอบนี้</button></div>
+    <div class="line"><button class="main" id="g-go"></button><button class="plain" id="g-bet" hidden>วางเดิมพัน</button><button class="plain" id="g-home">เลิกล่ารอบนี้</button></div>
+  </div>
+  <div id="bet" class="sheet" hidden role="dialog" aria-labelledby="b2-t">
+    <div id="b2-top"><img id="b2-foe" alt=""><div><div class="big" id="b2-t">วางเดิมพันไหม</div><p><b>ชนะ</b> <span id="b2-win"></span></p><p><b>แพ้</b> เขาใส่ชิ้นนั้นกลับบ้าน เอาไปล่าไม่ได้จนกว่าจะชิงคืน</p></div><div id="b2-prize"></div></div>
+    <div id="b2-pick" class="cards kit" role="radiogroup" aria-label="ของที่จะวาง"></div>
+    <p id="b2-info">ของที่วางใช้ในดวลนี้ไม่ได้ ปิดเกมหรือเลิกกลางคันไม่นับว่าแพ้ กลับมาดวลต่อจากพลังเดิม</p>
+    <div class="line"><button class="main" id="b2-no">ไม่วาง ไปดวลเลย</button><button class="plain" id="b2-yes" disabled></button></div>
   </div>
   <div id="found" class="sheet" hidden>
-    <div id="f-top"><img id="f-pic" alt=""><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
+    <div id="f-top"><div id="f-pics"><img id="f-pic" alt=""><img id="f-bow" alt="" hidden></div><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
     <div id="f-shades" hidden></div>
-    <div class="line"><button class="plain" id="f-redo" hidden>แก้มือ</button><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
+    <div class="line"><button class="main" id="f-back" hidden>ไปชิงคืน</button><button class="plain" id="f-redo" hidden>แก้มือ</button><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
     <p id="f-tally"></p>
   </div>
   <div id="claim" class="sheet" hidden role="alertdialog" aria-labelledby="c-say">

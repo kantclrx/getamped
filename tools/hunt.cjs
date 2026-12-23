@@ -1,13 +1,14 @@
-// เล่นการล่าทั้งเส้นทางในเบราว์เซอร์แล้วถ่ายทุกหน้า   node tools/hunt.cjs กว้าง สูง touch|pc ชื่อ [hunt|chase|gate]
-// hunt = ล่าทั้งเส้นทาง  chase = ชนะแล้วโจรตามทวง ข้าม แพ้ ปิดหน้ากลางคัน เซฟเก่า เซฟเสีย และตอนไม่มีอะไรให้ล่า
+// เล่นการล่าทั้งเส้นทางในเบราว์เซอร์แล้วถ่ายทุกหน้า   node tools/hunt.cjs กว้าง สูง touch|pc ชื่อ [hunt|chase|gate|bet]
+// hunt = ล่าทั้งเส้นทาง  chase = ชนะแล้วโจรตามทวง ข้าม แพ้ ปิดหน้ากลางคัน เซฟเก่า เซฟเสีย และตอนไม่มีอะไรให้ล่า  bet = วางเดิมพัน เสีย ชิงคืน ปิดหน้ากลางดวล สองหน้าต่าง ย้ายเครื่อง
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const root = path.join(__dirname, '..'), out = path.join(root, 'out/'); fs.mkdirSync(out, { recursive: true });
 const srv = http.createServer((q, s) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url); fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); s.end(d); }); }).listen(0);
 const W = +process.argv[2] || 850, H = +process.argv[3] || 390, kind = process.argv[4] || 'touch', tag = process.argv[5] || 'a', part = process.argv[6] || 'hunt';
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: kind !== 'pc', isMobile: kind !== 'pc', deviceScaleFactor: kind !== 'pc' && part === 'chase' ? 2 : 1 }), pg = await ctx.newPage(); pg.setDefaultTimeout(100000); let bad = 0;
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: kind !== 'pc', isMobile: kind !== 'pc', deviceScaleFactor: kind !== 'pc' && ['chase', 'bet'].includes(part) ? 2 : 1 }), pg = await ctx.newPage(); pg.setDefaultTimeout(100000); let bad = 0;
   pg.on('pageerror', e => { bad++; console.log(tag, 'ERR', e.stack.slice(0, 400)); }); pg.on('console', m => { if (m.type() === 'error' && !/fonts|Failed to load/.test(m.text())) { bad++; console.log(tag, m.text().slice(0, 300)); } });
   const say = (...a) => console.log(tag, ...a), shot = n => pg.screenshot({ path: `${out}h_${tag}_${n}.png` }), fit = async id => { const v = await pg.evaluate(id => { const e = document.getElementById(id); return [e.scrollHeight, e.clientHeight]; }, id); say(id, 'สูง', v[0], 'จาก', v[1], v[0] > v[1] + 1 ? '(ต้องเลื่อน)' : ''); };
   if (part === 'chase') await require('./hunt-chase.cjs')({ pg, say, shot, fit, url: 'http://localhost:' + srv.address().port, bad: () => bad });
+  if (part === 'bet') await require('./hunt-bet.cjs')({ pg, ctx, say, shot, fit, url: 'http://localhost:' + srv.address().port });
   // หน้าเข้าห้อง: ทุกคู่ต่อสู้ ใบ้ครบสามข้อ ของเต็มคลัง ปุ่มต้องอยู่ในจอโดยไม่เลื่อน และไม่ทับใบ้
   if (part === 'gate') { await pg.goto('http://localhost:' + srv.address().port); await pg.waitForSelector('body.ready');
     const r = await pg.evaluate(async () => { const h = punchLab.hunt, { ITEMS } = await import('/js/sim.js'), all = Object.keys(ITEMS), $ = i => document.getElementById(i), R = []; document.getElementById('intro').hidden = true; h.s.own = [...all]; for (const k of all) h.s.clues[k] = 3;
@@ -16,7 +17,7 @@ const W = +process.argv[2] || 850, H = +process.argv[3] || 390, kind = process.a
     for (const [n, foe, boss] of [['gate_boss', 'glove', 2], ['gate_room', 'cam', 0]]) { await pg.evaluate(([foe, boss]) => { const h = punchLab.hunt; h.show(); h.begin(h.s.offers[0]); h.run.at = boss; h.run.rooms[boss].foe = foe; h.arm = 'hook'; h.gate(boss ? 'ได้จุดอ่อนใหม่!' : ''); }, [foe, boss]); await pg.waitForTimeout(500); await shot(n); } }
   if (part !== 'hunt') { say('error', bad); await b.close(); srv.close(); return; }
   await pg.goto('http://localhost:' + srv.address().port); await pg.waitForSelector('body.ready'); await pg.waitForTimeout(500); await shot('home'); await fit('intro');
-  await pg.click('#hunting'); await pg.waitForTimeout(200); await shot('hunt'); await fit('hunt'); await pg.click('.offer');
+  await pg.click('#hunting'); await pg.waitForTimeout(200); await shot('hunt'); await fit('hunt'); await pg.click('.offer'); /* ส่วนนี้ดูการล่าแบบไม่วางเดิมพัน */ await pg.evaluate(() => { const b = punchLab.hunt.bet.book; b.s.skip = 9; b.put(); });
   // เดินเกมเร็วกว่าเวลาจริง แล้วกดชนะหรือแพ้ให้
   const fight = async (win, name) => { await pg.evaluate(() => punchLab.manual(true)); await pg.click('#g-go'); await pg.evaluate(() => { for (let i = 0; i < 260; i++) { const f = punchLab.w.f[0]; if (Math.hypot(f.x, f.z) > 3) f.x = f.z = 0; punchLab.adv(1 / 60); } punchLab.frame(); }); await shot(name); // ผู้เล่นยืนเฉย กันไม่ให้ปลิวตกก่อนถึงคำสั่ง
     const how = await pg.evaluate(win => { const P = punchLab; if (P.w.sly === 1 && win) { P.w.f[1].hp = 40; for (let i = 0; i < 900 && P.w.sly === 1 && P.w.phase === 'fight'; i++) P.adv(1 / 60); } return [P.w.sly, P.w.f.map(f => f.item).join('/'), P.w.law.join('+')]; }, win); if (how[0] === 2) { await pg.evaluate(() => { for (let i = 0; i < 6; i++) punchLab.adv(1 / 60); punchLab.frame(); }); await shot('steal'); }
