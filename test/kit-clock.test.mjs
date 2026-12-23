@@ -121,7 +121,6 @@ test('สี่คน: ของของแต่ละคนกลับไป
   for (let i = 0; i < 150; i++) { all.push(...step(w, w.f.map((f, n) => ({ ...NONE, ...(n ? { skill: i === 0 } : leap(2)(i)) })))); const c = w.f[0].k.c; assert.ok(c.hits.length <= 3 && c.n.length <= 24); }
   assert.deepEqual(all.filter(e => e.type === 'clock.turn').map(e => e.to).sort(), [1, 2, 3]); assert.equal(all.find(e => e.type === 'clock.sent').n, 3); assert.deepEqual([...new Set(all.filter(e => e.type === 'hit' && e.id === 0).map(e => e.to))].sort(), [1, 2, 3]); assert.equal(w.f[0].hp, 100);
 });
-test('บอตใช้หยุดเวลารับของที่ยิงมาได้ และบอตที่เจอไม่ค่อยออกท่าใส่วง', () => {
-  let sent = 0, dud = 0; for (let s = 1; s <= 10; s++) { const w = createWorld({ items: ['clock', 'amp'], seed: s * 71 }), b = [newBrain(), newBrain()]; for (let i = 0; i < 2400 && w.phase !== 'over'; i++) for (const e of step(w, [think(w, 0, b[0], 'mid'), think(w, 1, b[1], 'mid')])) { if (e.type === 'clock.sent') sent++; if (e.type === 'clock.dud') dud++; } } assert.ok(sent >= 3, `ส่งคืน ${sent} ว่าง ${dud}`);
+test('บอตใช้หยุดเวลาเป็น: รับของได้มากกว่าหยุดว่างเปล่า', () => {
+  let sent = 0, dud = 0; for (let s = 1; s <= 50; s++) { const w = createWorld({ items: ['clock', 'amp'], seed: s * 71 }), b = [newBrain(), newBrain()]; for (let i = 0; i < 2400 && w.phase !== 'over'; i++) for (const e of step(w, [think(w, 0, b[0], 'mid'), think(w, 1, b[1], 'mid')])) { if (e.type === 'clock.sent') sent++; if (e.type === 'clock.dud') dud++; } } assert.ok(sent >= 5 && sent > dud * 2, `ส่งคืน ${sent} ว่าง ${dud}`);
 });
-
