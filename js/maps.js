@@ -19,7 +19,7 @@ export const cut = b => ({ ...b, cut: 1 });
    ฉากที่มีกติกาของตัวเอง: start(q) = ความจำตอนเริ่มยก   tick(S, w, mem, strikes) -> ความจำใหม่ (ห้ามแก้ก้อนเดิม)   fits(mem) = หน้าตาถูกไหม (ข้อมูลจากเน็ต)   bot(c) -> true ถ้าตัดสินใจแทนแล้ว   taste(w, me, o, L) = บอตอยากสู้กับใคร เลขน้อย = น่าสู้
    key = ข้อความหรือฟังก์ชันที่เปลี่ยนเมื่อกติกาของฉากเปลี่ยน ใช้จับคู่เครื่อง (ไม่ใส่ = ตัวหนังสือของ tick)   say = บอกกติกาหนึ่งบรรทัดก่อนเริ่มยก   ภาพของฉาก: js/maps/views.js */
 export const MAPS = {
-  ring: { name: 'ลานกลม', seats: [2, 8], open: 1, round: 1, close: [45 * HZ, 35 * HZ], R: q => 8.6 + (2.4 - 8.6) * q.u },
+  ring: { name: 'ลานกลม', seats: [2, 4], open: 1, round: 1, close: [45 * HZ, 35 * HZ], R: q => 8.6 + (2.4 - 8.6) * q.u },
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
   wide: { name: 'ลานกว้าง', seats: [4, 8], close: [26 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
