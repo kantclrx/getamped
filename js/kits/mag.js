@@ -3,7 +3,7 @@
 // - ขั้วต่างแตะกัน: แปะ! ติดกันครู่หนึ่ง ไฟไหลถึงกันจนขั้วเหมือนกัน แล้วเด้ง! ปลิวทั้งคู่ ใครกันไว้คนนั้นอยู่กับที่
 // - แตะสกิล = พลิกขั้วแล้วปล่อยแรง   กดค้าง = ปล่อยแรงขั้วเดิม   จึงเลือกได้ทุกครั้งว่าจะดูดหรือผลัก
 // - เศษที่คอหนึ่งชิ้นแลกงับของที่ยิงมาได้หนึ่งลูก   ครบสามชิ้นเป็นคอห่าน ฟาดไกล   ชิ้นที่สี่ห่านสำลัก
-export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 4, BIG = 5, GUARD = 45, PULSE = [6.4, 8]; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนกี่ส่วน (1 = ทั้งหมด) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
+export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 5, BIG = 5, GUARD = 45, PULSE = [6.4, 8]; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนกี่ส่วน (1 = ทั้งหมด) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FULL = { atk: 'mag_b1', skill: 'mag_x', dash: 'mag_d', rskill: 'mag_r', jatk: 'mag_j', jskill: 'mag_v', gatk: 'mag_g', gskill: 'mag_k', ult: 'mag_u' };
 const OWN = { dmg: 1, stun: 10, push: 1 }; // เศษตัวเองโขกหัวเจ้าของ เจ็บน้อยกว่าคนอื่น
@@ -92,7 +92,7 @@ const MAG = {
   hit(S, w, f, o, m) { if (f.item !== 'mag' || !f.k || o.hp <= 0) return; if (m.id === 'mag_c' || m.id.startsWith('mag_p') || m.id.startsWith('mag_u')) return; const p = m.id === 'mag_g2' ? -f.k.p : f.k.p; if (poleOf(f, o) !== p) ev(S, w, 'stamp', f, o, { p }); paint(w, o, p); },
   // โดนตี: ขั้วพลิก เศษหลุดหนึ่งชิ้น   คอมโบหนึ่งชุดพลิกครั้งเดียว จะได้ตามทัน
   hurt(S, w, o, f, m) { const k = o.k; if (!k) return; if (k.rd > 0 && m.dmg >= 8 && o.hp > 0 && f !== o) { k.rd = 0; o.hp = S.Math.min(S.HP, o.hp + S.Math.round(m.dmg * .8)); o.vx *= .4; o.vz *= .4; o.vy *= .6; ev(S, w, 'armor', o, f, { disc: 1 }); } // ขี่จานอยู่ หมัดหนักโดนจานแทน
-    else if (k.a.length && m.dmg >= BIG && !k.aw && f !== o) { k.aw = GUARD; if (o.hp > 0) { o.hp = S.Math.min(S.HP, o.hp + S.Math.max(S.Math.min(SOAK, m.dmg), m.dmg - 7)); ev(S, w, 'armor', o, f); if (m.dmg >= 10) { o.vx *= .4; o.vz *= .4; o.vy *= .6; } } lose(S, o, 1); } // หมัดหนักโดนคอห่านก่อน: แตกหนึ่งชิ้น รับแรงแทนส่วนหนึ่ง   หมัดเบาไม่สะเทือนคอ
+    else if (k.a.length && m.dmg >= BIG && !k.aw && f !== o) { k.aw = GUARD; if (o.hp > 0) { o.hp = S.Math.min(S.HP, o.hp + S.Math.max(S.Math.min(SOAK, m.dmg - 1), m.dmg - 7)); ev(S, w, 'armor', o, f); if (m.dmg >= 10) { o.vx *= .4; o.vz *= .4; o.vy *= .6; } } lose(S, o, 1); } // หมัดหนักโดนคอห่านก่อน: แตกหนึ่งชิ้น รับแรงแทนส่วนหนึ่ง   หมัดเบาไม่สะเทือนคอ
     for (const q of k.l) q.pn = 0; if (k.ch > 0 || o.hp <= 0 || f.item === 'mag') return; k.ch = 75; k.p = -k.p; ev(S, w, 'jolt', o, f, { p: k.p }); },
   touch(S, w, o, f, m, arc) { // มีคนฟาดเศษ: พลิกขั้วแล้วพุ่งไปทางที่ฟาด
     const k = o.k; for (const s of k.s) if (s.st !== 4 && !(s.by === f.id && s.st === 2) && s.y < 1.4 && arc(s.x, s.z, .5)) { s.p = -s.p; s.st = 2; s.t = 0; s.by = f.id; s.vx = S.Math.sin(f.face) * FLY; s.vz = S.Math.cos(f.face) * FLY; s.y = .7; f.stop = S.Math.max(f.stop, 3); ev(S, w, 'kick', f, null, { x: s.x, z: s.z, p: s.p }); }
