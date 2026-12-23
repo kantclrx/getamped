@@ -11,6 +11,7 @@ import hook from './hook.js';
 import pan from './pan.js';
 import comet from './comet.js';
 import bus from './bus.js';
+import scale from './scale.js';
 const list = [
   kite,
   clock,
@@ -23,5 +24,6 @@ const list = [
   pan,
   comet,
   bus,
+  scale,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
