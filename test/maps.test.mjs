@@ -84,7 +84,7 @@ test('ฉากจากเน็ตไม่น่าเชื่อถือ: 
 test('สู้สองคนออนไลน์: ฉากตามเจ้าห้องทั้งสองเครื่อง ฉากปลอมไม่เริ่มเกม', () => {
   const go = (map, twist = m => m) => { let t = 0; const a = new Duel({ me: 0, now: () => t }), b = new Duel({ me: 1, now: () => t }); a.map = map; b.map = 'ring'; a.ready('umb'); b.ready('glove'); for (let i = 0; i < 6; i++) { t += 20; const x = JSON.parse(JSON.stringify(a.message())), y = JSON.parse(JSON.stringify(b.message())); b.receive(twist(x)); a.receive(y); } return [a, b]; };
   const [a, b] = go('wide'); assert.equal(a.rb.w.map, 'wide'); assert.equal(b.rb.w.map, 'wide'); assert.equal(a.rb.w.salt, b.rb.w.salt); assert.equal(a.rb.hashes[0], b.rb.hashes[0]);
-  for (const f of [m => { m.r[2] = 'zzz'; return m; }, m => { m.r[3] = -1; return m; }, m => { m.r.length = 2; return m; }]) assert.equal(go('wide', f)[1].rb, null);
+  for (const f of [m => { if (m.p) m.p[1] = 'zzz'; return m; }, m => { if (m.p) m.p[2] = -1; return m; }, m => { delete m.p; return m; }]) assert.equal(go('wide', f)[1].rb, null);
 });
 test('ไฟล์ของแต่ละชิ้นและบอตไม่คิดว่าสนามเป็นวงกลม', () => assert.deepEqual(scan(), []));
 test('ลายเซ็นฉากเปลี่ยนเมื่อฉากเปลี่ยน', () => { const a = mapsKey(), old = MAPS.wide.close; MAPS.wide.close = [1, 2]; assert.notEqual(mapsKey(), a); MAPS.wide.close = old; assert.equal(mapsKey(), a); MAPS.wide.key = () => 'x'; assert.notEqual(mapsKey(), a); delete MAPS.wide.key; });

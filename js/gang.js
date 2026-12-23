@@ -1,7 +1,7 @@
 // ตะลุมบอนกับเพื่อน 3-8 คน: หน้าห้อง (ใครอยู่บ้าง เจ้าห้องกดเริ่ม) และตัวเชื่อม party.js กับเว็บ
 // ฝั่งภาพ (main.js) ใช้เหมือน Online ทุกอย่าง: ตัวเราเป็นลำดับ 0 เสมอ
-import { ITEMS, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { Online, WHY, formsOf } from './online.js';
-import { Party, open, seatsFrom, SEATS } from './party.js'; import { getRoom, inClaude, rulesWork, slowly } from './room.js'; import { newName } from './webroom.js'; import { phone } from './phone.js'; import { MAPS, HOME, suits, suited } from './maps.js'; import { WHO, chip } from './crew.js';
+import { ITEMS, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { Online, WHY, formsOf, mapRow } from './online.js';
+import { Party, open, seatsFrom, SEATS } from './party.js'; import { getRoom, inClaude, rulesWork, slowly } from './room.js'; import { newName } from './webroom.js'; import { phone } from './phone.js'; import { HOME, suits, suited } from './maps.js'; import { WHO, chip } from './crew.js';
 const $ = id => document.getElementById(id), PROTO = 4; // เปลี่ยนรูปแบบข้อความเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่คุยกัน
 const ROOM = /#g=([a-z2-9]{10})(?![a-z0-9])/, NAME = /^[a-z2-9]{10}$/, LAST = 'punch-gang', TRIED = 'punch-reload', TINT = ['แดง', 'เหลือง', 'ฟ้า', 'ขาว', 'เขียว', 'ม่วง', 'เทา', 'ชมพู'], fromLink = () => location.hash.match(/^#g=([a-z2-9]{10})$/)?.[1] || '';
 const memo = v => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST) || ''; } catch { return ''; } }, mark = name => { try { history.replaceState(null, '', location.pathname + location.search + (name ? '#g=' + name : '')); } catch { /* บางแอปไม่ให้แก้ */ } };
@@ -87,8 +87,7 @@ export class Gang {
   }
   // ฉากที่เปิดให้เลือกและเหมาะกับจำนวนคน   มีฉากเดียวไม่ต้องถาม
   maps(n, host, bad) {
-    const l = suited(n), box = $('p-maps'), on = this.party && suits(this.party.map, n), key = l + '|' + on + host; box.hidden = !this.party || bad || l.length < 2; if (this.put.maps === key) return; this.put.maps = key;
-    box.innerHTML = l.map(k => `<label><input type="radio" name="pmap" value="${k}"${k === on ? ' checked' : ''}${host ? '' : ' disabled'}><span>${MAPS[k].name}</span></label>`).join('');
+    mapRow($('p-maps'), suited(n), this.party && suits(this.party.map, n), !!host, !!this.party && !bad);
   }
   // ป้ายระหว่างสู้
   play() {

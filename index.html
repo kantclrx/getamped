@@ -163,7 +163,7 @@ fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}fieldset .seg{display:grid}
 .forms.seg{display:grid;width:max-content;margin-top:6px}
 .seg input,.row input{position:absolute;opacity:0;width:1px;height:1px}
-.seg span{display:grid;place-items:center;min-height:48px;padding:0 16px;background:#4a3560;color:var(--cream)}fieldset .seg span{padding:0 4px}.seg input:checked+span{background:var(--gold);color:var(--ink);font-weight:600}
+.seg span{display:grid;place-items:center;min-height:48px;padding:0 16px;background:#4a3560;color:var(--cream)}fieldset .seg span{padding:0 4px}.seg input:checked+span{background:var(--gold);color:var(--ink);font-weight:600}.seg input:disabled+span{opacity:.55}.seg input:disabled:checked+span{opacity:.8}.maps:not(:has(.seg:not([hidden]))){display:none}
 .row input+span{flex:none;width:54px;height:30px;background:#4a3560;position:relative}.row input+span::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;background:#a892a8;transition:left .12s}
 .row input:checked+span{background:var(--red)}.row input:checked+span::after{left:28px;background:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 14px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.dim{color:#a996b8;font-weight:400}
@@ -305,6 +305,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="r-say" aria-live="polite"></p>
     <div id="r-list" class="cards"></div>
     <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button><button class="plain" id="r-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
+    <div class="line maps"><div class="seg" id="r-maps" role="radiogroup" aria-label="เลือกฉาก" hidden></div></div>
     <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-many" hidden>เล่น 3-8 คน</button><button class="plain" id="r-back">หน้าแรก</button></div>
   </div>
   <div id="gang" class="sheet" hidden>

@@ -129,10 +129,15 @@ export class Rollback {
 
 /* ---------- ทั้งการพบกัน: หลายยก เลือกของ วัดเน็ต เทียบนาฬิกา ---------- */
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+// รูปแบบข้อความของห้องสองคน เปลี่ยนเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่จับคู่กัน (อยู่ในเลขรุ่นที่ room.js)
+export const WIRE = 2;
+/* ฉากของตาใหม่: คนเลือก (lead = คนสร้างห้อง) ส่งข้อเสนอ p = [ยก, ฉาก, เลขประจำตา, มีของตก] เปลี่ยนใจได้เรื่อยๆ จนกว่าเพื่อนจะกดพร้อม
+   เพื่อนกดพร้อม = ลอกข้อเสนอที่เห็นอยู่ลงใน r ของตัวเอง แก้ไม่ได้อีก ทั้งสองเครื่องเริ่มจากใบนั้นใบเดียว จึงไม่มีทางได้คนละฉาก */
+const isPlan = l => isMap(l[0]) && isSalt(l[1]) && (l[2] === undefined || l[2] === 1), newSalt = () => Math.floor(Math.random() * 2 ** 31);
 export class Duel {
   // me: 0 เจ้าห้อง 1 แขก    now: นาฬิกา ms
-  constructor({ me, delay = 2, now = () => performance.now() }) {
-    Object.assign(this, { me, delay, now, n: 0, rb: null, mineR: null, theirR: null, q: 0, sent: new Map(), lastQ: 0, heard: now(), rtt: 0, raw: 0, ahead: 0, fresh: true, resyncs: 0, chk: null, ask: false, push: null, pushN: 0, got: 0, checks: 0, map: HOME, drops: false });
+  constructor({ me, lead = !me, delay = 2, now = () => performance.now() }) {
+    Object.assign(this, { me, lead, salt: newSalt(), offer: null, delay, now, n: 0, rb: null, mineR: null, theirR: null, q: 0, sent: new Map(), lastQ: 0, heard: now(), rtt: 0, raw: 0, ahead: 0, fresh: true, resyncs: 0, chk: null, ask: false, push: null, pushN: 0, got: 0, checks: 0, map: HOME, drops: false });
     this.onstart = () => {};
   }
   get playing() { return !!this.rb && !this.rb.done; }
@@ -140,11 +145,18 @@ export class Duel {
   get waiting() { return !!this.mineR && this.mineR[0] === this.n + 1; }
   get friendReady() { return !!this.theirR && this.theirR[0] === this.n + 1; }
   // กดพร้อมแล้วเปลี่ยนใจไม่ได้ เพราะอีกฝั่งอาจเริ่มยกไปแล้ว
-  ready(item) { if (this.waiting || this.playing) return; this.mineR = this.me ? [this.n + 1, item] : [this.n + 1, item, this.map, Math.floor(Math.random() * 2 ** 31), ...(this.drops ? [1] : [])]; this.begin(); } // เจ้าห้องเป็นคนบอกฉากและมีของตกไหม ใช้ตอนเริ่มตาใหม่เท่านั้น
+  ready(item) { if (this.waiting || this.playing) return; this.mineR = [this.n + 1, item]; this.begin(); }
+  get anew() { return !this.rb || matchOver(this.rb.w); } // ยกหน้าเป็นตาใหม่ ต้องมีฉาก
+  // ใบที่ตกลงแล้ว: อยู่ใน r ของเพื่อนที่ไม่ได้เป็นคนเลือก   null = ยังเปลี่ยนได้
+  get plan() { const r = this.lead ? this.friendReady && this.theirR : this.waiting && this.mineR; return r && r.length > 3 ? r.slice(2) : null; }
+  // ฉากที่จะได้เล่น ใช้ขึ้นจอ   '' = ยังไม่รู้
+  get picked() { return this.plan?.[0] || (this.lead ? this.map : this.offer?.[1]) || ''; }
+  place(map) { if (this.lead && !this.plan && isMap(map)) this.map = map; }
   begin() {
-    if (!this.waiting || !this.friendReady || this.playing) return; const items = this.me ? [this.theirR[1], this.mineR[1]] : [this.mineR[1], this.theirR[1]]; let w;
-    if (!this.rb || matchOver(this.rb.w)) { const [, , map, salt, drops] = this.me ? this.theirR : this.mineR; w = createWorld({ items, map, salt, drops: !!drops }); } else { w = cloneWorld(this.rb.w); nextRound(w, items); }
-    this.n++; this.rb = new Rollback({ world: w, me: this.me, delay: this.delay }); this.fresh = true; this.ahead = this.raw = 0; this.chk = this.push = null; this.ask = false; this.got = this.pushN = 0; this.onstart();
+    if (this.waiting && !this.lead && this.anew && this.mineR.length < 3 && this.offer?.[0] === this.n + 1) this.mineR.push(...this.offer.slice(1));
+    if (!this.waiting || !this.friendReady || this.playing || this.anew && !this.plan) return; const items = this.me ? [this.theirR[1], this.mineR[1]] : [this.mineR[1], this.theirR[1]]; let w;
+    if (this.anew) { const [map, salt, drops] = this.plan; w = createWorld({ items, map, salt, drops: !!drops }); } else { w = cloneWorld(this.rb.w); nextRound(w, items); }
+    this.n++; this.salt = newSalt(); this.rb = new Rollback({ world: w, me: this.me, delay: this.delay }); this.fresh = true; this.ahead = this.raw = 0; this.chk = this.push = null; this.ask = false; this.got = this.pushN = 0; this.onstart();
   }
   // เครื่องที่เดินนำหน้าเดินช้าลงนิดเดียว จะได้ไม่มีฝั่งไหนโดนย้อนอยู่ฝั่งเดียว
   get pace() { if (!this.playing) return 1; const early = this.rb.w.phase === 'ready', a = this.ahead - .5; return a <= 0 ? 1 : 1 - Math.min(early ? .3 : .05, a * (early ? .08 : .015)); }
@@ -154,6 +166,7 @@ export class Duel {
   message() {
     const t = this.now(), m = { n: this.n, q: ++this.q, e: this.lastQ, h: this.lastQ ? Math.min(9999, Math.round(t - this.heard)) : 0, r: this.mineR }, b = this.rb;
     this.sent.set(this.q, t); this.sent.delete(this.q - 400);
+    if (this.lead && !this.playing && this.anew) m.p = [this.n + 1, this.map, this.salt, ...(this.drops ? [1] : [])];
     if (b) { Object.assign(m, { f: b.cur, a: b.rc, b: b.ak + 1, i: toText(b.mine()), d: this.raw, k: b.cf, c: b.hashes[b.cf], g: this.got }); if (this.ask) m.x = 1; if (this.push) m.s = this.push; }
     return m;
   }
@@ -161,7 +174,8 @@ export class Duel {
     if (!m || typeof m !== 'object' || !int(m.q, this.lastQ + 1, 1e9) || !int(m.n, 0, 1e6)) return false;
     const t = this.now(); this.lastQ = m.q; this.heard = t;
     if (int(m.e, 1, this.q) && int(m.h, 0, 9999) && this.sent.has(m.e)) { const r = Math.max(0, t - this.sent.get(m.e) - m.h); this.rtt = this.rtt ? this.rtt + (r - this.rtt) * .1 : r || 1; for (const k of this.sent.keys()) if (k < m.e) this.sent.delete(k); else break; }
-    if (Array.isArray(m.r) && int(m.r[0], 1, 1e6) && typeof m.r[1] === 'string' && Object.hasOwn(ITEMS, m.r[1]) && (!this.me || isMap(m.r[2]) && isSalt(m.r[3]) && (m.r[4] === undefined || m.r[4] === 1))) this.theirR = this.me ? m.r.slice(0, 5) : [m.r[0], m.r[1]];
+    if (Array.isArray(m.r) && int(m.r[0], 1, 1e6) && typeof m.r[1] === 'string' && Object.hasOwn(ITEMS, m.r[1]) && (m.r.length < 3 || isPlan(m.r.slice(2)))) this.theirR = m.r.slice(0, this.lead ? 5 : 2);
+    if (!this.lead && Array.isArray(m.p) && int(m.p[0], 1, 1e6) && isPlan(m.p.slice(1))) this.offer = m.p.slice(0, 4);
     const b = this.rb;
     if (b && m.n === this.n && int(m.f, 0, 1e6) && int(m.a, 0, 1e6) && int(m.b, 0, 1e6) && typeof m.i === 'string' && m.i.length < 600) {
       if (m.a > b.ak && m.a < b.loc.length) b.ak = m.a;
