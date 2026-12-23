@@ -91,7 +91,7 @@ export class FX {
     this.scene = scene; this.trails = [this.initTrail(scene), this.initTrail(scene)]; this.initLines(scene);
   }
   // soft = เอฟเฟกต์ของคู่ที่เราไม่ได้สู้ด้วย: ประกายครึ่งเดียวและเล็กลง
-  add(o) { if (this.soft) { if ((o.v || o.g) && Math.random() < .5) return; const k = .72; o = { ...o, w: (o.w ?? 1) * k, h: (o.h ?? 1) * k, w1: o.w1 == null ? null : o.w1 * k, h1: o.h1 == null ? null : o.h1 * k }; } if (this.list.length >= MAX) this.list.shift(); this.list.push({ t: 0, life: .3, s: rnd(), a: 1, w: 1, h: 1, w1: null, h1: null, drag: 0, g: 0, v: null, rot: 0, dr: 0, mode: 'face', z: 0, ...o, p: o.p.clone() }); }
+  add(o) { if (this.soft) { if ((o.v || o.g) && Math.random() < (this.thin || .5)) return; const k = .72; o = { ...o, w: (o.w ?? 1) * k, h: (o.h ?? 1) * k, w1: o.w1 == null ? null : o.w1 * k, h1: o.h1 == null ? null : o.h1 * k }; } if (this.list.length >= MAX) this.list.shift(); this.list.push({ t: 0, life: .3, s: rnd(), a: 1, w: 1, h: 1, w1: null, h1: null, drag: 0, g: 0, v: null, rot: 0, dr: 0, mode: 'face', z: 0, ...o, p: o.p.clone() }); }
 
   update(dt) {
     const cam = this.cam, R = t1.setFromMatrixColumn(cam.matrixWorld, 0).clone(), U = t2.setFromMatrixColumn(cam.matrixWorld, 1).clone(), F = t3.setFromMatrixColumn(cam.matrixWorld, 2).clone();

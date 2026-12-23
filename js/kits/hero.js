@@ -124,6 +124,14 @@ const HERO_KIT = {
   },
   drill(f) { if (f.k) { f.k.d = 0; if (f.k.t > 1) f.k.t = 1; } },
   bot: {
+    // ตะลุมบอน: ติดพลุใครไว้ต้องไประเบิดคนนั้น   ยังไม่แปลงร่างก็รอจังหวะที่ไม่มีใครสนใจ แล้วโพสให้คนทั้งสนามดู
+    pal: me => me.k.h && me.k.n > 0 ? me.k.by : -1, taste: (w, me, o) => !me.k.h && ['down', 'air'].includes(o.st) ? -2.2 : 0,
+    chance({ w, me, q, b, R, L }) {
+      const k = me.k, foes = w.f.filter(o => o !== me && !o.out), D = o => Math.hypot(o.x - me.x, o.z - me.z), hunter = Math.min(9, ...foes.filter(o => o.tg === me.id && !['down', 'rise', 'fall', 'ledge'].includes(o.st)).map(D));
+      if (me.st === 'atk') { if ((me.move === 'hero_s' || me.move === 'hero_h') && hunter < 2.3 && k.s > 0) b.load = 0; return false; }
+      if (k.h || k.d > 0 || !['idle', 'walk', 'run'].includes(me.st) || !foes.some(o => D(o) < LOOK - .4) || hunter < 3) return false;
+      if (R() > L.rate * (hunter > 5 ? 3 : 1.3)) return false; q.x = q.z = 0; q.skill = true; b.load = hunter > 4.2 ? 90 : 34; return true;
+    },
     near: 1.75, rush: .45,
     think(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, a = Math.atan2(nx, nz) - me.face, back = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.6, down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq; b.load = 0;
@@ -160,7 +168,7 @@ const HERO_KIT = {
         if (s.t < 26) { if (d < 2) { q.atk = true; go(nx, nz); } else go(nx, nz, true); return true; } if (o.t < 60) { const e = r > w.R - 2.4 ? 1 : 0; go(nz * b.strafe - me.x / (r || 1) * e, -nx * b.strafe - me.z / (r || 1) * e, true); return true; }
         if (s.t > 58 && d < 4) { if (d < 1.75) q.atk = true; go(nx, nz, true); return true; }
       }
-      if (k.h && k.n > 1 && d < 3.4 && R() < L.block * .5) { const fx = o.x + Math.sin(o.face) * 1.3 - me.x, fz = o.z + Math.cos(o.face) * 1.3 - me.z, l = Math.hypot(fx, fz) || 1; go(fx / l, fz / l, true); return true; }
+      if (k.h && k.n > 1 && (w.f.length < 3 || k.by === me.id) && d < 3.4 && R() < L.block * .5) { const fx = o.x + Math.sin(o.face) * 1.3 - me.x, fz = o.z + Math.cos(o.face) * 1.3 - me.z, l = Math.hypot(fx, fz) || 1; go(fx / l, fz / l, true); return true; }
       return false;
     },
   },
