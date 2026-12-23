@@ -25,12 +25,14 @@ function shape() {
   return b.done();
 }
 const VERT = `attribute vec3 color, sn; attribute float bone; uniform mat4 uP[${PARTS}];`;
+// ช่องมองทะลุ: อุ้งเท้ากับแขนเจาะเป็นช่องตรงตัวเราและตรงปุ่มบนจอ   uH = แกนของช่อง (หน่วยเป็นความสูงจอ)  uHr = รัศมี กับไกลสุดกี่เมตรที่ยังเจาะ
+const HOLES = 4, HOLE = `uniform vec4 uH[${HOLES}]; uniform vec2 uHr[${HOLES}]; float hole(vec3 W, float B, vec2 R){ float k = 1.; if (B < ${PAW}. - .5) return k; vec2 p = gl_FragCoord.xy / R.y; float D = length(W - cameraPosition); for (int i = 0; i < ${HOLES}; i++) { vec4 s = uH[i]; if (uHr[i].x <= 0. || D > uHr[i].y) continue; vec2 d = s.zw - s.xy; k = min(k, length(p - s.xy - d * clamp(dot(p - s.xy, d) / max(dot(d, d), 1e-6), 0., 1.)) - uHr[i].x); } return k; }`;
 export class View {
   constructor(V) {
     Object.assign(this, { V, lift: .45, back: 1.1, P: Array.from({ length: PARTS }, () => new T.Matrix4()), eye: [new T.Vector4(0, 0, .2, 1), new T.Vector4(0, 0, .2, 1)], ang: 0, dots: [], hits: [], joy: 0, huh: 0, low: 0, sway: 0, look: V3(), R: 8.6 });
-    const g = shape(), u = { ...shared, uP: { value: this.P }, uE: { value: this.eye } }, mesh = (vs, fs, o = {}) => { const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk; ${INK}${SHADE}${fs}`, uniforms: u, ...o })); m.frustumCulled = false; V.scene.add(m); return m; };
+    const g = shape(), u = { ...shared, uP: { value: this.P }, uE: { value: this.eye }, uH: { value: this.hole = Array.from({ length: HOLES }, () => new T.Vector4()) }, uHr: { value: this.wide = Array.from({ length: HOLES }, () => new T.Vector2()) } }, mesh = (vs, fs, o = {}) => { const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk; ${INK}${SHADE}${fs}`, uniforms: u, ...o })); m.frustumCulled = false; V.scene.add(m); return m; };
     this.body = [mesh(`${VERT} varying vec3 vN, vC, vW, vL; varying float vB; void main(){ mat4 M = uP[int(bone + .5)]; vC = color; vB = bone; vL = position; vec4 q = M * vec4(position, 1.); vW = q.xyz; vN = mat3(M) * normal; gl_Position = projectionMatrix * viewMatrix * q; }`,
-      `uniform vec4 uE[2]; varying vec3 vN, vC, vW, vL; varying float vB; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.); vec3 c = vC; bool eye = abs(vB - ${EYE}.5) < .75; float ink = -1.;
+      `uniform vec4 uE[2]; varying vec3 vN, vC, vW, vL; varying float vB; ${HOLE} void main(){ float cut = hole(vW, vB, uRes); if (cut < 0.) discard; vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.); vec3 c = vC; bool eye = abs(vB - ${EYE}.5) < .75; float ink = -1.;
       if (eye) { // ตา: ม่านตาเป็นขีดแล้วกลมโตเมื่อจ้องเหยื่อ   ปิดตายิ้มเมื่อตบโดน
         vec4 E = vB < ${EYE}.5 ? uE[0] : uE[1]; vec2 p = vL.xy, q = p - E.xy; float e = fwidth(p.x) + fwidth(p.y), r = length(p);
         c = mix(vec3(.62, .95, .32), vec3(1., .88, .25), smoothstep(-.7, .5, p.y)); c = mix(c, vec3(.95, .60, .12), smoothstep(.72, .98, r));
@@ -38,8 +40,8 @@ export class View {
         c = mix(c, vec3(1.), smoothstep(.17 + e, .17, length(q - vec2(-.24, .30)))); c = mix(c, vec3(1.), smoothstep(.085 + e, .085, length(q - vec2(.22, -.22)))); ink = pup;
         float lid = mix(-.05, 1.05, E.w) - p.x * p.x * .25, shut = step(E.w, .12); if (p.y > lid || shut > .5) { c = vec3(.20, .145, .29); ink = 1.; } if (shut > .5 && abs(p.y + .62 * p.x * p.x - .24) < .13) { c = vec3(1., .88, .25); ink = 0.; } d = .5; rim = 0.; }
       if (abs(uInk) > .5) { float k = inkWorld(), b = ink >= 0. ? 1. - ink : step(.1, d); vec3 bg = vec3(uInk > 0. ? 1. : 0.); gl_FragColor = vec4(mix(abs(bg - .78 * (1. - b)), 1. - bg, k), 1.); return; }
-      gl_FragColor = vec4(eye ? c : mood(toon(c, d, rim * .85, vW.y), .7), 1.); }`),
-    mesh(`${VERT} uniform vec2 uRes; void main(){ mat4 M = uP[int(bone + .5)]; vec4 p = projectionMatrix * viewMatrix * M * vec4(position, 1.); vec2 d = (projectionMatrix * viewMatrix * vec4(mat3(M) * sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 3.2 / uRes * 2. * min(p.w, 16.); gl_Position = p; }`, `void main(){ gl_FragColor = vec4(uInk < -.5 ? vec3(1.) : vec3(.12, .07, .17), 1.); }`, { side: T.BackSide })];
+      gl_FragColor = vec4(cut < .007 ? vec3(.12, .07, .17) : eye ? c : mood(toon(c, d, rim * .85, vW.y), .7), 1.); }`),
+    mesh(`${VERT} uniform vec2 uRes; varying vec3 vW; varying float vB; void main(){ mat4 M = uP[int(bone + .5)]; vec4 q = M * vec4(position, 1.); vW = q.xyz; vB = bone; vec4 p = projectionMatrix * viewMatrix * q; vec2 d = (projectionMatrix * viewMatrix * vec4(mat3(M) * sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 3.2 / uRes * 2. * min(p.w, 16.); gl_Position = p; }`, `varying vec3 vW; varying float vB; ${HOLE} void main(){ if (hole(vW, vB, uRes) < 0.) discard; gl_FragColor = vec4(uInk < -.5 ? vec3(1.) : vec3(.12, .07, .17), 1.); }`, { side: T.BackSide })];
     this.marks = []; this.show(true);
   }
   // เครื่องหมายของจุดหนึ่งจุด: บนพื้น (วงตบกับรอยอุ้งเท้า) บนอก และป้ายเหนือหัว
@@ -57,18 +59,30 @@ export class View {
   show(on) { for (const m of this.body) m.visible = on; if (!on) for (const m of this.marks) for (const k in m) m[k].visible = false; if (!on) this.dots = []; }
   on(e, w) {
     const { V } = this, s = V.snd, rdy = s.ready();
-    if (e.type === 'cat.pass') { const f = w.f[e.to]; if (rdy) { s.tone(1500, 3100, .06, .22, { type: 'square', dirty: false }); s.tone(3100, 2200, .09, .16, { at: .06, type: 'square', dirty: false, wet: .4 }); } V.tag({ x: f.x, y: 1.9, z: f.z }, e.to ? 'จุดแดงไปแล้ว!' : 'จุดแดงอยู่ที่เรา! ตีใครสักคน', e.to ? 1 : 0); if (!e.to) V.buzz(30); }
+    if (e.type === 'cat.pass') { const f = w.f[e.to]; if (rdy) { s.tone(1500, 3100, .06, .22, { type: 'square', dirty: false }); s.tone(3100, 2200, .09, .16, { at: .06, type: 'square', dirty: false, wet: .4 }); } const m = this.mid || f, k = e.to ? 1 : .5; V.tag({ x: m.x + (f.x - m.x) * k, y: 1.9, z: m.z + (f.z - m.z) * k }, e.to ? 'จุดแดงไปแล้ว!' : 'อยู่ที่เรา! ตีใครก็ได้', e.to ? 1 : 0); if (!e.to) V.buzz(30); }
     if (e.type === 'cat.wig' && rdy) { for (let i = 0; i < 9; i++) s.noise(500 + i * 40, 260, .07, .22 + i * .02, { at: i * .105, q: 1.4, type: 'lowpass' }); for (let i = 0; i < 22; i++) s.tone(62 + i * 1.5, 50, .035, .20, { at: i * .044, type: 'sawtooth', dirty: false }); }
     if (e.type === 'cat.aim' && rdy) { s.tone(430, 980, .20, .30, { type: 'triangle', dirty: false, a: .04, wet: .3 }); s.tone(860, 1900, .18, .08, { type: 'sawtooth', dirty: false, a: .04 }); s.tone(980, 640, .20, .22, { at: .2, type: 'triangle', dirty: false, wet: .3 }); }
     if (e.type === 'cat.drop' && rdy) s.tone(2600, 900, .16, .2, { type: 'square', dirty: false, wet: .5 });
     if (e.type === 'cat.paw') { if (rdy) { s.bass(1.2); s.noise(420, 90, .3, .9, { type: 'lowpass', wet: .3 }); if (e.hit) { s.tone(620, 1500, .10, .3, { at: .05, type: 'square', dirty: false }); s.tone(1500, 520, .16, .26, { at: .15, type: 'square', dirty: false }); } else s.tone(700, 560, .22, .2, { at: .35, type: 'triangle', dirty: false, a: .05 }); }
       V.shake(e.hit ? .7 : .4); V.fx.pulse(e.x, e.z, e.r, true); for (let i = 0; i < 8; i++) { const a = i * .785; V.fx.dust(e.x + Math.sin(a) * e.r * .85, e.z + Math.cos(a) * e.r * .85, 2, 3, .28); } if (e.hit) { this.joy = 1.1; V.tag({ x: e.x, y: 2.2, z: e.z }, 'แปะ!', 1); } else this.huh = 1.4; }
   }
-  update(w, prev, a, time, dt, seen, C) {
+  // เวลากับปุ่มหยุดอยู่กลางจอด้านบน แมวจึงโผล่เยื้องซ้ายพอให้ตาทั้งสองข้างพ้นปุ่ม: ลากเส้นจากกล้องผ่านจุดนั้นบนจอ ไปตัดวงที่แมวเดินอยู่รอบเกาะ
+  seat(cam, view, D, dt) {
+    const F = innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360)), b = this.rects().stop, gap = (b ? b.width / 2 + 10 : 0) / F, { x, z } = cam.position; let t = D + 8, az = 0; for (let i = 0; i < 3; i++) { const h = view + Math.atan(gap + 4.2 / t), ux = Math.sin(h), uz = Math.cos(h), k = x * ux + z * uz; t = -k + Math.sqrt(Math.max(1, k * k - x * x - z * z + D * D)); az = Math.atan2(x + ux * t, z + uz * t); }
+    this.az = this.az === undefined ? az : this.az + Math.atan2(Math.sin(az - this.az), Math.cos(az - this.az)) * damp(3, dt); return this.az;
+  }
+  rects() { if (this.box && (this.tick = (this.tick + 1) % 30)) return this.box; this.tick = 0; const get = id => { const r = document.getElementById(id)?.getBoundingClientRect(); return r?.width ? r : null; }; return this.box = { stop: get('open'), pads: ['skill', 'guard', 'ult'].map(get) }; }
+  peek(cam, w, seen) {
+    const H = innerHeight, me = seen[0], v = this.v ||= V3(), f = 1 / (2 * Math.tan(cam.fov * Math.PI / 360)); cam.updateMatrixWorld(); const at = y => { v.set(me.x, me.y + y, me.z).project(cam); return [(v.x + 1) / 2 * cam.aspect, (v.y + 1) / 2]; };
+    if (me && !w.f[0].out) { const d = Math.hypot(me.x - cam.position.x, me.y + 1 - cam.position.y, me.z - cam.position.z); this.hole[0].set(...at(.3), ...at(1.5)); this.wide[0].set(.85 * f / d, d + 2.4); } else this.wide[0].x = 0;
+    this.rects().pads.forEach((r, i) => { if (!r) { this.wide[i + 1].x = 0; return; } const x = (r.left + r.width / 2) / H, y = 1 - (r.top + r.height / 2) / H; this.hole[i + 1].set(x, y, x, y); this.wide[i + 1].set((r.width / 2 + 7) / H, 1e6); });
+  }
+  update(w, prev, a, time, dt, seen, C) { this.mid = C.at; // ป้ายของเราเขยิบเข้ากลางจอ ไม่ให้ไปอยู่ใต้ปุ่ม
+   
     const cam = this.V.cam, dots = w.mem?.dots || [], P = this.P, tmp = this.tmp ||= { p: V3(), q: new T.Quaternion(), e: new T.Euler(), s: V3(), m: new T.Matrix4() }; this.R += (w.R - this.R) * damp(2, dt); this.joy = Math.max(0, this.joy - dt); this.huh = Math.max(0, this.huh - dt);
     // แมวเดินอ้อมหลังเกาะให้อยู่ตรงข้ามกล้องเสมอ
-    const want = Math.atan2(C.at.x - cam.position.x, C.at.z - cam.position.z); this.ang += Math.atan2(Math.sin(want - this.ang), Math.cos(want - this.ang)) * (this.on1 ? damp(1.6, dt) : 1); this.on1 = 1;
-    const face = this.ang + Math.PI, sn = Math.sin(face), cs = Math.cos(face), D = this.R + 4.7, bx = -sn * D + C.at.x * .45, bz = -cs * D; // หน้าแมวหันมาหาเรา
+    const want = Math.atan2(C.at.x - cam.position.x, C.at.z - cam.position.z); this.ang += Math.atan2(Math.sin(want - this.ang), Math.cos(want - this.ang)) * (this.on1 ? damp(3, dt) : 1); this.on1 = 1;
+    const D = this.R + 4.7, az = this.seat(cam, want, D, dt), face = this.ang + Math.PI + Math.atan2(Math.sin(az - this.ang), Math.cos(az - this.ang)) * .5, sn = Math.sin(face), cs = Math.cos(face), bx = Math.sin(az) * D, bz = Math.cos(az) * D; this.peek(cam, w, seen); // หน้าแมวหันมาหาเรา
     const toLocal = (x, z) => { const X = x - bx, Z = z - bz; return [X * cs - Z * sn, X * sn + Z * cs]; }, set = (i, x, y, z, rx = 0, ry = 0, rz = 0, s = 1, sx = s, sy = s, sz = s) => { tmp.p.set(bx + x * cs + z * sn, y, bz - x * sn + z * cs); tmp.q.setFromEuler(tmp.e.set(rx, ry, rz, 'YXZ')); tmp.m.compose(tmp.p, tmp.q2 ||= new T.Quaternion(), tmp.s.set(1, 1, 1)); tmp.q2.setFromAxisAngle(tmp.up ||= V3(0, 1, 0), face).multiply(tmp.q); P[i].compose(tmp.p, tmp.q2, tmp.s.set(sx, sy, sz)); };
     // จุดไหลจากคนหนึ่งไปอีกคนเร็วๆ ตาแมวกวาดตามทัน
     let wig = 0, tense = 0, near = null, nl = 1e9; const N = dots.length; dots.forEach((d, i) => { const o = this.dots[i] ||= { x: d.x, z: d.z }, h = w.f[d.by], ph = phaseOf(d), at = h && ph < 2 ? seen[d.by] : d, k = damp(ph > 1 ? 40 : 22, dt); o.x += (at.x - o.x) * k; o.z += (at.z - o.z) * k; const T_ = d.t + a - 1, left = d.len - T_; o.big = reach(d, w.R) / CAT.r; o.ph = ph; o.t = T_; o.left = left; if (ph) wig = Math.max(wig, ph === 1 ? clamp((CAT.wig + CAT.aim - left) / 14) : clamp(1 - (CAT.aim - left) / 10)); tense = Math.max(tense, clamp(1 - (left - CAT.aim - CAT.wig) / 200)); if (left < nl) { nl = left; near = o; } });
