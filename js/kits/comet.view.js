@@ -1,6 +1,6 @@
 // ภาพของมังกรดาวหาง "เจ้าหาง": ลูกมังกรอ้วนสีไลแล็ก ตาปรือขี้โอ่ เขาดาว พุงพีช ปลายหางเป็นดาวเรืองแสง ขดอยู่บนแขนคนเลี้ยงเหมือนหุ่นมือ
 // ภาษาภาพ = สมุดภาพท้องฟ้า: สติกเกอร์ดาวห้าแฉก เส้นสีเทียนลากหาง วงโคจรเส้นประ   สีหางบอกความร้อน เหลืองนวล -> ส้มทอง -> ชมพูจัด
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { ARM, OUT, RING, HOME, DIZZY, LAP, LAPS, WIDE, BIG, BITE, PRAISE, VAIN, heat, span } from './comet.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { ARM, OUT, RING, HOME, DIZZY, RIDE, MOUNT, TRIP, LAP, LAPS, WIDE, BIG, BITE, PRAISE, VAIN, heat, span } from './comet.js';
 const LILAC = '#b9a0ff', PEACH = '#ffd9b5', LEMON = '#fff07a', HOT = '#ff5fa8', NIGHT = '#241f57', AMBER = '#ffab2e', DEEP = '#8f74e8', CREAM = '#fff8e8', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), HANDS = [null, null, null, null]; // ตัวคนถือ ใช้หาว่ามือขวาอยู่ตรงไหน
 
@@ -9,6 +9,9 @@ const low = { h: [0, .52, .02], hr: [.1, 0, 0], c: [.34, 0, 0], n: [-.15, 0, 0],
 const CALL = { h: [0, .74, -.02], hr: [-.04, -.2, 0], c: [-.10, -.1, 0], n: [-.12, .2, 0], R: [-.56, 1.10, .22], L: [.14, 1.40, .30], W: [-.5, .5, .6] };
 const OPEN = { h: [0, .56, -.10], hr: [.04, 0, 0], c: [.16, 0, 0], n: [-.10, 0, 0], R: [-.44, 1.16, .52], L: [.44, 1.16, .52], W: [-.1, .3, .9], r: [-.32, .09, -.26], l: [.30, .09, .24], rp: .6 };
 const TOWED = { h: [0, .30, .04], hr: [1.28, 0, 0], c: [.18, 0, 0], n: [-1.1, 0, 0], R: [-.10, .52, 1.06], L: [.30, .48, .92], W: [0, .12, 1], r: [-.18, .24, -.78], l: [.18, .16, -.74], rp: 1.4, lp: 1.4 };
+const SADDLE = { h: [0, .24, -.06], hr: [-.10, 0, 0], c: [-.06, 0, 0], n: [.02, 0, 0], R: [-.12, .56, .46], L: [.52, 1.34, -.12], W: [0, .5, .8], r: [-.40, -.16, .16], l: [.40, -.16, .16], rp: .3, lp: .3 };
+const HUG = { h: [0, .30, -.16], hr: [.42, 0, 0], c: [.30, 0, 0], n: [-.62, 0, 0], R: [-.15, .54, .46], L: [.15, .54, .46], W: [0, .5, .8], r: [-.46, .06, -.20], l: [.46, .06, -.20], rp: .8, lp: .8 };
+const FLAG = { h: [0, .70, -.52], hr: [1.40, 0, 0], c: [-.06, 0, 0], n: [-1.15, 0, 0], R: [-.15, .56, .42], L: [.15, .56, .42], W: [0, .4, .9], r: [-.22, .84, -1.28], l: [.22, .66, -1.24], rp: 1.4, lp: 1.4 };
 const SPIN = (a, b) => [[a, { h: [0, .66, .02], hr: [0, 1.4, .05], c: [.02, .3, 0], n: [0, -.2, 0], R: [-.82, 1.26, .20], L: [.60, 1.46, .02], W: [-.97, .06, .18], r: [-.10, .09, .02], l: [.12, .38, .16], lp: .9, rs: 1.4 }, 'in'], [b, { h: [0, .66, .02], hr: [0, 7.68, -.05], c: [.02, .3, 0], n: [0, -.2, 0], R: [-.82, 1.26, .20], L: [.60, 1.46, .02], W: [-.97, .06, .18], r: [-.10, .09, .02], l: [.12, .38, .16], lp: .9, rs: 1.4 }, 'io']];
 const poses = {
   rest: { h: [0, .72, 0], hr: [0, .30, 0], c: [.03, .10, 0], n: [.06, -.36, 0], R: [-.24, 1.20, .42], L: [.42, .90, .16], W: [.10, .55, .83], r: [-.21, .09, .16], l: [.23, .09, -.16], lp: .2 },
@@ -20,13 +23,17 @@ const poses = {
     if (gone && ['idle', 'walk', 'run'].includes(f.st)) { const hot = k.st === HOME && (k.w || k.n > 1); if (hot) { out.set([-.42, 1.30, .46, .42, 1.30, .46], 12); out[1] -= .10; } else if (k.st === RING) { out.set([-.30, 1.18, .48], 12); out[9] -= .06; } else if (k.st === DIZZY) { out.set([-.30, 1.52, .14, .30, 1.52, .14], 12); } } // จับสายไว้ / อ้าแขนรอรับ / กุมหัว
     if (f.st === 'atk' && f.move === 'comet_h') { const j = Math.sin(time * 9) * .05; out[15] += j; out[16] += Math.abs(j); if (t > PRAISE) out[13] += .06; }
     if (f.st === 'atk' && f.move === 'comet_x' && t < 24) { out[1] += Math.abs(Math.sin(time * 22)) * .06; out[19] += Math.sin(time * 26) * .10; out[22] -= Math.sin(time * 26) * .10; }
-    if (f.st === 'atk' && f.move === 'comet_o') { const s = Math.sin(time * 7) * .10; out[20] += s; out[23] -= s; out[5] += s * .4; }
+    if (f.st === 'atk' && f.move === 'comet_o' && t > MOUNT) { // ยิ่งร้อนยิ่งเด้ง ก้นลอยจากหลังมัน สุดท้ายเหลือแค่มือเกาะเขา
+      const n = k ? k.n : 0, s = Math.sin(time * (16 + n * 9)), c = Math.cos(time * (13 + n * 8)), j = Math.abs(s); if (n < 2) { out[1] += j * (.04 + n * .10); out[6] += s * .06; out[9] -= j * .10 * n; if (n) { out[18] -= .10 * j; out[21] += .10 * j; out[19] += j * .12; out[22] += j * .12; } else { out[15] += c * .12; out[16] += s * .06; } }
+      else { out[0] += c * .06; out[1] += s * .07; out[5] += c * .16; out[19] += s * .16; out[22] -= s * .16; out[18] += c * .10; out[21] += c * .10; }
+    }
+    if (f.st === 'atk' && f.move === 'comet_p' && !f.landed) { const u = time * 20; out.set([-.52 + Math.sin(u) * .14, 1.30 + Math.cos(u) * .34, .30, .52 - Math.sin(u + 2) * .14, 1.30 + Math.cos(u + 2) * .34, .30], 12); out[20] += Math.sin(u) * .24; out[23] -= Math.sin(u) * .24; }
     if (f.st === 'win') { const j = Math.abs(Math.sin(t * .12)); out.set([-.16, 1.84 + j * .10, .16, .44, .98, .10], 12); out.set([.12, .96, .24], 32); out[9] = -.16; } void v;
   },
   kneel: {
     comet_j: { h: [0, .34, -.04], hr: [.10, 0, 0], c: [.20, 0, 0], n: [-.2, 0, 0], R: [-.04, .52, .44], L: [.56, 1.20, -.08], W: [0, -.80, .55], r: [-.30, .10, -.14], l: [.26, .10, .28], rp: .6 },
     comet_q: { h: [0, .36, -.04], hr: [.05, 0, 0], c: [.24, 0, 0], n: [-.2, 0, 0], R: [-.50, .98, -.10], L: [.50, .98, -.10], r: [-.16, .10, .44], l: [.24, .10, -.20], lp: .7 },
-    comet_o: { h: [0, .56, 0], c: [.24, 0, 0], n: [-.1, 0, 0], R: [-.26, 1.10, .36], L: [.44, 1.0, .1], W: [0, .5, .9], r: [-.24, .09, -.2], l: [.24, .09, .2] },
+comet_p: { h: [0, .46, -.16], hr: [1.62, 0, .06], c: [.52, 0, 0], n: [-.50, .5, .1], R: [-.42, .10, .56], L: [.44, .10, .50], W: [0, .1, 1], r: [-.20, .08, -.44], l: [.22, .10, -.36], rp: 1.2, lp: 1.2 }, // หน้าทิ่ม ก้นโด่ง
   },
   side: { comet_k1: 'F', comet_k3: 'F', comet_z: 'F', comet_q: 'F' },
   moves: {
@@ -44,7 +51,9 @@ const poses = {
     comet_d: [[8, { ...low, h: [0, .54, -.12], hr: [.16, -.4, 0], R: [-.40, 1.02, -.10], L: [.36, 1.08, .28], W: [-.1, .2, .95] }, 'out'], [11, { h: [0, .56, .30], hr: [.85, 0, 0], c: [.20, 0, 0], n: [-.95, 0, 0], R: [-.04, 1.04, 1.08], L: [.44, .72, -.40], W: [0, .02, 1], r: [-.18, .46, -.74], l: [.20, .30, -.62], rp: 1.4, lp: 1.2, rs: 1.4 }, 'in'], [20, { h: [0, .58, .30], hr: [.80, 0, 0], c: [.18, 0, 0], n: [-.95, 0, 0], R: [-.04, 1.10, 1.08], L: [.46, .76, -.42], W: [0, .08, 1], r: [-.18, .40, -.74], l: [.20, .24, -.62], rp: 1.4, lp: 1.2, rs: 1.4 }, 'io'], [30, { ...low, h: [0, .56, .10], R: [-.12, 1.10, .66], L: [.46, .94, -.06], W: [0, .3, .95] }, 'out']],
     comet_r: [[13, { h: [0, .54, -.06], hr: [.08, -1.0, 0], c: [.18, -.5, 0], n: [0, 1.25, 0], R: [-.40, 1.06, -.46], L: [.22, 1.20, .46], W: [-.60, .0, -.80], r: [-.24, .09, -.24], l: [.22, .09, .24] }, 'out'], ...SPIN(18, 31), [42, { h: [0, .60, .06], hr: [.06, 6.6, 0], c: [.12, .2, 0], n: [.05, -.2, 0], R: [-.24, 1.08, .56], L: [.50, 1.02, .0], W: [0, .3, .95], r: [-.24, .09, -.24], l: [.24, .09, .26] }, 'out']],
     comet_j: [[8, { h: [0, .92, 0], hr: [-.10, 0, 0], c: [-.10, 0, 0], n: [.2, 0, 0], R: [-.20, 1.84, .06], L: [.44, 1.44, .08], W: [0, .95, -.3], r: [-.18, .50, -.20], l: [.18, .58, .16], rp: 1 }, 'out'], [12, { h: [0, .92, -.08], hr: [.30, 0, 0], c: [.30, 0, 0], n: [-.1, 0, 0], R: [-.04, .72, .42], L: [.50, 1.62, -.26], W: [0, -.92, .38], r: [-.18, .74, -.46], l: [.18, .86, -.16], rp: 1.4, lp: 1.2, rs: 1.4 }, 'in']],
-    comet_o: [[8, { h: [0, .78, -.02], hr: [.06, .1, 0], c: [-.05, 0, 0], n: [-.25, 0, 0], R: [-.06, 1.98, .12], L: [.02, 1.86, .10], W: [0, .98, .18], r: [-.16, .26, -.20], l: [.16, .22, .02], rp: 1.0, lp: .7 }, 'out']],
+    // ขี่มังกร: ตะกายขึ้นหลัง -> นั่งชูแขนเท่ -> สองมือกอดเขา -> ตัวปลิวเป็นธง
+    comet_o: [[6, { h: [.06, .52, -.16], hr: [.30, -.3, .16], c: [.20, 0, 0], n: [-.3, .2, 0], R: [-.12, .74, .40], L: [.16, .78, .38], W: [0, .4, .9], r: [-.44, .52, -.30], l: [.30, .05, -.10], rp: 1 }, 'out'], [14, { ...SADDLE, R: [-.12, .66, .44], L: [.12, .66, .44] }, 'io'], [17, { ...SADDLE, hr: [-.22, 0, 0] }, 'out'], [24, SADDLE, 'io'], [34, SADDLE, 'io'], [38, HUG, 'out'], [54, HUG, 'io'], [59, FLAG, 'out'], [80, FLAG, 'io']],
+    comet_p: [[5, { h: [0, .70, .04], hr: [.95, 0, .1], c: [-.10, 0, 0], n: [-.6, 0, 0], R: [-.52, 1.3, .3], L: [.52, 1.3, .3], W: [0, .5, .8], r: [-.24, .54, -.50], l: [.24, .40, -.62], rp: 1, lp: 1 }, 'out'], [30, { h: [0, .62, .04], hr: [1.35, 0, -.08], c: [-.10, 0, 0], n: [-.8, 0, 0], R: [-.52, 1.0, .5], L: [.52, 1.0, .5], W: [0, .3, .9], r: [-.24, .66, -.60], l: [.24, .56, -.70], rp: 1.2, lp: 1.2 }, 'io']],
     comet_g: [[3, { h: [0, .60, -.08], hr: [.04, .3, 0], c: [.14, .1, 0], n: [.12, -.3, 0], R: [.06, 1.20, .54], L: [.10, .98, .46], W: [.72, .66, .20], r: [-.26, .09, -.26], l: [.24, .09, .28], rs: 1.15 }, 'out'], [15, { h: [0, .60, -.09], hr: [.04, .3, 0], c: [.14, .1, 0], n: [.12, -.3, 0], R: [.06, 1.21, .54], L: [.10, .98, .46], W: [.72, .66, .20], r: [-.26, .09, -.26], l: [.24, .09, .28] }, 'io'], [30, { ...low, h: [0, .58, .02], R: [-.22, .90, .46], L: [.38, .90, .24], W: [.1, .0, 1] }, 'io']],
     comet_g2: [[3, { h: [-.02, .58, -.14], hr: [.04, -.8, 0], c: [.12, -.5, 0], n: [0, 1.2, 0], R: [-.48, 1.02, -.22], L: [.18, 1.22, .50], W: [-.3, .1, -.9] }, 'out'], [6, { h: [.02, .62, .30], hr: [.20, .4, 0], c: [.20, .4, 0], n: [-.25, -.7, 0], R: [-.02, 1.16, 1.00], L: [.54, 1.02, -.32], W: [0, .16, .98], r: [-.20, .12, -.46], l: [.20, .09, .50], rp: 1, rs: 1.5 }, 'in'], [18, { h: [.02, .66, .24], hr: [.10, .6, 0], c: [.10, .5, 0], n: [-.15, -.9, 0], R: [.10, 1.44, .80], L: [.54, .98, -.30], W: [.2, .6, .75], r: [-.20, .10, -.42], l: [.20, .09, .46], rp: .9 }, 'out']],
     comet_k: [[5, { ...low, h: [0, .52, -.06], c: [.26, 0, 0], n: [.0, 0, 0], R: [-.02, 1.06, .56], L: [.50, 1.44, .10], W: [.98, .10, .10], r: [-.36, .09, -.12], l: [.36, .09, .14] }, 'out'], [18, { ...low, h: [0, .50, -.07], c: [.28, 0, 0], n: [.0, 0, 0], R: [-.02, 1.08, .56], L: [.50, 1.48, .10], W: [.98, .12, .10], r: [-.36, .09, -.12], l: [.36, .09, .14] }, 'io'], [34, { ...low, h: [0, .56, .02], R: [-.22, .84, .42], L: [.42, 1.0, .2], W: [.2, .1, .95] }, 'io']],
@@ -142,6 +151,13 @@ export default {
     glint(V, e) { const o = V.w.f[e.to], s = V.snd; bell(s, 4, .15, 1.5); pipe(s, [[900, 1700, .18], [1700, 1500, .16]], .16); V.fx.add({ k: 'comet_nova', p: vec(V, o.x, 1.2, o.z), w: .6, h: .6, w1: 1.1, h1: 1.1, life: .34, ca: paint(V).w, cb: paint(V).l, z: 8, pull: -1.1, s: 0 }); V.tag({ x: e.x, y: 1.75, z: e.z }, 'ใครหล่อจัง!', e.id ? 1 : 0); V.shake(.3); },
     dizzy(V, e) { pipe(V.snd, [[900, 700, .10], [760, 560, .12], [620, 380, .22]], .16); V.snd.land(4); V.fx.dust(e.x, e.z, 7, 3, .22); stars(V, e.x, .5, e.z, 5, { B: 'v' }); V.tag({ x: e.x, y: 1.0, z: e.z }, 'โลกหมุน~', e.id ? 1 : 0); },
     bonk(V, e) { chomp(V.snd, .5, .8); if (V.snd.ready()) V.snd.tone(760, 300, .12, .3, { type: 'triangle', dirty: false }); nova(V, e.x, .7, e.z, .9, .22, 'l', 'v'); },
+    mount(V, e) { const s = V.snd; V.acts[e.id].cometPuff = 1; pipe(s, [[520, 900, .12], [900, 1400, .14]], .18); nova(V, e.x, .8, e.z, 1.2, .28, 'l', 'v'); stars(V, e.x, .7, e.z, 6, { B: 'v' }); say(V, e.id, 2.1, 'ขอขี่หน่อย!', 1); },
+    ride(V, e) { const s = V.snd; whoosh(s, .55); pipe(s, [[1000, 1600, .10], [1600, 1300, .12]], .16); V.fx.dust(e.x, e.z, 8, 4, .26); },
+    boil(V, e) { const s = V.snd, f = V.w.f[e.id]; bell(s, 2 + e.n, .13, 1 + e.n * .18); whoosh(s, .35 + e.n * .15, 1 + e.n * .3); pipe(s, e.n > 1 ? [[1500, 900, .08], [900, 1700, .08], [1700, 800, .16]] : [[1000, 1400, .10]], .16); nova(V, e.x, .9, e.z, .8 + e.n * .4, .24, WARM[e.n], EDGE[e.n]); stars(V, e.x, .8, e.z, 4 + e.n * 5, { A: WARM[e.n], B: EDGE[e.n] }); say(V, e.id, 2.2, e.n > 1 ? 'หยุดดดด!' : 'ช้าหน่อยลูก!', 0); if (e.n > 1 && !e.id) V.buzz([0, 20, 20, 20]); void f; },
+    scoop(V, e) { const o = V.w.f[e.to]; V.snd.land(5); pipe(V.snd, [[700, 1500, .12]], .16); stars(V, o.x, .9, o.z, 7, { sp: 3.4, B: 'h' }); V.tag({ x: o.x, y: 1.9, z: o.z }, 'ติดไปด้วยกัน!', e.id ? 0 : 1); V.shake(.35); },
+    hop(V, e) { const s = V.snd; pipe(s, [[600, 1300, .10]], .14); whoosh(s, .45, 1.2); orbit(V, e.x, e.z, 1.2, .3); say(V, e.id, 1.9, e.to >= 0 ? 'ลงก่อนนะ!' : 'ไปต่อเลย!', 1); },
+    buck(V, e) { const s = V.snd; pipe(s, [[1500, 600, .18], [700, 1500, .14]], .2); s.land(7); nova(V, e.x, .9, e.z, 1.4, .3, WARM[e.n], 'h'); stars(V, e.x, .9, e.z, 10, { sp: 4, up: 4, B: 'h' }); say(V, e.id, 2.0, e.to >= 0 ? 'ร่วงด้วยกัน!' : 'เหวออออ!', 0); V.shake(.45); if (!e.id || !e.to) V.buzz([0, 40, 20, 40]); },
+    spill(V, e) { nova(V, e.x, .9, e.z, 1, .24, 'l', 'v'); stars(V, e.x, .8, e.z, 6, { B: 'v' }); },
     tug(V, e) { pipe(V.snd, [[480, 380, .12], [440, 340, .12]], .11); V.fx.dust(e.x, e.z, 5, 2, .2); },
     pick(V, e) { V.acts[e.id].cometPuff = .5; pipe(V.snd, [[520, 760, .09], [760, 980, .08]], .12); say(V, e.id, 1.95, 'ไหวไหมลูก?', 1); },
     taut(V, e) { whoosh(V.snd, .5, .7); if (V.snd.ready()) V.snd.tone(180, 700, .16, .3, { type: 'triangle' }); V.tag({ x: e.x, y: 1.4, z: e.z }, 'สายตึง!', e.id ? 1 : 0); nova(V, e.x, .7, e.z, .9, .22, 'a', 'h'); },
@@ -164,7 +180,8 @@ export default {
     if (id === 'comet_s' && t >= 4 && t < 14 && t % 4 === 0) { floorArc(V, f, 2.35, 1, .30, 'l', 'h', 1 + (t - 4) * .04); stars(V, f.x, 1.1, f.z, 4, { r: 1.3, sp: 3.4, B: 'h', s: .17 }); }
     if (id === 'comet_d' && t > 9 && t < 21 && t % 2 === 0) { wax(V, f.x - x * .3, .9 + rnd(-.2, .2), f.z - z * .3, f.face, .9, { B: 'v' }); V.fx.dust(f.x, f.z, 1, 2, .16); stars(V, f.x, .9, f.z, 1, { B: 'v', sp: 1.2 }); }
     if (id === 'comet_x' && t < 24) { V.fx.dust(f.x, f.z, 2, 3, .24, f.face + Math.PI); if (t % 3 === 0) { wax(V, f.x + x * .8, .5, f.z + z * .8, f.face, .8, { A: 'l', B: 'h', w: .2 }); stars(V, f.x + x, .5, f.z + z, 1, { B: 'h' }); } }
-    if (id === 'comet_o' && t % 4 === 0) stars(V, f.x, f.y + 2.1, f.z, 1, { sp: .8, up: .6, B: 'v' });
+    if (id === 'comet_o' && t >= MOUNT) { const n = f.k.n; if (t % 3 === 0) wax(V, f.x - x * .7, .7, f.z - z * .7, f.face, .9 + n * .35, { A: WARM[n], B: EDGE[n], w: .20 + n * .10, life: .26 + n * .08 }); if (t % (5 - n * 2) === 0) stars(V, f.x - x * .6, .7, f.z - z * .6, 1, { sp: 1.2, up: 2, A: WARM[n], B: EDGE[n], s: .13 + n * .04 }); if (t % 5 === 0) V.fx.dust(f.x - x, f.z - z, 1, 2, .18); }
+    if (id === 'comet_p' && f.landed && t === 199 - 34) { V.fx.dust(f.x, f.z, 8, 4, .26); V.snd.land(6); }
     if (id === 'comet_h' && t % (t > PRAISE ? 4 : 8) === 0) { const p = nose(a); stars(V, p.x, p.y + .15, p.z, 1, { sp: 1, up: 2, A: t > PRAISE ? 'a' : 'l', B: t > PRAISE ? 'h' : 'v' }); }
     if (id === 'comet_u' && t > 6 && t < 30 && t % 3 === 0) { const p = nose(a); wax(V, p.x, p.y, p.z, rnd(0, 6), .5, { B: 'h' }); stars(V, p.x, p.y, p.z, 1, { sp: 1.4, up: 2, B: 'h' }); }
   },
@@ -174,7 +191,7 @@ export default {
     if (k.st === ARM) { if (n % 34 === 0) { const p = nose(a); stars(V, p.x, p.y - .1, p.z, 1, { sp: .5, up: .9, s: .09, B: 'v', life: .8 }); } return; }
     const g = heat(k), A = WARM[g], B = EDGE[g];
     if (k.st === OUT || k.st === HOME && !k.v || k.st === RING && n % 2) wax(V, k.x - Math.sin(k.a) * .3, k.st === RING ? .55 : .85, k.z - Math.cos(k.a) * .3, k.a, k.st === RING ? .34 : .75 + g * .2, { A, B, w: .12 + g * .07, life: .22 + g * .06 });
-    if (n % (6 - g * 2) === 0 && k.st !== DIZZY) stars(V, k.x, .7, k.z, 1, { sp: 1, up: 1.8, A, B, s: .11 + g * .03 });
+    if (n % (6 - g * 2) === 0 && k.st !== DIZZY && k.st !== RIDE) stars(V, k.x, .7, k.z, 1, { sp: 1, up: 1.8, A, B, s: .11 + g * .03 });
     if (k.st === HOME && k.v && n % 3 === 0) V.fx.dust(k.x, k.z, 1, 1.5, .16);
     if (k.st === DIZZY && n % 26 === 0) V.fx.add({ k: 'comet_daze', p: vec(V, k.x, .85, k.z), v: vec(V, 0, .5, 0), w: .20, h: .20, w1: .30, h1: .30, life: .7, rot: rnd(0, 6), ca: paint(V).l, cb: paint(V).l, z: 5 });
   },
@@ -212,7 +229,8 @@ export default {
     // สายดาว: ริบบิ้นเส้นประจากมือถึงคอมังกร
     const RN = 16, rib = new T.BufferGeometry(), pos = new Float32Array(RN * 6), uv = new Float32Array(RN * 4), ix = []; for (let j = 0; j < RN; j++) { uv.set([j / (RN - 1), 0, j / (RN - 1), 1], j * 4); if (j) ix.push(j * 2 - 2, j * 2 - 1, j * 2, j * 2 - 1, j * 2 + 1, j * 2); } rib.setAttribute('position', new T.BufferAttribute(pos, 3)); rib.setAttribute('uv', new T.BufferAttribute(uv, 2)); rib.setIndex(ix);
     const cord = add(rib, PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; float y = abs(vU.y * 2. - 1.), f = abs(fract(vU.x * uA.x - uTime * 1.6) - .5) * 2., w = f > .62 ? .92 : .42; if (y > w) discard; gl_FragColor = vec4(y > w - .26 ? vec3(.14, .12, .34) : f > .62 ? vec3(1., .94, .48) : uA.y > 1.5 ? vec3(1., .37, .66) : vec3(.80, .72, 1.), 1.); }`); cord.renderOrder = 3;
-    const all = [...HEAD, ...FORE, ...BODY.flat(), ...TAIL, disc, aim, dark, cord], hide = () => { for (const m of all) m.visible = false; }, trail = [], D = new T.Vector3(), hand = new T.Vector3(), side = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(); let world = null;
+    const lane = add(disc.geometry, PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = vec2(vU.x * 2. - 1., (1. - vU.y) * uA.x); float q = fract(p.y * 1.7 - uTime * (2. + uA.y * 1.5) + abs(p.x) * .55), e = fwidth(p.y) * 2.; float end = smoothstep(0., .25, p.y) * smoothstep(uA.x, uA.x - .5, p.y); if (abs(p.x) > .92 || q > .62) discard; vec3 H = uA.y < .5 ? vec3(1., .94, .48) : uA.y < 1.5 ? vec3(1., .67, .18) : vec3(1., .37, .66); bool ink = abs(p.x) > .76 || q < .10 || q > .52; gl_FragColor = vec4(ink ? vec3(.14, .12, .34) : H, end * .95); if (gl_FragColor.a < .05) discard; }`); lane.renderOrder = 1;
+    const all = [lane, ...HEAD, ...FORE, ...BODY.flat(), ...TAIL, disc, aim, dark, cord], hide = () => { for (const m of all) m.visible = false; }, trail = [], D = new T.Vector3(), hand = new T.Vector3(), side = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(); let world = null;
     // เดินย้อนไปตามรอยที่หัวผ่านมา แล้ววางปล้องทีละระยะ
     const walk = gap => { const out = []; let left = gap, j = 0, px = trail[0], cur = { ...px }; while (out.length < 9 && j < trail.length - 1) { const n = trail[j + 1], d = Math.hypot(n.x - cur.x, n.y - cur.y, n.z - cur.z); if (d < left) { left -= d; cur = { ...n }; j++; } else { const u = left / (d || 1); cur = { x: cur.x + (n.x - cur.x) * u, y: cur.y + (n.y - cur.y) * u, z: cur.z + (n.z - cur.z) * u }; out.push({ ...cur }); left = gap; } } while (out.length < 9) { const l = out.at(-1) || px; out.push({ ...l }); } return out; };
     return { hide() { hide(); trail.length = 0; }, update(f, seen, { time, w }) {
@@ -224,10 +242,10 @@ export default {
         for (let j = 0; j < N; j++) { const a = u.p - gap * (j + 1), yy = y + Math.sin(time * 8 - j * .7) * .22, H = j === 1 ? FORE : j === N - 1 ? TAIL : BODY[j > 1 ? j - 1 : j]; put(H, u.x + Math.sin(a) * r, yy, u.z + Math.cos(a) * r, j === N - 1 ? cy : a + Math.PI / 2, j === N - 1 ? -.3 : Math.cos(time * 8 - j * .7) * .25, s * (j === N - 1 ? .8 : 1.02 - j * .042), j === N - 1 ? time * 5 : 0); } return;
       }
       if (k.st === ARM) { trail.length = 0; return; }
-      const g = heat(k), y = k.st === DIZZY ? .16 : k.st === HOME && k.v ? .16 : k.st === RING ? .50 + Math.sin(time * 10) * .05 : .85 + Math.sin(time * 14) * .10; U.uE.value.set(k.w ? 2 : g, 0, 0);
-      if (HANDS[f.id]?.m) hand.setFromMatrixPosition(HANDS[f.id].m[5]); else hand.set(me.x, 1.1, me.z); if (!trail.length) trail.push({ x: hand.x, y: hand.y, z: hand.z }); const h0 = trail[0]; if (Math.hypot(k.x - h0.x, k.z - h0.z) > 2.6) trail.length = 0; if (!trail.length || Math.hypot(k.x - trail[0].x, k.z - trail[0].z) > .02) trail.unshift({ x: k.x, y: trail.length ? trail[0].y + (y - trail[0].y) * .5 : y, z: k.z }); if (trail.length > 160) trail.length = 160;
+      const g = heat(k), up = k.st === RIDE, y = up ? me.y - .20 + Math.sin(time * (12 + g * 8)) * (.05 + g * .04) : k.st === DIZZY ? .16 : k.st === HOME && k.v ? .16 : k.st === RING ? .50 + Math.sin(time * 10) * .05 : .85 + Math.sin(time * 14) * .10; U.uE.value.set(k.w ? 2 : g, 0, 0);
+      if (HANDS[f.id]?.m) hand.setFromMatrixPosition(HANDS[f.id].m[5]); else hand.set(me.x, 1.1, me.z); if (!trail.length) trail.push({ x: hand.x, y: hand.y, z: hand.z }); const h0 = trail[0]; if (Math.hypot(k.x - h0.x, k.z - h0.z) > 2.6) trail.length = 0; if (!trail.length || Math.hypot(k.x - trail[0].x, k.z - trail[0].z) > .02) trail.unshift({ x: k.x, y: trail.length ? trail[0].y + (y - trail[0].y) * .5 : y, z: k.z }); if (trail.length > 160) trail.length = 160; if (up && k.t <= MOUNT) { trail.length = 0; for (let j = 0; j < 9; j++) trail.push({ x: k.x - Math.sin(k.a) * j * .4, y: y - Math.sin(j / 8 * Math.PI) * .12 + (j > 5 ? (j - 5) * .12 : 0), z: k.z - Math.cos(k.a) * j * .4 }); } // ขึ้นขี่: ลำตัวเหยียดไปข้างหลังก่อน ไม่ขดบังหน้าคน
       dark.visible = true; dark.position.set(k.x, .028, k.z); dark.scale.setScalar(.42); dark.u.uA.value.set(3, 0, 0);
-      const S = (k.st === DIZZY ? 1.65 : 1.25) + g * .16;
+      const S = up ? 1.35 + .65 * ease(clamp(k.t / 10, 0, 1)) + g * .08 : (k.st === DIZZY ? 1.65 : 1.25) + g * .16;
       if (k.st === DIZZY) { // นอนขดเป็นก้นหอย หัวส่าย
         put(HEAD, k.x + Math.sin(cy) * .18, .40, k.z + Math.cos(cy) * .18, cy + Math.sin(time * 3.2) * .6, .10, S, Math.sin(time * 3.2) * .35); for (let j = 0; j < 8; j++) { const a = j * .74 + .4, r = .30 + j * .038; put(j === 0 ? FORE : BODY[j], k.x - Math.sin(a) * r, .15, k.z - Math.cos(a) * r, a - Math.PI / 2, 0, S * (.95 - j * .055)); } put(TAIL, k.x - Math.sin(6.3) * .66, .20 + Math.abs(Math.sin(time * 4)) * .10, k.z - Math.cos(6.3) * .66, cy, -.3, S * .9, Math.sin(time * 4) * .3);
       } else {
@@ -236,6 +254,10 @@ export default {
       }
       if (k.st === RING) { disc.visible = true; disc.position.set(k.cx, .034, k.cz); disc.scale.setScalar(WIDE + .28); disc.u.uA.value.set(0, g, k.t / (LAP * LAPS)); }
       const hot = k.st === HOME && (k.w || k.n > 1); if (hot) { const d = Math.hypot(k.x - me.x, k.z - me.z); aim.visible = true; aim.position.set(me.x, .04, me.z); aim.scale.setScalar(.75 + Math.min(4, d) * .42); aim.u.uA.value.set(1, 0, d < 2.2 ? 1 : 0); }
+      if (up) { // ลูกศรบอกว่ามันจะพุ่งไปทางไหน กับวงเวลาที่เหลือก่อนมันสะบัด
+        const m = k.t < MOUNT, l = m ? 1.4 + 2.2 * ease(clamp(k.t / MOUNT, 0, 1)) : 2 + g * .5; lane.visible = true; lane.position.set(me.x + Math.sin(k.a) * (l / 2 + .7), .036, me.z + Math.cos(k.a) * (l / 2 + .7)); lane.rotation.y = k.a; lane.scale.set(.55, 1, l / 2); lane.u.uA.value.set(l, g, m ? 1 : 0);
+        disc.visible = true; disc.position.set(me.x, .034, me.z); disc.scale.setScalar(.95); disc.u.uA.value.set(0, g, clamp(1 - (k.t - MOUNT) / TRIP, 0, 1)); dark.position.set(me.x, .028, me.z); dark.scale.setScalar(.8); return;
+      }
       // สายดาวหย่อนตามระยะ
       A.copy(hand); B.set(k.x, Math.max(.2, y), k.z); const L = A.distanceTo(B), sag = k.st === HOME ? .5 : Math.max(0, 1 - L / 5) * .5; cord.visible = L > .3; cord.u.uA.value.set(Math.max(4, L * 5), hot ? 2 : 0, 0);
       for (let j = 0; j < RN; j++) { const v = j / (RN - 1), x = A.x + (B.x - A.x) * v, yy = A.y + (B.y - A.y) * v - Math.sin(v * Math.PI) * sag + Math.sin(v * 9 + time * 12) * .03, z = A.z + (B.z - A.z) * v; side.set(cam.position.x - x, cam.position.y - yy, cam.position.z - z).cross(D.set(B.x - A.x, B.y - A.y, B.z - A.z)).normalize().multiplyScalar(.042); pos.set([x + side.x, Math.max(.03, yy + side.y), z + side.z, x - side.x, Math.max(.02, yy - side.y), z - side.z], j * 6); } rib.attributes.position.needsUpdate = true;
@@ -243,6 +265,6 @@ export default {
   },
   photo: {
     atk: [1.3, { 0: 'atk', 10: 'atk', 24: 'atk' }, [5, 17, 34, 44]], skill: [3.2, { 0: 'skill' }, [12, 20, 30, 70]], hold: [3, { 0: 'skill+hold', until: 40 }, [20, 36, 50, 62]], call: [3.2, { 0: 'skill', 100: 'skill', 122: 'skill' }, [96, 114, 124, 134]], dash: [4.6, { 0: 'run', 22: 'run,atk' }, [29, 35, 44, 56]], rskill: [3.6, { 0: 'run', 14: 'run,skill' }, [24, 34, 40, 56]],
-    jatk: [1.2, { 0: 'jump', 8: 'atk' }, [16, 21, 28, 40]], jskill: [2, { 0: 'jump', 8: 'skill' }, [14, 24, 36, 48]], gatk: [1.5, { 2: 'guard,atk' }, [6, 13, 17, 28], 'atk'], gskill: [1.5, { 2: 'guard,skill' }, [6, 16, 24, 34], 'atk'], ult: [3, { 0: 'ult' }, [22, 50, 90, 122]],
+    jatk: [1.2, { 0: 'jump', 8: 'atk' }, [16, 21, 28, 40]], jskill: [3.6, { 0: 'jump', 4: 'skill', 58: 'skill' }, [16, 32, 48, 66]], gatk: [1.5, { 2: 'guard,atk' }, [6, 13, 17, 28], 'atk'], gskill: [1.5, { 2: 'guard,skill' }, [6, 16, 24, 34], 'atk'], ult: [3, { 0: 'ult' }, [22, 50, 90, 122]],
   },
 };
