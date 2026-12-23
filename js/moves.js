@@ -28,12 +28,12 @@ export const MOVES = {
   gu: { ...S, name: 'ประตูมิติ', lv: 3, shape: 'round', from: 26, to: 28, next: 99, len: 48, dmg: 9, reach: 2.1, push: 8, up: 5, react: 'launch', ult: 'gate' },
 
   // ร่มพายุ: สายคุมพื้นที่
-  u1: { ...L, name: 'ฟาดร่ม', from: 9, to: 12, next: 18, len: 34, dmg: 7, reach: 1.95, side: 1.1, step: 2.8, push: 4, stun: 28, react: 'headR', chain: 'u2' },
-  u2: { ...L, name: 'ฟาดร่ม', sub: 1, from: 9, to: 12, next: 19, len: 36, dmg: 6, reach: 1.9, side: 1.1, step: 3, push: 4, stun: 31, react: 'headL', chain: 'u3' },
-  u3: { ...L, name: 'ฟาดเสยร่ม', sub: 1, from: 12, to: 15, next: 99, len: 44, dmg: 8, lv: 2, reach: 1.95, side: 1, step: 3.4, push: 5, up: 8, react: 'launch' },
-  us: { ...S, name: 'กางร่มเป่า', from: 27, to: 31, next: 99, len: 54, dmg: 9, shape: 'cone', reach: 3.9, ang: .75, push: 12.5, up: 2.6, react: 'blast', wind: 1 },
+  u1: { ...L, name: 'ฟาดร่ม', from: 9, to: 12, next: 18, len: 34, dmg: 6, reach: 1.95, side: 1.1, step: 2.8, push: 4, stun: 28, react: 'headR', chain: 'u2' },
+  u2: { ...L, name: 'ฟาดร่ม', sub: 1, from: 9, to: 12, next: 19, len: 36, dmg: 5, reach: 1.9, side: 1.1, step: 3, push: 4, stun: 31, react: 'headL', chain: 'u3' },
+  u3: { ...L, name: 'ฟาดเสยร่ม', sub: 1, from: 12, to: 15, next: 99, len: 44, dmg: 7, lv: 2, reach: 1.95, side: 1, step: 3.4, push: 5, up: 8, react: 'launch' },
+  us: { ...S, name: 'กางร่มเป่า', from: 27, to: 31, next: 99, len: 54, dmg: 9, shape: 'cone', reach: 3.9, ang: .75, push: 11.5, up: 2.6, react: 'blast', wind: 1 },
   uS: { ...S, name: 'เป่ารอบตัว', sub: 1, lv: 3, from: 20, to: 24, next: 99, len: 50, dmg: 11, shape: 'round', reach: 3.7, push: 14, up: 4.5, react: 'blast', wind: 2 },
-  ud: { ...L, name: 'แทงร่มพุ่ง', from: 9, to: 16, next: 99, len: 42, dmg: 8, lv: 2, reach: 2.05, step: 10.5, push: 9, up: 3.6, react: 'blast' },
+  ud: { ...L, name: 'แทงร่มพุ่ง', from: 9, to: 16, next: 99, len: 42, dmg: 8, lv: 2, reach: 2.05, step: 10.5, push: 8, up: 3.6, react: 'blast' },
   ur: { ...S, name: 'ขี่ร่มไถล', from: 12, to: 50, next: 99, len: 66, dmg: 8, reach: .95, side: .9, push: 9, up: 7, react: 'launch', ride: 9.5 },
   uj: { ...L, name: 'ปักร่ม', air: 1, from: 10, to: 60, next: 99, len: 90, dmg: 9, lv: 2, shape: 'round', reach: 1.6, push: 6, up: 6, react: 'launch', drop: 1, land: 25 },
   uf: { ...S, name: 'ลอยตัวเป่าลม', air: 1, from: 12, to: 70, next: 99, len: 74, dmg: 3, lv: 1, shape: 'round', reach: 1.7, push: 7, stun: 18, react: 'gut', float: 1, multi: 18, land: 8 },

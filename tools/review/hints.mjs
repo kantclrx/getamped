@@ -28,6 +28,7 @@ const T = (name, o) => ({ name, near: 5, len: 60, far: 240, ...o });
 const inShade = r => c => c.o.k.st === 'up' && hyp(c.o.k.x - c.me.x, c.o.k.z - c.me.z) < r, outShade = c => { const k = c.o.k; if (hyp(k.x - c.me.x, k.z - c.me.z) < 2.4) { let x = c.me.x - k.x, z = c.me.z - k.z; if (hyp(x, z) < .3) { x = c.nz; z = -c.nx; } return go(c, x, z); } return {}; };
 const outOf = (g) => c => { const [x, z] = g(c); let a = c.me.x - x, b = c.me.z - z; if (hyp(a, b) < .3) { a = -c.nx; b = -c.nz; } return go(c, a, b); };
 const round = c => { c.mem.s ??= c.me.x * c.nz - c.me.z * c.nx > 0 ? -1 : 1; const r = c.r || 1, s = c.mem.s, k = c.r > c.w.R - 2.6 ? .8 : c.r < 2.4 ? -.6 : 0; return go(c, c.me.z / r * s - c.me.x / r * k, -c.me.x / r * s - c.me.z / r * k); }; // วิ่งวนรอบสนามไม่หยุด
+const seeDragon = c => { const k = c.o.k, l = k.st === 1 ? hyp(c.me.x - k.x, c.me.z - k.z) : c.d + .4; return { guard: (k.st === 1 || c.o.move === 'comet_t' && c.o.st === 'atk' && k.st === 0 && c.o.t > 12) && l < 2.7 + c.j * .1 }; }; // มังกรดาวหาง: ยกการ์ดตอนมันเกือบถึงตัว
 export const HINTS = {
   glove: [
     [T('กัน+สกิล', { ...sw('gs'), near: 3.4, follow: parry, also: { หลบข้าง: side }, mark: e => e.type === 'parry' })],
@@ -95,7 +96,8 @@ export const HINTS = {
       T('ปาสั้น ยกการ์ด', { ...sw('hook_s'), near: 7, len: 50, kind: 'guard', follow: guard })],
   ],
   comet: [
-    [T('มังกรพุ่งมา กดกัน', { ...sw('comet_t'), near: 6, len: 60, kind: 'guard', follow: c => { const k = c.o.k, l = k.st === 1 ? hyp(c.me.x - k.x, c.me.z - k.z) : c.d + .4; return { guard: (k.st === 1 || c.o.move === 'comet_t' && c.o.st === 'atk' && k.st === 0 && c.o.t > 12) && l < 2.7 + c.j * .1 }; }, mark: e => e.type === 'comet.glint' })],
+    [T('มังกรพุ่งมา กดกัน', { ...sw('comet_t'), near: 6, len: 60, kind: 'guard', follow: seeDragon, mark: e => e.type === 'comet.glint' }),
+      T('กันแล้ววิ่งไปตีเจ้าของ', { ...sw('comet_t'), near: 6, len: 110, kind: 'guard', follow: (c, i) => { const k = c.o.k; if (k.st === 3 && k.w || c.o.st === 'atk' && c.o.move === 'comet_x') c.mem.hit = 1; return c.mem.hit ? hit(c, i) : seeDragon(c); }, also: { กันอย่างเดียวไม่ตาม: seeDragon }, mark: e => e.type === 'comet.glint' })],
     [T('มังกรวนอยู่ ออกจากวงแล้วไปตีเจ้าของ', { ...evt('comet.ring', (e, c) => e.id === c.o.id), near: 9, len: 80, follow: (c, i) => { const k = c.o.k; return k.st === 2 && hyp(c.me.x - k.cx, c.me.z - k.cz) < 1.7 ? outOf(() => [k.cx, k.cz])(c) : hit(c, i); }, also: { ถอย: away } })],
     [T('วงใหญ่ วิ่งออก', { ...sw('comet_u'), near: 9, len: 120, follow: c => { const u = c.o.k.u; return hyp(c.me.x - u.x, c.me.z - u.z) < 3.6 ? to(c, c.me.x * 2 - u.x + .01, c.me.z * 2 - u.z, true) : {}; } })]],
   pan: [
