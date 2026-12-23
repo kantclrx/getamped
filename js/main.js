@@ -4,7 +4,7 @@ import { shared } from './look.js';
 import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, SHRINK_AT, SHRINK_FOR, PULSE, ROCK, ROCK_R } from './sim.js';
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js'; import { brawl, newCrowd } from './crowd.js'; import { Crew, WHO, chip, TILT } from './crew.js';
-import { Actor, heroGeometry, dummyGeometry, LOOKS, THIEF } from './rig.js';
+import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF } from './rig.js';
 import { createWorldView } from './world.js';
 import { Zones } from './zones.js';
 import { FX } from './fx.js';
@@ -33,6 +33,9 @@ gl.outputColorSpace = T.LinearSRGBColorSpace; gl.toneMapping = T.NoToneMapping;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .5, 260), geos = {};
 const looks = [opt.look, -1, -2, -3]; // -1 = หุ่นบอต   -2 -3 = หุ่นสีอื่นในตะลุมบอน
 const skin = (look, item) => geos[look + item] ||= look < 0 ? dummyGeometry(item, WHO[-look].color) : heroGeometry(item, look), geo = (i, item) => skin(looks[i], item), faces = new Portraits(gl, skin);
+// ตะลุมบอน: ตัวคนอื่นใช้รูปทรงเหลี่ยมน้อยลง (ขอบเพี้ยนไม่เกิน 3 มม.) เงาบนพื้นหยาบกว่านั้นได้ ภาระรวมจึงใกล้เคียงสู้สองคน
+let fat = false; // เปิดไว้เทียบภาพตอนทดสอบ
+const lite = (i, item, tol) => fat ? geo(i, item) : geos[tol + '/' + looks[i] + item] ||= light(tol, () => looks[i] < 0 ? dummyGeometry(item, WHO[-looks[i]].color) : heroGeometry(item, looks[i]));
 const view = createWorldView(scene), acts = [new Actor(scene, geo(0, 'glove')), new Actor(scene, geo(1, 'umb'))], fx = new FX(scene, cam), ghosts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), cuts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), zones = new Zones(scene, cam), crew = new Crew(zones), snd = new Sound();
 // ตัวละครคนที่ 3-4 สร้างตอนเริ่มตะลุมบอนครั้งแรก กลับไปสู้สองคนก็แค่ซ่อน
 function grow(n) { for (let i = acts.length; i < n; i++) { acts.push(new Actor(scene, geo(i, 'umb'))); ghosts.push(new Actor(scene, geo(i, 'cam'))); cuts.push(new Actor(scene, geo(i, 'cam'))); fx.trails.push(fx.initTrail(fx.scene)); } for (let i = n; i < acts.length; i++) { for (const a of [acts[i], ghosts[i], cuts[i]]) a.show(false, false); fx.drawTrail(i, null); } }
@@ -54,7 +57,7 @@ let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = sn
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
 const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = (m, id) => viewOf(MOVES[m]?.kit, id), TH = m => MOVES[m]?.kit ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
 const ffa = () => w.f.length > 2; // กำลังตะลุมบอน
-const dress = () => { grow(w.f.length); looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(geo(i, skins[i]), f.item, skins[i]); }); };
+const dress = () => { grow(w.f.length); looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); }); };
 let forms = [opt.form]; // ร่างที่แต่ละที่นั่งเลือกไว้ ที่นั่งไหนไม่มีก็ร่างเดิม   โดนขโมยของ ร่างติดของไปด้วย
 
 // จำกัดแสงวาบทั้งจอไม่เกิน 3 ครั้งในทุกช่วง 1 วินาที
@@ -211,10 +214,17 @@ function measure(dt) {
   perf.t += dt; perf.n++; perf.win += dt; perf.wn++;
   if (perf.win < .5) return;
   const f = perf.wn / perf.win; if (f < 50) perf.low += perf.win; perf.win = perf.wn = 0;
+  if (ffa()) { perf.bad = f < 57 ? perf.bad + 1 : Math.max(0, perf.bad - .5); if (perf.bad >= 5) { perf.bad = 0; slim(ease.k + 1); } return; }
   // เครื่องเริ่มไม่ไหว: ลดความละเอียดก่อน แล้วค่อยลดจำนวนประกาย ไม่แตะจังหวะต่อสู้
   perf.bad = f < 54 ? perf.bad + 1 : Math.max(0, perf.bad - .5);
   if (perf.bad >= 4) { perf.bad = 0; if (ratio > 1) { ratio = Math.max(1, ratio - .25); size(); } else fx.q = Math.max(.4, fx.q - .2); }
 }
+
+// ตะลุมบอนแล้วเครื่องไม่ไหวราว 2 วินาทีครึ่ง ลดทีละขั้นตามลำดับนี้: ประกายของคู่อื่น -> ความละเอียด -> ประกายทั้งหมด
+// ลูกศรเตือน วงบนพื้น และแสงตอนง้างไม่อยู่ในรายการนี้   กลับไปสู้สองคนเมื่อไรคืนค่าเดิม
+const ease = { k: 0, was: null }, STEPS = [[.5, 9, 1], [.85, 9, 1], [.85, 1.5, 1], [.85, 1.5, .7], [.95, 1.25, .5], [.95, 1, .4]];
+function slim(k) { ease.k = Math.min(STEPS.length - 1, k); ease.was ||= { ratio, q: fx.q }; const [thin, r, q] = STEPS[ease.k], to = Math.min(ease.was.ratio, r); fx.thin = thin; fx.q = Math.min(ease.was.q, q); if (to !== ratio) { ratio = to; size(); } }
+function plump() { if (!ease.was) return; fx.q = ease.was.q; if (ratio !== ease.was.ratio) { ratio = ease.was.ratio; size(); } ease.was = null; }
 
 /* ---------- กล้อง ---------- */
 function camera(dt, p, d) {
@@ -226,10 +236,11 @@ function camera(dt, p, d) {
   const at = new V(lerp(p.x, d.x, .48), .95 + Math.max(d.y, p.y) * .42 + Math.min(d.y, p.y) * .18, lerp(p.z, d.z, .48));
   if (w.storm || w.gates) at.lerp(new V(0, 1.3, 0), .25);
   let dist = (4.9 + far * 5.2 + Math.max(0, d.y - .6, p.y - .6) * .9 + (w.storm ? 2 : 0)) * lerp(1, port, .72 + .22 * Math.min(1, far));
-  const many = ffa(); if (many) { const q = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out); at.set(q.at.x, q.at.y, q.at.z); dist = q.dist; C.yaw *= 1 - damp(4, dt); }
+  const many = ffa(); if (many) { cam.updateMatrixWorld(); const q = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out); at.set(q.at.x, q.at.y, q.at.z); dist = q.dist; C.yaw *= 1 - damp(4, dt); }
   C.zoom = slow.hold > 0 || slow.wait > 0 ? C.zoom : Math.max(0, C.zoom - dt * 1.6);
   const z = opt.shake ? C.zoom * C.zoom * (3 - 2 * C.zoom) : 0; at.lerp(C.focus, z * .55); dist *= 1 - z * .30;
-  C.at.lerp(at, damp(z > .5 ? 16 : 8, dt)); C.dist = lerp(C.dist, dist, damp(z > .5 ? 14 : many ? dist > C.dist ? 5 : 1.4 : sep > 2.6 ? 8 : 4, dt));
+  C.at.lerp(at, z > .5 ? damp(16, dt) : many ? Math.min(damp(4.5, dt), w.phase === 'fight' ? (crew.losing(seen[0], cam) ? 18 : 8) * dt / (C.at.distanceTo(at) || 1) : 1) : damp(8, dt)); // หลายคน: เลื่อนไม่เกิน 8 ม./วิ ภาพไม่กระชาก
+  C.dist = lerp(C.dist, dist, damp(z > .5 ? 14 : many ? dist > C.dist ? 4 : 1.2 : sep > 2.6 ? 8 : 4, dt));
   C.trauma = Math.max(0, C.trauma - dt * 1.9); C.fov *= 1 - damp(7, dt); C.roll *= 1 - damp(slow.hold > 0 ? .5 : 5, dt);
   C.kickV.addScaledVector(C.kick, -240 * Math.min(dt, .03)).multiplyScalar(Math.exp(-15 * dt)); C.kick.addScaledVector(C.kickV, Math.min(dt, .03));
   const s = C.trauma * C.trauma, n = (k, f) => (Math.sin(time * f + k) + Math.sin(time * f * 1.71 + k * 2.3)) * .5, drift = playing ? 0 : Math.sin(time * .25) * .28;
@@ -328,7 +339,7 @@ function advance(dt) {
     ghosts[i].show(!!g, false); if (g) ghosts[i].u.uFade.value = g.hot ? 1 : clamp((g.len - g.t) / 50, .15, 1); cuts[i].show(!!c, !!c); if (c) cuts[i].u.uFade.value = clamp((210 - c.t) / 30, .15, 1);
     return at;
   });
-  camera(dt, seen[0], seen[1]); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); view.R = w.R; zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing && !ffa(); zones.me.scale.setScalar(ffa() ? 1.45 : 1); crew.update(w, seen, cam, playing);
+  camera(dt, seen[0], seen[1]); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); view.R = w.R; zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing && !ffa(); zones.me.scale.setScalar(ffa() ? 1.45 : 1); crew.update(w, seen, cam, playing); if (ffa()) { crew.edges(w, seen, cam, crew.edge, playing); acts[0].xray(!w.f[0].out, WHO[0].color); } else acts[0].xray(false);
   // impact frame: เปลี่ยนสีทั้งโลกแวบเดียว โดยไม่ต้องวาดภาพซ้ำ
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
@@ -372,7 +383,7 @@ document.addEventListener('click', async e => { if (!e.target.closest?.('.main,#
 const MOOD = { boss: ['#12082b', '#5a2a86', '#ffcf70'], ice: ['#0a1c3f', '#2f86b8', '#e9fbff'], moon: ['#0b0a2e', '#4a3fa8', '#e6d6ff'], wind: ['#06302e', '#2f9a78', '#f4ffcf'], rain: ['#240a14', '#a83230', '#ffc06a'], sumo: ['#35103c', '#d4508c', '#ffe0d0'], glass: ['#0b2b35', '#5bbcae', '#fbfff2'] };
 function mood() { const on = mode === 'hunt', m = on && MOOD[room.boss ? 'boss' : room.laws[0]]; shared.uMood.value = on ? 1 : 0; shared.uIce.value = on && room.laws.includes('ice') ? 1 : 0; if (m) [shared.uLo, shared.uMi, shared.uHi].forEach((u, i) => u.value.set(m[i])); $('hud').dataset.hunt = on ? 1 : ''; if (!on) delete $('hud').dataset.hunt; $('hunt-law').innerHTML = on ? room.laws.map(l => `<i class="law" style="--l:${LAWS[l].color}">${LAWS[l].name}</i>`).join('') : ''; }
 function show(practice) {
-  $('intro').hidden = true; $('between').hidden = true; $('hud').hidden = false; $('hud').dataset.mode = practice ? 'practice' : 'fight'; $('hud').dataset.n = w.f.length; $('hud').dataset.out = 0; $('watch').hidden = true; if (ffa()) crew.build(w, $('foes'), ITEMS); last_ = {}; playing = true; paused = false; input.on = true; last = performance.now(); snd.unlock(); $('stage').focus({ preventScroll: true });
+  $('intro').hidden = true; $('between').hidden = true; $('hud').hidden = false; $('hud').dataset.mode = practice ? 'practice' : 'fight'; $('hud').dataset.n = w.f.length; $('hud').dataset.out = 0; $('watch').hidden = true; perf.bad = 0; if (ffa()) { crew.build(w, $('foes'), ITEMS); if (ease.k) slim(ease.k); } else { plump(); $('edges').innerHTML = ''; } last_ = {}; playing = true; paused = false; input.on = true; last = performance.now(); snd.unlock(); $('stage').focus({ preventScroll: true });
   full();
 }
 // ของในตะลุมบอนไม่ซ้ำกัน เห็นท่าก็รู้ว่าใคร
@@ -491,5 +502,5 @@ for (const m of [fx.lines.mesh, ...fx.trails.map(t => t.m)]) m.visible = true; f
 gl.compile(scene, cam); home(); C.trauma = 0;
 document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop); net.boot();
 // ช่องทางทดสอบอัตโนมัติ
-window.punchLab = { dressAs(list) { forms = list; dress(); }, hunt, faces, net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared, skip, crew, seen: () => seen, cam, C,
+window.punchLab = { dressAs(list) { forms = list; dress(); }, hunt, faces, net, get w() { return w; }, get mode() { return mode; }, get drill() { return drill; }, input, fight, practice, home, menu, perf, opt, fx, info: () => gl.info.render, manual(v) { manual = v; }, adv: advance, frame(dt = 1 / 60) { advance(dt); draw(); }, tick() { tickWorld(); }, still() { mode = 'still'; }, shared, skip, crew, ease, measure, fat(v) { fat = v; dress(); }, ratio: () => ratio, scene, seen: () => seen, cam, C,
   brawl(items, seed = 5) { mode = 'fight'; drill = null; reset({ items, seed }); show(false); } };

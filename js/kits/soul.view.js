@@ -1,6 +1,6 @@
 // ดาบวิญญาณขี้งอน: ภาพ ท่าทาง เสียง   ภาษาภาพ = ขาวดำตัดคม รอยข่วนสามเส้น และตาแมวสีเหลืองนวลสีเดียว
 import * as T from '../../vendor/three.module.min.js';
-import SOUL, { FULLM, RELEASE, SULK, CALL, HUSH, NIGHT, FLY } from './soul.js';
+import { covers } from '../crew.js'; import SOUL, { FULLM, RELEASE, SULK, CALL, HUSH, NIGHT, FLY } from './soul.js';
 const MV = SOUL.moves, EYE = '#fff0a6', INK = '#0d0b12', PAPER = '#fbfaf4', TAU = Math.PI * 2;
 const V3 = T.Vector3, rnd = (a, b) => a + Math.random() * (b - a), C = Object.fromEntries(Object.entries({ eye: EYE, ink: INK, paper: PAPER, grey: '#5b5866' }).map(([k, v]) => [k, new T.Color(v)]));
 const look = { cam: null, acts: null, w: null }, face = [0, 1, 2, 3].map(() => ({ k: '', t: 0 })); // สีหน้าชั่วคราวของหน้าแมว (ภาพอย่างเดียว)
@@ -153,7 +153,7 @@ void main(){ vec2 p = vU * 1.55; float ex = uA.x, a = 0., big = uB.x; vec3 K = v
   else { float v = 1e3; for (int i = 0; i < 3; i++) { float x = float(i - 1) * .20; v = min(v, seg(p, vec2(x, .22 - abs(x) * .3), vec2(x, .44 - abs(x) * .4)) - .035); } c = mix(c, W, sm(v)); }
   // วงอารมณ์: เต็มวง = เรียกชื่อได้
   if (big < .5) { float r = length(p), an = atan(p.x, p.y) / 6.28318 + .5; float o = sm(abs(r - 1.32) - .19); vec3 rc = mix(K, mix(vec3(.40, .37, .47), Y, step(fract(an + .5), uK)), sm(abs(r - 1.32) - .115)); c = mix(rc, c, a); a = max(a, o); }
-  if (a < .02) discard; if (uInk > .5) c = vec3(dot(c, vec3(.33)) > .5 ? 0. : 1.); if (uInk < -.5) c = c.b < .7 && c.r > .9 ? Y : vec3(dot(c, vec3(.33)) > .5 ? 1. : .05); gl_FragColor = vec4(c, a); }`;
+  if (a < .02) discard; if (uInk > .5) c = vec3(dot(c, vec3(.33)) > .5 ? 0. : 1.); if (uInk < -.5) c = c.b < .7 && c.r > .9 ? Y : vec3(dot(c, vec3(.33)) > .5 ? 1. : .05); gl_FragColor = vec4(c, a * (1. - uB.z)); }`; // uB.z = จางตอนบังคนอื่น (ตะลุมบอน)
 // วิญญาณร่างใหญ่: เงาดำขอบขาว ช่วงล่างละลายเป็นควัน
 const SPIRIT = `precision highp float; uniform float uInk, uFade, uTime; uniform vec2 uRes; varying vec3 vN, vC, vW; float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }
 void main(){ vec2 g = gl_FragCoord.xy / uRes.y; float low = smoothstep(1.35, .15, vW.y), n = ns(vec2(g.x * 26., g.y * 26. - uTime * 3.)); if (n < low * 1.1 + (1. - uFade)) discard;
@@ -164,7 +164,7 @@ void main(){ vec2 g = gl_FragCoord.xy / uRes.y; float low = smoothstep(1.35, .15
 function mould(scene, src) { const G = new src.constructor(scene, src.parts[2].geometry); for (const p of G.parts) { const m = p.material; p.material = new T.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: SPIRIT, uniforms: G.u, defines: m.defines, side: m.side }); } G.kind = 'soul'; G.idx = -1; return G; }
 
 function field({ i, scene, add, PLAIN }) {
-  const cat = add(new T.PlaneGeometry(2, 2), BILL, CATFS), at = new V3(), to = new V3(), sc = new T.Matrix4(), hist = []; cat.renderOrder = 6; let first = true, k0 = 0, G = null, fade = 0, roll = 0;
+  const cat = add(new T.PlaneGeometry(2, 2), BILL, CATFS), at = new V3(), to = new V3(), sc = new T.Matrix4(), hist = []; cat.renderOrder = 6; let first = true, k0 = 0, G = null, fade = 0, roll = 0, see = 0;
   // ที่ลอยงอนอยู่: วงประบนพื้น หดลงเรื่อยๆ = อีกนานแค่ไหนมันจะหายงอนเอง
   const spot = add(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), PLAIN, 'varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p), a = atan(p.x, p.y) / 6.28318 + .5, e = fwidth(r) * 1.4; float o = smoothstep(.10 + e, .10, abs(r - .82)), i = smoothstep(.055 + e, .055, abs(r - .82)) * step(a, uK) * step(.28, fract(a * 14. + uTime * .6)); float k = max(o, step(r, .75) * .20); if (k < .02) discard; gl_FragColor = vec4(mix(vec3(.05, .04, .08), vec3(1., .94, .62), i), k * .92); }'); spot.renderOrder = 1;
   // แนวที่กำลังจะฟันผ่าน (ก่อนฟัน) และเส้นขาวค้างกลางอากาศ (หลังฟัน)
@@ -175,7 +175,7 @@ function field({ i, scene, add, PLAIN }) {
   const eyes = add(new T.PlaneGeometry(2, 2), BILL, `varying vec2 vU; uniform vec3 uA; float sm(float d){ float a = fwidth(d) * .9 + 1e-4; return smoothstep(a, -a, d); } void main(){ if (abs(uInk) > .5) discard; vec2 p = vec2(abs(vU.x) - .52, vU.y * 1.0); p.y -= p.x * .22; float x = p.x / .40, h = .24 * uK * pow(max(0., 1. - x * x), .75), d = abs(p.y) - h, s = abs(p.x - uA.x * sign(vU.x)) - mix(.10, .035, uK) * sqrt(max(0., 1. - p.y * p.y / .06)); float a = sm(d) * step(.004, h); if (a < .02) discard; vec3 c = mix(vec3(1., .94, .65), vec3(.03, .025, .05), sm(s)); c = mix(c, vec3(1.), sm(length(p - vec2(-.10, .08)) - .028)); gl_FragColor = vec4(c, a); }`); eyes.renderOrder = .4;
   const from = new V3(), hide = () => { night = 0; sky.visible = soil.visible = eyes.visible = false; cat.visible = spot.visible = lane.visible = hush.visible = false; G?.show(false); first = true; };
   return {
-    hide, update(f, seen, { w, time, R }) {
+    hide, update(f, seen, { w, time, R, seen: all_ }) {
       const k = f.k, src = look.acts?.[i]; if (!k || f.out || !src || src.kind !== 'soul') { hide(); return; }
       const rel = k.rel > 0, off = k.off > 0, m = f.st === 'atk' ? f.move : '', s = Math.sin(f.face), c = Math.cos(f.face), dt = Math.min(.05, src.dt || .016);
       hist.push([Float32Array.from(src.pose), src.face]); if (hist.length > 7) hist.shift();
@@ -185,10 +185,11 @@ function field({ i, scene, add, PLAIN }) {
         sc.makeTranslation(G.at.x, G.at.y, G.at.z).multiply(new T.Matrix4().makeScale(S, S, S)).multiply(new T.Matrix4().makeTranslation(-G.at.x, -G.at.y, -G.at.z)); for (const b of G.m) b.premultiply(sc); G.top = (G.top || new V3()).setFromMatrixPosition(G.m[2]); for (const j of [2, 15, 16]) G.m[j].makeScale(0, 0, 0); G.show(true, false); G.u.uFade.value = fade * (k.rel < 40 && k.rel % 8 < 3 ? .8 : 1);
       } else G?.show(false);
       // หน้าแมว: ปกติลอยข้างไหล่ งอนแล้วไปนั่งบนดาบ ปลดร่างแล้วเป็นหน้าของวิญญาณ
-      let size = .36; const F = face[i], T0 = w.tick, ex = off ? 3 : F.t > T0 ? { yay: 1, mad: 2, meh: 4, eek: 5 }[F.k] ?? 0 : rel ? 2 : k.m >= FULLM ? 1 : k.m < 25 ? 2 : k.m < 40 ? 4 : 0;
+      let size = .36; const F = face[i], T0 = w.tick; if (F.t > T0 + 80) F.t = 0; // ค้างจากตาก่อน (เริ่มตาใหม่ tick นับ 0) เหรียญจะบวมยักษ์
+      const ex = off ? 3 : F.t > T0 ? { yay: 1, mad: 2, meh: 4, eek: 5 }[F.k] ?? 0 : rel ? 2 : k.m >= FULLM ? 1 : k.m < 25 ? 2 : k.m < 40 ? 4 : 0;
       if (off) { const h = src.hilt; to.set(h.x, h.y + .52, h.z); } else if (rel && fade > .3) { to.copy(G.top); to.y += .22; size = .80; } else if (f.st === 'win') to.set(seen.x + c * .95, seen.y + 1.75 + Math.abs(Math.sin(time * 5)) * .14, seen.z - s * .95); else { const b = Math.sin(time * 2.6) * .06, q = look.cam ? look.cam.position : seen, a = Math.atan2(q.x - seen.x, q.z - seen.z); to.set(seen.x - s * 1.0 + Math.sin(a) * .2, seen.y + 1.92 + b + (f.st === 'down' ? -.7 : 0), seen.z - c * 1.0 + Math.cos(a) * .2); }
       if (first || at.distanceTo(to) > 5) { at.copy(to); first = false; } at.lerp(to, 1 - Math.exp(-(rel ? 30 : 11) * dt)); const tgt = rel ? k.rel / RELEASE : Math.max(.10, k.m / FULLM); k0 += (tgt - k0) * (1 - Math.exp(-9 * dt));
-      const jit = !off && !rel && k.m < 25 ? Math.sin(time * 45) * .025 : 0; roll += ((ex === 4 ? .35 : ex === 1 ? Math.sin(time * 9) * .22 : 0) - roll) * .2; cat.visible = w.phase !== 'over' || f.st === 'win' || off; cat.position.set(at.x + jit, at.y, at.z); cat.scale.setScalar(size * (F.t > T0 ? 1 + .22 * Math.max(0, (F.t - T0 - 30) / 20) : k.m >= FULLM && !rel ? 1.12 + .08 * Math.sin(time * 9) : 1)); cat.u.uK.value = k0; cat.u.uA.value.set(ex, 0, roll); cat.u.uB.value.set(rel && fade > .3 ? 1 : 0, i * .37, 0);
+      const jit = !off && !rel && k.m < 25 ? Math.sin(time * 45) * .025 : 0; roll += ((ex === 4 ? .35 : ex === 1 ? Math.sin(time * 9) * .22 : 0) - roll) * .2; cat.visible = w.phase !== 'over' || f.st === 'win' || off; cat.position.set(at.x + jit, at.y, at.z); if (look.cam) see += (covers(look.cam, w, all_, at, size) - see) * (1 - Math.exp(-12 * dt)); cat.scale.setScalar(size * (1 - .4 * see) * (F.t > T0 ? 1 + .22 * Math.max(0, (F.t - T0 - 30) / 20) : k.m >= FULLM && !rel ? 1.12 + .08 * Math.sin(time * 9) : 1)); cat.u.uK.value = k0; cat.u.uA.value.set(ex, 0, roll); cat.u.uB.value.set(rel && fade > .3 ? 1 : 0, i * .37, see * (i ? .7 : .45));
       spot.visible = off; if (off) { const u = 1 - k.fly / FLY; spot.position.set(k.fx + (k.x - k.fx) * u, .045 + i * .004, k.fz + (k.z - k.fz) * u); spot.scale.setScalar(.72); spot.u.uK.value = k.off / SULK; }
       const nt = m === 'soul_u' && k.cut.t > 0 && f.t >= MV.soul_u.from ? 1 : 0; night += (nt - night) * (1 - Math.exp(-(nt ? 7 : 16) * dt)); sky.visible = soil.visible = eyes.visible = night > .02;
       if (night > .02) { sky.u.uK.value = night * .93; soil.u.uK.value = night * .80; if (look.cam) { look.cam.getWorldDirection(eyeD); const q = look.cam.position, l = (q.y - 1) / Math.max(.1, -eyeD.y), h = Math.hypot(eyeD.x, eyeD.z), z = l * h + 4; eyes.position.set(q.x + eyeD.x / h * z, 2.75, q.z + eyeD.z / h * z); } eyes.scale.setScalar(2.9); eyes.u.uK.value = Math.min(1, Math.max(0, night * 1.5 - .5)); eyes.u.uA.value.set(Math.max(-.12, Math.min(.12, seen.x * .03)), 0, 0); }
