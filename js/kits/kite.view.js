@@ -2,11 +2,11 @@
 import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js';
 const Y = '#ffe92e', K = '#17141f', W = '#fffbe6', SKY = 2.7; // SKY = ว่าวลอยสูงเท่านี้
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
-const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
-const TIP = []; // ปลายหลอดด้ายของแต่ละคน สายว่าวเริ่มตรงนี้
+export const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
+export const TIP = []; // ปลายหลอดด้ายของแต่ละคน สายว่าวเริ่มตรงนี้
 
 /* ---------- รูปว่าวจุฬา: แฉกหัว ปีกสองข้าง ขาสองข้าง   part แยกชิ้นที่ขยับได้ 0 ตัว 1 หาง 2 คิ้วซ้าย 3 คิ้วขวา 4 ตาดำ 5 ปากตกใจ 6 ตาขาว 7 ปากฟันเลื่อย ---------- */
-function star(T, k = 1, depth = .06) {
+export function star(T, k = 1, depth = .06) {
   const tips = [[0, 1.02], [.98, .20], [.60, -.82], [-.60, -.82], [-.98, .20]], dips = [[.23, .40], [.40, -.14], [0, -.40], [-.40, -.14], [-.23, .40]], s = new T.Shape(), bulge = (a, b, q = .16) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, l = Math.hypot(mx, my) || 1; return [(mx + mx / l * q) * k, (my + my / l * q) * k]; };
   s.moveTo(tips[0][0] * k, tips[0][1] * k); for (let i = 0; i < 5; i++) { const t = tips[i], d = dips[i], n = tips[(i + 1) % 5]; s.quadraticCurveTo(...bulge(t, d), d[0] * k, d[1] * k); s.quadraticCurveTo(...bulge(d, n), n[0] * k, n[1] * k); }
   return new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -depth / 2);
@@ -34,8 +34,8 @@ const slam = { h: [0, .40, .10], hr: [.35, .35, 0], c: [.62, .25, 0], n: [-.85, 
 const slide = { h: [0, .34, .02], hr: [-.62, .4, 0], c: [-.10, .2, 0], n: [.42, -.5, 0], R: [-.46, 1.12, -.42], L: [.46, .42, -.42], r: [-.08, .10, .92], l: [.26, .26, .22], rp: -.7, lp: -.2, W: [-.35, .75, -.55] };
 const hang = { h: [0, .92, .04], hr: [-.75, 0, 0], c: [.18, 0, 0], n: [.25, 0, 0], R: [-.26, 1.96, .20], L: [.26, 1.96, .20], r: [-.09, .92, .98], l: [.12, .74, .72], rp: -.9, lp: -.7, W: [-.5, -.2, -.8], wo: 2 };
 const rod = { h: [0, .70, 0], hr: [0, -.35, 0], c: [-.10, -.25, 0], n: [-.12, .55, 0], R: [-.20, 1.92, .06], L: [.46, .98, .10], r: [-.27, .09, -.12], l: [.26, .09, .16], W: [0, 1, 0] };
-const flat = o => { const m = []; for (const [k, i] of [['h', 0], ['hr', 3], ['c', 6], ['n', 9], ['R', 12], ['L', 15], ['r', 18], ['l', 21], ['W', 32]]) if (o[k]) m.push([i, o[k]]); if (o.wo !== undefined) m.push([35, [o.wo]]); return m; };
-const mixTo = (out, m, u) => { for (const [i, v] of m) for (let j = 0; j < v.length; j++) out[i + j] += (v[j] - out[i + j]) * u; };
+export const flat = o => { const m = []; for (const [k, i] of [['h', 0], ['hr', 3], ['c', 6], ['n', 9], ['R', 12], ['L', 15], ['r', 18], ['l', 21], ['W', 32]]) if (o[k]) m.push([i, o[k]]); if (o.wo !== undefined) m.push([35, [o.wo]]); return m; };
+export const mixTo = (out, m, u) => { for (const [i, v] of m) for (let j = 0; j < v.length; j++) out[i + j] += (v[j] - out[i + j]) * u; };
 const DANGLE = flat({ h: [0, 1.22, 0], hr: [-.10, 0, 0], c: [-.10, 0, 0], n: [-.10, 0, 0], R: [-.24, 2.30, .14], L: [.24, 2.30, .14], r: [-.13, .52, .02], l: [.13, .60, .10], W: [-.6, .2, -.6], wo: 2 }), SULK = flat({ h: [0, .58, 0], hr: [.10, .1, 0], c: [.34, .1, 0], n: [.42, -.1, 0], R: [-.34, .62, .22], L: [.16, 1.62, .06], r: [-.20, .09, .06], l: [.20, .09, -.06], W: [.1, -.9, .4] });
 const poses = {
   rest: { hr: [0, .25, 0], c: [.05, .1, 0], n: [-.05, -.3, 0], R: [-.33, 1.00, .32], L: [.20, 1.14, .42], r: [-.19, .09, .20], l: [.20, .09, -.18], rp: 0, lp: .25, W: [.10, .86, .50], wo: 0 },
@@ -102,9 +102,9 @@ const particles = {
 };
 
 /* ---------- เสียง: กระดาษพึ่บพั่บ ไฟฟ้าช็อต และฟ้าผ่า ---------- */
-const flap = (s, n = 4, v = .3) => { if (s.ready()) for (let i = 0; i < n; i++) s.noise(rnd(1300, 1900), 700, .035, v * rnd(.6, 1), { at: i * .055, q: 1.4 }); };
-const buzz = (s, d = .16, v = .2, at = 0) => { if (!s.ready()) return; s.tone(118, 112, d, v, { type: 'square', at, dirty: false }); s.tone(1180, 960, d, v * .28, { type: 'sawtooth', at, dirty: false }); s.noise(5200, 6400, d, v * .7, { at, q: 3 }); };
-const crackle = (s, n = 5, v = .4) => { if (s.ready()) for (let i = 0; i < n; i++) s.noise(rnd(3500, 8000), 2200, .014, v * rnd(.4, 1), { at: rnd(0, .14), q: .7 }); };
+export const flap = (s, n = 4, v = .3) => { if (s.ready()) for (let i = 0; i < n; i++) s.noise(rnd(1300, 1900), 700, .035, v * rnd(.6, 1), { at: i * .055, q: 1.4 }); };
+export const buzz = (s, d = .16, v = .2, at = 0) => { if (!s.ready()) return; s.tone(118, 112, d, v, { type: 'square', at, dirty: false }); s.tone(1180, 960, d, v * .28, { type: 'sawtooth', at, dirty: false }); s.noise(5200, 6400, d, v * .7, { at, q: 3 }); };
+export const crackle = (s, n = 5, v = .4) => { if (s.ready()) for (let i = 0; i < n; i++) s.noise(rnd(3500, 8000), 2200, .014, v * rnd(.4, 1), { at: rnd(0, .14), q: .7 }); };
 const thunder = (s, big) => { if (!s.ready()) return; const v = big ? 1.15 : .75; s.noise(9000, 1100, .05, v, { q: .3, wet: .5 }); s.noise(3600, 240, .16, v * .8, { at: .012, q: .5, wet: .6 }); s.tone(210, 34, big ? .5 : .28, v, { wet: .2 }); if (big) { s.noise(420, 60, 1.1, .8, { at: .07, type: 'lowpass', wet: 1 }); s.tone(64, 30, .9, .7, { at: .06 }); } crackle(s, big ? 9 : 5, v * .5); };
 
 let tint = null; const paint = V => tint ||= Object.fromEntries(Object.entries({ y: Y, k: K, w: '#ffffff', p: W }).map(([n, c]) => [n, new V.T.Color(c)]));

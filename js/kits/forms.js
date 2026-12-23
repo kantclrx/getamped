@@ -2,8 +2,8 @@
 // กติกา บอต และเกมออนไลน์ไม่รู้จักไฟล์นี้ และห้ามให้รู้จัก  ร่างเป็นแค่ "ใครแต่งแบบไหน" เหมือนหน้าตาตัวละคร
 // เพิ่มร่าง = เขียน <ของ>.<ร่าง>.view.js แบบไฟล์ภาพปกติ บวก of (ของเดิม) กับ name แล้วเพิ่มสองบรรทัดนี้
 import { VIEWS } from './views.js';
-import flipSky from './flip.sky.view.js'; import gloveFrog from './glove.frog.view.js';
-export const FORMS = Object.fromEntries([flipSky, gloveFrog].map(v => [v.id, v]));
+import flipSky from './flip.sky.view.js'; import gloveFrog from './glove.frog.view.js'; import kiteWake from './kite.wake.view.js';
+export const FORMS = Object.fromEntries([flipSky, gloveFrog, kiteWake].map(v => [v.id, v]));
 export const SKINS = { ...VIEWS, ...FORMS };
 export const formsOf = item => Object.values(FORMS).filter(v => v.of === item);
 // ค่าที่มาจากเครื่องหรือจากเพื่อน ใช้ไม่ได้ก็กลับเป็นร่างเดิม
