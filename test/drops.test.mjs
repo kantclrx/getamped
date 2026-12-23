@@ -1,5 +1,5 @@
 // ของที่ตกจากรอยแยก: วงจรชีวิต ปุ่ม ผลของแต่ละชิ้น ความเสมอภาค และการเดินตรงกันทุกเครื่อง
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { bite } from '../js/pace.js';
 import { createWorld, step, nextRound, NONE, MOVES, ITEMS, verbOf } from '../js/sim.js'; import { THINGS, DROP_MOVES, FALL, LIE, HOLD, PUFF, COVER, SONG, fitsDrop, held, puffed, belled, when } from '../js/drops.js';
 import { cloneWorld, flipWorld, hashWorld, readState, stateText, unpack, pack } from '../js/net.js'; import { think, newBrain } from '../js/bot.js'; import { brawl, newCrowd } from '../js/crowd.js';
 const K = Object.keys(ITEMS), Q = o => ({ ...NONE, ...o });
@@ -52,11 +52,22 @@ test('เก้าอี้: สองคนก้าวขึ้นพร้อ
   const w = mk(), song = () => ({ by: 0, t: 200, c: [{ x: 0, z: 0, by: -1 }] }); w.drop.song = song(); at(w.f[0], -.5, 0); at(w.f[1], .5, 0); step(w, [NONE, NONE]); assert.equal(w.drop.song.c[0].by, -1);
   w.drop.song = song(); at(w.f[0], .1, 0, 1.57); at(w.f[1], 5, 0); run(w, 2); assert.equal(w.drop.song.c[0].by, 0); at(w.f[1], 1.2, 0, -1.57); run(w, 14, i => [{}, { atk: i === 0 }]); assert.notEqual(w.drop.song.c[0].by, 0);
 });
+test('พลังเหลือเป็นเศษ: ระฆังครอบอยู่โดนตีไม่น็อก ไม่เติมพลังให้ และกินหลอดตามตารางความยาวยก', () => {
+  const B = bite({ f: [0, 0] }); for (const [hp, left] of [.5, 1, 1.5, 2, 3.5, 40].map(a => [a, a - Math.min(3, Math.floor(Math.max(0, a - 1) / B)) * B])) { const w = mk(); w.f[1].hp = hp; w.drop.fx = [fxOf('bell', 1, 100)]; at(w.f[0], 0, 0, Math.PI / 2); at(w.f[1], 1.1, 0); const ev = run(w, 12, i => [{ atk: i === 0 }]); assert.equal(has(ev, 'dropbong').length, 1); assert.equal(w.f[1].hp, left); assert.ok(left <= hp && left >= Math.min(1, hp)); }
+});
 test('ของที่เก็บได้น็อกใครไม่ได้ และเบากว่าท่าหนักของตัวเอง', () => {
   for (const m of Object.values(DROP_MOVES)) assert.ok(m.dmg <= 8 && (m.stun || 0) <= 60, m.name); const w = mk(); w.f[1].hp = 2; w.drop.fx = [fxOf('bell', 0, 100)]; at(w.f[0], 0, 0); at(w.f[1], 1, 0); const ev = run(w, 40, i => [{ atk: i === 0 }]); assert.ok(has(ev, 'hit').length); assert.equal(w.f[1].hp, 1);
 });
 test('ไม่มีของใหม่ตอนสนามแคบแล้ว และเวลากับจุดมาจากเลขประจำตาเท่านั้น', () => {
-  const go = (salt, seed) => { const w = createWorld({ items: ['umb', 'glove'], drops: true, salt, seed }), l = []; for (let t = 0; t < 6000; t++) { for (const f of w.f) f.hp = 100; step(w, [NONE, NONE]); for (const e of w.events) if (e.type === 'dropsoon') l.push([w.time, e.x, e.z, e.what, w.R]); } return l; }, a = go(5, 1), b = go(5, 99), c = go(6, 1); assert.deepEqual(a, b); assert.notDeepEqual(a, c); assert.ok(a.length >= 3 && a.every(q => q[4] > 5.4)); assert.equal(new Set(a.slice(0, 3).map(q => THINGS[q[3]].type)).size, 3, 'ครบสามแบบก่อนซ้ำ');
+  const go = (salt, seed) => { const w = createWorld({ items: ['umb', 'glove'], drops: true, salt, seed }), l = []; for (let t = 0; t < 6000; t++) { for (const f of w.f) f.hp = 100; step(w, [NONE, NONE]); for (const e of w.events) if (e.type === 'dropsoon') l.push([w.time, e.x, e.z, e.what, w.R]); } return l; }, a = go(5, 1), b = go(5, 99), c = go(6, 1); assert.deepEqual(a, b); assert.notDeepEqual(a, c); assert.ok(a.length >= 3 && a.every(q => q[4] > 5.4));
+});
+test('เก้าอี้ดนตรีตกเมื่อเหลืออย่างน้อยสามคน   ตัวต่อตัวมีแค่ระฆังกับซาลาเปา และทุกแบบมาครบก่อนซ้ำ', () => {
+  const kinds = (n, salt, gone = 0) => { const w = createWorld({ items: K.slice(0, n), drops: true, salt }), l = []; for (let t = 0; t < 4200; t++) { for (const f of w.f) { f.hp = 100; if (f.id >= n - gone) f.out = true; } step(w, w.f.map(() => NONE)); for (const e of w.events) if (e.type === 'dropsoon') l.push(e.what); } return l; };
+  for (let salt = 1; salt <= 12; salt++) {
+    const two = kinds(2, salt); assert.ok(two.length >= 3); assert.ok(!two.includes('chairs'), two.join()); assert.ok(two.every((k, i) => !i || k !== two[i - 1]), two.join());
+    for (const n of [3, 4]) assert.equal(new Set(kinds(n, salt).slice(0, 3)).size, 3, n + ' คน');
+    assert.ok(!kinds(4, salt, 2).includes('chairs'), 'ตะลุมบอนเหลือสองคนแล้ว');
+  }
 });
 test('ตกบนพื้นที่หายไปแล้ว = ลงกลางแทน', () => { const w = mk(); w.time = 9000; w.R = 2.4; w.drop.on = [thing('bell', 'warn', { x: 4, t: FALL - 2 })]; run(w, 3); assert.deepEqual([w.drop.on[0].st, w.drop.on[0].x], ['lie', 0]); });
 test('ของของแต่ละชิ้นจัดการลูกที่ปามาได้เอง: ร่มปัดระฆังกลับไปครอบคนปา', () => {

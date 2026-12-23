@@ -26,13 +26,13 @@ export const DROP_MOVES = {
   dr_c: { ...H, name: 'พื้นดีด', sub: 1, dmg: 5, push: 0, up: 6.2, react: 'launch' },
 };
 /* ---------- รายการของ: เพิ่มชิ้นใหม่ที่นี่กับรูปใน drops.view.js ---------- */
-// word = คำบนปุ่มตี   use = ท่าตอนยืน   fly = ปาแล้วเป็นลูกยิงท่าไหน   keep = ปาพลาดแล้วยังเก็บขึ้นมาปาต่อได้กี่ครั้ง
+// word = คำบนปุ่มตี   use = ท่าตอนยืน   fly = ปาแล้วเป็นลูกยิงท่าไหน   keep = ปาพลาดแล้วยังเก็บขึ้นมาปาต่อได้กี่ครั้ง   min = ตกเมื่อยังเหลืออย่างน้อยกี่คน
 export const THINGS = {
   bell: { name: 'ระฆังเดินได้', type: 'throw', word: 'ปา', use: 'dr_t', fly: 'dr_b', keep: 3 },
   bun: { name: 'ซาลาเปาพองลม', type: 'eat', word: 'กิน', use: 'dr_e', fly: 'dr_s' },
-  chairs: { name: 'เก้าอี้ดนตรี', type: 'use', word: 'เปิด', use: 'dr_m', fly: 'dr_s' },
+  chairs: { name: 'เก้าอี้ดนตรี', type: 'use', word: 'เปิด', use: 'dr_m', fly: 'dr_s', min: 3 },
 };
-const KEYS = Object.keys(THINGS), TYPES = [...new Set(KEYS.map(k => THINGS[k].type))];
+const KEYS = Object.keys(THINGS), alive = w => w.f.filter(f => !f.out);
 // tick: เตือนก่อนตก นอนได้ ถือได้ พักก่อนหยิบใหม่   เมตร: ระยะหยิบ ระยะหมัด
 export const FALL = 180, LIE = 480, HOLD = 300, REST = 20, REACH = 1.1, FIST = 1.7;
 export const PUFF = 270, LEAK = 60, FAT = 1.2, COVER = 150, SHAKE = 30, SPARE = 360, WAVE = 2.3, SONG = 240, SEAT = .8; // ซาลาเปา ระฆัง เก้าอี้
@@ -45,8 +45,7 @@ const dice = (w, i) => { let h = (w.drop.s * 31 + w.round * 977 + i * 7919) % 21
 export const freshDrop = s => ({ s: s % 2147483647, n: 0, on: [], fx: [], song: null });
 export const when = (w, n) => FIRST + n * EVERY + Math.floor(dice(w, n * 20) * JIT); // ชิ้นที่ n เริ่มเตือนตอนไหนของยก
 // วนแบบ ปา กิน ใช้ ให้ครบก่อนซ้ำ เริ่มที่แบบไหนแล้วแต่ยก
-const kindOf = (w, n) => { const a = Math.floor(dice(w, 9001) * TYPES.length), c = KEYS.filter(k => THINGS[k].type === TYPES[(a + n) % TYPES.length]); return c[Math.floor(dice(w, n * 20 + 1) * c.length)]; };
-const alive = w => w.f.filter(f => !f.out);
+const kindOf = (w, n) => { const all = KEYS.filter(k => (THINGS[k].min || 2) <= alive(w).length), T = [...new Set(all.map(k => THINGS[k].type))], a = Math.floor(dice(w, 9001) * T.length), c = all.filter(k => THINGS[k].type === T[(a + n) % T.length]); return c[Math.floor(dice(w, n * 20 + 1) * c.length)]; };
 // จุดตก: แปดจุดจากเลขสุ่ม เลือกจุดที่ทุกคนไกลเท่ากันที่สุด เอนไปทางคนที่พลังน้อยกว่านิดเดียว แล้วล็อก
 function spot(S, w, n) {
   const all = alive(w), avg = all.reduce((a, f) => a + f.hp, 0) / all.length; let best = null, bs = 1e9;
@@ -101,14 +100,14 @@ export function act(S, w, f, m) {
 }
 // มีหมัดกำลังจะโดน o   คืน true = ของที่ออกฤทธิ์อยู่รับไว้แล้ว
 export function meet(S, w, f, o, m, dx, dz, far) {
-  const at = { x: o.x - dx * .3, y: o.y + 1.1, z: o.z - dz * .3, dx, dz, id: f.id, to: o.id, move: m.id }, hurt = d => { if (!w.practice) o.hp -= d; o.comboDmg += d; f.dealt += d; }, back = v => { if (!far) { f.vx = -dx * v; f.vz = -dz * v; f.stop = Math.max(f.stop, 4); } };
+  const at = { x: o.x - dx * .3, y: o.y + 1.1, z: o.z - dz * .3, dx, dz, id: f.id, to: o.id, move: m.id }, hurt = d => { if (!w.practice) o.hp -= d * S.bite(w); o.comboDmg += d; f.dealt += d; }, back = v => { if (!far) { f.vx = -dx * v; f.vz = -dz * v; f.stop = Math.max(f.stop, 4); } };
   if (m.id === 'dr_b' && !has(w, o, 'bell') && !has(w, o, 'spare')) { // ระฆังครอบ: ตัวลงพื้น ของในมือหลุด
-    if (o.y > .3) return false; hurt(Math.min(m.dmg, o.hp - 1)); const g = held(w, o); if (g) spill(S, w, g, o); const p = puffed(w, o); if (p) drop(w, p); const b = w.drop.on.find(x => x.st === 'fly' && x.k === 'bell' && hyp(x.x - o.x, x.z - o.z) < 1.6); if (b) b.st = 'gone';
+    if (o.y > .3) return false; hurt(Math.min(m.dmg, S.spare(w, o))); const g = held(w, o); if (g) spill(S, w, g, o); const p = puffed(w, o); if (p) drop(w, p); const b = w.drop.on.find(x => x.st === 'fly' && x.k === 'bell' && hyp(x.x - o.x, x.z - o.z) < 1.6); if (b) b.st = 'gone';
     o.y = 0; o.vx = o.vz = o.vy = 0; S.set(o, 'hurt'); o.stun = m.stun; o.react = m.react; w.drop.fx.push({ k: 'bell', by: o.id, t: COVER, s: 0, hits: [] }); S.emit(w, 'dropcover', at); return true;
   }
-  const b = belled(w, o); if (b) { if (m.kind !== 'light') { unbell(S, w, b); return false; } const d = Math.min(3, o.hp - 1); hurt(d); if (b.s < 1 && b.s > -45) b.s = b.s < 0 ? b.s : SHAKE; back(11); S.emit(w, 'dropbong', { ...at, dmg: d }); return true; }
-  const p = puffed(w, o); if (!p) return false; const light = m.kind === 'light', d = Math.max(1, Math.round(m.dmg * (light ? .5 : 1))); if (o.hp - d <= 0) { drop(w, p); return false; }
-  hurt(d); S.gain(f, d * 1.7); S.gain(o, d * 1.2); if (light) { back(5); o.vx += dx * 1.5; o.vz += dz * 1.5; S.emit(w, 'dropboing', { ...at, dmg: d }); return true; }
+  const b = belled(w, o); if (b) { if (m.kind !== 'light') { unbell(S, w, b); return false; } const d = Math.min(3, S.spare(w, o)); hurt(d); if (b.s < 1 && b.s > -45) b.s = b.s < 0 ? b.s : SHAKE; back(11); S.emit(w, 'dropbong', { ...at, dmg: d }); return true; }
+  const p = puffed(w, o); if (!p) return false; const light = m.kind === 'light', d = Math.max(1, Math.round(m.dmg * (light ? .5 : 1))); if (o.hp - d * S.bite(w) <= 0) { drop(w, p); return false; }
+  hurt(d); S.gain(f, d * 1.7 * S.bite(w)); S.gain(o, d * 1.2 * S.bite(w)); if (light) { back(5); o.vx += dx * 1.5; o.vz += dz * 1.5; S.emit(w, 'dropboing', { ...at, dmg: d }); return true; }
   drop(w, p); if (o.y > .3) return false; o.stop = 7; if (!far) f.stop = Math.max(f.stop, 7); S.emit(w, 'dropburst', { ...at, dmg: d }); rocket(S, w, o); return true;
 }
 export const carry = (w, move) => { for (const o of w.drop.on) if (o.st === 'warn' || o.st === 'lie') move(o); for (const c of w.drop.song?.c || []) move(c); }; // พื้นขยับ ของที่อยู่บนพื้นไปด้วย

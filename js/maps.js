@@ -3,7 +3,7 @@
 //
 // พื้น = แผ่นหลายแผ่นเรียงกัน วางทับหรือเจาะทิ้งทีละแผ่นตามลำดับ   แผ่นมีสองทรง: สี่เหลี่ยมมุมมน (วงกลมคือแผ่นที่มุมมนเท่าครึ่งกว้าง) กับลิ่ม
 // ของทุกชิ้นคิดแบบเดิมได้: r = rad(w, x, z) เทียบกับ w.R   r > w.R = ไม่มีพื้น   r > w.R - 2 = ห่างขอบไม่ถึงสองเมตร   ในลานกลม rad คือระยะจากกลางสนามเหมือนเดิมทุกบิต
-import { DMath } from './dmath.js'; import { pizza } from './maps/pizza.js';
+import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { pizza } from './maps/pizza.js';
 const { sin, cos, min, max, abs, floor, PI } = DMath, HZ = 60, hyp = DMath.hypot, mix = (a, b, u) => a + (b - a) * u;
 /* ---------- แผ่น ----------
    more: cut = เจาะทิ้ง   flow [x, z] = สายพาน พาคนไปกี่เมตรต่อวินาที   hot 0-1 = กำลังจะหาย (ภาพใช้)   tone = สีที่ภาพใช้   w <= 0 = ตอนนี้ไม่มีแผ่นนี้ */
@@ -19,9 +19,9 @@ export const cut = b => ({ ...b, cut: 1 });
    ฉากที่มีกติกาของตัวเอง: start(q) = ความจำตอนเริ่มยก   tick(S, w, mem, strikes) -> ความจำใหม่ (ห้ามแก้ก้อนเดิม)   fits(mem) = หน้าตาถูกไหม (ข้อมูลจากเน็ต)   bot(c) -> true ถ้าตัดสินใจแทนแล้ว   taste(w, me, o, L) = บอตอยากสู้กับใคร เลขน้อย = น่าสู้
    key = ข้อความหรือฟังก์ชันที่เปลี่ยนเมื่อกติกาของฉากเปลี่ยน ใช้จับคู่เครื่อง (ไม่ใส่ = ตัวหนังสือของ tick)   say = บอกกติกาหนึ่งบรรทัดก่อนเริ่มยก   ภาพของฉาก: js/maps/views.js */
 export const MAPS = {
-  ring: { name: 'ลานกลม', seats: [2, 4], open: 1, round: 1, close: [45 * HZ, 35 * HZ], R: q => 8.6 + (2.4 - 8.6) * q.u },
+  ring: { name: 'ลานกลม', seats: [2, 4], open: 1, round: 1, close: CLOSE, R: q => 8.6 + (2.4 - 8.6) * q.u },
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
-  wide: { name: 'ลานกว้าง', seats: [4, 8], close: [26 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
+  wide: { name: 'ลานกว้าง', seats: [4, 8], close: [35 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
   pizza: pizza({ disc, wedge, cut, M: DMath }),
 };
@@ -30,17 +30,17 @@ export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).r
 
 /* ---------- เวลา ---------- */
 export const clock = w => w.practice ? w.phase === 'fight' ? w.pt : 0 : w.time; // ในห้องซ้อม พื้นขยับได้แต่ไม่แคบลง
-export const closing = w => mapOf(w).close;
-const shut = (m, time) => time > m.close[0] ? min(1, (time - m.close[0]) / m.close[1]) : 0;
+export const closing = w => w.law ? ROOM.close : mapOf(w).close;
+const shut = (w, time) => { const [from, long] = closing(w); return time > from ? min(1, (time - from) / long) : 0; };
 const diceOf = (salt, round) => i => { let h = abs((salt * 31 + round * 977 + i * 7919) % 2147483647); for (let k = 0; k < 4; k++) h = (h * 48271 + 11) % 2147483647; return h / 2147483647; };
-const ask = (w, t = clock(w), time = w.time) => ({ t, u: shut(mapOf(w), time), n: w.f.length, mem: w.mem, dice: diceOf(w.salt, w.round) });
+const ask = (w, t = clock(w), time = w.time) => ({ t, u: shut(w, time), n: w.f.length, mem: w.mem, dice: diceOf(w.salt, w.round) });
 export const radius = w => mapOf(w).R(ask(w)), memory = w => mapOf(w).start?.(ask(w, 0, 0)) ?? null;
 // พื้นตอน tick ที่ t (เป็นเศษได้)   time = เวลาที่ใช้คิดว่าแคบแค่ไหน
 export function groundAt(w, t, time) { const m = mapOf(w), q = ask(w, t, time); return m.round ? [disc(0, 0, m.R(q))] : m.land(q); }
 let memo = []; // จำสองคำตอบล่าสุดไว้เพื่อความเร็วเท่านั้น คำถามเดิมได้คำตอบเดิมเสมอ   ความจำของฉากเทียบว่าเป็นก้อนเดียวกันไหม จึงห้ามแก้ก้อนเดิม
 export function ground(w) {
-  const t = clock(w), def = mapOf(w), n = w.f.length; for (const q of memo) if (q.def === def && q.t === t && q.time === w.time && q.mem === w.mem && q.n === n && q.salt === w.salt && q.round === w.round) return q.g;
-  const g = groundAt(w, t, w.time); memo = [{ def, t, time: w.time, mem: w.mem, n, salt: w.salt, round: w.round, g }, ...memo.slice(0, 1)]; return g;
+  const t = clock(w), def = mapOf(w), n = w.f.length; for (const q of memo) if (q.def === def && q.t === t && q.time === w.time && q.mem === w.mem && q.n === n && q.salt === w.salt && q.round === w.round && q.law === !w.law) return q.g;
+  const g = groundAt(w, t, w.time); memo = [{ def, t, time: w.time, mem: w.mem, n, salt: w.salt, round: w.round, law: !w.law, g }, ...memo.slice(0, 1)]; return g;
 }
 
 /* ---------- ระยะถึงขอบ ---------- */

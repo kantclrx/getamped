@@ -4,8 +4,8 @@ import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } 
 export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
+import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
-export const SHRINK_AT = 45 * HZ, SHRINK_FOR = 35 * HZ, SMALL = 2.4;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
 const BUFFER = 11, GRAV = 24, MAX_COMBO = 4;
 const ticks = ms => Math.max(1, Math.round(ms * HZ / 1000));
@@ -107,7 +107,7 @@ function laws(w) {
 }
 // แรงจากสนาม ไม่ใช่จากใคร
 function zap(w, f, dmg, dx, dz) {
-  if (!has(w, 'sumo')) f.hp = Math.max(0, f.hp - Math.round(dmg * (has(w, 'glass') ? 2 : 1))); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 2]);
+  if (!has(w, 'sumo')) f.hp = Math.max(0, f.hp - Math.round(dmg * (has(w, 'glass') ? 2 : 1)) * bite(w)); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 2]);
   f.vx = dx * 5; f.vz = dz * 5; f.vy = 7.5; f.y = Math.max(f.y, .1); f.react = 'launch'; f.bounce = 0; f.landed = false; f.face = Math.atan2(-dx, -dz); set(f, 'air'); f.stop = stop;
   emit(w, 'hit', { x: f.x, y: 1, z: f.z, dx, dz, id: -1, to: f.id, move: 'jab', lv: ko ? 4 : 2, ko, dmg, combo: 1, react: 'launch', up: 7, stop, zone: 1 });
 }
@@ -409,13 +409,13 @@ function land(w, f, o, m, dx, dz, far) {
   const broke = o.st === 'guard' && front;
   o.combo++; const cap = o.combo >= MAX_COMBO;
   let dmg = Math.max(1, Math.round(m.dmg * (broke ? .6 : 1) * Math.max(.5, 1.1 - o.combo * .1) * (has(w, 'glass') ? 2.2 : 1)));
-  if (m.thing) dmg = Math.min(dmg, Math.max(0, o.hp - 1)); // ของที่เก็บได้น็อกใครไม่ได้ ต้องปิดเอง
-  if (!w.practice && !has(w, 'sumo')) o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg; f.dealt += dmg;
-  gain(f, dmg * 1.7); gain(o, dmg * 1.2);
+  if (m.thing) dmg = Math.min(dmg, spare(w, o)); // ของที่เก็บได้น็อกใครไม่ได้ ต้องปิดเอง
+  if (!w.practice && !has(w, 'sumo')) o.hp = Math.max(0, o.hp - dmg * bite(w)); o.comboDmg += dmg; f.dealt += dmg;
+  gain(f, dmg * 1.7 * bite(w)); gain(o, dmg * 1.2 * bite(w)); // อัลติเต็มตามหลอดที่หายไป
   const ko = o.hp <= 0, lv = ko ? 4 : m.lv, stop = ticks(STOP_MS[lv]); if (!far) f.stop = Math.max(f.stop, stop); o.stop = stop; o.landed = false;
   const air = o.y > .1 || o.st === 'air';
   // ยิ่งเจ็บยิ่งปลิวไกล: ต้นยกจึงไม่ตกฉากง่าย ปลายยกโดนทีเดียวอาจร่วง
-  let up = m.up || 0, push = m.push * (m.up ? .5 + .55 * (1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
+  let up = m.up || 0, push = m.push * (m.up ? fly(w, 1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
   if (has(w, 'sumo') && push > 1) push = Math.min(15, push * (up ? 1.75 : 1.5)); // ตีไม่เจ็บแต่ปลิวไกล
   o.face = Math.atan2(-dx, -dz); o.vx = dx * push; o.vz = dz * push; o.react = m.react;
   if (up) { set(o, 'air'); o.vy = up; o.y = Math.max(o.y, .05); o.bounce = 0; }
@@ -428,6 +428,8 @@ function land(w, f, o, m, dx, dz, far) {
   if (m.kit) KITS[m.kit].hit?.(S, w, f, o, m, { ko, lv, dmg, far: !!far, broke }); KIT(o)?.hurt?.(S, w, o, f, m, { ko, lv, dmg });
   if (m.swap && !ko) { swap(w, f, o); f.face = dirTo(f, o); o.face = dirTo(o, f); }
 }
+const cost = (w, f, n) => { if (!w.practice) f.hp = Math.max(Math.min(1, f.hp), f.hp - n * bite(w)); }; // เจ็บแต่ไม่น็อก เช่นของตัวเองย้อนใส่
+const spare = (w, o) => Math.floor(Math.max(0, o.hp - 1) / bite(w)); // โดนได้อีกกี่แต้ม (เลขในตารางท่า) ให้เหลือพลังอย่างน้อย 1
 const gain = (f, v) => { f.ult = Math.min(100, f.ult + v); };
 function swap(w, a, b) {
   emit(w, 'swap', { a: a.id, b: b.id, ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z });
@@ -513,7 +515,7 @@ function zones(w) {
       // ดูดเข้าและเหวี่ยงวน วิ่งหนีออกได้ แต่เดินหนีไม่พ้น   คนปล่อยก็โดนดูดและปลิวด้วย แต่เจ็บแค่ 4 และพายุตัวเองไม่ทำให้น็อก (ตกฉากยังตกได้)
       f.x += (-X / r * p) + (-Z / r) * p * .55; f.z += (-Z / r * p) + ((f.x - s.x) / r) * p * .55;
       if (r < 1.1 && f.stormT === 0 && f.st !== 'air' && s.t > 20) {
-        const a = Math.atan2(f.x - s.x, f.z - s.z) + 1.2; f.stormT = 90; f.combo = 0; const own = f.id === s.by, dmg = own ? 4 : 10; if (!w.practice) f.hp = Math.max(own ? Math.min(1, f.hp) : 0, f.hp - dmg); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 3]);
+        const a = Math.atan2(f.x - s.x, f.z - s.z) + 1.2; f.stormT = 90; f.combo = 0; const own = f.id === s.by, dmg = own ? 4 : 10; if (!w.practice) f.hp = Math.max(own ? Math.min(1, f.hp) : 0, f.hp - dmg * bite(w)); const ko = f.hp <= 0, stop = ticks(STOP_MS[ko ? 4 : 3]);
         f.vx = Math.sin(a) * 6; f.vz = Math.cos(a) * 6; f.vy = 9.5; f.y = .1; f.react = 'launch'; f.bounce = 0; f.landed = false; set(f, 'air'); f.stop = stop;
         emit(w, 'hit', { x: f.x, y: 1.1, z: f.z, dx: Math.sin(a), dz: Math.cos(a), id: s.by, to: f.id, move: 'uu', lv: ko ? 4 : 3, ko, dmg, combo: 1, react: 'launch', up: 9, stop, zone: 1 });
       }
@@ -582,7 +584,7 @@ function stamp(w, f, o, len, hot = 0) { const [x, z] = inside(w, o.x, o.z, .4); 
 function toShade(w, f, o) { const s = o.shade, [x, z] = inside(w, s.x, s.z, .4); emit(w, 'pull', { id: f.id, to: o.id, x: o.x, y: o.y, z: o.z, x2: x, z2: z, hot: s.hot }); o.x = x; o.z = z; o.vx = o.vz = 0; o.serial++; o.shade = null; }
 function pull(w, f, o) {
   if (['fall', 'ledge', 'climb', 'rise', 'down'].includes(o.st)) { emit(w, 'click', { id: f.id }); return; }
-  toShade(w, f, o); if (o.st !== 'guard' && o.y < 1.6 && o.st !== 'air') { o.y = 0; o.vy = 0; o.landed = false; set(o, 'hurt'); o.stun = 32; o.react = 'spin'; f.hits.push(o.id); if (!w.practice) o.hp = Math.max(1, o.hp - MOVES.ch.dmg); f.dealt += MOVES.ch.dmg; } f.face = dirTo(f, o);
+  toShade(w, f, o); if (o.st !== 'guard' && o.y < 1.6 && o.st !== 'air') { o.y = 0; o.vy = 0; o.landed = false; set(o, 'hurt'); o.stun = 32; o.react = 'spin'; f.hits.push(o.id); cost(w, o, MOVES.ch.dmg); f.dealt += MOVES.ch.dmg; } f.face = dirTo(f, o);
 }
 function flash(w, f, m, fx, fz) {
   if (!f.film) return; f.film--; const F = m.flash; emit(w, 'flash', { id: f.id, x: f.x, z: f.z, dx: fx, dz: fz }); f.vx = -fx * 2; f.vz = -fz * 2;
@@ -651,4 +653,4 @@ function touchHit(w, f, o, m, x, z, dx, dz) {
 const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.(S, w, o, x, z)), flying = (w, f) => KIT(f)?.flying?.(f) || [];
 // ใครเพิ่งตีโดนของในฉากที่ x z รัศมี r   ให้ผลครั้งเดียวต่อท่า   ใช้กับ strikes ที่ tick ของฉากได้มา
 const struck = (strikes, x, z, r = .5) => strikes.find(f => { const m = MOVES[f.move]; if (f.st !== 'atk' || !m.reach || f.t !== m.from) return false; const dx = x - f.x, dz = z - f.z, s = Math.sin(f.face), c = Math.cos(f.face), a = dx * s + dz * c; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || a > -.1 && Math.abs(dx * c - dz * s) < m.side + r * .4); }) || null;
-const S = { struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
+const S = { bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
