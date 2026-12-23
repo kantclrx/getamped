@@ -15,7 +15,7 @@ function names(s) {
   return L.join('\n');
 }
 // ที่ยังเหลือ: ระยะจาก 0,0 (สองช่องเป็น x กับ z ของสิ่งเดียวกัน) หรือหารด้วย r เพื่อหาทิศเข้ากลาง
-const BAD = [[/(?:S\.hyp|Math_?\.hypot|\bhyp)\(([\w.]*?)x, \1z\)(?=\s*[<>-]=?\s*(?:c\.|V\.)?w\.R)/, 'ระยะจากกลางสนามเทียบกับ w.R'], [/me\.[xz] \/ (?:c\.)?(?:r\b|\(r \|\| 1\))/, 'ทิศเข้ากลางสนาม'], [/w\.R [+-] [\d.]+\) \/ /, 'ย้ายไปที่ขอบแบบวงกลม'], [/\.x \/ \w+ \* \((?:c\.|V\.)?w\.R/, 'ย้ายไปที่ขอบแบบวงกลม'], [/me\.x \/ e\b/, 'ทิศเข้ากลางสนาม']];
+const BAD = [[/\b(\w+) = (?:S\.hyp|Math_?\.hypot|\bhyp)\([^()-]*x\b[^()-]*z\b[^()-]*\)(?=[^\n]*\b\1 [<>]=? (?:c\.|V\.)?w\.R)/, 'ระยะจากกลางสนามที่เอาไปเทียบกับ w.R'], [/(?:S\.hyp|Math_?\.hypot|\bhyp)\(([\w.]*?)x, \1z\)(?=\s*[<>-]=?\s*(?:c\.|V\.)?w\.R)/, 'ระยะจากกลางสนามเทียบกับ w.R'], [/me\.[xz] \/ (?:c\.)?(?:r\b|\(r \|\| 1\))/, 'ทิศเข้ากลางสนาม'], [/w\.R [+-] [\d.]+\) \/ /, 'ย้ายไปที่ขอบแบบวงกลม'], [/\.x \/ \w+ \* \((?:c\.|V\.)?w\.R/, 'ย้ายไปที่ขอบแบบวงกลม'], [/me\.x \/ e\b/, 'ทิศเข้ากลางสนาม']];
 export function scan() { const out = []; for (const f of FILES) readFileSync(ROOT + f, 'utf8').split('\n').forEach((l, i) => { if (/\/\/ ลานกลมเท่านั้น/.test(l)) return; for (const [re, why] of BAD) { const m = l.match(re); if (m) out.push(`${f}:${i + 1} ${why}: ${l.slice(Math.max(0, m.index - 20), m.index + 60)}`); } }); return out; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'fix') for (const f of FILES) {
