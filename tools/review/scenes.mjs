@@ -5,7 +5,7 @@ export const FAMILY = { sz: 'st', cx: 'cd', cu2: 'cu', sb: 'su', sB: 'su', clock
   ...Object.fromEntries(['flip_f1', 'flip_f2', 'flip_f3', 'flip_f4', 'flip_t'].map(m => [m, ['flip_s', 'flip_h', 'flip_r', 'flip_v', 'flip_c']])), flip_f5: 'flip_u', flip_f6: 'flip_u',
   hero_b1: ['hero_s', 'hero_h', 'hero_r', 'hero_v', 'hero_x'], hero_b3: ['hero_s', 'hero_h'], ...Object.fromEntries([1, 2, 3].map(n => ['hero_n' + n, ['hero_x', 'hero_r', 'hero_v']])), hero_uk: 'hero_u', hero_uf: 'hero_u',
   hook_sb: ['hook_s', 'hook_h'], hook_sm: ['hook_s', 'hook_h'], hook_yb: 'hook_y', hook_wf: 'hook_w', hook_lb: 'hook_l', hook_ub: 'hook_u', hook_uf: 'hook_u',
-  pan_t: 'pan_t', pan_b: 'pan_b', pan_c: 'pan_t', pan_f: 'pan_t', pan_w: 'pan_t', pan_slip: 'pan_e', pan_ow: ['pan_b', 'pan_h', 'pan_1'], pan_u1: 'pan_u', pan_u2: 'pan_u' };
+  pan_t: 'pan_t', pan_b: 'pan_b', pan_c: 'pan_t', pan_f: 'pan_t', pan_w: 'pan_t', pan_slip: 'pan_e', pan_p: 'pan_e', pan_ow: ['pan_b', 'pan_h', 'pan_1'], pan_u1: 'pan_u', pan_u2: 'pan_u' };
 export const CAUGHT = ['flip_f4', 'flip_f5']; // ของคนอื่นที่แค่กดกันก็รับแล้วส่งกลับได้ ไม่ใช่ผลงานของท่าไหน
 
 // ท่าปลอมที่รู้คำตอบล่วงหน้า ไว้ตรวจตัวเครื่องมือ ใส่ในหน่วยความจำเท่านั้น ไม่แตะไฟล์เกม
@@ -37,6 +37,7 @@ const parry = s => (i, f, o) => { const m = MOVES[o.move]; return lost(f) || i >
 const chained = (f, o, w) => Object.assign(f.k, { on: 1, t: 420, len: 3, age: w.tick, jk: 20, sl: 0 }), outward = o => { const r = Math.hypot(o.x, o.z) || 1; return { x: o.x / r, z: o.z / r }; };
 const biteAt = past => (f, o) => { const d = dist(f, o); Object.assign(f.k, { on: 2, t: 95, x: o.x + (o.x - f.x) / d * past, z: o.z + (o.z - f.z) / d * past }); f.k.len = Math.max(3, dist(f, f.k)); };
 const swingOut = (i, f, o, w, m) => { if (lost(f) || i > 130) return null; if (i < 3) return { skill: true, skillHeld: true }; const s = f.k.sp; if (!s) return m.s ? null : f.st === 'atk' ? { skillHeld: true } : null; m.s = 1; const x = Math.sin(s.a) * s.dir, z = Math.cos(s.a) * s.dir, R = Math.hypot(o.x, o.z) || 1; return { skillHeld: !(s.t > 14 && (o.x * z - o.z * x) / R > .5) }; };
+const dropAndFan = (i, f, o, w, m) => { if (lost(f) || i > 150) return null; if (i < 3) return { skill: true }; const p = f.k.p[0]; if (f.st === 'atk' && f.move === 'pan_e') return {}; if (!p) return m.h ? null : {}; if (p[3]) return f.st === 'atk' ? { skillHeld: false } : null; if (f.st === 'atk') return { skillHeld: true }; const go = dist({ x: p[0], z: p[1] }, o) < 1.2 && (o.st === 'rise' || !['down', 'air'].includes(o.st)); return go || i > 100 ? (m.h = 1, { skill: true, skillHeld: true }) : {}; }; // ตอกไข่ไว้ รอเขาเริ่มลุก แล้วกดค้างให้ไฟถึงคราบไข่
 const egg = n => f => { f.k.t = n; }, RAWEGG = 10, GOLDEGG = 90, BLACKEGG = 170;
 const catchIt = (i, f, o) => { if (f.move !== 'pan_c' || f.st !== 'atk') return f.st === 'atk' ? {} : null; const T = (o.vy + Math.sqrt(Math.max(0, o.vy * o.vy + 48 * o.y))) / 24, x = o.x + o.vx * T * .7 - f.x, z = o.z + o.vz * T * .7 - f.z, l = Math.hypot(x, z); return { ...(l > .25 ? { x: x / Math.max(1, l), z: z / Math.max(1, l) } : {}), atk: o.vy < 0 && o.y < 1.7 && l < 1.3 && !f.buf.atk }; }; // เล็งเหมือนคนที่จับจังหวะได้ดี
 export const SCENES = [
@@ -165,6 +166,8 @@ export const SCENES = [
   { item: 'hook', move: 'hook_u', ult: 1, len: 540, far: 2, text: 'เขาล้มอยู่ เรียกป้าใหญ่ตอนกำลังลุก', set: lie, play: tapAfter({ ult: true }, (i, f) => f.st === 'atk' ? {} : null) },
   { item: 'pan', move: 'pan_e', far: 4, text: 'ไข่ดิบ เขาวิ่งเข้ามา ตอกไข่ขวางทาง', set: both2(egg(RAWEGG), (f, o) => { o.st = 'run'; o.vx = (f.x - o.x) * 1.4; o.vz = (f.z - o.z) * 1.4; }), play: tapAfter({ skill: true }) },
   { item: 'pan', move: 'pan_e', far: 2, text: 'ไข่ดิบ เขาเพิ่งพลาดอยู่ตรงหน้า ตอกไข่ใส่เท้า', set: both2(egg(RAWEGG), stun(40)), play: tapAfter({ skill: true }) },
+  { item: 'pan', move: 'pan_e', far: 2, text: 'ไข่ดิบ เขาล้มอยู่ ตอกไข่ใต้ตัวเขา แล้วเร่งไฟให้เด้งตอนลุก', set: both2(egg(RAWEGG), lie), play: dropAndFan },
+  { item: 'pan', move: 'pan_e', far: 2, text: 'ไข่ดิบ เขาเพิ่งพลาดอยู่ตรงหน้า ตอกไข่ใส่เท้า แล้วเร่งไฟให้เด้งต่อ', set: both2(egg(RAWEGG), stun(40)), play: dropAndFan },
   { item: 'pan', move: 'pan_t', far: 1.8, text: 'ไข่สุกพอดี เขาเพิ่งพลาด ตักโยนแล้ววิ่งไปรับ', set: both2(egg(GOLDEGG), stun(40)), play: tapAfter({ skill: true }, catchIt) },
   { item: 'pan', move: 'pan_t', far: 1.8, text: 'ไข่สุกพอดี เขายืนกันอยู่ ตักโยนแล้ววิ่งไปรับ', set: both2(egg(GOLDEGG), guarding), play: tapAfter({ skill: true }, catchIt) },
   { item: 'pan', move: 'pan_t', far: 1.8, text: 'ไข่สุกพอดี เขาเพิ่งพลาด ตักโยนแล้วยืนเฉยไม่รับ', set: both2(egg(GOLDEGG), stun(40)), play: tapAfter({ skill: true }) },

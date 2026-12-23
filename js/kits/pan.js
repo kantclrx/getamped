@@ -1,21 +1,22 @@
 // กระทะเพลิง: ผนึกเฮียฉ่า เจ้าของร้านตามสั่งที่เป็นอสูรไฟไว้ข้างใน   ไข่ในกระทะสุกเองไม่หยุด ดิบ -> สุกพอดี -> ไหม้ -> ลวกมือ แล้ววนใหม่
-// กฎเดียวของชิ้นนี้: เสิร์ฟตอนไหนได้ผลตอนนั้น   ดิบ = พื้นลื่น   สุกพอดี = ตักเขาโยนแล้ววิ่งไปรับ   ไหม้ = แรงสุดแต่เราลวกมือ
+// กฎเดียวของชิ้นนี้: เสิร์ฟตอนไหนได้ผลตอนนั้น   ดิบ = คราบไข่บนพื้น ลื่น และโดนไฟแล้วสุกเด้งใส่คนที่ยืนทับ   สุกพอดี = ตักเขาโยนแล้ววิ่งไปรับ   ไหม้ = แรงสุดแต่เราลวกมือ
 export const RAW = 72, GOLD = 84, BURN = 84, END = RAW + GOLD + BURN, FAN = 2; // สุกช่วงละกี่ tick / เร่งไฟเร็วขึ้นอีกกี่เท่า
 export const WET = 330, SLICK = .85, CATCH = 1.2, LOW = 1.1, SOON = 1.95, POT = 2.1, DROP = 46, NOSE = 260, STEP = 34; // คราบไข่อยู่นานเท่าไร กว้างแค่ไหน / รัศมีรับ / รับได้ต่ำกว่านี้ / กดก่อนนี้คือเร็วไป / กระทะยักษ์ / ไข่ยักษ์ตกหลังโยนกี่ tick / จามแล้วจมูกชินนานเท่าไร / กดเหยียบก่อนถึงกระทะได้นานสุด
 export const stage = k => k.t < RAW ? 0 : k.t < RAW + GOLD ? 1 : 2;
+export const SIZZ = 34, POP = 1.25, HEAT = { pan_h: 2.4, pan_3: 1.9, pan_t: 2.2, pan_b: 2.9, pan_d: 1.6, pan_r: 1.8 }; // คราบไข่โดนไฟแล้วอีกกี่ tick เด้ง / เด้งกว้างแค่ไหน / ท่าไหนไฟถึงคราบไกลแค่ไหน (ต้องเป็นกระทะร้อน ไข่สุกหรือไหม้ ยกเว้นเร่งไฟ)
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const SERVE = ['pan_e', 'pan_t', 'pan_b'], TUNED = { pan_3: 1, pan_d: 1, pan_r: 1, pan_j: 1, pan_g2: 1 }, FLIP = { pan_3: 1, pan_r: 1, pan_j: 1 }; // TUNED = ผลเปลี่ยนตามไข่  FLIP = โดนแล้วไข่พลิกเริ่มใหม่
 
 const flip = (S, w, f, how) => { f.k.t = 0; S.emit(w, 'pan.flip', { id: f.id, how }); };
 const ouch = (S, w, f) => { const k = f.k; k.o = 0; k.t = 0; k.by = -1; S.start(w, f, 'pan_ow', S.NONE); if (!w.practice) f.hp = S.Math.max(1, f.hp - 2); S.emit(w, 'pan.ouch', { id: f.id, x: f.x, z: f.z }); };
 // ไข่ดิบแตกบนพื้น วางได้สองแผ่น
-function splat(S, w, f, x, z) { const k = f.k, [px, pz] = S.inside(w, x, z, .5); if (k.p.length > 1) k.p.shift(); k.p.push([px, pz, 0]); S.emit(w, 'pan.splat', { id: f.id, x: px, z: pz }); return [px, pz]; }
+function splat(S, w, f, x, z) { const k = f.k, [px, pz] = S.inside(w, x, z, .5); if (k.p.length > 1) k.p.shift(); k.p.push([px, pz, 0, 0]); S.emit(w, 'pan.splat', { id: f.id, x: px, z: pz }); return [px, pz]; }
 const who = (w, id) => w.f.find(o => o.id === id && !o.out); // จำคนด้วยเลขประจำตัว คนอื่นเข้ามาใกล้กว่าก็ไม่สลับเป้า
 const still = u => { u.drag(.75); u.move(); u.clampEdge(); };
 
 const PAN = {
   id: 'pan',
-  item: { name: 'กระทะเพลิง', style: 'สายโยนรับ', range: 'ใกล้', quirk: 'ไข่สุกเองไม่หยุด ดิบทำพื้นลื่น สุกพอดีโยนเขาแล้ววิ่งไปรับ ไหม้แรงสุดแต่ลวกมือเรา',
+  item: { name: 'กระทะเพลิง', style: 'สายโยนรับ', range: 'ใกล้', quirk: 'ไข่สุกเองไม่หยุด ดิบทำพื้นลื่น โดนไฟแล้วเด้ง สุกพอดีโยนเขาแล้ววิ่งไปรับ ไหม้แรงสุดแต่ลวกมือเรา',
     slots: { atk: 'pan_1', skill: 'pan_e', hold: 'pan_h', dash: 'pan_d', rskill: 'pan_r', jatk: 'pan_j', jskill: 'pan_v', gatk: 'pan_g', gskill: 'pan_k', ult: 'pan_u' } },
   weak: [
     { text: 'ไข่ดำควันโขมงเมื่อไรรีบตี ไฟลุกใส่มือเจ้าของเอง' },
@@ -27,7 +28,7 @@ const PAN = {
     pan_2: light({ name: 'โป๊กกลับ', from: 8, to: 10, next: 16, len: 32, dmg: 5, reach: 1.32, side: .8, step: 3.2, push: 2.6, stun: 25, react: 'headR', chain: 'pan_3' }),
     pan_3: light({ name: 'ตบเสิร์ฟ', from: 11, to: 14, next: 24, len: 46, dmg: 6, lv: 2, reach: 1.5, side: .9, step: 3.6, push: 5, up: 5.4, react: 'launch' }),
     // ---------- ปุ่มสกิล: ท่าเปลี่ยนตามไข่ ----------
-    pan_e: { skill: 1, name: 'ตอกไข่ลงพื้น', from: 17, to: 17, next: 99, len: 36, dmg: 5, push: 3, up: 3.6, react: 'launch', hold: 'pan_h', quiet: 1 },
+    pan_e: { skill: 1, name: 'ตอกไข่ลงพื้น', from: 17, to: 17, next: 99, len: 36, dmg: 9, push: 3, up: 3.6, react: 'launch', hold: 'pan_h', quiet: 1 },
     pan_t: heavy({ name: 'ตักโยน', from: 18, to: 21, next: 99, len: 46, dmg: 6, reach: 1.76, side: .92, step: 6.4, push: .8, up: 11.2, react: 'launch', hold: 'pan_h', quiet: 1 }),
     pan_b: heavy({ name: 'ผัดไฟแดง', lv: 3, from: 20, to: 24, next: 99, len: 40, dmg: 16, shape: 'cone', reach: 2.8, ang: .8, push: 9.5, up: 5.2, react: 'blast', hold: 'pan_h', quiet: 1 }),
     pan_h: heavy({ name: 'เร่งไฟ', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
@@ -47,11 +48,12 @@ const PAN = {
     pan_k2: heavy({ name: 'รับแล้วโยน', lv: 2, from: 9, to: 12, next: 99, len: 40, dmg: 4, reach: 1.6, side: .9, step: 6, push: .8, up: 11.2, react: 'launch' }),
     pan_ow: heavy({ name: 'ร้อนๆๆ!', from: 199, to: 199, next: 199, len: 40, dmg: 0, quiet: 1, notrail: 1 }),
     pan_slip: light({ name: 'ลื่นไข่', dmg: 3, push: 5.5, up: 4.2, react: 'launch' }),
+    pan_p: light({ name: 'ไข่เด้ง', lv: 2, dmg: 6, push: .8, up: 10.4, react: 'launch' }), // คราบไข่บนพื้นโดนไฟจนสุก เดินออก โดด หรือยกการ์ดก็รอด   ถ้าเรายังเร่งไฟอยู่ตอนเด้ง วิ่งไปรับต่อได้
     pan_u: { skill: 1, aim: 1, name: 'เพิ่มไข่สิบบาท', lv: 3, from: 30, to: 30, next: 199, len: 96, dmg: 0, ult: 1, inv: [30, 40] },
     pan_u1: heavy({ name: 'ขึ้นกระทะยักษ์', lv: 2, dmg: 6, push: .6, up: 11, react: 'launch' }),
     pan_u2: heavy({ name: 'ไข่ดาวยักษ์', lv: 3, dmg: 16, push: 7, up: 6.5, react: 'blast' }),
   },
-  // t = ไข่สุกไปแค่ไหน  o = จะลวกมือตอนจบท่า  p = คราบไข่บนพื้น [x, z, เวลา]  by = เลขของคนที่อยู่ในกระทะเรา (-1 = ไม่มี)  d = ก้านชี้ทางไหน (9 = ไม่ชี้)  n m j = คนลอยกดตีไปกี่ครั้ง กี่ tick มาแล้ว กับค่าปุ่มก่อนหน้า
+  // t = ไข่สุกไปแค่ไหน  o = จะลวกมือตอนจบท่า  p = คราบไข่บนพื้น [x, z, เวลา, โดนไฟมากี่ tick]  by = เลขของคนที่อยู่ในกระทะเรา (-1 = ไม่มี)  d = ก้านชี้ทางไหน (9 = ไม่ชี้)  n m j = คนลอยกดตีไปกี่ครั้ง กี่ tick มาแล้ว กับค่าปุ่มก่อนหน้า
   // v = โปรยพริกไปแล้วในรอบกระโดดนี้  y = เขายังจมูกชินอยู่อีกกี่ tick  s = เสิร์ฟตอนสุกระดับไหน  g = ไข่ยักษ์: ของใคร อีกกี่ tick ตกตรงไหน
   state: () => ({ t: 0, o: 0, p: [], by: -1, d: 9, n: 0, m: 0, j: 0, v: 0, y: 0, s: 0, g: { by: -1, t: 0, x: 0, z: 0 } }),
   pick(S, w, f, id) { if (id === 'pan_v' && f.k.v) return 'pan_j'; if (id === 'pan_e') return SERVE[stage(f.k)]; },
@@ -98,9 +100,13 @@ const PAN = {
     if (w.phase === 'fight' && !f.stop && (free || f.st === 'jump' || at && f.move !== 'pan_ow' && f.move !== 'pan_u' && !(f.move === 'pan_c')) && !k.o) { const s = stage(k); k.t++; if (stage(k) !== s) S.emit(w, 'pan.cook', { id: f.id, n: stage(k) }); }
     if (!at && f.y <= 0) k.v = 0; if (k.y > 0) k.y--; if (!at) { k.o = 0; if (f.st !== 'atk') k.by = -1; }
     if (k.t >= END) { k.t = END; if (free || at && f.move === 'pan_h') ouch(S, w, f); }
-    for (const p of k.p) p[2]++; k.p = k.p.filter(p => p[2] < WET && S.hyp(p[0], p[1]) < w.R);
+    // ไฟหรือกระทะร้อนถึงคราบไข่: ฉ่าเตือนก่อน แล้วเด้ง
+    const mv = at && S.MOVES[f.move], fire = !mv || f.stop ? 0 : f.move === 'pan_h' ? (f.t > 6 ? HEAT.pan_h : 0) : k.s > 0 && f.t >= mv.from && f.t <= mv.to ? HEAT[f.move] || 0 : 0;
+    for (const p of k.p) { p[2]++; if (p[3]) p[3]++; else if (p[2] > 8 && S.hyp(p[0] - f.x, p[1] - f.z) < fire) { p[3] = 1; S.emit(w, 'pan.sizz', { id: f.id, x: p[0], z: p[1] }); }
+      if (p[3] > SIZZ) { S.emit(w, 'pan.pop', { id: f.id, x: p[0], z: p[1] }); for (const e of S.foes(w, f)) { const dx = e.x - p[0], dz = e.z - p[1], d = S.hyp(dx, dz) || .01; if (d < POP && e.y < .7 && !S.safe(e) && S.touchHit(w, f, e, S.MOVES.pan_p, p[0], p[1], dx / d, dz / d) === 'hit' && e.st === 'air' && !e.out && at && f.move === 'pan_h') { S.start(w, f, 'pan_c', S.NONE); k.by = e.id; k.n = 0; k.m = 99; k.j = 99; } } } }
+    k.p = k.p.filter(p => !(p[3] > SIZZ) && (p[3] || p[2] < WET) && S.hyp(p[0], p[1]) < w.R);
     // วิ่งเหยียบไข่: ลื่น ไม่เลือกว่าใคร
-    for (const o of w.f) { if (o.out || o.y > .05 || o.st !== 'run' || o.stop) continue; const p = k.p.find(p => p[2] > 8 && S.hyp(p[0] - o.x, p[1] - o.z) < SLICK); if (!p || (o !== f && S.safe(o))) continue;
+    for (const o of w.f) { if (o.out || o.y > .05 || o.st !== 'run' || o.stop) continue; const p = k.p.find(p => p[2] > 8 && !p[3] && S.hyp(p[0] - o.x, p[1] - o.z) < SLICK); if (!p || (o !== f && S.safe(o))) continue;
       k.p = k.p.filter(q => q !== p); const v = S.hyp(o.vx, o.vz) || 1, dx = o.vx / v, dz = o.vz / v; S.emit(w, 'pan.slip', { id: f.id, to: o.id, x: o.x, z: o.z, own: o === f ? 1 : 0 });
       if (o !== f) S.land(w, f, o, S.MOVES.pan_slip, dx, dz, true); else { if (!w.practice) o.hp = S.Math.max(1, o.hp - 3); S.set(f, 'air'); f.vx = dx * 4.4; f.vz = dz * 4.4; f.vy = 4.2; f.y = .05; f.react = 'launch'; f.bounce = 0; f.landed = false; } }
     if (k.by >= 0) grab(S, w, f);
@@ -114,13 +120,17 @@ const PAN = {
     near: 1.8, rush: .4,
     think(c) {
       const { w, me, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, g = stage(k), left = (g === 0 ? RAW : g === 1 ? RAW + GOLD : END) - k.t, down = ['down', 'air', 'rise'].includes(s.st); b.fan = 0;
-      const slick = k.p.some(p => { const x = p[0] - me.x, z = p[1] - me.z, l = Math.hypot(x, z); return l < 1.7 && (x * nx + z * nz) > 0; }); // มีไข่ขวางทาง อย่าวิ่ง
+      const slick = k.p.some(p => { const x = p[0] - me.x, z = p[1] - me.z, l = Math.hypot(x, z); return !p[3] && l < 1.7 && (x * nx + z * nz) > 0; }); // มีไข่ขวางทาง อย่าวิ่ง
       const wake = s.st === 'rise', set = () => { b.pan = R(); };
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = R(); if (x < .10) { q.guard = q.atk = true; return true; } if (x < .13) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d < 6 && !down && s.st !== 'jump' && R() < L.rate) { q.ult = true; return true; }
       if (me.st === 'run' && slick) { go(nx * .6 + nz * .5, nz * .6 - nx * .5); return true; }
       if (r > w.R - 2.6 && (me.x * nx + me.z * nz) > 0 === false && d > 1.5 && d < 5 && !down) { go(nx * .5 - me.x / r + nz * b.strafe * .5, nz * .5 - me.z / r - nx * b.strafe * .5, true); return true; } // หลังชิดขอบ: เลี้ยวกลับเข้ากลางก่อน
-      if (g === 0) { // ดิบ: วางไข่ขวางทาง หรือเร่งไฟตอนเขาล้ม
+      const trap = k.p.find(p => !p[3] && p[2] > 8 && Math.hypot(p[0] - s.x, p[1] - s.z) < 1.35), lit = trap && Math.hypot(trap[0] - me.x, trap[1] - me.z); // เขายืนทับคราบไข่ของเรา
+      if (trap && lit < HEAT.pan_h - .2 && d > 1 && s.st !== 'jump' && (g > 0 ? d < 2.4 : true) && (down ? s.st === 'down' && s.t + L.see > 23 && R() < L.rate * 5 : R() < L.rate * 1.6)) { b.fan = g || k.t > 26 ? 0 : k.t + 3 * (SIZZ + 9); q.skill = true; return true; }
+      if (g === 0) { // ดิบ: วางไข่ขวางทาง วางใต้ตัวเขาตอนล้ม หรือเร่งไฟ
+        if (open && !down && d > 1.1 && d < 2.9 && k.t < 40 && R() < L.rate * 4) { q.skill = true; return true; } // เขาพลาด: ตอกใส่เท้า แล้วเร่งไฟต่อ
+        if (down && s.st !== 'rise' && s.y < .3 && d > 1.4 && d < 3 && !k.p.length && R() < L.rate * 1.2) { q.skill = true; return true; }
         if (down && s.st !== 'rise' && d > 1.2 && k.t > 20 && R() < L.rate * 1.6) { b.fan = RAW + 12 + R() * GOLD * .5; q.skill = true; return true; }
         if (d > 1.9 && d < 4.2 && !down && k.p.length < 2 && R() < L.rate * (s.st === 'run' ? 2.2 : .3)) { q.skill = true; return true; } // เขาวิ่งมา: ตอกไข่ดักทาง
         if (d > 3.2 && R() < L.rate * (s.st === 'atk' ? 0 : .5)) { b.fan = RAW + 10 + R() * GOLD * .6; q.skill = true; return true; }
@@ -143,8 +153,9 @@ const PAN = {
     fear(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k, old = Math.max(0, k.t - L.see), burnt = old >= RAW + GOLD, gold = !burnt && old >= RAW;
       if (k.g.t > 0 || s.st === 'atk' && s.move === 'pan_u' && o.st === 'atk') { const x = me.x - k.g.x, z = me.z - k.g.z, l = Math.hypot(x, z) || 1; if (b.pot !== o.seq) { b.pot = o.seq; b.brave = R() < L.block + .2; } if (b.brave && l < 2.7) { const e = r > w.R - 1.8 ? 1 : 0; go(x / l - me.x / (r || 1) * e + nz * .3, z / l - me.z / (r || 1) * e - nx * .3, true); return true; } }
+      for (const p of k.p) if (p[3] > L.see) { const x = me.x - p[0], z = me.z - p[1], l = Math.hypot(x, z) || 1; if (l > POP + .35) continue; if (b.hot !== p[0]) { b.hot = p[0]; b.dodge = R(); } if (b.dodge < L.block) { const e = r > w.R - 1.5 ? 1 : 0; go(x / l - me.x / (r || 1) * e, z / l - me.z / (r || 1) * e, true); return true; } if (b.dodge < L.block + .15) { q.guard = true; return true; } } // ไข่ฉ่าใต้เท้า: ก้าวออกหรือยกการ์ด
       // เห็นคราบไข่: เดินผ่าน ไม่วิ่ง
-      for (const p of k.p) if (p[2] > L.see && Math.hypot(p[0] - me.x, p[1] - me.z) < 1.5) { if (b.wet !== p[0]) { b.wet = p[0]; b.careful2 = R() < L.block; } if (b.careful2 && me.st === 'run') { go(nx * .6, nz * .6); return true; } }
+      for (const p of k.p) if (!p[3] && p[2] > L.see && Math.hypot(p[0] - me.x, p[1] - me.z) < 1.5) { if (b.wet !== p[0]) { b.wet = p[0]; b.careful2 = R() < L.block; } if (b.careful2 && me.st === 'run') { go(nx * .6, nz * .6); return true; } }
       if (s.st === 'atk' && s.move === 'pan_ow' && d < 4) { if (d < 1.8) { q.atk = true; go(nx, nz); } else go(nx, nz, true); return true; } // ลวกมืออยู่ เข้าไปเลย
       if (s.st === 'atk' && s.move === 'pan_h' && o.st === 'atk' && d < 3.6 && R() < L.rate * 2) { go(nx, nz, true); if (d < 2.4) q.atk = true; return true; }
       if (s.st === 'atk' && s.move === 'pan_t' && s.t < 14 && d < 2.6) { if (b.toss !== s.seq) { b.toss = s.seq; b.flee = R() < L.block * .8; } if (b.flee) { const e = r > w.R - 1.6; go(e ? nz : -nx, e ? -nx : -nz, true); return true; } }

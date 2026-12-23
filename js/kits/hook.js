@@ -71,7 +71,7 @@ const HOOK_KIT = {
     hook_wf: heavy({ name: 'ปล่อยมือ', dmg: 14, lv: 3, push: 9, up: 5.6, react: 'blast' }),
     hook_e: { light: 1, aim: 1, name: 'วิ่งลอดพันตัว', from: 10, to: 22, next: 99, len: 46, dmg: 5, lv: 2, reach: 1.2, side: .8, push: .5, stun: 32, react: 'spin' },
     hook_l: { skill: 1, name: 'พาไปเที่ยว', from: 25, to: 58, next: 99, len: 78, dmg: 0, quiet: 1 },
-    hook_lb: heavy({ name: 'โดนลากไปเที่ยว', dmg: 2, lv: 1, push: .5, stun: 12, react: 'gut' }),
+    hook_lb: heavy({ name: 'โดนลากไปเที่ยว', dmg: 5, lv: 1, push: .5, stun: 12, react: 'gut' }),
     hook_o: { light: 1, aim: 1, name: 'ชิงช้าวนหลัง', air: 1, from: 8, to: 26, next: 99, len: 60, dmg: 6, lv: 2, push: 7, up: 4.6, react: 'launch', land: 14 },
     hook_b: { light: 1, name: 'ปลดให้ก็ได้', from: 9, to: 11, next: 99, len: 34, dmg: 4, lv: 2, shape: 'round', reach: 1.6, push: 7, stun: 22, react: 'gut' },
     // อัลติ
