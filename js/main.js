@@ -486,7 +486,7 @@ function menu(open, t = 'list') {
    ใช้กติกากับภาพชุดเดียวกับเกม แค่ป้อนปุ่มตามบท   โลกของห้องซ้อมถูกพักไว้ทั้งก้อน ปิดแล้วเดินต่อจากเดิม */
 function demoStart(i) {
   if (!canShow()) return; const item = playing ? w.f[0].item : opt.item, back = demo?.back || { playing, mode, drill, w, item };
-  const rows = rowsOf(item); demo = { rows, item, back, slow: demo?.slow || false, low: .55 }; mode = 'show'; drill = null; playing = false; paused = false; input.on = false;
+  const rows = rowsOf(item); demo = { rows, item, back, slow: demo?.slow || false, low: .68 }; mode = 'show'; drill = null; playing = false; paused = false; input.on = false;
   $('menu').hidden = $('intro').hidden = true; $('hud').hidden = false; $('hud').dataset.mode = 'show'; $('hud').dataset.n = 2; $('show').hidden = false; demoGo(i); $('s-next').focus();
 }
 function demoGo(i) { const n = demo.rows.length; demo.i = (i + n) % n; demo.show = new Show(demo.item, demo.rows[demo.i]); reset({}, demo.show.w); drawCard(demo.rows, demo.i, demo.show.scene); last = performance.now(); }

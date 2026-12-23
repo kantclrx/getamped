@@ -43,3 +43,13 @@ test('ฉากสาธิตทุกฉากออกท่าที่บ�
   }
   assert.deepEqual(bad, []);
 });
+test('ท่าที่เขียนว่าทะลุกันหรือให้ใช้ตอนเขายืนกัน โดนคนที่ยกกันค้างจริง', () => {
+  const bad = []; for (const it of K) for (const r of rows(it)) {
+    if (!/ทะลุกัน|กันไม่ได้/.test(r.what + r.when) && !/เขายืนกัน/.test(r.when)) continue;
+    const s = new Show(it, r); s.scene.foe = [{ a: 0, b: 500, words: ['guard'] }]; s.again(); let first = ''; for (let n = 0; n < 330 && !first; n++) first = s.tick().find(e => ['hit', 'block'].includes(e.type) && e.to === 1)?.type || ''; if (first !== 'hit') bad.push(`${it} ${r.id} ${first || 'ไม่ถึงตัว'}`);
+  }
+  assert.deepEqual(bad, []);
+});
+test('ท่าสวนที่บอกว่ารับท่าหนักไม่ได้ รับไม่ได้จริง', () => {
+  for (const it of K) for (const r of rows(it)) if (MOVES[r.id].parry) assert.equal(/ท่าหนัก/.test(r.when) && /ไม่ได้/.test(r.when), !MOVES[r.id].parry.heavy, `${it} ${r.id}`);
+});
