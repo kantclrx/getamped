@@ -1,6 +1,6 @@
 // เอฟเฟกต์: ประกาย เส้นพุ่ง ควัน คลื่น รอยแตก วาดด้วยสูตรทั้งหมด แต่ละครั้งสุ่มรูปใหม่จึงไม่ซ้ำ
 import * as T from '../vendor/three.module.min.js';
-import { INK, shared } from './look.js'; import { SKINS, viewOf } from './kits/forms.js'; import { MOVES } from './moves.js';
+import { INK, shared } from './look.js'; import { SKINS, moveView } from './kits/forms.js'; import { MOVES } from './moves.js';
 
 const MAX = 560, K = { star: 0, streak: 1, smoke: 2, ring: 3, crack: 4, shard: 5, cross: 6, glass: 7, brush: 8, rift: 9, eq: 10, frame: 11, iris: 12, photo: 13 };
 // ของรุ่นใหม่เพิ่มรูปอนุภาคของตัวเองได้ เขียนเป็น GLSL ที่ตั้งค่า a (ทึบ) กับ c (สี)
@@ -135,9 +135,10 @@ export class FX {
     const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk, uA, uK; uniform vec3 uC; varying vec2 vU; ${INK}
       void main(){ float y = abs(vU.y - .5) * 2., w = 1. - vU.x, n = noise(vec2(vU.x * 3., vU.y * 13. + uSeed)); float a = step(y, w) * step(vU.x * .95, n + .30 - (1. - uA) * .6);
         if (uK > 1.5) a = step(y, sqrt(w) * min(1., .15 + vU.x * 5.)) * step(.22 + vU.x * .55 + (1. - uA) * .5, noise(vec2(vU.x * 2., vU.y * 26. + uSeed)) + .30); else if (uK > .5) { float z = floor(vU.x * 9.), k = hash(z + 3.); a = step(y, (1. - z / 9.) * (.55 + .45 * k)) * step(vU.x, uA + .1); }
-        float rim = 0.; if (uK > 2.5) { float yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * min(1., vU.x * 9. + .25); rim = min((yy + e) * .5, (e * .82 - yy)); a = step(0., rim) * step(vU.x, .35 + uA * .65); } // เคียวดวงจันทร์: ข้างในเป็นฟ้ากลางคืน
+        float rim = 0.; if (uK > 2.5 && uK < 3.5) { float yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * min(1., vU.x * 9. + .25); rim = min((yy + e) * .5, (e * .82 - yy)); a = step(0., rim) * step(vU.x, .35 + uA * .65); } // เคียวดวงจันทร์: ข้างในเป็นฟ้ากลางคืน
+        float wet = 0.; if (uK > 3.5) { float x = vU.x, yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * (.80 + .20 * sin(x * 21. + uSeed)), bead = length(vec2((fract(x * 7.) - .5) * 1.7, yy * 1.15)) - .62 * w; rim = 0.; wet = e - abs(yy); a = x < .45 + .2 * uA ? step(0., wet) : step(bead, 0.); if (x >= .45 + .2 * uA) wet = -bead; } // สายน้ำ: ลำใสตอนต้น ปลายขาดเป็นหยด
         if (a < .5) discard;
-        vec3 c = mix(uC, vec3(1.), step(y, w * .58)); if (uK > 2.5) { vec2 g = vec2(vU.x * 16., vU.y * 5.); c = mix(vec3(.10, .06, .34), vec3(.44, .20, .68), smoothstep(.35, .7, noise(g * .5 + uSeed))); c = mix(c, vec3(1., .96, .9), max(step(rim, .13), step(.78, hash(dot(floor(g), vec2(7., 31.)))) * step(length(fract(g) - .5), .22))); } if (abs(uInk) > .5) c = y < w * .58 ? vec3(uInk > 0. ? 1. : 0.) : vec3(.95, .08, .16); gl_FragColor = vec4(c, .94); }`, transparent: true, depthWrite: false, side: T.DoubleSide }));
+        vec3 c = mix(uC, vec3(1.), step(y, w * .58)); if (uK > 2.5 && uK < 3.5) { vec2 g = vec2(vU.x * 16., vU.y * 5.); c = mix(vec3(.10, .06, .34), vec3(.44, .20, .68), smoothstep(.35, .7, noise(g * .5 + uSeed))); c = mix(c, vec3(1., .96, .9), max(step(rim, .13), step(.78, hash(dot(floor(g), vec2(7., 31.)))) * step(length(fract(g) - .5), .22))); } if (uK > 3.5) { float yy = vU.y * 2. - 1.; c = wet < .13 ? vec3(.08, .36, .78) : yy > .12 && yy < .42 ? vec3(1.) : mix(vec3(.35, .84, 1.), uC, .25); } if (abs(uInk) > .5) c = y < w * .58 ? vec3(uInk > 0. ? 1. : 0.) : vec3(.95, .08, .16); gl_FragColor = vec4(c, .94); }`, transparent: true, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m); return { m, u };
   }
   drawTrail(i_, pts, width, alpha, color, kind = 0) {
@@ -150,7 +151,7 @@ export class FX {
   /* ---- ชุดเอฟเฟกต์ตามระดับแรงกระแทก ---- */
   hit(e) {
     const p = new V(e.x, e.y, e.z), d = new V(e.dx, 0, e.dz), lv = e.lv, q = this.q;
-    const kv = viewOf(MOVES[e.move]?.kit, e.id), th = kv ? 9 : { g: 1, u: 2, s: 3, c: 4 }[e.move[0]] || 0, A = kv ? kv.tint[0] : [C.hot, C.lilac, C.aqua, C.pink, C.lime][th], B = kv ? kv.tint[1] : [lv >= 3 ? C.red : C.orange, C.violet, C.teal, C.orange, C.green][th], G = kv ? kv.tint[2] || A : [C.gold, C.lilac, C.aqua, C.peach, C.lime][th], up = e.react === 'launch';
+    const kv = moveView(MOVES[e.move], e.id), th = kv ? 9 : { g: 1, u: 2, s: 3, c: 4 }[e.move[0]] || 0, A = kv ? kv.tint[0] : [C.hot, C.lilac, C.aqua, C.pink, C.lime][th], B = kv ? kv.tint[1] : [lv >= 3 ? C.red : C.orange, C.violet, C.teal, C.orange, C.green][th], G = kv ? kv.tint[2] || A : [C.gold, C.lilac, C.aqua, C.peach, C.lime][th], up = e.react === 'launch';
     if (up) d.set(e.dx * .5, 1, e.dz * .5).normalize();
     // เอียงวงคลื่นเข้าหากล้อง จะได้เห็นเป็นวง ไม่ใช่เส้นบางๆ
     const face = this.cam.position.clone().sub(p).setY(0).normalize().multiplyScalar(.75).add(d).normalize();

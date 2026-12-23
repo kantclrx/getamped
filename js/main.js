@@ -15,7 +15,7 @@ import { KITS } from './kits/index.js';
 import { Hunt } from './hunt.js';
 import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
-import { SKINS, formsOf, skinFor, skinOf, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
+import { SKINS, formsOf, skinFor, skinOf, viewOf, moveView, formBy, eventForm, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
@@ -55,7 +55,7 @@ let w = createWorld({ items: [opt.item, 'umb'], practice: true }), mode = 'demo'
 const snap = () => w.f.map(f => ({ x: f.x, y: f.y, z: f.z, t: f.t, face: f.face, serial: f.serial, box: f.box && { x: f.box.x, y: f.box.y, z: f.box.z } }));
 let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = snap();
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
-const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = (m, id) => viewOf(MOVES[m]?.kit, id), TH = m => MOVES[m]?.kit ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
+const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = (m, id) => moveView(MOVES[m], id), TH = (m, id) => MOVES[m]?.kit || formBy(id) ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
 const ffa = () => w.f.length > 2; // กำลังตะลุมบอน
 const dress = () => { grow(w.f.length); looks[0] = opt.look; looks[1] = mode === 'net' ? net.look(LOOKS.length, opt.look) : mode === 'hunt' && room?.boss ? THIEF : -1; zones.lift = opt.look ? .34 : 0; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); }); };
 let forms = [opt.form]; // ร่างที่แต่ละที่นั่งเลือกไว้ ที่นั่งไหนไม่มีก็ร่างเดิม   โดนขโมยของ ร่างติดของไปด้วย
@@ -86,7 +86,7 @@ const EV = {
   steal(e) { const f = w.f[e.a], o = w.f[e.b]; [forms[e.a], forms[e.b]] = [forms[e.b], forms[e.a]]; dress(); for (const q of [f, o]) { fx.dust(q.x, q.z, 16, 5, .34); for (let i = 0; i < 7; i++) fx.smokeTrail(q.x, .4 + i * .22, q.z); fx.crash({ x: q.x, y: 1.1, z: q.z, dx: 0, dz: 0 }, true); } acts[e.a].flash = acts[e.b].flash = 1; snd.pop(); snd.rewind(); shake(.6); buzz([0, 30, 40, 30]); hitAt.set(o.x, 1.4, o.z); fx.lines.v = 1.1; fx.lines.fall = 2; flashFrames([[-1, 60]]); call('ขอยืมหน่อยนะ!', 1); tag({ x: f.x, y: 1.5, z: f.z }, `คุณได้${ITEMS[e.his].name}มาแทน`, 1); },
   gust(e) { snd.wind(false); call('ลมกำลังมา', 1); }, rock(e) { fx.aim(e.x, e.z, .3, fxC.orange, fxC.pink, 1.5); snd.ping(); },
   crash(e) { fx.land({ ...e, f: 15 }); fx.crash({ x: e.x, y: .6, z: e.z, dx: 0, dz: 0 }, false); for (let i = 0; i < 8; i++) fx.add({ k: 'shard', p: new V(e.x, .4, e.z), v: new V((Math.random() - .5) * 9, 3 + Math.random() * 5, (Math.random() - .5) * 9), g: 15, w: .16, h: .2, dr: 9, life: .6, ca: fxC.orange, cb: fxC.violet, z: 3 }); snd.land(14); snd.crack(); shake(.5); },
-  swing(e) { const m = MOVES[e.move]; drillSwing(e); if (e.id === 1 && mode === 'hunt') { const c = hunt.cue(e.move), o = w.f[1]; if (c) tag({ x: o.x, y: 2, z: o.z }, c, 1); } const v = KV(e.move, e.id); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move) > 1 ? 2 : 1); },
+  swing(e) { const m = MOVES[e.move]; drillSwing(e); if (e.id === 1 && mode === 'hunt') { const c = hunt.cue(e.move), o = w.f[1]; if (c) tag({ x: o.x, y: 2, z: o.z }, c, 1); } const v = KV(e.move, e.id); if (v?.swing?.(VK, e, m)) return; if (e.move === 'gs' || e.move === 'bq2' || e.move === 'gq2') snd.charge(); else if (m.parry) snd.swing(1); else if (m.flash) snd.whine(); else if (m.cut || m.down) snd.shutter(0, .5); else if (m.shot) snd.hat(.2); else if (m.toss) snd.toss(); else if (!m.wind && !m.ult) snd.swing(m.lv > 1 || TH(e.move, e.id) > 1 ? 2 : 1); },
   step(e) { snd.step(); fx.dust(e.x, e.z, 2, 1.6, .16, Math.atan2(-e.dx, -e.dz)); },
   jump(e) { snd.jump(); fx.dust(e.x, e.z, 4, 2, .18); },
   land(e) { fx.land(e); snd.land(e.f); if (e.id !== undefined) acts[e.id].squash = Math.min(.28, e.f * .02); if (e.f > 7) shake(e.spawn ? .3 : .32); },
@@ -128,9 +128,9 @@ const EV = {
   out(e) { if (ffa()) { const f = w.f[e.id]; if (e.how === 'fall') { snd.land(12); if (!e.id) { shake(.5); buzz(60); } } if (!last2()) call(e.id ? WHO[e.id].name + 'ตกรอบ' : 'คุณตกรอบ', 1); else if (e.how === 'fall') call('ตกฉาก!'); return; } if (e.how === 'fall') { snd.land(12); shake(.5); buzz(60); call('ตกฉาก!'); } },
   round(e) { after = e.winner < 0 ? 90 : 170; snd.bell(2); },
   hit(e) {
-    const lv = e.lv, d = acts[e.to], th = TH(e.move);
+    const lv = e.lv, d = acts[e.to], th = TH(e.move, e.id);
     hitAt.set(e.x, e.y, e.z); fx.hit(e); snd.hit(lv, e.combo); if (th === 1 && lv > 1) snd.glass(lv > 2 ? 1 : .55, .02); if (th === 2 && lv > 1) snd.wind(false); if (th === 3) snd.bass(.35 + lv * .15);
-    KV(e.move, e.id)?.hit?.(VK, e); if (e.move === 'g3') snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
+    KV(e.move, e.id)?.hit?.(VK, e); if (e.move === 'g3' && th === 1) snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
     d.flash = [0, .7, 1, 1.2, 1.4][lv]; d.jolt(e.react === 'gut' ? 7 : -9 - lv * 3, e.react === 'headL' ? 10 : e.react === 'headR' ? -10 : 0); d.squash = e.up && e.react === 'launch' ? -.10 : .05 * lv;
     if (opt.shake && lv > 1) { C.trauma = Math.min(1, [0, 0, .34, .72, .95][lv]); C.kickV.set(e.dx, e.react === 'launch' ? .9 : 0, e.dz).multiplyScalar([0, 0, 1.6, 4.2, 5.5][lv]); C.fov = [0, 0, -2, -6, -8][lv]; }
     if (lv === 2) { fx.lines.v = .55; fx.lines.fall = 3.4; }
@@ -140,7 +140,7 @@ const EV = {
   },
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
-const fire1 = e => { const d = e.type.indexOf('.'); if (d < 0) EV[e.type]?.(e); else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); }, fire = e => mine(e) ? fire1(e) : quiet(() => fire1(e));
+const fire1 = e => { const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); }, fire = e => mine(e) ? fire1(e) : quiet(() => fire1(e));
 const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, ballswap: 1, traded: 1 };
 
 /* ---------- ป้ายบนจอ ---------- */
@@ -258,14 +258,14 @@ let last = 0; const pos = new V(), vel = new V(), zero = new V(), pts = Array.fr
 const COL = [['#ffc526', '#ff7a1f'], ['#b780ff', '#7a35f0'], ['#4fe3d2', '#1fb6cf'], ['#ff9a4e', '#ff3d86'], ['#c8ff4a', '#18b85a']];
 // เอฟเฟกต์ที่เล่นตามเวลาในท่า ไม่ต้องรอให้โดนใคร
 function moveFx(f, a) {
-  const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id), kv = KV(id, f.id); viewOf(f.item, f.id)?.tick?.(VK, f, a);
+  const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id, f.id), kv = KV(id, f.id); viewOf(f.item, f.id)?.tick?.(VK, f, a);
   if (kv && f.st === 'atk' && !f.stop) kv.move?.(VK, f, a, t, id);
   const fist = () => a.fistAt(pos, id, t, zero, f.id);
   if (f.st === 'atk' && !f.stop && !f.landed) {
     if (m.from > 16 && !m.air && !m.quiet && t > 3 && t < m.from - 2) fx.gather(fist(), t / m.from, th, kv?.tint);
     if (m.from > 16 && !m.air && !m.quiet && t === m.from - 7) { const p = fist(); fx.charge(p, ...kv ? kv.tint : [[fxC.white, fxC.white], [fxC.lilac, fxC.violet], [fxC.aqua, fxC.teal], [fxC.pink, fxC.orange], [fxC.lime, fxC.green]][th]); snd.ping(); }
     if (id === 'cj' && t === 2) fx.aim(f.x + Math.sin(f.face) * 2 + f.vx * .18, f.z + Math.cos(f.face) * 2 + f.vz * .18, .22, fxC.lime, fxC.green, 1.5); if (id === 'cl' && t > 6 && t < m.from && t % 5 === 0) snd.hat(.1); if (id === 'cp2' && t === 4) { fx.burst(f.x, f.z, 2.1); snd.flash(); a.thump = 1.6; } if (id === 'cd' && t > 9 && t < 25 && t % 3 === 0) fx.dust(f.x, f.z, 2, 2.4, .2);
-    if (id === 'gs' && t === m.from) { fx.rift(f.x + Math.sin(f.face) * 1.3, 1.15, f.z + Math.cos(f.face) * 1.3, .8); snd.swing(2); }
+    if (id === 'gs' && t === m.from && !kv) { fx.rift(f.x + Math.sin(f.face) * 1.3, 1.15, f.z + Math.cos(f.face) * 1.3, .8); snd.swing(2); }
     if ((id === 'us' || id === 'uS') && t === m.from) { fx.gust(f.x, 1.1, f.z, f.face, id === 'uS'); snd.pop(); snd.wind(id === 'uS'); shake(id === 'uS' ? .5 : .25); }
     if (id === 'sh' && t < m.from) { a.thump = Math.max(a.thump, t / m.from * (t % 8 < 2 ? 1.3 : .3)); if (t % 8 === 0) { snd.hat(.06 + t * .004); fx.add({ k: 'ring', p: new V(f.x, .05, f.z), mode: 'ground', w: 1.6, h: 1.6, w1: .5, h1: .5, life: .2, ca: fxC.white, cb: fxC.pink, z: 1 }); const q = fist(), S = .25 + t / m.from * .75; fx.add({ k: 'eq', p: q, w: S * 1.3, h: S * 1.3, w1: S * .7, h1: S * .7, life: .16, rot: Math.random() * 6, ca: fxC.pink, cb: fxC.orange, z: 7, pull: .3 }); } if (t > 30) shake(.16); }
     if (id === 'sp2' && t === 4) { fx.howl(f.x, f.z); snd.howl(); a.thump = 1.6; } if (id === 'sp' && t === 3) { snd.hat(.25); a.thump = 1; }
@@ -275,7 +275,7 @@ function moveFx(f, a) {
     if (id === 'up' && t < 18 && t % 5 === 0) fx.add({ k: 'brush', p: new V(f.x + Math.sin(f.face) * .8, 1.1, f.z + Math.cos(f.face) * .8), n: new V(Math.sin(f.face), 0, Math.cos(f.face)), mode: 'wall', w: .8, h: .8, w1: 1.05, h1: 1.05, life: .25, ca: fxC.white, cb: fxC.teal, z: 7 });
     if (id === 'uf' && t > 10 && t % 6 === 0) { fx.swirl(f.x, Math.max(.1, f.y * .3), f.z, 1.6, .4); if (t % 18 === 0) snd.wind(false); }
     if (id === 'ur' && t > 11 && t < m.to) { if (t % 3 === 0) fx.dust(f.x, f.z, 2, 2.5, .24, f.face + Math.PI); if (t % 7 === 0) fx.swirl(f.x, .1, f.z, 1.0, .3); }
-    if (id === 'gr' && t > 10 && t < 23) fx.add({ k: 'shard', p: new V(f.x, 1, f.z), v: new V((Math.random() - .5) * 3, Math.random() * 3, (Math.random() - .5) * 3), g: 8, w: .09, h: .13, dr: 9, life: .4, ca: fxC.white, cb: fxC.violet, z: 3 });
+    if (id === 'gr' && t > 10 && t < 23 && !kv) fx.add({ k: 'shard', p: new V(f.x, 1, f.z), v: new V((Math.random() - .5) * 3, Math.random() * 3, (Math.random() - .5) * 3), g: 8, w: .09, h: .13, dr: 9, life: .4, ca: fxC.white, cb: fxC.violet, z: 3 });
     if (id === 'uj' && t > 10 && t % 2 === 0) fx.smokeTrail(f.x, f.y + 1.4, f.z);
   }
   if (!f.stop && f.st === 'air' && Math.hypot(f.vx, f.vz) > 5.5) fx.smokeTrail(f.x, f.y + .8, f.z);
@@ -303,7 +303,7 @@ function react(ev, by) {
   // ลมและหินของห้องล่า
   const g = w.gust; if (g) { const on = g.t > 80, n = on ? 2 : w.tick % 4 ? 0 : 1; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * w.R; fx.add({ k: on && i ? 'streak' : 'streak', p: new V(Math.sin(a) * r - g.x * 2, on ? .2 + Math.random() * 2.2 : .08, Math.cos(a) * r - g.z * 2), v: new V(g.x, 0, g.z).multiplyScalar(on ? 15 : 5), w: on ? 1.0 : .5, h: on ? .035 : .05, life: on ? .4 : .5, mode: 'along', ca: fxC.white, cb: fxC.aqua, z: 5 }); } if (g.t === 80) { snd.wind(true); snd.wind(false); } }
   for (const r of w.rocks || []) { const u = r.t / ROCK; if (r.t % 6 === 0) fx.add({ k: 'ring', p: new V(r.x, .05, r.z), mode: 'ground', w: ROCK_R * 1.15, h: ROCK_R * 1.15, w1: ROCK_R * (1.15 - .8 * u), h1: ROCK_R * (1.15 - .8 * u), life: .2, ca: fxC.orange, cb: fxC.pink, z: 1 }); if (r.t > ROCK - 16) { const y = (ROCK - r.t) * .75; fx.add({ k: 'smoke', p: new V(r.x + y * .3, y + .4, r.z - y * .2), w: .5, h: .5, w1: .2, h1: .2, life: .3, rot: Math.random() * 6, ca: fxC.orange, cb: fxC.pink, z: 2 }); fx.add({ k: 'star', p: new V(r.x + y * .3, y, r.z - y * .2), w: .7, h: .7, life: .05, rot: Math.random() * 6, ca: fxC.white, cb: fxC.orange, z: 6 }); } }
-  for (const s of w.shots) { const S = MOVES[s.move].shot; if (S.own) continue; if (S.ball) { fx.ball(s, S.r); } else fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); }
+  for (const s of w.shots) { const S = MOVES[s.move].shot; if (S.own) continue; if (S.ball) { const v = formBy(s.by); if (v?.ball) v.ball(VK, s, S.r); else fx.ball(s, S.r); } else fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); }
   if (w.beat && w.beat.t % BEAT === BEAT / 2) snd.hat(.22);
   if (w.f.some(f => f.item === 'amp' && !f.box) && w.tick % BEAT === 0) w.f.forEach((f, i) => { if (f.item === 'amp' && !f.box) acts[i].thump = Math.max(acts[i].thump, .45); });
   if (w.time > SHRINK_AT && w.time < SHRINK_AT + SHRINK_FOR && w.phase === 'fight' && w.tick % 5 === 0) fx.crumble(w.R);
@@ -317,7 +317,7 @@ function advance(dt) {
   while (acc >= 1 / HZ - 1e-9) { acc -= 1 / HZ; tickWorld(); }
   const a = clamp(acc * HZ, 0, 1);
   seen = w.f.map((f, i) => {
-    const o = prev[i], act = acts[i], t = o.serial === f.serial ? lerp(o.t, f.t, a) : Math.max(0, f.t - 1 + a), m = f.st === 'atk' ? MOVES[f.move] : null, th = m ? TH(f.move) : 0;
+    const o = prev[i], act = acts[i], t = o.serial === f.serial ? lerp(o.t, f.t, a) : Math.max(0, f.t - 1 + a), m = f.st === 'atk' ? MOVES[f.move] : null, th = m ? TH(f.move, i) : 0;
     pos.set(lerp(o.x, f.x, a), lerp(o.y, f.y, a), lerp(o.z, f.z, a)); const at = { x: pos.x, y: pos.y, z: pos.z };
     // คนโดนสั่นระหว่างภาพหยุด ให้รู้สึกว่าแรงกำลังอัดเข้าไป
     if (f.stop > 0 && ['hurt', 'air', 'stun'].includes(f.st)) { const s = (Math.floor(time * 60) % 2 ? 1 : -1) * Math.min(.075, .018 + f.stop * .009); pos.x += Math.sin(f.face) * s; pos.z += Math.cos(f.face) * s; }
