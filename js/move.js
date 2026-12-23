@@ -5,7 +5,7 @@ const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, key = k => 
 export function pack(s) { const t = btoa(JSON.stringify({ o: s.own, c: s.clues, r: s.runs, w: s.wins })).replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_'); return HEAD + t + '-' + sum(t); }
 // คืน { own, clues, runs, wins, strange } หรือ { error }
 export function unpack(text, all) {
-  if (typeof text !== 'string' || text.length > 4000) return { error: 'รหัสยาวผิดปกติ' }; const m = text.replace(/\s+/g, '').match(/GA1-([\w-]+)-([a-z0-9]{7})/); if (!m) return { error: 'ไม่ใช่รหัสย้ายของ ต้องขึ้นต้นด้วย GA1-' }; if (sum(m[1]) !== m[2]) return { error: 'รหัสมาไม่ครบ ลองคัดลอกใหม่ทั้งบรรทัด' };
+  if (typeof text !== 'string' || text.length > 4000) return { error: 'รหัสยาวผิดปกติ' }; const m = text.replace(/\s+/g, '').match(/GA1-([\w-]+)-([a-z0-9]{7})/); if (!m) return { error: text.includes(HEAD) ? 'รหัสมาไม่ครบ ลองคัดลอกใหม่ทั้งบรรทัด' : 'ไม่ใช่รหัสย้ายของ ต้องขึ้นต้นด้วย GA1-' }; if (sum(m[1]) !== m[2]) return { error: 'รหัสมาไม่ครบ ลองคัดลอกใหม่ทั้งบรรทัด' };
   let o; try { o = JSON.parse(atob(m[1].replaceAll('-', '+').replaceAll('_', '/'))); } catch { return { error: 'อ่านรหัสไม่ออก' }; } if (!o || !Array.isArray(o.o) || o.o.length > 500) return { error: 'อ่านรหัสไม่ออก' };
   const own = [...new Set(o.o.filter(key))], clues = {}; for (const k of all) if (o.c && Object.hasOwn(o.c, k) && whole(o.c[k], 3)) clues[k] = o.c[k];
   return { own: own.filter(k => all.includes(k)), clues, runs: whole(o.r, 1e6) ? o.r : 0, wins: whole(o.w, 1e6) ? o.w : 0, strange: own.filter(k => !all.includes(k)).length };

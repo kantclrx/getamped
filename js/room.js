@@ -1,6 +1,6 @@
 // ห้องออนไลน์: จับคู่สองเครื่องในห้องเดียวกัน แล้วส่งข้อความผ่าน presence ของแพลตฟอร์ม
 // ข้อมูลของคนอื่นไม่น่าเชื่อถือ ตรวจชนิดก่อนใช้ทุกครั้ง และไม่เอาไปใส่ HTML
-import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack } from './net.js';
+import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { findRelay } from './webroom.js';
 export const ROOMS = 3;
 // รุ่นของเกม: ลองเดินกติกาจริงทุกชิ้นสั้นๆ แล้วเอาผลมาเป็นลายนิ้วมือ แก้กติกาหรือตารางท่าเมื่อไรเลขก็เปลี่ยนเอง
 let version = ''; const ruleset = () => {
@@ -15,7 +15,7 @@ export async function getRoom() {
   const fake = new URLSearchParams(location.search).get('fakeroom');
   if (fake !== null && ['localhost', '127.0.0.1'].includes(location.hostname)) return (await import('./fakeroom.js')).browserRoom(+fake || 0);
   // เว็บของเราเองใช้ตัวส่งต่อของเรา ใน Claude ใช้ห้องของ Claude เหมือนเดิม
-  if (!window.claude && !inClaude() && location.origin !== 'null') return (await import('./webroom.js')).findRelay();
+  if (!window.claude && !inClaude() && location.origin !== 'null') return findRelay();
   try { return (await window.claude?.use?.('room')) || null; } catch { return null; }
 }
 

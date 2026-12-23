@@ -49,8 +49,8 @@ export function webRoom({ base = location.origin, key, tag, open = u => new WebS
       const slow = o && (o.lost || t - o.heard > 3000); others.set(id, { presence: Object.freeze(p), at: t, heard: t, lost: 0 }); if (slow && dueAt < Infinity) soon(); tell();
     };
     const beat = () => {
-      if (!live) return; const t = now(), slept = t - beatAt > 4000; beatAt = t; later(beat, 1000); if (slept) return probe(2500); if (!up) return;
-      if (asked) { if (t > asked) hang(); } else if (t - heard > (others.size ? 2500 : 15000)) probe(4000);
+      if (!live) return; const t = now(), slept = t - beatAt > 4000; beatAt = t; later(beat, 500); if (slept) return probe(2500); if (!up) return;
+      if (asked) { if (t > asked) hang(); } else if (t - heard > (pace() === GAP ? 1000 : others.size ? 5000 : 15000)) probe(2000); // กำลังสู้อยู่แล้วเงียบเกินวินาที ถามเลยว่าท่อยังอยู่ไหม
       for (const [p, o] of others) if (o.lost && t - o.lost > HOLD) { others.delete(p); tell(); }
     };
     const api = {

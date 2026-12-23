@@ -2,7 +2,7 @@
 // ฝั่งภาพ (main.js) เห็นแค่โลกที่ตัวเราเป็นลำดับ 0 กับรายการเหตุการณ์ เหมือนตอนสู้บอต
 import { ITEMS } from './sim.js';
 import { Duel } from './net.js';
-import { getRoom, inClaude, Table, Lobby, ROOMS } from './room.js';
+import { getRoom, inClaude, Table, Lobby, ROOMS } from './room.js'; import { newName } from './webroom.js';
 const $ = id => document.getElementById(id), HOW = 'เลือกห้องเดียวกันทั้งสองเครื่อง แล้วเกมจะเริ่มเอง';
 // เว็บของเราเอง: ห้องคือลิงก์ ใครมีลิงก์ก็เข้าได้ ชื่อห้องอยู่หลัง # จึงไม่ถูกส่งไปกับคำขอหน้าเว็บ
 const LAST = 'punch-room', fromLink = () => location.hash.match(/^#r=([a-z2-9]{10})$/)?.[1] || '', memo = v => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST) || ''; } catch { return ''; } };
@@ -16,7 +16,7 @@ export class Online {
     $('r-list').append(...Array.from({ length: ROOMS }, (_, i) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.className = 'room'; n.textContent = `ห้อง ${i + 1}`; b.append(n, s); b.onclick = () => this.join(i + 1); return b; }));
     $('r-back').onclick = () => { if (this.room && !this.api?.links) this.leaveRoom(); else hooks.home(); }; $('l-home').onclick = () => hooks.home(); $('l-again').onclick = () => this.again();
     $('r-go').onclick = () => { this.tapped = true; if (this.duel) this.go(); else if (this.table?.state === 'error') this.enter(this.room); this.paint(); };
-    $('r-share').onclick = () => this.share(); $('r-copy').onclick = () => this.copy(); $('r-new').onclick = async () => { const { newName } = await import('./webroom.js'); this.enter(newName()); };
+    $('r-share').onclick = () => this.share(); $('r-copy').onclick = () => this.copy(); $('r-new').onclick = () => { this.enter(newName()); };
     addEventListener('hashchange', () => { const n = fromLink(); if (n && n !== this.room && !inClaude()) { if (this.api?.links && this.open) { if (this.on) hooks.home(); this.show(false, n); } else this.boot(); } });
     document.addEventListener('visibilitychange', () => this.table?.set({ h: document.hidden ? 1 : null }));
   }
@@ -33,7 +33,7 @@ export class Online {
   /* ---------- ห้องแบบลิงก์ (เว็บของเราเอง) ---------- */
   // เปิดเกมจากลิงก์ของเพื่อน: เข้าห้องให้เลย เหลือแค่กดพร้อมหนึ่งครั้ง (เบราว์เซอร์ให้เสียงกับเต็มจอเฉพาะตอนที่กด)
   boot() { const n = fromLink(); if (!n || inClaude()) return; $('intro').hidden = true; this.show(false, n); }
-  async links() { if (!this.api?.links || (this.room && (!this.want || this.want === this.room))) return; const { newName } = await import('./webroom.js'), last = memo(); if (this.open && (!this.room || this.want)) this.enter(this.want || fromLink() || (/^[a-z2-9]{10}$/.test(last) ? last : newName())); }
+  links() { if (!this.api?.links || (this.room && (!this.want || this.want === this.room))) return; const last = memo(); if (this.open && (!this.room || this.want)) this.enter(this.want || fromLink() || (/^[a-z2-9]{10}$/.test(last) ? last : newName())); }
   enter(name) { if (this.room) this.leaveRoom(); memo(name); mark(name); this.said = ''; this.join(name); }
   get link() { return location.origin + location.pathname + '#r=' + this.room; }
   async share() {
