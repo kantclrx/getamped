@@ -1,5 +1,6 @@
 // บอตกับของตกในสนาม: แย่งไหม ใช้ตอนไหน หลบยังไง   เห็นช้าเท่าที่บอตเห็นทุกอย่าง   คืน true = ตัดสินใจแล้ว
-import { MOVES } from './sim.js'; import { held, puffed, belled, FALL, REACH, FIST, LEAK, SEAT, SONG, PUFF, COVER } from './drops.js'; import { slotsOf } from './moves.js'; import { eyes } from './maps.js';
+import { MOVES } from './sim.js'; import { held, puffed, belled, FALL, REACH, LEAK, SEAT, SONG, PUFF, COVER } from './drops.js'; import { slotsOf } from './moves.js'; import { eyes } from './maps.js';
+const ROOM = 4; // เมตร เขาห่างเท่านี้ค่อยไปเก็บของ
 export function dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, hx: cx, hz: cz, ux, uz, R, go }) {
   const D = w.drop; if (!D || w.phase !== 'fight') return false; const free = !['down', 'rise', 'air', 'fall', 'ledge'].includes(s.st), or = eyes.rad(w, o.x, o.z);
   const once = (k, key, p) => { const m = b.gifts ||= {}; if (m[k]?.[0] !== key) m[k] = [key, R() < p]; return m[k][1]; }; // ตัดสินใจครั้งเดียวต่อเหตุการณ์
@@ -26,9 +27,10 @@ export function dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, hx: cx, hz: cz, ux
     if (k !== 'bell' && d < 3.4 && r < w.R - 2.4 && mine.t < 200) { go(-nx, -nz, true); return true; } // ต้องถอยออกมาก่อน
     return false;
   }
+  // เขาอยู่ใกล้และพร้อมสู้ = สู้ก่อน ของเก็บทีหลัง   เดิมเดินไปหาของทั้งที่เขายืนตีอยู่ ชนะคนที่ไม่สนของแค่ 34% แบบนี้ได้ราว 45%
+  if (free && d < ROOM || s.st === 'atk' && d < ROOM + 1) return false;
   const g = D.on.find(x => x.st === 'lie' && x.t > L.see * .5 || x.st === 'warn' && x.t > FALL * .45); if (!g || !once('want', g.n, .55 + L.spice * .4)) return false;
   const x = g.x - me.x, z = g.z - me.z, l = Math.hypot(x, z) || .01, od = Math.hypot(g.x - o.x, g.z - o.z);
-  if (free && d < FIST + .4 && (l < 2.5 || od < 2.5)) return false; // ยืนแย่งกันอยู่: สู้ให้ชนะก่อนแล้วค่อยก้มเก็บ
   if (g.st === 'warn' && l < 1) { go(nz * b.strafe * .4 - x * .3, -nx * b.strafe * .4 - z * .3); return true; }
   if (g.st === 'lie' && l < REACH - .15) { if (g.rest < 1 && R() < .2 + L.block * .3) q.atk = true; return true; }
   if (g.st === 'lie' && od < l - 1.6 && free) return false; // เขาถึงก่อนแน่ ไม่ต้องไป

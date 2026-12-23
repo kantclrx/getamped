@@ -3,7 +3,7 @@
 //   ตามคำใบ้ / ยืนเฉย / ยกการ์ด / เล่นปกติแบบบอต   ทุกใบเริ่มขยับช้ากว่าสิ่งที่เห็น 15-21 tick (ราว 0.3 วินาที) จบบทแล้วบอตเล่นต่อให้
 // เพิ่มของใหม่ = เพิ่มหนึ่งรายการใน HINTS เรียงข้อเดียวกับ weak ในไฟล์ของชิ้นนั้น   ข้อหนึ่งมีหลายฉากได้ (ทำตามข้อความ ทำตามป้าย)
 import * as C from './core.mjs'; import { createWorld, step, nextRound, matchOver, MOVES, ITEMS, NONE, HZ } from '../../js/sim.js'; import { think, newBrain } from '../../js/bot.js'; import { KITS } from '../../js/kits/index.js';
-import { FAMILY } from './scenes.mjs'; import { weak, LAWS } from '../../js/loot.js'; import { ghost, ready } from '../../js/kits/clock.js';
+import { FAMILY } from './scenes.mjs'; import { weak, LAWS } from '../../js/loot.js'; import { ghost, ready } from '../../js/kits/clock.js'; import { poleOf } from '../../js/kits/mag.js';
 const hyp = Math.hypot, LV = 'mid', FREE = ['idle', 'walk', 'run', 'guard', 'lower'];
 export const free = f => FREE.includes(f.st) && f.y < .1 && !f.out;
 
@@ -31,6 +31,8 @@ const outOf = (g) => c => { const [x, z] = g(c); let a = c.me.x - x, b = c.me.z 
 const laneOf = c => { const k = c.o.k, s = Math.sin(k.a), z = Math.cos(k.a), dx = c.me.x - k.x, dz = c.me.z - k.z; return [dx * s + dz * z, dx * z - dz * s, k.big ? 1.45 : .95]; }, inLane = c => c.o.k.s > 0 && Math.abs(laneOf(c)[1]) < laneOf(c)[2] + .4;
 const offLane = c => { if (!c.o.k.s || c.o.k.e) return {}; const [, m, l] = laneOf(c), k = c.o.k; if (Math.abs(m) > l + .7) return {}; c.mem.g ??= (m >= 0 ? 1 : -1) * (c.r > c.w.R - 1.6 && (Math.cos(k.a) * c.me.x - Math.sin(k.a) * c.me.z) * m > 0 ? -1 : 1); return go(c, Math.cos(k.a) * c.mem.g, -Math.sin(k.a) * c.mem.g); };
 const round = c => { c.mem.s ??= c.me.x * c.nz - c.me.z * c.nx > 0 ? -1 : 1; const r = c.r || 1, s = c.mem.s, k = c.r > c.w.R - 2.6 ? .8 : c.r < 2.4 ? -.6 : 0; return go(c, c.me.z / r * s - c.me.x / r * k, -c.me.x / r * s - c.me.z / r * k); }; // วิ่งวนรอบสนามไม่หยุด
+// แม่เหล็กยักษ์: เศษที่นอนอยู่ระหว่างเรากับเขา / กระโดดให้แรงลอดใต้เท้า
+const inLine = (c, s) => { const x = s.x - c.me.x, z = s.z - c.me.z, l = hyp(x, z) || 1; return l < 2.6 && l < c.d && (x * c.nx + z * c.nz) / l > .7; }, jumpAt = () => c => { const m = MOVES[c.o.move]; return c.o.st === 'atk' && ['mag_s', 'mag_h', 'mag_x'].includes(c.o.move) && m.from - c.o.t < 6 + c.j * .5 ? jumpNow(c) : {}; };
 const seeDragon = c => { const k = c.o.k, l = k.st === 1 ? hyp(c.me.x - k.x, c.me.z - k.z) : c.d + .4; return { guard: (k.st === 1 || c.o.move === 'comet_t' && c.o.st === 'atk' && k.st === 0 && c.o.t > 12) && l < 2.7 + c.j * .1 }; }; // มังกรดาวหาง: ยกการ์ดตอนมันเกือบถึงตัว
 export const HINTS = {
   glove: [
@@ -103,6 +105,11 @@ export const HINTS = {
       T('กันแล้ววิ่งไปตีเจ้าของ', { ...sw('comet_t'), near: 6, len: 110, kind: 'guard', follow: (c, i) => { const k = c.o.k; if (k.st === 3 && k.w || c.o.st === 'atk' && c.o.move === 'comet_x') c.mem.hit = 1; return c.mem.hit ? hit(c, i) : seeDragon(c); }, also: { กันอย่างเดียวไม่ตาม: seeDragon }, mark: e => e.type === 'comet.glint' })],
     [T('มังกรวนอยู่ ออกจากวงแล้วไปตีเจ้าของ', { ...evt('comet.ring', (e, c) => e.id === c.o.id), near: 9, len: 80, follow: (c, i) => { const k = c.o.k; return k.st === 2 && hyp(c.me.x - k.cx, c.me.z - k.cz) < 1.7 ? outOf(() => [k.cx, k.cz])(c) : hit(c, i); }, also: { ถอย: away } })],
     [T('วงใหญ่ วิ่งออก', { ...sw('comet_u'), near: 9, len: 120, follow: c => { const u = c.o.k.u; return hyp(c.me.x - u.x, c.me.z - u.z) < 3.6 ? to(c, c.me.x * 2 - u.x + .01, c.me.z * 2 - u.z, true) : {}; } })]],
+  mag: [
+    [T('ติดขั้วแล้วเห็นเขาง้าง วิ่งไปตีให้ขั้วพลิก', { ...sw('mag_s', 'mag_h', 'mag_x'), near: 4.5, len: 60, by: ['mag_pa', 'mag_pr'], ok: c => poleOf(c.o, c.me) !== 0, follow: hit, also: { กระโดดตอนแรงมา: jumpAt(), วิ่งหนี: away }, mark: (e, c) => e.type === 'mag.jolt' })],
+    [T('ตีเศษบนพื้นใส่เขา', { see: c => c.o.k.s.some(s => s.st === 0 && inLine(c, s)), near: 6.5, len: 70, follow: (c, i) => { const s = c.o.k.s.filter(s => s.st === 0 && inLine(c, s))[0]; return s ? strikeAt(c, s.x, s.z, i) : {}; }, end: c => c.w.events.some(e => e.type === 'mag.kick'), also: { วิ่งไปตีเขาเลย: hit }, mark: e => e.type === 'mag.kick' })],
+    [T('แปะแล้วยกการ์ดจนเด้ง', { ...evt('mag.clang', (e, c) => c.o.k.l.some(q => q.sk > 0 && (q.by === c.me.id || q.id === c.me.id))), near: 3, len: 34, follow: guard, kind: 'guard', also: { ตีเขา: hit }, mark: (e, c) => e.type === 'mag.boing' && e.hold > 0 })],
+  ],
   pool: [
     [T('เงาอยู่นอกขอบ เดินให้เงากลับเข้ามา', { see: c => { const k = c.o.k; return k.f > 20 && !c.o.out && free(c.me) && hyp(c.me.x - k.x, c.me.z - k.z) < k.r && hyp(2 * k.x - c.me.x, 2 * k.z - c.me.z) > c.w.R; }, near: 9, len: 70, follow: c => { const k = c.o.k; return k.f > 0 && hyp(2 * k.x - c.me.x, 2 * k.z - c.me.z) > c.w.R - .4 ? to(c, 2 * c.me.x - k.x + .01, 2 * c.me.z - k.z, true) : {}; }, also: { วิ่งเข้ากลางบ่อ: c => to(c, c.o.k.x, c.o.k.z, true), กระโดด: c => ({ jump: c.o.k.f > 14 && c.o.k.f <= 20 }) }, mark: e => e.type === 'pool.over' && e.oops })],
     [T('น้ำหมุน ออกจากบ่อแล้วไปตีเจ้าของ', { ...evt('pool.warn', (e, c) => e.id === c.o.id), near: 9, len: 80, follow: (c, i) => { const k = c.o.k; return k.f > 0 && hyp(c.me.x - k.x, c.me.z - k.z) < k.r + .3 ? outOf(() => [k.x, k.z])(c) : hit(c, i); }, also: { กระโดดตอนใกล้พลิก: c => ({ jump: c.o.k.f > 14 && c.o.k.f <= 20 }) } })],

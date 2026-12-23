@@ -43,7 +43,7 @@ test('ตัวส่งต่อ: เข้า ออก หลุด ต่อ
   r.hear(a, '{"x":1}'); assert.equal(b.got.at(-1), '=' + id('a') + '{"x":1}'); assert.equal(a.got.length, 2); r.hear(a, 'p'); assert.equal(a.got.at(-1), 'o');
   const a2 = fake(r); r.enter(a2, id('a')); assert.equal(a.closed, CODE.twin); const n = b.got.length; r.leave(a, 4001); assert.equal(b.got.length, n, 'ท่อเก่าปิดทีหลังต้องไม่บอกว่าคนออก'); r.hear(a, '{}'); assert.equal(b.got.length, n);
   r.leave(a2, 1006); assert.equal(b.got.at(-1), '~' + id('a')); const a3 = fake(r); r.enter(a3, id('a')); r.leave(a3, 1001); assert.equal(b.got.at(-1), '-' + id('a'));
-  const many = [...'cdefghijk'].map(c => { const s = fake(r); r.enter(s, id(c)); return s; }); assert.deepEqual(many.map(s => s.closed), [0, 0, 0, 0, 0, 0, 0, CODE.full, CODE.full]);
+  const many = [...'cdefghijklmnopq'].slice(0, LIMIT.people + 1).map(c => { const s = fake(r); r.enter(s, id(c)); return s; }); assert.deepEqual(many.map(s => s.closed), many.map((_, i) => i < LIMIT.people - 1 ? 0 : CODE.full)); assert.ok(LIMIT.people >= 12, 'แปดคนเล่นกับคนดู');
 });
 test('ตัวส่งต่อ: ข้อความใหญ่เกิน ข้อความไบนารี และส่งถี่เกิน', () => {
   let t = 0; const r = bare(() => t), a = fake(r), b = fake(r), c = fake(r); r.enter(a, id('a')); r.enter(b, id('b')); r.enter(c, id('c')); const n = () => b.got.filter(x => x[0] === '=').length;

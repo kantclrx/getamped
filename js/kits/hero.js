@@ -167,8 +167,9 @@ const HERO_KIT = {
       if (d < 1.9 && tricky) { b.guardKey = s.seq; const x = R(); if (x < L.block * .3) { q.guard = q.atk = true; return true; } if (x < L.block * .46) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d > 1.4 && d < 6.5 && !down && s.st !== 'atk' && R() < L.rate) { q.ult = true; return true; }
       if (d > 2.2 && d < 5.2 && s.st === 'atk' && s.t > 6 && b.farKey !== s.seq && !k.d) { b.farKey = s.seq; if (R() < L.block * .75) b.dash = w.tick + 22; } // เขายืนยิงจากไกล: วิ่งเข้าไปตัด
+      if (o.item === 'bus' && o.k.s > 0) { b.dash = 0; if (!o.k.big && o.k.c > 0 && o.k.c < 75 && d > 1.6 && r < w.R - 1.6) { go(nz * b.strafe, -nx * b.strafe, true); return true; } } // ป้ายรถเมล์ปักอยู่: อย่าวิ่งผ่านเลน ใกล้มาแล้วก้าวออกข้าง
       if (b.dash > w.tick) { go(nx, nz, true); if (me.st === 'run' && !k.r && s.t < 26 && R() < .3) { q.skill = true; b.dash = 0; } else if (me.st === 'run' && d < (k.h ? 4.6 : 3.2)) { q.atk = true; b.dash = 0; } return true; }
-      if (d > 3 && d < 7 && !k.d && !down && R() < L.rate * 1.5) b.dash = w.tick + 26; // อย่าเดินเข้าไปให้เขายิง วิ่งเลย
+      if (d > 3 && d < 7 && !k.d && !down && s.st !== 'atk' && R() < L.rate * 1.5) b.dash = w.tick + 26; // อย่าเดินเข้าไปให้เขายิง วิ่งเลย
       if (k.h) {
         if (k.n > 0 && !down && d < 6.5 && (back || s.st === 'hurt') && R() < L.rate * (k.n > 1 ? 5 : 2)) { q.skill = true; return true; }
         if (d > 2.2 && d < 5 && me.st === 'run' && R() < L.rate * 2.5) { q[k.n > 1 && d < 3 && R() < .4 ? 'skill' : 'atk'] = true; go(nx, nz, true); return true; }
