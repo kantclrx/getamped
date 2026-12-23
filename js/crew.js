@@ -1,6 +1,6 @@
 // ตะลุมบอน 3-4 คน ฝั่งภาพ: ใครเป็นใคร (สี + รูปทรง) ใครกำลังเล็งเรา กล้องที่เห็นครบทุกคน และป้ายพลัง
 import * as T from '../vendor/three.module.min.js';
-import { MOVES } from './sim.js'; import { skinOf } from './kits/forms.js';
+import { MOVES } from './sim.js'; import { eyes, HOME } from './maps.js'; import { skinOf } from './kits/forms.js';
 // ลำดับตรงกับหมายเลขผู้เล่น   รูปทรงใช้คู่กับสีทุกที่ คนตาบอดสีจึงแยกออก
 export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { name: 'บอตเหลือง', color: '#ffb81c', shape: 'square' }, { name: 'บอตฟ้า', color: '#2f8dff', shape: 'tri' }, { name: 'บอตขาว', color: '#f3f0ff', shape: 'gem' }];
 export const chip = (i, text = '') => `<span class="who" style="--c:${WHO[i].color}"><i class="sh ${WHO[i].shape}"></i>${text}</span>`;
@@ -44,8 +44,8 @@ export class Crew {
     this.on = w.f.length > 2; for (const m of this.all) m.visible = false; if (!this.on) return;
     w.f.forEach((f, i) => {
       if (f.out) return; const p = seen[i], g = this.rings[i], h = this.heads[i], v = this.warn[i];
-      g.visible = !['fall', 'ledge'].includes(f.st) && Math.hypot(f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
-      const k_ = f.fake; if (k_ && i) { const G = this.rings2[i], H = this.heads2[i]; G.visible = Math.hypot(k_.x, k_.z) < w.R + .4 && k_.y > -.1; G.position.set(k_.x, .030 + i * .002, k_.z); H.visible = true; H.position.set(k_.x, k_.y + 2.12, k_.z); H.quaternion.copy(cam.quaternion); }
+      g.visible = !['fall', 'ledge'].includes(f.st) && eyes.rad(w, f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
+      const k_ = f.fake; if (k_ && i) { const G = this.rings2[i], H = this.heads2[i]; G.visible = eyes.rad(w, k_.x, k_.z) < w.R + .4 && k_.y > -.1; G.position.set(k_.x, .030 + i * .002, k_.z); H.visible = true; H.position.set(k_.x, k_.y + 2.12, k_.z); H.quaternion.copy(cam.quaternion); }
       if (!i) return; h.visible = true; h.position.set(p.x, p.y + (['down', 'rise'].includes(f.st) ? 1.1 : 2.12), p.z); h.quaternion.copy(cam.quaternion);
       if (w.f[0].out || !playing || w.phase !== 'fight') return; const k = this.threat(w, f); if (k < 0 && f.tg !== 0) return;
       v.visible = true; v.u.uA.value.x = k < 0 ? 0 : 1; v.u.uK.value = Math.max(0, k); v.position.set(seen[0].x, .05 + i * .003, seen[0].z); v.rotation.y = Math.atan2(p.x - seen[0].x, p.z - seen[0].z);
@@ -57,7 +57,7 @@ export class Crew {
   // เรากำลังจะหลุดกรอบไหม (กล้องรีบตามได้)
   losing(p, cam) { A.set(p.x, p.y + 1, p.z).project(cam); return Math.abs(A.x) > .8 || Math.abs(A.y) > .8; }
   frame(w, pts, cam, touch) {
-    if (cam.aspect > 1 || w.f[0].out) return this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch);
+    const NEAR = cam.aspect > 1 ? SIDE : TALL; if (cam.aspect > 1 && w.map === HOME || w.f[0].out) return this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch);
     const all = this.fit(w, pts.filter((_, i) => !w.f[i].out), pts, cam, touch); if (all.far <= NEAR) return all;
     const me = pts[0], T = w.tick; w.f.forEach((f, i) => { const d = Math.hypot(pts[i].x - me.x, pts[i].z - me.z); if (!i || !f.out && d < 6 && (this.threat(w, f) >= 0 || f.tg === 0 && d < 4 || w.f[0].tg === i && d < 5)) this.keep[i] = T + 70; else if (this.keep[i] > T + 70) this.keep[i] = 0; });
     let P = pts.filter((_, i) => !w.f[i].out && this.keep[i] > T); if (P.length < 2) { let b = null, bd = 99; pts.forEach((p, i) => { const d = Math.hypot(p.x - me.x, p.z - me.z); if (i && !w.f[i].out && d < bd) { bd = d; b = p; } }); if (b && bd < 5) P = [me, b]; }
@@ -91,5 +91,5 @@ export class Crew {
     put('wn' + i, wins, v => { q('.wins').dataset.n = v; q('.wins').setAttribute('aria-label', `ชนะ ${v} ยก`); });
   }
 }
-const NEAR = 17; // แนวตั้ง: กล้องถอยได้ไกลสุดเท่านี้ก่อนจะเริ่มเลือกคน
+const TALL = 17, SIDE = 22; // แนวตั้ง: กล้องถอยได้ไกลสุดเท่านี้ก่อนจะเริ่มเลือกคน
 export const TILT = .56; // กล้องก้มกว่าตอนสู้สองคน คนยืนหน้าหลังกันจึงไม่บังกัน
