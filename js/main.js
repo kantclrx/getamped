@@ -15,7 +15,7 @@ import { KITS } from './kits/index.js';
 import { Hunt } from './hunt.js';
 import { LAWS } from './loot.js';
 import { Portraits } from './portrait.js';
-import { SKINS, skinFor, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
+import { SKINS, skinFor, skinOf, viewOf, setCast } from './kits/forms.js'; import { formSwitch } from './formpick.js';
 
 const $ = id => document.getElementById(id), V = T.Vector3, lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (k, dt) => 1 - Math.exp(-k * dt);
 const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
@@ -140,7 +140,7 @@ function hud() {
   w.f.forEach((f, i) => {
     put('hp' + i, mode === 'hunt' && i ? Math.round(f.hp / room.hp * 100) : f.hp, v => { $('hp' + i).style.width = v + '%'; $('lag' + i).style.width = v + '%'; $('bar' + i).setAttribute('aria-valuenow', v); });
     put('ul' + i, Math.round(f.ult), v => { $('ul' + i).style.width = v + '%'; $('ug' + i).dataset.full = v >= 100 ? 1 : 0; if (!i) { pads.ult.dataset.ready = v >= 100 ? 1 : 0; $('ready').hidden = v < 100; } });
-    put('it' + i, f.item, v => { $('it' + i).textContent = ITEMS[v].name; });
+    put('it' + i, skinOf(f.item, i), v => { $('it' + i).textContent = ITEMS[f.item].name + (v === f.item ? '' : ' ✦'); }); // ร่างใหม่ยังขึ้นชื่อเดิม คู่ต่อสู้จะได้รู้ว่าเจออะไร
     put('wn' + i, w.wins[i], v => { $('wn' + i).dataset.n = v; $('wn' + i).setAttribute('aria-label', `ชนะ ${v} ยก`); });
     put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : viewOf(f.item, i)?.pips?.(f) ?? -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
   });

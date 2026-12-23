@@ -134,8 +134,9 @@ export class FX {
     const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk, uA, uK; uniform vec3 uC; varying vec2 vU; ${INK}
       void main(){ float y = abs(vU.y - .5) * 2., w = 1. - vU.x, n = noise(vec2(vU.x * 3., vU.y * 13. + uSeed)); float a = step(y, w) * step(vU.x * .95, n + .30 - (1. - uA) * .6);
         if (uK > 1.5) a = step(y, sqrt(w) * min(1., .15 + vU.x * 5.)) * step(.22 + vU.x * .55 + (1. - uA) * .5, noise(vec2(vU.x * 2., vU.y * 26. + uSeed)) + .30); else if (uK > .5) { float z = floor(vU.x * 9.), k = hash(z + 3.); a = step(y, (1. - z / 9.) * (.55 + .45 * k)) * step(vU.x, uA + .1); }
+        float rim = 0.; if (uK > 2.5) { float yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * min(1., vU.x * 9. + .25); rim = min((yy + e) * .5, (e * .82 - yy)); a = step(0., rim) * step(vU.x, .35 + uA * .65); } // เคียวดวงจันทร์: ข้างในเป็นฟ้ากลางคืน
         if (a < .5) discard;
-        vec3 c = mix(uC, vec3(1.), step(y, w * .58)); if (abs(uInk) > .5) c = y < w * .58 ? vec3(uInk > 0. ? 1. : 0.) : vec3(.95, .08, .16); gl_FragColor = vec4(c, .94); }`, transparent: true, depthWrite: false, side: T.DoubleSide }));
+        vec3 c = mix(uC, vec3(1.), step(y, w * .58)); if (uK > 2.5) { vec2 g = vec2(vU.x * 16., vU.y * 5.); c = mix(vec3(.10, .06, .34), vec3(.44, .20, .68), smoothstep(.35, .7, noise(g * .5 + uSeed))); c = mix(c, vec3(1., .96, .9), max(step(rim, .13), step(.78, hash(dot(floor(g), vec2(7., 31.)))) * step(length(fract(g) - .5), .22))); } if (abs(uInk) > .5) c = y < w * .58 ? vec3(uInk > 0. ? 1. : 0.) : vec3(.95, .08, .16); gl_FragColor = vec4(c, .94); }`, transparent: true, depthWrite: false, side: T.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m); return { m, u };
   }
   drawTrail(i_, pts, width, alpha, color, kind = 0) {
