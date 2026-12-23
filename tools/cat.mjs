@@ -1,6 +1,6 @@
 // ฉากแมวยักษ์: ให้บอตเล่นแล้วดูว่าส่งจุดกันบ่อยไหม อุ้งเท้าโดนใคร ยกยาวแค่ไหน ของชิ้นไหนได้เปรียบ   node tools/cat.mjs <คน> [ยก] [ระดับ] [flee = คนที่ 0 วิ่งหนีอย่างเดียว  pro = คนที่ 0 เก่งกว่าเพื่อน  ชื่อของ = คนที่ 0 ใช้ชิ้นนั้นทุกยก] [ฉาก]
 import { createWorld, step, ITEMS, NONE } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { think, newBrain } from '../js/bot.js'; import { inland } from '../js/maps.js'; import { CAT } from '../js/maps/cat.js';
-for (const p of (process.env.SET || '').split(',').filter(Boolean)) { const [k, v] = p.split('='); CAT[k] = +v; } // ลองตัวเลขอื่นโดยไม่แก้ไฟล์: SET=aim=30,r=2.3
+for (const p of (process.env.SET || '').split(',').filter(Boolean)) { const [k, v] = p.split('='); if (v.includes(':')) CAT[k].splice(0, 2, ...v.split(':').map(x => x * 60)); else CAT[k] = +v; } // ลองตัวเลขอื่นโดยไม่แก้ไฟล์: SET=aim=30,r=2.3,close=45:30
 const [N = 4, G = 200, LV = 'mid', mode = '', map = 'cat', G0 = 0] = process.argv.slice(2), K = Object.keys(ITEMS), n = +N, S = Object.fromEntries(K.map(k => [k, { r: 0, win: 0, paw: 0, give: 0, got: 0, hold: 0, dealt: 0 }]));
 const T = { sec: [], pass: 0, cyc: 0, any: 0, own: 0, other: 0, late: 0, lateHit: 0, ko: 0, fallPaw: 0, outs: 0, noown: 0, dmg: 0, pawDmg: 0, stuck: 0, fleeWin: 0, fleeOut: [], back: 0, sl: 0, slWin: 0, slN: 0, wh: 0, whN: 0, acts: 0, gap: [], multi: 0 };
 // วิ่งหนีอย่างเดียว: ห่างจากทุกคนและไม่ตกเอง

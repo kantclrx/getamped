@@ -31,7 +31,7 @@ function board(S, w, f, o, side) {
 // ลงรถ: how 0 = ถึงปลายทาง เทลงเป็นกอง   1 = กดกริ่งเอง
 function alight(S, w, f, o, how) {
   const k = f.k, M = S.Math, dx = M.sin(k.a), dz = M.cos(k.a); o.y = 0; [o.x, o.z] = S.inside(w, o.x, o.z, .9); o.inv = 0; ev(S, w, how ? 'bell' : 'dump', f, { to: o.id, px: o.x, pz: o.z, own: o === f ? 1 : 0, big: k.big });
-  if (o === f) { if (how) { S.set(f, 'idle'); f.vx = dx * 4; f.vz = dz * 4; f.inv = 8; return; } if (!w.practice) f.hp = M.max(1, f.hp - 3); tumble(S, f, -dx, -dz); calm(S, w, f); return; }
+  if (o === f) { if (how) { S.set(f, 'idle'); f.vx = dx * 4; f.vz = dz * 4; f.inv = 8; return; } S.cost(w, f, 3); tumble(S, f, -dx, -dz); calm(S, w, f); return; }
   o.combo = M.min(o.combo, 2); S.touchHit(w, f, o, S.MOVES[how ? 'bus_out' : k.big ? 'bus_u2' : 'bus_end'], o.x, o.z, how ? dx : -dx, how ? dz : -dz); calm(S, w, o); // เทกลับเข้าหากลางสนาม
 }
 // สนามเหลือเล็กแค่ไหนก็กลิ้งไม่ถึงขอบอีกฝั่ง
@@ -47,7 +47,7 @@ function bump(S, w, f) {
     if (!pass && k.c > 0 && S.hyp(q, side) < FRAME) continue; // อยู่ในกรอบ รอขึ้นตรงเวลา
     k.r.hits.push(o.id); if (pass) { board(S, w, f, o, side); continue; }
     const s = side < 0 ? -1 : 1, x = M.cos(k.a) * s * .8 + M.sin(k.a) * .6, z = -M.sin(k.a) * s * .8 + M.cos(k.a) * .6; if (o !== f) { S.touchHit(w, f, o, S.MOVES.bus_b, o.x - M.sin(k.a), o.z - M.cos(k.a), x, z); continue; }
-    if (!w.practice) f.hp = M.max(1, f.hp - 3); tumble(S, f, x, z); ev(S, w, 'self', f, { px: f.x, pz: f.z });
+    S.cost(w, f, 3); tumble(S, f, x, z); ev(S, w, 'self', f, { px: f.x, pz: f.z });
   }
 }
 function arrive(S, w, f) {

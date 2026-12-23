@@ -1,5 +1,5 @@
 // กติกาของมังกรดาวหาง: ปล่อยแล้ววนไล่หาง ยิ่งวนยิ่งร้อน เรียกกลับต้องรับ ใครอยู่ในวงโดนหมุน กันทันมันหลงเงา   ห้ามพึ่งลำดับคนเล่นและเล่นได้ถึงสี่คน
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { bite } from '../js/pace.js';
 import COMET, { ARM, OUT, RING, HOME, DIZZY, RIDE, FAST, TURN, SWAY, LAP, LAPS, WIDE, PRAISE, VAIN, BIG, NAP, heat } from '../js/kits/comet.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
 const world = (gap = 3, items = ['comet', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
@@ -27,7 +27,7 @@ test('เรียกตอนเย็น: กลับขึ้นแขนเ
 test('เรียกเร็วไปมันงอน กลับมาเฉยๆ ไม่โดนใคร กดรัวจึงไม่คุ้ม', () => { const ev = run(circling(world(4), 2, 2, 0), 90, tap('skill')); assert.equal(of(ev, 'comet.call')[0].no, 2); assert.equal(of(ev, 'hit').length, 0); assert.equal(of(ev, 'comet.home').length, 1); });
 test('ใครอยู่ในวงตอนเรียกหมุนเป็นลูกข่าง เจ้าของก็ไม่เว้น', () => {
   const a = circling(world(4), 20, 2, 0), ev = run(a, 30, tap('skill')); assert.equal(hits(ev, 'comet_w').length, 1); assert.equal(of(ev, 'comet.spin')[0].to, 1);
-  const b = circling(world(6), 20, -3, 0), own = run(b, 30, tap('skill')); assert.equal(of(own, 'comet.spin')[0].own, 1); assert.equal(b.f[0].k.st, DIZZY); assert.equal(b.f[0].hp, 98);
+  const b = circling(world(6), 20, -3, 0), own = run(b, 30, tap('skill')); assert.equal(of(own, 'comet.spin')[0].own, 1); assert.equal(b.f[0].k.st, DIZZY); assert.equal(b.f[0].hp, 100 - 2 * bite(b));
 });
 test('ขากลับไปหาที่ที่เจ้าของยืนอยู่ เดินขยับแล้วแนวเปลี่ยน โดนคนที่ขวางอยู่', () => {
   const w = circling(world(8), LAP + 5, 2, 0); Object.assign(w.f[1], { x: 0, z: 0 }); assert.equal(hits(run(w, 60, tap('skill')), 'comet_b1').length, 1);
@@ -66,7 +66,7 @@ test('สี่คน: อัลติล็อกคนเดิม คนเ�
 });
 test('สี่คนเล่นจริงหลายตา: ไม่ค้าง ค่าไม่เพี้ยน เริ่มใหม่ได้ผลเดิม', () => {
   let ko = 0; for (const items of [['comet', 'comet', 'comet', 'comet'], ['comet', 'hook', 'flip', 'comet'], ['soul', 'comet', 'pan', 'seal']]) for (let s = 1; s <= 3; s++) {
-    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 4500 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'comet') { const k = f.k; assert.ok([k.x, k.z, k.a, k.t, k.p].every(Number.isFinite)); assert.ok(k.hits.length <= 4 && k.st >= ARM && k.st <= RIDE && heat(k) <= 2 && k.u.by !== f.id); assert.ok(Math.hypot(k.x, k.z) < w.R + 6); } } } return w; };
+    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 9000 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'comet') { const k = f.k; assert.ok([k.x, k.z, k.a, k.t, k.p].every(Number.isFinite)); assert.ok(k.hits.length <= 4 && k.st >= ARM && k.st <= RIDE && heat(k) <= 2 && k.u.by !== f.id); assert.ok(Math.hypot(k.x, k.z) < w.R + 6); } } } return w; };
     const a = go(); assert.deepEqual(structuredClone(go().f), structuredClone(a.f)); if (a.phase === 'over') ko++;
   } assert.ok(ko >= 7, 'จบยกได้จริง ' + ko);
 });

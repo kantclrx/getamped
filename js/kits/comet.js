@@ -34,7 +34,7 @@ function call(S, w, f) {
   if (k.t < KEEN) { home(S, w, f, 0); k.v = 1; k.hits = w.f.map(o => o.id); ev(S, w, 'call', f, { n: 0, no: 2 }); return; } // เพิ่งได้เล่น: งอน โดนลากกลับมาเฉยๆ ไม่โดนใคร
   const n = heat(k), a = k.d > 8 ? M.atan2(k.cx - f.x, k.cz - f.z) : k.d, inn = o => S.hyp(o.x - k.cx, o.z - k.cz) < WIDE + .3 && o.y < .8, spun = [];
   for (const o of S.foes(w, f)) if (inn(o) && !S.safe(o)) { if (S.touchHit(w, f, o, S.MOVES[n > 1 ? 'comet_w2' : 'comet_w'], k.cx, k.cz, M.sin(a), M.cos(a)) === 'hit') { spun.push(o.id); ev(S, w, 'spin', f, { to: o.id }); } }
-  if (inn(f) && f.st === 'atk') { if (!w.practice) f.hp = M.max(1, f.hp - 2); S.set(f, 'hurt'); f.stun = 40; f.react = 'spin'; f.vx = M.sin(f.face) * 3; f.vz = M.cos(f.face) * 3; ev(S, w, 'spin', f, { to: f.id, own: 1 }); faint(S, w, f, k.x, k.z); return; } // พันตัวเอง
+  if (inn(f) && f.st === 'atk') { S.cost(w, f, 2); S.set(f, 'hurt'); f.stun = 40; f.react = 'spin'; f.vx = M.sin(f.face) * 3; f.vz = M.cos(f.face) * 3; ev(S, w, 'spin', f, { to: f.id, own: 1 }); faint(S, w, f, k.x, k.z); return; } // พันตัวเอง
   home(S, w, f, n); k.v = 0; k.hits = spun; ev(S, w, 'call', f, { n });
 }
 
@@ -221,7 +221,7 @@ const COMET = {
       if (!hot) { k.w = 0; ev(S, w, 'home', f, { px: f.x, pz: f.z, tug }); return; }
       if (f.st === 'atk' && f.move === 'comet_y' && f.t <= HOLD) { k.w = 0; f.face = dir; S.start(w, f, 'comet_s', S.NONE); S.gain(f, 6); ev(S, w, 'catch', f, { px: f.x, pz: f.z }); return; }
       if (f.st === 'atk' && f.move === 'comet_u') return;
-      k.w = 0; if (!w.practice) f.hp = M.max(1, f.hp - 3); S.start(w, f, 'comet_x', S.NONE); f.face = dir; ev(S, w, 'drag', f, { px: f.x, pz: f.z }); return; // รับไม่ทัน
+      k.w = 0; S.cost(w, f, 3); S.start(w, f, 'comet_x', S.NONE); f.face = dir; ev(S, w, 'drag', f, { px: f.x, pz: f.z }); return; // รับไม่ทัน
     }
     if (k.st === DIZZY) { if (k.t > 20 && FREE.includes(f.st) && near(f, 1.15)) { go(k, ARM); k.n = 0; ev(S, w, 'pick', f); } else if (k.t > NAP) { home(S, w, f, 0); k.v = 1; ev(S, w, 'tug', f, { self: 1 }); } }
   },

@@ -41,7 +41,7 @@ export const cat = {
       }
       if (ph && d.t === d.len - CAT.aim - CAT.wig) S.emit(w, 'cat.wig', { n: i }); if (d.t === d.len - CAT.aim) S.emit(w, 'cat.aim', { n: i, x: d.x, z: d.z });
       if (d.t < d.len) return;
-      let n = 0; const R = reach(d, w.R), own = d.by; for (const f of w.f) { const x = f.x - d.x, z = f.z - d.z, l = S.hyp(x, z); if (f.out || l > R || f.y > CAT.over || f.hp <= 0 || GONE.includes(f.st) || S.safe(f) && !FLAT.includes(f.st)) continue; n++; if (f.id === own) { d.by = -1; d.f = 0; } f.combo = 0; S.zap(w, f, CAT.dmg, l > .05 ? x / l : S.Math.sin(f.face), l > .05 ? z / l : S.Math.cos(f.face)); } // ล้มอยู่ก็โดน
+      let n = 0; const R = reach(d, w.R), own = d.by; for (const f of w.f) { const x = f.x - d.x, z = f.z - d.z, l = S.hyp(x, z); if (f.out || l > R || f.y > CAT.over || f.hp <= 0 || GONE.includes(f.st) || S.safe(f) && !FLAT.includes(f.st)) continue; n++; if (f.id === own) { d.by = -1; d.f = 0; } f.combo = 0; S.zap(w, f, CAT.dmg, l > .05 ? x / l : S.Math.sin(f.face), l > .05 ? z / l : S.Math.cos(f.face), 1); } // ล้มอยู่ก็โดน   1 = กินหลอดเต็มเลข ไม่ลดตาม js/pace.js แมวต้องน่ากลัวกว่าหมัด
       S.emit(w, 'cat.paw', { n: i, x: d.x, z: d.z, r: R, hit: n, own: own >= 0 && d.by < 0 ? 1 : 0 }); const got = own < 0 ? n : d.by < 0; d.n = got ? 0 : S.Math.min(9, d.n + 1); d.t = 0; d.len = paceAt(w.time);
     });
     return { dots };
