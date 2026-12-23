@@ -231,7 +231,7 @@ const COMET = {
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = k.st === ARM ? R() : 1; if (x < .09) { q.guard = q.atk = true; return true; } if (x < .13) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d < 6 && !down && s.st !== 'jump' && k.st !== HOME && R() < L.rate) { q.ult = true; return true; }
       if (k.st === ARM) {
-        if (d > 2.6 && d < 6 && !down && s.st !== 'guard' && r < w.R - .8 && R() < L.rate * L.block * (s.st === 'atk' || s.st === 'lower' ? .75 : .42)) { b.mount = w.tick; q.jump = true; return true; } // ขี่มังกรไปชน
+        if (d > 2.6 && d < 6 && !down && s.st !== 'guard' && r < w.R - .8 && R() < L.rate * L.block * L.block * 1.5 * (s.st === 'atk' || s.st === 'lower' ? .75 : .42)) { b.mount = w.tick; q.jump = true; return true; } // ขี่มังกรไปชน
         if (d > 2 && d < 4.4 && !down && r < w.R - 1.2 && R() < L.rate * (s.st === 'run' ? 1.6 : 1.1)) { b.praise = d > 3 && s.st !== 'run' && R() < .5 ? PRAISE + 2 + R() * 8 : 0; q.skill = true; return true; }
         if (down && s.st !== 'rise' && d > 1.4 && d < 3.6 && R() < L.rate * .8) { b.praise = PRAISE + 2 + R() * 6; q.skill = true; return true; } // เขาล้มอยู่ ชมมังกรรอ
         return false;
@@ -272,7 +272,7 @@ const COMET = {
       if (s.st === 'atk' && s.move === 'comet_p' && d < 4.5) { go(nx, nz, d > 2); if (d < 1.8 && (o.landed || o.y < .5)) q.atk = true; return true; } // เขาโดนสะบัดตก รีบเข้าไปตี
       if (k.st === RIDE) { // เห็นเขาขี่มา: กันให้มันเห็นเงา หลบออกข้าง หรือชกคนขี่
         if (s.move !== 'comet_o' || k.r.by >= 0) return false; const x = me.x - o.x, z = me.z - o.z, l = Math.hypot(x, z) || 1, a = Math.sin(k.a) * x / l + Math.cos(k.a) * z / l, eta = Math.max(0, MOUNT - k.t) + (l - 1.4) / FAST[k.n] * 60;
-        if (b.rk !== o.seq) { b.rk = o.seq; const p = R(), g = L.block * .8; b.rd = p < g ? 1 : p < g + .2 ? 2 : p < g + .32 ? 3 : 0; b.ro = (R() - .5) * 12; b.rs = R() < .5 ? 1 : -1; }
+        if (b.rk !== o.seq) { b.rk = o.seq; const p = R(), g = L.block * .8; b.rd = p < g ? 1 : p < g + (1 - g) * .55 ? 2 : p < g + (1 - g) * .75 ? 3 : 0; b.ro = (R() - .5) * 12; b.rs = R() < .5 ? 1 : -1; }
         if (a < .5 || l > 5.5) return false;
         if (b.rd === 1) { if (eta < 9 + b.ro) { q.guard = true; b.held = 14; } return true; } if (b.rd === 2 && eta < 36) { go(z / l * b.rs, -x / l * b.rs, true); return true; } if (b.rd === 3 && l < 2.3) { q.atk = true; return true; } return false;
       }
