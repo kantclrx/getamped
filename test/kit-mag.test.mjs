@@ -32,9 +32,9 @@ test('เก็บครบสามได้คอห่าน ชิ้นท�
   const w = world(9); w.f[0].k.a = [1, 1]; w.f[0].k.s = [junk(-3.4, -1)]; let ev = run(w, 40, () => ({ x: 1 })); assert.equal(of(ev, 'goose').length, 1); ev = run(w, 14, i => ({ atk: i === 2 })); assert.ok(ev.some(e => e.type === 'swing' && e.move === 'mag_b1'));
   const c = world(9); c.f[0].k.a = [1, 1, 1]; c.f[0].k.s = [junk(-3.6, -1)]; ev = run(c, 30, () => ({ x: 1 })); assert.equal(of(ev, 'choke').length, 1); assert.ok(c.f[0].k.a.length < ARM);
 });
-test('เศษที่คอรับหมัดหนักแทน แต่หมัดเบาไม่ช่วย และไม่ช่วยถ้าน็อก', () => {
+test('คอห่านรับหมัดหนักแทน เหลือโดนไม่เกินหก หมัดเบาไม่สะเทือนคอ และไม่ช่วยถ้าน็อก', () => {
   const heavy = { ...MOVES.g3, dmg: 14 }, S = n => { const w = world(2); w.f[0].k.a = n ? [1] : []; return w; }, hurt = (w, m, ko) => { const f = w.f[0]; f.hp = ko ? 0 : 100 - m.dmg; const ev = []; MAG_KIT.hurt({ Math, HP: 100, emit: (w, type, e) => ev.push({ type, ...e }), nearest: () => w.f[1] }, w, f, w.f[1], m); return [f.hp, f.k.a.length, ev.some(e => e.type === 'mag.armor')]; };
-  assert.deepEqual(hurt(S(1), heavy), [100, 0, true]); assert.deepEqual(hurt(S(0), heavy), [86, 0, false]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 5 }), [95, 0, false]); assert.deepEqual(hurt(S(1), heavy, 1), [0, 0, false]);
+  assert.deepEqual(hurt(S(1), heavy), [94, 0, true]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 7 }), [100, 0, true]); assert.deepEqual(hurt(S(0), heavy), [86, 0, false]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 5 }), [95, 1, false]); assert.deepEqual(hurt(S(1), heavy, 1), [0, 0, false]);
 });
 test('ห่านงับของที่ยิงมาได้หนึ่งลูก แล้วต้องเคี้ยวก่อน', () => { const w = world(5, ['mag', 'cam']); w.f[0].k.a = [1, 1]; const shot = () => w.shots.push({ move: 'cs', by: 1, x: 0, z: 0, dx: -1, dz: 0, t: 0, hits: [], k: 1 }); if (!MOVES.cs?.shot) return; shot(); let ev = run(w, 20); assert.equal(of(ev, 'eat').length, 1); shot(); ev = run(w, 20); assert.equal(of(ev, 'eat').length, 0); });
 test('ลอยได้ครั้งเดียวต่อการกระโดด ลอยค้างนอกเวทีไม่ได้', () => { const w = world(6); w.f[0].x = w.R - .6; let up = 0, max = 0, out = false; run(w, 400, i => ({ x: 1, jump: i % 2 === 0, skill: i % 2 === 1 }), (i, w) => { const f = w.f[0]; up = f.y > .05 ? up + 1 : 0; max = Math.max(max, up); out ||= f.out || f.y < -1; return {}; }); assert.ok(max < 90, String(max)); assert.ok(out, 'ต้องตก'); });
