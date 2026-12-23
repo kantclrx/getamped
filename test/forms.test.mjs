@@ -10,8 +10,8 @@ for (const [id, v] of Object.entries(FORMS)) {
   if (!o) { // ของรุ่นแรกไม่มีไฟล์ภาพให้เทียบ: เทียบกับท่าในกติกาและจังหวะเดิมใน pose.js
     test(id + ': เป็นร่างของของที่มีจริง ชื่อไม่ซ้ำ', () => { assert.ok(ITEMS[v.of]); assert.match(id, /^[a-z]+_[a-z]+$/); assert.ok(v.name && !ITEMS[id]); assert.equal(v.id, id); });
     test(id + ': มีครบทุกท่า จังหวะเท่าร่างเดิม และวาดเหตุการณ์กลางของนวมเองครบ', () => {
-      const own = new Set(Object.values(ITEMS[v.of].slots)); for (const k of [...own]) for (const q of [MOVES[k].chain, MOVES[MOVES[k].chain]?.chain, MOVES[k].parry?.to, k === 'gb' ? 'gx' : k === 'gs' ? 'gh' : 0]) if (q) own.add(q);
-      for (const k of own) { assert.ok(v.poses.moves[k], k); assert.deepEqual(ticksOf(k, id), ticksOf(k), k); } assert.deepEqual(['aim', 'rift', 'swap', 'fizz', 'gates', 'port', 'traded', 'ballswap', 'shot'].filter(k => !v.on[k]), []); assert.ok(v.ball && v.hitFx && v.swing && v.slam && v.field);
+      const own = new Set(Object.values(ITEMS[v.of].slots)); for (const k of [...own]) for (const q of [MOVES[k].chain, MOVES[MOVES[k].chain]?.chain, MOVES[k].parry?.to, k === 'gb' ? 'gx' : k === 'gs' ? 'gh' : MOVES[k].decoy ? 'gk' : 0]) if (q) own.add(q);
+      for (const k of own) { assert.ok(v.poses.moves[k], k); assert.deepEqual(ticksOf(k, id), ticksOf(k), k); } assert.deepEqual(['fake', 'fakeswap', 'fakepop', 'hungout', 'rift', 'swap', 'fizz', 'gates', 'port', 'traded', 'ballswap', 'shot'].filter(k => !v.on[k]), []); assert.ok(v.ball && v.hitFx && v.swing && v.field && v.doll);
     }); continue;
   }
   test(id + ': เป็นร่างของของที่มีจริง ชื่อไม่ซ้ำ', () => { assert.ok(ITEMS[v.of]); assert.match(id, /^[a-z]+_[a-z]+$/); assert.ok(v.name); assert.ok(!ITEMS[id]); assert.equal(v.id, id); });
