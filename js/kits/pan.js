@@ -118,6 +118,7 @@ const PAN = {
   drill(f) { if (f.k) { f.k.t = RAW + 8; f.k.p = []; } },
   bot: {
     near: 1.8, rush: .4,
+    rest: me => stage(me.k) === 0, // ตะลุมบอน: ไข่ยังดิบ ถอยรอให้สุกก่อน
     think(c) {
       const { w, me, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, g = stage(k), left = (g === 0 ? RAW : g === 1 ? RAW + GOLD : END) - k.t, down = ['down', 'air', 'rise'].includes(s.st); b.fan = 0;
       const slick = k.p.some(p => { const x = p[0] - me.x, z = p[1] - me.z, l = Math.hypot(x, z); return !p[3] && l < 1.7 && (x * nx + z * nz) > 0; }); // มีไข่ขวางทาง อย่าวิ่ง

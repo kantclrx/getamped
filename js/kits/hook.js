@@ -180,6 +180,7 @@ const HOOK_KIT = {
   bot: {
     // ตะลุมบอน: ล่ามใครแล้วสู้กับคนนั้นให้จบ
     pal: me => held(me.k) ? me.k.by : -1,
+    rest: me => me.k.on !== 1 && !(me.k.d > 0), // ล่ามติดแล้วไม่หนี
     // ปักพื้นแล้วพุ่งแรงเลยจุดปักไปอีก ใกล้ขอบอย่าใช้
     mend({ w, me, q }) { if (!q.skill && !q.atk || me.y < .05 || me.st === 'atk' || held(me.k)) return; const l = Math.hypot(q.x, q.z), x = l > .1 ? q.x / l : Math.sin(me.face), z = l > .1 ? q.z / l : Math.cos(me.face); if (Math.hypot(me.x + x * 5.2, me.z + z * 5.2) > w.R - .4) { q.skill = q.atk = false; const r = Math.hypot(me.x, me.z) || 1; q.x = -me.x / r; q.z = -me.z / r; } },
     rush: .3,
