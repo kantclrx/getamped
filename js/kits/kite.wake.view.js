@@ -74,9 +74,9 @@ const particles = {
 
 /* ---------- เสียง: ฟ้าลึกกว่าเดิม เสียงคำราม และโน้ตห้าตัวของห้าแฉก ---------- */
 const NOTE = [0, 3, 5, 7, 10].map(n => 392 * 2 ** (n / 12));
-const lit = (s, i, v = .13) => { if (!s.ready() || !(i >= 0)) return; i = Math.min(4, i | 0); s.tone(NOTE[i], NOTE[i] * .995, .16, v, { type: 'triangle', dirty: false, a: .003, wet: .5 }); s.noise(4200 + i * 700, 6000, .02, v * 1.6, { q: 2 }); };
-const roar = (s, v = .5, d = .6, at = 0) => { if (!s.ready()) return; s.tone(92, 46, d, v, { type: 'sawtooth', at, a: .05, wet: .4 }); s.tone(139, 61, d * .9, v * .5, { type: 'square', at: at + .02, a: .06 }); s.noise(520, 190, d, v * .9, { at, a: .06, q: 1.2, wet: .7 }); };
-const boom = (s, lv) => { if (!s.ready()) return; const v = [.62, .82, 1.12][lv]; s.noise(9500, 1500, .04, v, { q: .3, wet: .5 }); s.noise(7000, 900, .05, v * .7, { at: .045, q: .4, wet: .5 }); s.noise(3000, 180, .20, v * .8, { at: .06, q: .5, wet: .6 }); s.tone(230, 30, .30 + lv * .16, v, { at: .05, wet: .25 }); if (lv > 1) { s.noise(360, 55, 1.4, .8, { at: .12, type: 'lowpass', wet: 1 }); s.tone(58, 27, 1.1, .7, { at: .1 }); } };
+const lit = (s, i, v = .13) => { if (!s.ready() || !(i >= 0)) return; i = Math.min(4, i | 0); s.tone(NOTE[i], NOTE[i] * .995, .16, v, { type: 'triangle', dirty: false, a: .003, wet: .5 }); };
+const roar = (s, v = .5, d = .6, at = 0) => { if (!s.ready()) return; s.tone(92, 46, d, v, { type: 'sawtooth', at, a: .05, wet: .4 }); s.noise(520, 190, d, v * .9, { at, a: .06, q: 1.2, wet: .7 }); };
+const boom = (s, lv) => { if (!s.ready()) return; const v = [.62, .82, 1.12][lv]; s.noise(9500, 1500, .06, v, { q: .3, wet: .5 }); s.noise(3000, 180, .22, v * .9, { at: .05, q: .5, wet: .6 }); s.tone(230, 30, .30 + lv * .16, v, { at: .05, wet: .25 }); if (lv > 1) { s.noise(360, 55, 1.4, .8, { at: .12, type: 'lowpass', wet: 1 }); s.tone(58, 27, 1.1, .7, { at: .1 }); } };
 
 let tint = null; const paint = V => tint ||= Object.fromEntries(Object.entries({ y: Y, k: NAVY, w: '#ffffff', p: PUFF, i: INDI, c: CY }).map(([n, c]) => [n, new V.T.Color(c)]));
 const vec = (V, x, y, z) => new V.T.Vector3(x, y, z);
@@ -134,7 +134,7 @@ export default {
     self(V, e) { const b = V.acts[e.id]; b.zap = 26; b.flash = 1; buzz(V.snd, .34, .3); V.shake(.3); mask(V, e.x, 2.15, e.z, .40, .7, { z: 9.6, v: vec(V, 0, .5, 0) }); V.tag({ x: e.x, y: 1.5, z: e.z }, e.id ? 'ช็อตตัวเอง!' : 'โดนฟ้าตัวเอง!', e.id ? 1 : 0); if (!e.id) V.buzz(40); },
     cut(V, e) { const f = V.w.f[e.id], s = V.snd; spit(V, vec(V, e.x, SKY, e.z), 5, .6); cloud(V, e.x, SKY, e.z, 8, 1.3, .32); if (s.ready()) { s.tone(980, 180, .20, .3, { type: 'triangle', dirty: false, wet: .4 }); s.noise(3000, 700, .08, .5); s.tone(300, 90, .5, .2, { type: 'sawtooth', at: .08, dirty: false, a: .04 }); } flap(s, 7, .3); V.tag({ x: f.x, y: 1.6, z: f.z }, 'สายขาด!', e.id ? 1 : 0); },
     swat(V, e) { base.ev.swat(V, e); const y = V.w.f[e.to]?.y > .3 ? 2.2 : 1; cloud(V, e.x, y, e.z, 7, 1.4, .30); },
-    home(V, e) { const f = V.w.f[e.id], s = V.snd; flap(s, 3, .35); s.grab(); for (let i = 0; i < 3; i++) lit(s, i * 2, .08); V.acts[e.id].thump = 1; cloud(V, f.x, 1.3, f.z, 5, .8, .24); spit(V, vec(V, f.x, 1.3, f.z), 3, .4); },
+    home(V, e) { const f = V.w.f[e.id], s = V.snd; flap(s, 3, .35); s.grab(); lit(s, 4, .09); V.acts[e.id].thump = 1; cloud(V, f.x, 1.3, f.z, 5, .8, .24); spit(V, vec(V, f.x, 1.3, f.z), 3, .4); },
     dive(V, e) { const s = V.snd, c = paint(V); if (s.ready()) { s.noise(500, 4200, .34, .6, { a: .06, q: 1.6, wet: .3 }); s.tone(880, 150, .36, .24, { type: 'sawtooth', dirty: false }); } roar(s, .34, .4); wake(V, e.id, 1.3); V.shake(.24); cloud(V, e.x - e.dx * .5, .3, e.z - e.dz * .5, 6, 1.4, .24, { z: 1 }); V.fx.add({ k: 'wake_wave', p: vec(V, e.x, .95, e.z), n: vec(V, e.dx, .1, e.dz).normalize(), mode: 'wall', w: .3, h: .3, w1: 1.15, h1: 1.15, life: .24, ca: c.w, cb: c.c, z: 6 }); },
     mark(V, e) { const s = V.snd; if (s.ready()) { s.tone(NOTE[4], NOTE[4] * 1.5, .07, .15, { type: 'square', dirty: false }); s.noise(700, 1500, .16, .10, { a: .08, q: 2 }); } seat(e.id).look = 1; },
     storm(V, e) {
@@ -143,7 +143,7 @@ export default {
     },
   },
   swing(V, e, m) {
-    const s = V.snd; if (m.parry) { buzz(s, .10, .08); for (let i = 0; i < 5; i++) if (s.ready()) s.tone(NOTE[i] * 2, NOTE[i] * 2, .05, .07, { at: i * .022, type: 'triangle', dirty: false }); s.swing(1); } else if (e.move === 'kite_fly') { roar(s, .10, .4); } else if (e.move === 'kite_zap' || e.move === 'kite_big') { if (s.ready()) { s.noise(300, 2400, m.from / 60, .20, { a: .16, q: 1.4, wet: .4 }); s.tone(55, 110, m.from / 60, .22, { type: 'sawtooth', a: .12 }); } } else if (e.move === 'kite_w') { base.swing(V, e, m); if (s.ready()) s.tone(180, 520, .40, .12, { type: 'triangle', dirty: false, a: .05 }); } else if (e.move === 'kite_u') { s.charge(); roar(s, .3, .5); } else { s.swing(m.lv > 1 ? 2 : 1); if (s.ready()) s.noise(5200, 2600, .09, .14, { q: 2, at: .03 }); } return true;
+    const s = V.snd; if (m.parry) { buzz(s, .10, .08); for (let i = 0; i < 5; i += 2) if (s.ready()) s.tone(NOTE[i] * 2, NOTE[i] * 2, .06, .09, { at: i * .022, type: 'triangle', dirty: false }); s.swing(1); } else if (e.move === 'kite_fly') { roar(s, .10, .4); } else if (e.move === 'kite_zap' || e.move === 'kite_big') { if (s.ready()) { s.noise(300, 2400, m.from / 60, .20, { a: .16, q: 1.4, wet: .4 }); s.tone(55, 110, m.from / 60, .22, { type: 'sawtooth', a: .12 }); } } else if (e.move === 'kite_w') { base.swing(V, e, m); if (s.ready()) s.tone(180, 520, .40, .12, { type: 'triangle', dirty: false, a: .05 }); } else if (e.move === 'kite_u') { s.charge(); roar(s, .3, .5); } else { s.swing(m.lv > 1 ? 2 : 1); if (s.ready()) s.noise(5200, 2600, .09, .14, { q: 2, at: .03 }); } return true;
   },
   move(V, f, a, t, id) {
     const c = paint(V), { fx } = V, k = f.k, x = Math.sin(f.face), z = Math.cos(f.face), m = MOVES[id], e = fx.cam.matrixWorld.elements, dir = x * e[0] + z * e[2] >= 0 ? 1 : -1;
