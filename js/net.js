@@ -50,7 +50,7 @@ export function readState(text) {
   const like = createWorld(); if (!clean(s) || !alike(s, like) || !['ready', 'fight', 'over'].includes(s.phase) || ![s.f, s.wins, s.shots].every(Array.isArray) || s.f.length !== 2 || s.wins.length !== 2 || !s.wins.every(Number.isInteger)) return null;
   if (!s.f.every((f, i) => alike(f, like.f[i]) && f.id === i && Object.hasOwn(ITEMS, f.item) && (KITS[f.item]?.state ? alike(f.k, KITS[f.item].state()) : f.k === null) && Array.isArray(f.hits) && alike(f.buf, like.f[i].buf) && Object.hasOwn(ITEMS, f.item) && (f.move === '' || Object.hasOwn(MOVES, f.move)))) return null;
   if (!s.shots.every(q => q && Object.hasOwn(MOVES, q.move) && (q.by === 0 || q.by === 1) && Array.isArray(q.hits))) return null;
-  if (!isMap(s.map) || !isSalt(s.salt) || !fitsMem(s.map, s.mem)) return null; s.events = []; return s;
+  if (!isMap(s.map) || !isSalt(s.salt) || !fitsMem(s.map, s.mem) || s.storm && !(Number.isFinite(s.storm.x) && Number.isFinite(s.storm.z))) return null; s.events = []; return s;
 }
 
 /* ---------- หนึ่งยก ---------- */

@@ -56,7 +56,7 @@ test('ฉากจากเน็ตไม่น่าเชื่อถือ: 
   const card = { n: 1, round: 1, map: 'ring', salt: 4, items: ['umb', 'glove', 'amp'], wins: [0, 0, 0], ult: [0, 0, 0], dealt: [0, 0, 0], seats: ['a', 'b', ''] }; assert.deepEqual(readCard(card), card);
   for (const bad of [{ map: 'nope' }, { map: '__proto__' }, { map: 'constructor' }, { map: 3 }, { map: undefined }, { salt: -1 }, { salt: 1.5 }, { salt: '4' }, { salt: 2 ** 40 }]) assert.equal(readCard({ ...card, ...bad }), null, JSON.stringify(bad)); assert.equal(open({ ...card, map: 'wide' }).map, 'wide');
   const w = world('l_cat'); assert.ok(readState(stateText(w))); for (const bad of [{ map: 'nope' }, { map: '__proto__' }, { salt: -3 }, { mem: null }, { mem: { by: 'x' } }, { mem: 5 }, { map: 'ring' }]) assert.equal(readState(stateText({ ...w, ...bad })), null, JSON.stringify(bad));
-  assert.equal(readState(stateText({ ...world('ring'), mem: { a: 1 } })), null);
+  assert.equal(readState(stateText({ ...world('ring'), mem: { a: 1 } })), null); const st = s => readState(stateText({ ...world('ring'), storm: s })); assert.ok(st({ t: 1, len: 300, by: 1, x: 0, z: 0 })); assert.equal(st({ t: 1, len: 300, by: 1 }), null);
 });
 test('สู้สองคนออนไลน์: ฉากตามเจ้าห้องทั้งสองเครื่อง ฉากปลอมไม่เริ่มเกม', () => {
   const go = (map, twist = m => m) => { let t = 0; const a = new Duel({ me: 0, now: () => t }), b = new Duel({ me: 1, now: () => t }); a.map = map; b.map = 'ring'; a.ready('umb'); b.ready('glove'); for (let i = 0; i < 6; i++) { t += 20; const x = JSON.parse(JSON.stringify(a.message())), y = JSON.parse(JSON.stringify(b.message())); b.receive(twist(x)); a.receive(y); } return [a, b]; };
