@@ -94,6 +94,10 @@ export const HINTS = {
     [T('ควงนาน ก้าวออกข้างแล้วเข้าไปตี', { ...sw('hook_h'), near: 7, len: 90, follow: (c, i) => c.o.k.q || c.o.st === 'atk' && c.o.t < 31 ? side(c) : hit(c, i) }),
       T('ปาสั้น ยกการ์ด', { ...sw('hook_s'), near: 7, len: 50, kind: 'guard', follow: guard })],
   ],
+  comet: [
+    [T('มังกรพุ่งมา กดกัน', { ...sw('comet_t'), near: 6, len: 60, kind: 'guard', follow: c => { const k = c.o.k, l = k.st === 1 ? hyp(c.me.x - k.x, c.me.z - k.z) : c.d + .4; return { guard: (k.st === 1 || c.o.move === 'comet_t' && c.o.st === 'atk' && k.st === 0 && c.o.t > 12) && l < 2.7 + c.j * .1 }; }, mark: e => e.type === 'comet.glint' })],
+    [T('มังกรวนอยู่ ออกจากวงแล้วไปตีเจ้าของ', { ...evt('comet.ring', (e, c) => e.id === c.o.id), near: 9, len: 80, follow: (c, i) => { const k = c.o.k; return k.st === 2 && hyp(c.me.x - k.cx, c.me.z - k.cz) < 1.7 ? outOf(() => [k.cx, k.cz])(c) : hit(c, i); }, also: { ถอย: away } })],
+    [T('วงใหญ่ วิ่งออก', { ...sw('comet_u'), near: 9, len: 120, follow: c => { const u = c.o.k.u; return hyp(c.me.x - u.x, c.me.z - u.z) < 3.6 ? to(c, c.me.x * 2 - u.x + .01, c.me.z * 2 - u.z, true) : {}; } })]],
   pan: [
     [T('ไข่ไหม้แล้วรีบตี', { ...evt('pan.cook', (e, c) => e.id === c.o.id && e.n === 2), near: 7, len: 80, follow: hit, also: { ถอย: away }, mark: e => e.type === 'pan.flare' })],
     [T('โดนโยนแล้วกดทีเดียว', { ...evt('hit', (e, c) => ['pan_t', 'pan_k2'].includes(e.move) && e.to === c.me.id && !e.ko), busy: 1, near: 9, len: 90, follow: c => { if (c.o.move !== 'pan_c' || c.o.st !== 'atk') return {}; c.mem.p ??= c.t + 18 + c.j; return { atk: c.t === c.mem.p }; }, also: { กดรัว: (c, i) => ({ atk: i % 6 === 0 }) }, mark: e => e.type === 'pan.stomp' })],
