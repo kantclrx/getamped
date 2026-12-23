@@ -84,6 +84,31 @@ const COMET = {
   },
   // st = มังกรอยู่ไหน  x z a = ตำแหน่งกับทิศ  t = นับเวลาในช่วงนี้  n = ร้อนมาแล้วกี่ขั้น  w = ตื่นเต้นหลงเงา  v = โดนกระตุกลากกับพื้น  cx cz p = กลางวงกับมุมที่วิ่งอยู่  h = พักก่อนชนใครอีก
   // d = ก้านชี้ทางไหน (9 = ไม่ชี้)  hits = เลขคนที่ขานี้โดนไปแล้ว  g = ลอยไปแล้วในรอบกระโดดนี้  u = อัลติ: ใคร เหลือกี่ tick กลางวงอยู่ไหน มุมไหน
+  // คำอธิบายให้คนเล่น กับฉากสาธิต (วิธีเขียนอยู่ใน docs/kits.md)
+  guide: {
+    rule: 'ปล่อยมังกรไปมันจะวนไล่หางจนร้อน เรียกกลับแล้วกดตีรับให้ทัน ไม่งั้นโดนมันลาก',
+    tips: {
+      comet_1: ['กดรัว มังกรบนแขนงับสามที ทีสุดท้ายเขาลอย', 'ใช้ตอนยืนใกล้กัน'],
+      comet_t: ['ปล่อยมังกรพุ่งไป แล้วมันวนไล่หางตัวเองจนตัวร้อน', 'ใช้ตอนเขาอยู่ไกล กดทิศเลือกทางได้ แล้วค่อยเรียกกลับ'],
+      comet_h: ['ค้างไว้ชมมังกร ปล่อยไปแล้วมันร้อนเร็วขึ้น', 'ชมครึ่งวินาทีพอ ชมนานไปมันหลงตัวเอง ไม่ยอมไป'],
+      comet_d: ['มังกรลากเราวิ่งชนเขาจนลอย', 'ใช้ตอนเขาอยู่ห่าง'],
+      comet_r: ['จับหางมังกรเหวี่ยงรอบตัว ทะลุกัน', 'ใช้ตอนวิ่งเข้าไปแล้วเขายืนกัน หรือโดนรุม'],
+      comet_j: ['ขี่มังกรพุ่งลงมาใส่เขา', 'ใช้ตอนโดดอยู่ใกล้ๆ ตัวเขา'],
+      comet_o: ['เกาะหางมังกรลอยไป กดทิศเพื่อเลี้ยว กดตีเพื่อทิ้งตัวลง', 'ใช้หนีหรือข้ามท่าของเขา'],
+      comet_g: ['ตั้งท่ารอ เขาตีมา มังกรงับสวนจนหมุน', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้'],
+      comet_k: ['ตั้งท่ารอ รับได้แม้ท่าหนัก แล้วเขาหมุนเป็นลูกข่าง', 'ใช้ตอนเห็นเขาง้างสกิลใส่ใกล้ๆ'],
+      comet_u: ['มังกรยักษ์วนล้อมเขา วงแคบลงเรื่อยๆ แล้วงับตรงกลาง', 'ใช้ตอนเขาล้มหรือมึนอยู่ เราอย่าเข้าไปในวง'],
+      comet_k1: ['กดรัวเตะสองที ไม่มีมังกรช่วย', 'ใช้ไล่เขาระหว่างมังกรไม่อยู่ กัน + ตี ก็ไม่สวนแล้ว'],
+      comet_z: ['สไลด์ไปข้างหน้า ชนเขาเบาๆ', 'ใช้ไปเก็บมังกรที่มึนอยู่บนพื้น'],
+      comet_q: ['ทิ้งตัวเตะลงมาจากฟ้า', 'ใช้ตอนโดดอยู่ใกล้ๆ ตัวเขา'],
+      comet_c: ['เรียกมังกรกลับมาหา คนในวงและคนขวางทางโดนหมด', 'รอมันวนสักรอบก่อน เรียกเร็วไปมันงอน ไม่ชนใคร'],
+      comet_y: ['รับหางมังกรร้อนๆ แล้วเหวี่ยงฟาดเต็มแรง', 'ใช้ตอนมังกรร้อนบินเกือบถึงตัว ไม่กดจะโดนมันลากเจ็บ'],
+    },
+    more: [['เรียกมังกรร้อนกลับ แล้วกดตีตอนมันเกือบถึง', 'comet_y', { gap: 3, me: '10 skill, 54-85 back, 115 skill, 138 atk', foe: '80-120 back left', set(f, o) { o.x = 1; o.z = 1.8; } }]],
+    forms: [{ name: 'ตอนมังกรไม่อยู่บนแขน', how: 'กดสกิลปล่อยไปแล้ว', gap: 3, lead: '0 skill', at: 75, show: { comet_k1: { gap: 1.1, raw: 1, me: '80-120 mash', set(f) { Object.assign(f.k, { st: DIZZY, x: f.x - 1.6, z: 1, t: 0 }); } }, comet_z: { gap: 3, raw: 1, me: '0-20 run fwd, 18 atk', set(f) { Object.assign(f.k, { st: DIZZY, x: f.x + 1.4, z: .4, t: 0 }); } }, comet_q: { gap: 1.7, raw: 1, set(f) { Object.assign(f.k, { st: DIZZY, x: f.x - 1.6, z: 1, t: 0 }); } }, comet_c: { raw: 1, gap: 3, me: '10 skill, 95 skill' } } }],
+    show: { comet_t: { gap: 3, len: 150 }, comet_h: { gap: 3, me: '10-50 skill', len: 150 }, comet_r: { gap: 3, foe: '0-60 guard' }, comet_o: { gap: 2, me: '8 jump, 18 skill, 20-60 fwd, 62 atk' }, comet_u: { gap: 3, len: 190 } },
+    also: { comet_s: 'comet_y', comet_x: 'comet_y' }, // ท่าที่เกมต่อให้เอง อธิบายไว้ในข้อความของท่าไหน
+  },
   state: () => ({ st: ARM, x: 0, z: 0, a: 0, t: 0, n: 0, w: 0, v: 0, cx: 0, cz: 0, p: 0, h: 0, d: 9, g: 0, hits: [], u: { by: -1, t: 0, x: 0, z: 0, p: 0, h: 0 } }),
   slots: f => loose(f) ? BARE : null,
   pick(S, w, f, id) {
@@ -115,11 +140,12 @@ const COMET = {
   cast(S, w, f) { const u = f.k.u; u.t = BIG; u.p = S.Math.atan2(f.x - u.x, f.z - u.z); u.h = 12; go(f.k, OUT); f.k.x = u.x; f.k.z = u.z; S.emit(w, 'comet.wake', { id: f.id, x: u.x, z: u.z }); },
   // มีคนฟาดโดนมังกรตอนวนหรือนอน: กลิ้งไป เวียนหัวต่อ
   touch(S, w, f, h, m, arc) { const k = f.k; if (k.u.t > 0 || h === f || k.st !== RING && k.st !== DIZZY || k.st === DIZZY && k.t < 14 || !arc(k.x, k.z, .5)) return; const M = S.Math; ev(S, w, 'bonk', f, { to: h.id }); faint(S, w, f, k.x + M.sin(h.face) * 1.4, k.z + M.cos(h.face) * 1.4); },
+  flying: f => [OUT, RING, HOME].includes(f.k.st) && !(f.k.u.t > 0) ? [{ x: f.k.x, z: f.k.z, back(S, w, f, by) { home(S, w, f, 2, true); f.k.hits.push(by.id); } }] : [],
   tick(S, w, f) {
     const k = f.k, M = S.Math, DT = 1 / S.HZ; if (f.y <= 0) k.g = 0; if (f.stop && k.st !== HOME) return;
     if (f.st === 'atk' && f.move === 'comet_u' && f.t < 24) { const u = k.u; if (u.by < 0) u.by = S.nearest(w, f)?.id ?? -1; const o = w.f.find(o => o.id === u.by && !o.out); if (o) { [u.x, u.z] = S.inside(w, o.x, o.z, 1.2); f.face = S.dirTo(f, o); } }
     if (k.u.t > 0) { big(S, w, f); return; } if (k.st === ARM) { if (f.st !== 'atk') k.n = 0; return; }
-    k.t++; if (k.h > 0) k.h--; const near = (o, r) => S.hyp(o.x - k.x, o.z - k.z) < r && o.y < 1.1;
+    if (k.st !== DIZZY && S.still(w, f, k.x, k.z)) return; k.t++; if (k.h > 0) k.h--; const near = (o, r) => S.hyp(o.x - k.x, o.z - k.z) < r && o.y < 1.1;
     if (k.st === OUT) {
       const o = S.prey(w, f), st = f.st === 'atk' && f.move === 'comet_t', a = st && k.d < 9 ? k.d : o ? M.atan2(o.x - k.x, o.z - k.z) : k.a, r = st && k.d < 9 ? .105 : .035; k.a = S.wrap(k.a + M.max(-r, M.min(r, S.wrap(a - k.a)))); k.x += M.sin(k.a) * 9.4 * DT; k.z += M.cos(k.a) * 9.4 * DT;
       for (const e of S.foes(w, f)) if (near(e, .85) && !S.safe(e)) { if (dazzle(S, w, f, e)) return; const r = S.touchHit(w, f, e, S.MOVES.comet_f, k.x, k.z, M.sin(k.a), M.cos(k.a)); if (r === 'reflect') { home(S, w, f, 2, true); return; } ring(S, w, f, e.x, e.z); return; }

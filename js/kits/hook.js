@@ -81,6 +81,35 @@ const HOOK_KIT = {
   },
   // on = 0 ว่าง 1 ล่ามอยู่ 2 กัดพื้น  t = เหลือเวลา  len = โซ่ยาวเท่าไร  x z = จุดที่กัดพื้น  wt = ห้อยขอบอยู่ไหม  q = กุญแจที่กำลังลอย  d = งับขาตัวเองอยู่
   // sh = ตาวาวเหลือ  jk = พักก่อนกระตุกได้อีก  sl = โซ่หย่อนมานาน  pn pw = กำลังดึงอีกกี่ tick ใครเป็นคนโดนดึง (1 เขา 0 เรา)  sp = กำลังเหวี่ยง  hg = ห้อยมานาน  cg = พักก่อนปีนอีก  ga gb = เรากับเขากดกันค้างอยู่ไหม  age = ล่ามตอนไหน  vz = พุ่งหากุญแจอยู่
+  // คำอธิบายให้คนเล่น กับฉากสาธิต (วิธีเขียนอยู่ใน docs/kits.md)
+  guide: {
+    rule: 'ปากุญแจโดนเขา โซ่จะล่ามเราสองคนไว้ แล้วหลายปุ่มกลายเป็นดึง เหวี่ยง ลาก ใครตกอีกคนโดนลากตาม',
+    tips: {
+      hook_1: ['กดรัวฟาดโซ่สามที ทีสุดท้ายเขาลอย', 'ใช้ตอนยืนใกล้กัน'],
+      hook_s: ['ปากุญแจไปคล้องเขา โดนแล้วโซ่ล่ามเราสองคนติดกัน', 'ใช้ตอนเขาอยู่ไม่ไกล พลาดแล้วกุญแจงับพื้นครู่หนึ่ง'],
+      hook_h: ['ควงก่อนแล้วปา ไปไกลและเร็วกว่ากดแตะ', 'ใช้ตอนเขาอยู่ไกล'],
+      hook_d: ['วิ่งเอาแม่กุญแจโขกเขา', 'ใช้ตอนเขาอยู่ห่าง'],
+      hook_r: ['กวาดโซ่ต่ำๆ เป็นวงกว้าง เขาล้มลอย ทะลุกัน', 'ใช้ตอนวิ่งเข้าไปแล้วเขายืนกันอยู่'],
+      hook_j: ['ทุ่มแม่กุญแจลงมาใส่เขา', 'ใช้ตอนโดดอยู่ใกล้ๆ ตัวเขา'],
+      hook_v: ['ปักกุญแจลงพื้นข้างหน้า แล้วพุ่งถีบไปตรงนั้น', 'ใช้ตอนเขาอยู่ห่าง อยากพุ่งเข้าหา'],
+      hook_g: ['ตั้งท่ารอ เขาตีมา เราโขกสวนแล้วล่ามโซ่เขาเลย', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้'],
+      hook_k: ['ตั้งท่ารอ รับได้แม้ท่าหนัก แล้วทุ่มเขาข้ามหัว', 'ใช้ตอนหลังเราติดขอบ เขาจะลอยออกไปแทน'],
+      hook_u: ['แม่กุญแจยักษ์คว้าเขาหมุนขึ้นฟ้า แล้วทับลงมา', 'ใช้ตอนเขาอยู่ใกล้ๆ คว้าพลาดมันจะกลับมาทับเรา'],
+      hook_c1: ['กดรัว ดึงเขากลับมาตบสามที ทีสุดท้ายเขาลอย', 'ใช้ตอนเขาพยายามเดินหนี'],
+      hook_y: ['กระชากเขาลอยมาหาเรา แล้วกดตีต่อได้', 'ใช้ตอนเขาออกท่าอยู่ ถ้าเขากดกันพอดี โซ่จะหลุด'],
+      hook_w: ['เหวี่ยงเขาหมุนรอบตัว ปล่อยปุ่มแล้วเขากระเด็น', 'ใช้ตอนอยู่ใกล้ขอบ กดซ้ายขวาเพื่อเลือกทางเหวี่ยง'],
+      hook_e: ['วิ่งอ้อมรอบตัวเขา โซ่พันจนเขาหมุนมึน', 'ใช้ตอนล่ามกันแล้วเขายืนเฉย ถ้าเขายกกันไว้จะรับได้'],
+      hook_l: ['ลากเขาไถลไปตามพื้น กดทิศเพื่อเลี้ยว', 'ใช้ลากเขาไปใกล้ขอบ ระวังพากันตก'],
+      hook_o: ['โหนโซ่เหวี่ยงตัวอ้อมไปถีบจากอีกฝั่ง', 'ใช้ตอนเราอยู่ฝั่งใกล้ขอบ อยากสลับฝั่ง'],
+      hook_b: ['ปลดโซ่แล้วผลักเขาออกไป', 'ใช้ตอนใกล้ขอบ เพราะใครตก อีกคนโดนลากตาม'],
+      hook_z: ['โซ่ดึงเราพุ่งไปหากุญแจ ชนทุกคนที่ขวาง', 'ใช้ตอนเขายืนอยู่แถวกุญแจ'],
+    },
+    forms: [
+      { name: 'ตอนล่ามติดกันอยู่', how: 'ปากุญแจโดนเขา อยู่ได้ 9 วินาที', gap: 2.4, set(f, o) { Object.assign(f.k, { on: 1, t: LINK, len: LEN, by: o.id, age: 0 }); }, show: { hook_w: { gap: 1.8, me: '10-60 skill' }, hook_l: { gap: 1.8, me: '0-20 run fwd, 18 skill, 40-80 fwd left' }, hook_o: { gap: 1.8 }, hook_e: { gap: 2.4, me: '0-10 run fwd, 8 atk' }, hook_b: { gap: 1.4, me: '20 guard skill', foe: '' } } },
+      { name: 'ตอนกุญแจงับพื้น', how: 'ปากุญแจแล้วไม่โดนใคร', gap: 1.8, slots: { hold: '' }, set(f, o) { Object.assign(f.k, { on: 2, t: FLOOR, x: o.x + .6, z: 0, wt: 0 }); } },
+    ],
+    show: { hook_s: { gap: 2.4, len: 90 }, hook_h: { gap: 3.8, me: '10-46 skill', len: 100 }, hook_r: { gap: 3, foe: '0-60 guard' }, hook_v: { gap: 2.6 }, hook_u: { gap: 2 } },
+  },
   state: () => ({ on: 0, t: 0, len: LEN, x: 0, z: 0, wt: 0, q: null, d: 0, sh: 0, jk: 0, sl: 0, pn: 0, pw: 0, sp: null, hg: 0, cg: 0, ga: 0, gb: 0, rf: 0, age: -1, vz: 0, big: 0, go: 0, both: 0, dz: 0, sw: 0, ut: 0, ua: 0, px: 0, pz: 0, ox: 0, oz: 0 }),
   slots: f => f.k?.on === 1 ? LINKED : f.k?.on === 2 ? BITTEN : null,
   pick(S, w, f, id) { const k = f.k; if ((id === 'hook_s' || id === 'hook_v') && k.q) return id === 'hook_s' ? 'hook_r' : 'hook_j'; if (id === 'hook_z' && k.wt) return 'hook_r'; },
@@ -89,7 +118,7 @@ const HOOK_KIT = {
     const k = f.k, M = S.Math, id = f.move, t = f.t, o = mate(S, w, f), still = () => { u.drag(.75); u.move(); u.clampEdge(); }, end = () => { if (t >= m.len) S.set(f, 'idle'); return true; }, aim = () => { if (o) f.face = S.dirTo(f, o); };
     if (id === 'hook_s' || id === 'hook_h') { // ปาออกไปตรงๆ พลาดแล้วกัดพื้น
       still(); if (id === 'hook_h' && t < 20) aim();
-      if (t === m.from && !k.on) { k.q = { x: f.x + M.sin(f.face) * .6, z: f.z + M.cos(f.face) * .6, dx: M.sin(f.face), dz: M.cos(f.face), m: k.dz > 0 ? 1 : 0, t: 0, far: (id === 'hook_h' ? 27 : 23) - (k.dz > 0 ? 15 : 0), v: id === 'hook_h' ? 19 : 16 }; ev(S, w, 'throw', f); if (k.dz > 0) ev(S, w, 'dizzy', f); k.dz = DIZZY; } return end();
+      if (t === m.from && !k.on) { k.q = { x: f.x + M.sin(f.face) * .6, z: f.z + M.cos(f.face) * .6, dx: M.sin(f.face), dz: M.cos(f.face), m: k.dz > 0 ? 1 : 0, t: 0, r: 0, far: (id === 'hook_h' ? 27 : 23) - (k.dz > 0 ? 15 : 0), v: id === 'hook_h' ? 19 : 16 }; ev(S, w, 'throw', f); if (k.dz > 0) ev(S, w, 'dizzy', f); k.dz = DIZZY; } return end();
     }
     if (id === 'hook_y') { // กระชาก: ตาวาวก่อน แล้วค่อยดึง
       still(); if (t < 14) aim(); if (k.on !== 1 && t < m.from) { S.set(f, 'idle'); return true; } if (t === 7) shine(S, w, f, o);
@@ -146,6 +175,7 @@ const HOOK_KIT = {
   parried(S, w, o) { if (o.move === 'hook_k') return; },
   // เตะกุญแจที่กัดพื้น เจ้าของโดนโซ่ดึงเซ
   touch(S, w, o, f, m, arc) { const k = o.k; if (k.on !== 2 || k.wt || !arc(k.x, k.z, .35) || f.hits.includes(9)) return; f.hits.push(9); free(k); if (STAND.includes(o.st)) { stagger(S, o, 20); const a = S.Math.atan2(k.x - o.x, k.z - o.z); o.vx = S.Math.sin(a) * 6; o.vz = S.Math.cos(a) * 6; } ev(S, w, 'kick', { id: o.id, x: k.x, z: k.z }, f); },
+  flying: f => f.k.q ? [{ x: f.k.q.x, z: f.k.q.z, back(S, w, f) { const q = f.k.q; q.r = 1; q.v = 19; q.t = 0; q.far = 70; } }] : [],
   tick(S, w, f) {
     const k = f.k, M = S.Math, o = mate(S, w, f), pf = f.guardT === 0 && !k.ga, po = !!o && o.guardT === 0 && !k.gb; k.ga = f.guardT === 0 ? 1 : 0; k.gb = o && o.guardT === 0 ? 1 : 0;
     if (k.dz > 0) k.dz--; if (k.sh > 0) k.sh--; if (k.jk > 0) k.jk--; if (k.cg > 0) k.cg--;
@@ -180,6 +210,7 @@ const HOOK_KIT = {
   bot: {
     // ตะลุมบอน: ล่ามใครแล้วสู้กับคนนั้นให้จบ
     pal: me => held(me.k) ? me.k.by : -1,
+    rest: me => me.k.on !== 1 && !(me.k.d > 0), // ล่ามติดแล้วไม่หนี
     // ปักพื้นแล้วพุ่งแรงเลยจุดปักไปอีก ใกล้ขอบอย่าใช้
     mend({ w, me, q }) { if (!q.skill && !q.atk || me.y < .05 || me.st === 'atk' || held(me.k)) return; const l = Math.hypot(q.x, q.z), x = l > .1 ? q.x / l : Math.sin(me.face), z = l > .1 ? q.z / l : Math.cos(me.face); if (Math.hypot(me.x + x * 5.2, me.z + z * 5.2) > w.R - .4) { q.skill = q.atk = false; const r = Math.hypot(me.x, me.z) || 1; q.x = -me.x / r; q.z = -me.z / r; } },
     rush: .3,
@@ -229,7 +260,10 @@ const HOOK_KIT = {
 function save({ w, me, q, b, L, R }, k) { if (k.sh > 0 && b.wink !== k.t) { b.wink = k.t; b.pop = R() < L.parry * 1.1 ? w.tick + 5 : 0; } if (b.pop && w.tick === b.pop) { q.guard = true; b.held = 0; return true; } b.held = 0; q.guard = !(k.sh > 0 || k.hg < 10 || k.hg > 32 && k.hg < 37); return true; }
 function shine(S, w, f, o) { if (f.k.on !== 1 || !o) return; f.k.sh = SHINE; ev(S, w, 'shine', f, o); }
 function fly(S, w, f, o) {
-  const k = f.k, q = k.q, v = q.v / S.HZ; q.x += q.dx * v; q.z += q.dz * v; q.t++;
+  const k = f.k, q = k.q, v = q.v / S.HZ; if (S.still(w, f, q.x, q.z)) return;
+  if (q.r) { // โดนส่งกลับ: ป้าบินกลับมาหาเจ้าของ แล้วงับขาเจ้าของเอง
+    const a = S.Math.atan2(f.x - q.x, f.z - q.z); q.dx = S.Math.sin(a); q.dz = S.Math.cos(a); if (S.hyp(f.x - q.x, f.z - q.z) < .7) { k.q = null; if (S.safe(f) || f.y > 1.3) ev(S, w, 'loose', f); else { k.d = SELF; ev(S, w, 'bite', f); } return; } o = null;
+  } q.x += q.dx * v; q.z += q.dz * v; q.t++;
   if (o && !S.safe(o) && o.y < 1.3 && S.hyp(o.x - q.x, o.z - q.z) < .72) {
     k.q = null; const h = S.touchHit(w, f, o, S.MOVES[q.m ? 'hook_sm' : 'hook_sb'], q.x, q.z, q.dx, q.dz); if (q.m) { ev(S, w, 'loose', f); return; } // ยังมึน งับไม่ติด
     if (h === 'hit' || h === 'block') { if (o.hp > 0 && latch(S, w, f, o)) { k.pn = 10; k.pw = h === 'block' ? 0 : 2; if (h === 'block') ev(S, w, 'back', f, o); } } // เขากันไว้ โซ่พันแขนเขา เราเลยลอยไปหา

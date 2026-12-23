@@ -71,15 +71,19 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 @keyframes tease{0%{translate:30px 0;opacity:0}100%{translate:0;opacity:1}}
 #f-shades{display:grid;grid-template-columns:1fr 1fr;gap:10px}#f-shades .offer{flex-direction:row;align-items:center}#f-shades .offer img{width:clamp(84px,24vmin,130px);height:clamp(84px,24vmin,130px);flex:none}#f-shades .offer span{padding:4px 12px}
 #found[data-after] #f-pic{width:clamp(84px,24vmin,170px);height:clamp(84px,24vmin,170px)}#found[data-after] .big{font-size:clamp(28px,8vmin,54px)}#f-tally{font-size:13px;color:#a996b8!important}
-#h-chase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 14px 6px 6px;background:#5a2a86}#h-chase img{width:58px;height:58px;object-fit:contain}#h-chase p{flex:1 1 180px}
+/* เดิมพันของ */
+#bet{background:linear-gradient(#1d122680,#1d1226f2 55%)}#b2-top{display:flex;gap:16px;align-items:center}#b2-top>div:nth-child(2){flex:1}#b2-foe{width:clamp(88px,26vmin,170px);height:clamp(88px,26vmin,170px);object-fit:contain;flex:none;background:#5a2a86}#b2-prize{display:flex;gap:6px;flex:none}#b2-prize img{width:clamp(72px,20vmin,130px);height:clamp(72px,20vmin,130px);object-fit:contain;background:repeating-conic-gradient(#ffc526 0 7.5deg,#ff9a2e 0 15deg)}#b2-top p b,#g-ask b{color:var(--gold)}#b2-yes:not(:disabled){background:var(--gold);color:var(--ink)}#b2-yes:disabled{opacity:.55}#b2-t,[data-bow] .big{font-size:clamp(32px,6.4vmin,50px);text-wrap:balance}
+@media(max-width:600px){#b2-top{flex-wrap:wrap;justify-content:space-between}#b2-top>div:nth-child(2){order:1;flex:1 0 100%}[data-bow] #f-top{flex-direction:column;align-items:stretch}[data-bow] #f-pics{align-self:center}[data-bow] #f-pic{width:64vw;height:64vw}}
+#f-pics{position:relative;flex:none}#f-bow{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#4a3560;opacity:0}[data-bow] #f-bow{animation:bow 2.6s steps(1,end) .5s 2}@keyframes bow{0%,64%{opacity:1}65%,100%{opacity:0}}
+#h-bet,#h-chase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 14px 6px 6px;background:#5a2a86}#h-bet img,#h-chase img{width:58px;height:58px;object-fit:contain}#h-bet p,#h-chase p{flex:1 1 180px}
 
 /* สู้กับเพื่อน */
 #friend{background:#7a35f0}#friend:active{background:#5d20c4}.main:disabled{background:#6b5a7d}
-#rooms{background:linear-gradient(#1d122640,#1d1226eb 60%)}#lost{background:#1d1226d9}
+#rooms,#gang{background:linear-gradient(#1d122640,#1d1226eb 60%)}#lost{background:#1d1226d9}
 .room{border:0;text-align:left;min-height:64px;padding:8px 16px;background:#33234a;color:var(--cream);border-left:8px solid #7a35f0}
 .room b{display:block;font-size:20px;font-weight:600;line-height:1.3}.room small{display:block;font-size:14px;color:#d9c6e6;min-height:21px}
 .room[aria-pressed=true]{background:#7a35f0;opacity:1}.room[aria-pressed=true] small{color:#fff}.room:disabled{opacity:.45;cursor:default}
-#r-link{display:grid;gap:10px}#r-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+#r-link,#p-link{display:grid;gap:10px}#r-url,#p-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
 #v-box{margin-top:14px}#v-box summary{min-height:44px;line-height:44px;cursor:pointer;color:#d9c6e6}
 #ping{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;line-height:20px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
 #ping[data-q="1"]{background:var(--gold)}#ping[data-q="2"]{background:var(--red);color:#fff}
@@ -165,11 +169,15 @@ body:not(.touch) .t-only{display:none}
 #gate>.line:last-child{position:sticky;bottom:calc(-1*(var(--p) + var(--sb)));margin:0 0 calc(-1*(var(--p) + var(--sb)));padding:6px 0 calc(var(--p) + var(--sb));background:linear-gradient(#1d122600,#1d1226 12px)}
 @media(min-width:601px){#gate:not([hidden]){display:grid;grid-template:auto auto auto auto 1fr/minmax(0,1fr) auto;gap:8px 14px}#gate>*{grid-column:1/-1}#gate>.line:first-child{grid-row:1}#g-top{grid-row:2}#g-ask{grid-row:3}#g-pick{grid-row:4}#gate>#g-info{grid-area:5/1;align-self:end;min-height:48px;line-height:1.3;display:flex;align-items:center}#gate>.line:last-child{grid-area:5/2;align-self:end;flex-wrap:nowrap;margin:0;padding:0;background:none}}
 @media(max-height:430px) and (min-width:601px){#gate:not([hidden]){gap:5px 14px}#gate .big{font-size:30px;line-height:1.15}#g-text,#g-ask{line-height:1.35}#g-weak li{font-size:15px;line-height:1.3;margin-top:2px}#gate .kit img{height:52px}#g-foe{width:80px;height:80px}#gate>#g-info{font-size:15px}}
-@media(max-height:370px) and (min-width:601px){#gate:not([hidden]){gap:3px 14px}#g-ask{display:none}#gate .big{font-size:26px}#gate .kit b{font-size:13px;line-height:1.2}#g-text,#g-weak li{font-size:14px}}
+@media(max-height:370px) and (min-width:601px){#gate:not([hidden]){gap:3px 14px}#g-ask:not(:has(b)){display:none}#gate .big{font-size:26px}#gate .kit b{font-size:13px;line-height:1.2}#g-text,#g-weak li{font-size:14px}}
 body:not(.touch) #hunt-law{bottom:56px}
 @media(max-height:430px){.ready #how{display:none}}
+/* จอเตี้ย: สวิตช์ร่างอยู่ข้างคำอธิบาย ไม่ดันปุ่มเริ่มเล่นตกจอ */
+@media(max-height:430px) and (min-width:601px){#pick-i:has(.forms),#again-i:has(.forms){display:flex;align-items:center;gap:12px;line-height:1.3}.forms.seg{flex:none;margin:0}.forms.seg span{min-height:44px}}
 @media(max-height:360px){.sheet{gap:6px;--p:8px}#intro .kit img{height:52px;object-fit:contain}h1,.big{font-size:28px}#looks span{min-height:40px}}
 /* iPhone แนวนอนมีแถบ Safari กินที่ เหลือสูงราว 330 ปุ่มหลักต้องไม่จม */
+@media(max-width:600px){#intro .head{flex-wrap:nowrap}#intro h1{font-size:30px;white-space:nowrap}}@media(max-width:600px) and (max-height:720px){#how{display:none}}
+@media(max-height:360px){#intro:has(#pick-i .forms){gap:4px;--p:4px}#intro .kit img{height:46px}}
 @media(max-height:360px){.ip #intro{gap:4px;--p:4px}.ip #pick-i{font-size:14px;line-height:1.3}}
 /* ตะลุมบอน 3-4 คน */
 #edges{position:absolute;z-index:1;pointer-events:none;inset:calc(-1*var(--st)) calc(-1*var(--sx)) calc(-1*var(--sb));container-type:size}.edge{position:absolute;left:0;top:0;width:40px;height:40px;display:grid;place-items:center;background:#1d1226;border-radius:50%}.edge b{position:absolute;inset:-11px;transform:rotate(var(--r));}.edge b::before{content:"";position:absolute;left:50%;top:0;translate:-50%;border:9px solid transparent;border-top:0;border-bottom:11px solid #1d1226}.edge[data-hot="1"]{background:var(--red)}.edge[data-hot="1"] b::before{border-bottom-color:var(--red)}.edge .sh{width:20px;height:20px}
@@ -182,6 +190,18 @@ body:not(.touch) #hunt-law{bottom:56px}
 [data-out="1"]>:is(.btn,#stick){display:none}#hud[data-out="1"] #watch:not([hidden]){display:flex}#watch{position:absolute;left:0;right:0;bottom:16px;gap:14px;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:18px;paint-order:stroke fill;-webkit-text-stroke:5px var(--ink)}#watch button{pointer-events:auto;-webkit-text-stroke:0}
 claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;--claude-radius:0px;--claude-height:48px}
 #then[data-done="1"] #t-bot{background:var(--red);color:#fff;font-weight:600}
+/* รายการท่า และป้ายใต้ฉากสาธิต */
+#tabs{margin-right:auto}#tabs button{border:0;min-height:48px;padding:0 18px;background:#4a3560;color:var(--cream)}#tabs [aria-pressed=true],#s-slow[aria-pressed=true]{background:var(--gold);color:var(--ink);font-weight:600}
+#l-quirk{margin:2px 0 6px;padding-left:10px;border-left:6px solid var(--gold);line-height:1.45}#list section{margin:14px 0 18px}#list h3{margin:0 0 8px}#list h3 small{display:block;font-size:14px;font-weight:400;line-height:1.35;color:#ffd166}
+.mvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
+.mv{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-content:start;align-items:baseline;border:0;margin:0;padding:8px 12px 9px;min-height:48px;text-align:left;font:inherit;background:#33234a;color:var(--cream);line-height:1.4}
+.mv .k{font-size:14px;color:var(--gold);font-weight:600}.mv b{font-weight:600;font-size:14px;color:#d9c6e6;text-align:right}.mv .what,.mv .when{grid-column:1/-1;font-size:15px}.mv .when{font-size:14px;color:#d9c6e6}button.mv:active{background:#4a3560}button.mv:focus-visible{outline-offset:0}
+[data-mode=show]>:not(#call,#tag,#combo){display:none!important}
+#show{position:absolute;inset:var(--st) var(--sx) var(--sb);pointer-events:none}#show button{pointer-events:auto}#s-back,#s-slow{position:absolute;top:10px}#s-back{left:14px}#s-slow{right:14px}
+#s-card{position:absolute;left:50%;bottom:10px;translate:-50%;width:min(calc(100% - 28px),760px);display:flex;gap:10px;align-items:stretch;background:#1d1226ed;color:var(--cream);pointer-events:auto}
+#s-card>button{flex:none;width:52px;padding:0;font-size:34px;line-height:1}#s-text{flex:1;padding:8px 0 9px}#s-text p{margin:0;line-height:1.4}#s-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}#s-name{font-size:19px;font-weight:600}#s-how{color:var(--gold);font-weight:600}#s-form{font-style:normal;font-size:14px;color:#ffd166}#s-n{margin-left:auto;font-size:14px;color:#d9c6e6;font-variant-numeric:tabular-nums}#s-when{font-size:15px;color:#d9c6e6}
+#s-pads{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px!important}#s-pads i{font-style:normal;font-size:14px;line-height:24px;padding:0 10px;background:#4a3560;color:#d9c6e6}#s-pads u{text-decoration:none;font-size:12px;opacity:.8}#s-pads [data-on="1"]{background:var(--gold);color:var(--ink)}
+#sub span{display:block;-webkit-text-stroke:0;background:#fff3dceb;padding:1px 8px;text-align:left}#sub .what{margin-top:3px;font-weight:600;padding-top:4px}#sub .when{padding-bottom:4px}
 </style>
 </head>
 <body>
@@ -205,7 +225,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
     <div id="stick"><div id="knob"></div></div>
     <button class="btn" id="ult">อัลติ</button><button class="btn" id="jump">โดด</button><button class="btn" id="guard">กัน</button><button class="btn" id="skill">สกิล</button><button class="btn" id="atk">ตี</button>
-    <div id="watch" hidden><span>ดูต่อได้ หรือ</span><button class="main" id="skip">ข้ามไปดูผล</button></div>
+    <div id="watch" hidden><span id="watch-t">ดูต่อได้ หรือ</span><button class="main" id="skip">ข้ามไปดูผล</button></div>
     <div id="arr" hidden><span>ลากปุ่มไปวางตรงที่ถนัด ให้ปุ่มกันอยู่ติดกับตีและสกิล</span><button class="plain" id="a-reset">คืนค่าเดิม</button><button class="main" id="a-ok">เสร็จ</button></div>
   </div>
   <div id="intro" class="sheet">
@@ -213,7 +233,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="how">ล่าจอมโจรเอาของแปลกมาเก็บ แล้วเอาไปสู้กับเพื่อน</p>
     <div id="pick" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div>
     <p id="pick-i"></p>
-    <div class="line"><div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div><button class="plain" id="more">ดูท่าและตั้งค่า</button></div>
+    <div class="line"><div id="looks" class="seg" role="radiogroup" aria-label="เลือกตัวละคร"></div><button class="plain" id="more">ดูท่าทั้งหมด</button><button class="plain" id="set">ตั้งค่า</button></div>
     <div class="line"><button class="main" id="hunting">ล่าของ</button><button class="main" id="friend">สู้กับเพื่อน</button><button class="main" id="go">สู้กับบอต</button>
       <div class="seg" role="radiogroup" aria-label="ความเก่งของบอต"><label><input type="radio" name="level" id="lv-easy" value="easy"><span>ง่าย</span></label><label><input type="radio" name="level" id="lv-mid" value="mid"><span>ปกติ</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>เก่ง</span></label></div>
       <div class="seg" role="radiogroup" aria-label="สู้กันกี่คน"><label><input type="radio" name="count" id="n-2" value="2"><span>2 คน</span></label><label><input type="radio" name="count" id="n-3" value="3"><span>3 คน</span></label><label><input type="radio" name="count" id="n-4" value="4"><span>4 คน</span></label></div>
@@ -229,6 +249,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
   <div id="hunt" class="sheet" hidden>
     <div class="head"><div class="big">ล่าจอมโจร</div><p id="h-n"></p></div>
     <p id="h-say"></p>
+    <div id="h-bet" hidden></div>
     <div id="h-chase" hidden></div>
     <div id="h-list"></div>
     <p id="h-count"></p>
@@ -241,12 +262,18 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="g-ask"></p>
     <div id="g-pick" class="cards kit" role="radiogroup" aria-labelledby="g-ask"></div>
     <p id="g-info"></p>
-    <div class="line"><button class="main" id="g-go"></button><button class="plain" id="g-home">เลิกล่ารอบนี้</button></div>
+    <div class="line"><button class="main" id="g-go"></button><button class="plain" id="g-bet" hidden>วางเดิมพัน</button><button class="plain" id="g-home">เลิกล่ารอบนี้</button></div>
+  </div>
+  <div id="bet" class="sheet" hidden role="dialog" aria-labelledby="b2-t">
+    <div id="b2-top"><img id="b2-foe" alt=""><div><div class="big" id="b2-t">วางเดิมพันไหม</div><p><b>ชนะ</b> <span id="b2-win"></span></p><p><b>แพ้</b> เขาใส่ชิ้นนั้นกลับบ้าน เอาไปล่าไม่ได้จนกว่าจะชิงคืน</p></div><div id="b2-prize"></div></div>
+    <div id="b2-pick" class="cards kit" role="radiogroup" aria-label="ของที่จะวาง"></div>
+    <p id="b2-info">ของที่วางใช้ในดวลนี้ไม่ได้ ปิดเกมหรือเลิกกลางคันไม่นับว่าแพ้ กลับมาดวลต่อจากพลังเดิม</p>
+    <div class="line"><button class="main" id="b2-no">ไม่วาง ไปดวลเลย</button><button class="plain" id="b2-yes" disabled></button></div>
   </div>
   <div id="found" class="sheet" hidden>
-    <div id="f-top"><img id="f-pic" alt=""><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
+    <div id="f-top"><div id="f-pics"><img id="f-pic" alt=""><img id="f-bow" alt="" hidden></div><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
     <div id="f-shades" hidden></div>
-    <div class="line"><button class="plain" id="f-redo" hidden>แก้มือ</button><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
+    <div class="line"><button class="main" id="f-back" hidden>ไปชิงคืน</button><button class="plain" id="f-redo" hidden>แก้มือ</button><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
     <p id="f-tally"></p>
   </div>
   <div id="claim" class="sheet" hidden role="alertdialog" aria-labelledby="c-say">
@@ -259,13 +286,22 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <p id="r-say" aria-live="polite"></p>
     <div id="r-list" class="cards"></div>
     <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button><button class="plain" id="r-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
-    <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-back">หน้าแรก</button></div>
+    <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-many" hidden>เล่น 3-4 คน</button><button class="plain" id="r-back">หน้าแรก</button></div>
+  </div>
+  <div id="gang" class="sheet" hidden>
+    <div class="big">ตะลุมบอนกับเพื่อน</div>
+    <p id="p-say" aria-live="polite"></p><p id="p-list"></p>
+    <div id="p-link" hidden><input id="p-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="p-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="p-copy">คัดลอก</button><button class="plain" id="p-new">เปลี่ยนลิงก์</button><button class="plain" id="p-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
+    <div class="line"><button class="main" id="p-go" hidden>เริ่มเลย</button><div class="seg" id="p-size" role="radiogroup" aria-label="สู้กันกี่คน"><label><input type="radio" name="size" id="p-3"><span>3 คน</span></label><label><input type="radio" name="size" id="p-4"><span>4 คน</span></label></div><button class="plain" id="p-duo">สู้สองคน</button><button class="plain" id="p-back">หน้าแรก</button></div>
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
-    <header><h2>ท่าและตั้งค่า</h2><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
-    <div class="cols">
-      <div><h3 id="l-name"></h3><dl id="list"></dl>
-        <p class="note">ท่าที่ขึ้นต้นด้วยกัน: กดกันค้างแล้วกดต่อ<span class="t-only"> หรือกดกันแล้วปัดนิ้วไปทางปุ่มนั้น ไม่ต้องลากให้ถึง (ปัดจากปุ่มโดดได้เหมือนกัน)</span> กันแล้วไม่มีใครตีจะเสียจังหวะ</p></div>
+    <header><div id="tabs" class="seg"><button data-t="list" aria-pressed="true">ท่าทั้งหมด</button><button data-t="set" aria-pressed="false">ตั้งค่า</button></div><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
+    <div id="t-list">
+      <h2 id="l-name"></h2><p id="l-quirk"></p><p class="note"><span id="l-live"></span> · "ทะลุกัน" คือเขายกกันไว้ก็ยังโดน</p>
+      <div id="list"></div>
+      <p class="note">ท่าที่ขึ้นต้นด้วยกัน: กดกันค้างแล้วกดต่อ<span class="t-only"> หรือกดกันแล้วปัดนิ้วไปทางปุ่มนั้น ไม่ต้องลากให้ถึง (ปัดจากปุ่มโดดได้เหมือนกัน)</span> กันแล้วไม่มีใครตีจะเสียจังหวะ</p>
+    </div>
+    <div id="t-set" class="cols" hidden>
       <div>
         <fieldset><legend>จำลองเน็ตหน่วง</legend><div class="seg">
           <label><input type="radio" name="lag" id="lag-0" value="0"><span>ปิด</span></label><label><input type="radio" name="lag" id="lag-60" value="60"><span>60 ms</span></label><label><input type="radio" name="lag" id="lag-100" value="100"><span>100 ms</span></label><label><input type="radio" name="lag" id="lag-150" value="150"><span>150 ms</span></label></div></fieldset>
@@ -278,7 +314,8 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
         <label class="row"><span>เครื่องสั่น<small>ใช้ได้เฉพาะเครื่องและแอปที่รองรับ</small></span><input type="checkbox" id="o-buzz"><span></span></label>
         <label class="row"><span>ช้าลง 4 เท่า<small>ไว้ดูเอฟเฟกต์ชัดๆ</small></span><input type="checkbox" id="o-slow"><span></span></label>
         <label class="row"><span>ยืมของทุกชิ้น<small>สำหรับทดสอบ: ใช้ของที่ยังไม่ได้ล่าในโหมดอื่นได้</small></span><input type="checkbox" id="o-all"><span></span></label>
-        <h3 style="margin-top:14px">ความลื่น</h3>
+      </div><div>
+        <h3>ความลื่น</h3>
         <dl><dt>เฉลี่ย (เฟรมต่อวินาที)</dt><dd id="m-fps"></dd><dt>เวลาที่ต่ำกว่า 50</dt><dd id="m-low"></dd><dt>เล่นมาแล้ว</dt><dd id="m-time"></dd><dt>ความละเอียดภาพ</dt><dd id="m-res"></dd></dl>
         <button class="plain" id="reset">เริ่มวัดใหม่</button>
         <details id="v-box"><summary>ย้ายของไปเครื่องหรือเว็บอื่น</summary>
@@ -288,6 +325,12 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
           <p class="note" id="v-say" aria-live="polite"></p><p class="note" id="v-ios" hidden></p></details>
       </div>
     </div>
+  </div>
+  <div id="show" hidden role="dialog" aria-label="ดูท่า">
+    <button class="plain" id="s-back">กลับไปรายการ</button><button class="plain" id="s-slow" aria-pressed="false">ดูช้าๆ</button>
+    <div id="s-card"><button class="plain" id="s-prev" aria-label="ท่าก่อนหน้า">&#8249;</button>
+      <div id="s-text" aria-live="polite"><p id="s-head"><b id="s-name"></b><span id="s-how"></span><em id="s-form"></em><span id="s-n"></span></p><p id="s-what"></p><p id="s-when"></p><p id="s-pads" aria-hidden="true"></p></div>
+      <button class="plain" id="s-next" aria-label="ท่าถัดไป">&#8250;</button></div>
   </div>
   <div id="lost" class="sheet" hidden role="alert">
     <div class="big" id="l-title"></div><p id="l-text"></p>
