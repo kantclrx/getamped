@@ -3,7 +3,7 @@
 //
 // พื้น = แผ่นหลายแผ่นเรียงกัน วางทับหรือเจาะทิ้งทีละแผ่นตามลำดับ   แผ่นมีสองทรง: สี่เหลี่ยมมุมมน (วงกลมคือแผ่นที่มุมมนเท่าครึ่งกว้าง) กับลิ่ม
 // ของทุกชิ้นคิดแบบเดิมได้: r = rad(w, x, z) เทียบกับ w.R   r > w.R = ไม่มีพื้น   r > w.R - 2 = ห่างขอบไม่ถึงสองเมตร   ในลานกลม rad คือระยะจากกลางสนามเหมือนเดิมทุกบิต
-import { DMath } from './dmath.js';
+import { DMath } from './dmath.js'; import { cat } from './maps/cat.js';
 const { sin, cos, min, max, abs, floor, PI } = DMath, HZ = 60, hyp = DMath.hypot, mix = (a, b, u) => a + (b - a) * u;
 /* ---------- แผ่น ----------
    more: cut = เจาะทิ้ง   flow [x, z] = สายพาน พาคนไปกี่เมตรต่อวินาที   hot 0-1 = กำลังจะหาย (ภาพใช้)   tone = สีที่ภาพใช้   w <= 0 = ตอนนี้ไม่มีแผ่นนี้ */
@@ -23,6 +23,7 @@ export const MAPS = {
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
   wide: { name: 'ลานกว้าง', seats: [4, 8], close: [26 * HZ, 36 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(15, 2.4, q.u), mix(9, 2.4, q.u), mix(4.5, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
+  cat,
 };
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;
