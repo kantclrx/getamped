@@ -4,6 +4,7 @@
 //   node tools/review.mjs kite --scenes ลองเฉพาะฉากใน tools/review/scenes.mjs ใหม่ แล้วตัดสินใหม่จากตัวเลขที่เก็บไว้
 //   node tools/review.mjs kite --md     พิมพ์ตารางสั้นสำหรับ docs/review.md จากตัวเลขที่เก็บไว้
 //   node tools/review.mjs kite --hints  ลองทำตามคำใบ้จุดอ่อนทุกข้อ เทียบกับยืนเฉยและยกการ์ด (ฉากอยู่ใน tools/review/hints.mjs)
+//   ... --hints --hunt                  แบบเดียวกันในห้องจอมโจรของโหมดล่า (กฎสองข้อ พลังจริง นับถึงตอนเขาสลับของ)
 //   ... --hints --slow 8                แบบเดียวกัน แต่คนกดช้าลงอีก 8 tick รวมเป็นราว 0.43 วินาที (มือถือ)
 //   node tools/review.mjs --selftest    ตรวจตัวเครื่องมือเอง: ใส่ท่าปลอมที่รู้คำตอบ แล้วดูว่าจับได้ไหม
 //   node tools/review.mjs --fit         หาค่า K ใหม่ (เมื่อพลังหรือความยาวยกเปลี่ยนมาก)
@@ -17,7 +18,7 @@ const JOB = {
   ablate: C.ablate, perUse: C.perUse, moments: C.moments, spam: C.spam, scenes: runScenes, hints: runHints,
 };
 
-let SLOW = 0; // --slow 8 = คนกดช้าลงอีก 8 tick (บนมือถือ)
+let HUNT = 0, SLOW = 0; // --slow 8 = คนกดช้าลงอีก 8 tick (บนมือถือ)
 let JOBS = 2; // จำนวนลูกมือ ลดได้ด้วย --jobs 1 ตอนเครื่องมีคนอื่นใช้
 async function pool(jobs, size = JOBS) {
   const out = new Array(jobs.length); let next = 0, done = 0;
@@ -109,8 +110,8 @@ function judgeHint(r, t) {
   if (t.kind === 'guard' && G < 0) why.push('ยกการ์ดค้างไว้ตั้งแต่แรกดีกว่ารอจังหวะ'); if (r.d.any) why.push(sure(r.d.any) > 0 ? 'จังหวะนี้เปิดช่องจริง' : 'เข้าตีตอนไหนก็ได้ผลพอกัน'); for (const k of Object.keys(t.also || {})) if (sure(r.d[k]) < 0) why.push(`${k}ดีกว่า`);
   return { verdict: v, why };
 }
-async function hints(item, n, known = -1) { const slow = SLOW;
-  const foes = Object.keys(ITEMS).filter(x => x !== item), jobs = foes.flatMap(foe => range(0, Math.ceil(n)).map(c => ({ kind: 'hints', item, foe, known, slow, want: Math.ceil(400 * n / foes.length / Math.ceil(n)), seeds: range(20001 + c * 100, 40) }))), res = await pool(jobs), all = {};
+async function hints(item, n, known = -1) { const slow = SLOW, hunt = HUNT;
+  const foes = Object.keys(ITEMS).filter(x => x !== item), jobs = foes.flatMap(foe => range(0, Math.ceil(n)).map(c => ({ kind: 'hints', item, foe, known, slow, hunt, want: Math.ceil(400 * n / foes.length / Math.ceil(n)), seeds: range(20001 + c * 100 + hunt * 10000, hunt ? 100 : 40) }))), res = await pool(jobs), all = {};
   for (const o of res) for (const k in o) { const a = all[k] ||= { rows: [], same: [] }; a.rows.push(...o[k].rows); a.same.push(...o[k].same); }
   const src = known < 0 ? HINTS[item] || [] : [[KNOWN[known].t]];
   return src.flatMap((h, i) => h.map((t, j) => {
@@ -130,7 +131,7 @@ function showHints(item, H) {
 async function main() {
   const arg = process.argv.slice(2), opt = k => { const i = arg.indexOf(k); return i < 0 ? null : arg.splice(i, 2)[1]; }, n = +(opt('--n') || 1); JOBS = +(opt('--jobs') || 2); SLOW = +(opt('--slow') || 0);
   if (arg[0] === '--fit') return fit(); const out = new URL('../out/review/', import.meta.url); mkdirSync(out, { recursive: true });
-  const md = arg.includes('--md'), sc = arg.includes('--scenes'), hi = arg.includes('--hints'); for (const k of ['--md', '--scenes', '--hints']) if (arg.includes(k)) arg.splice(arg.indexOf(k), 1);
+  const md = arg.includes('--md'), sc = arg.includes('--scenes'), hi = arg.includes('--hints'); HUNT = arg.includes('--hunt') ? 1 : 0; for (const k of ['--md', '--scenes', '--hints', '--hunt']) if (arg.includes(k)) arg.splice(arg.indexOf(k), 1);
   if (hi && arg[0] === '--selftest') { for (const [i, k] of KNOWN.entries()) { const [t] = await hints(k.item, n * (k.n || 1), i); console.log(`${t.verdict === k.want ? 'ผ่าน' : 'ไม่ผ่าน'} ${k.about} ควรได้ "${k.want}" ได้ "${t.verdict}" (เทียบยกการ์ด ${pm(t.d.guard)} เทียบยืนเฉย ${pm(t.d.idle)} n=${t.n})`); } return; }
   if (arg[0] === '--selftest') {
     for (const [id, d] of Object.entries(DUMMIES)) { if (arg[1] && arg[1] !== id) continue; d.put(MOVES, ITEMS); C.MUTE.id = d.mute ? d.move : ''; const R = await review(d.item, { n, dummy: id, foes: ['glove', 'umb', 'amp', 'cam'].filter(x => x !== d.item) }); d.undo(MOVES, ITEMS); C.MUTE.id = ''; const t = R.table.find(t => t.r === d.move); show({ ...R, table: [t] }); console.log(`${d.want.includes(t.verdict) ? 'ผ่าน' : 'ไม่ผ่าน'} ${id}: ${d.about} ควรได้ "${d.want.join('" หรือ "')}" ได้ "${t.verdict}"`); }
@@ -139,7 +140,7 @@ async function main() {
   const list = arg[0] === 'all' ? Object.keys(ITEMS) : arg.length ? arg : ['']; if (list.some(i => !ITEMS[i])) { console.log('ใช้: node tools/review.mjs <' + Object.keys(ITEMS).join('|') + '|all> [--n เท่าของตัวอย่าง] [--jobs ลูกมือ]'); process.exitCode = 1; return; }
   if ((md || sc) && !hi) { for (const item of list) { const f = new URL(item + '.json', out), R = JSON.parse(readFileSync(f)); if (sc) { const S = (await pool([{ kind: 'scenes', item, seeds: 120 }]))[0]; for (const t of R.table) t.scene = S.filter(x => x.move === t.r); }
     R.table = R.table.map(t => ({ ...t, ...judge(t) })); if (sc) { writeFileSync(f, JSON.stringify(R, null, 1)); show(R); } if (md) table(R); } return; }
-  if (hi) { for (const item of list) { const f = new URL(item + (SLOW ? '.slow' : '') + '.hints.json', out), H = md ? JSON.parse(readFileSync(f)).map(r => [r, HINTS[item][r.hint - 1].find(t => t.name === r.name)]).filter(([, t]) => t).map(([r, t]) => ({ ...r, fix: t.fix, ...(r.n ? judgeHint(r, t) : {}) })) : await hints(item, n); writeFileSync(f, JSON.stringify(H)); showHints(item, H); } return; }
+  if (hi) { for (const item of list) { const f = new URL(item + (SLOW ? '.slow' : '') + (HUNT ? '.hunt' : '') + '.hints.json', out), H = md ? JSON.parse(readFileSync(f)).map(r => [r, HINTS[item][r.hint - 1].find(t => t.name === r.name)]).filter(([, t]) => t).map(([r, t]) => ({ ...r, fix: t.fix, ...(r.n ? judgeHint(r, t) : {}) })) : await hints(item, n); writeFileSync(f, JSON.stringify(H)); showHints(item, H); } return; }
   for (const item of list) { const t = Date.now(), R = await review(item, { n }); R.secs = Math.round((Date.now() - t) / 1000); show(R); writeFileSync(new URL(item + '.json', out), JSON.stringify(R, null, 1)); }
 }
 function fit() {
