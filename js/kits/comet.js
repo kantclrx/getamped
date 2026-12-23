@@ -43,6 +43,8 @@ const COMET = {
     { text: 'มังกรวนอยู่ เขามือเปล่า รีบออกจากวงแล้ววิ่งไปตีเจ้าของ' },
     { text: 'วงมังกรใหญ่แคบลงช้าๆ วิ่งออกนอกวงให้ทันก่อนมันงับหาง', on: ['comet_u'], cue: 'วิ่งออก!' },
   ],
+  chase: { foes: ['glove', 'soul', 'clock', 'amp', 'umb'], laws: ['ice', 'sumo', 'wind', 'glass'], hp: [48, 38], back: 'โจรชมมังกรนานไปหน่อย มันหลงตัวเองไม่ยอมไปด้วย เลื้อยกลับมาขดบนแขนคุณ',
+    say: [[(f, o, d) => d > 2 && d < 4.6 && f.k.st === ARM, ['comet_t', 'comet_h'], 'มังกรอ้วนนั่นบินไหวเหรอ อย่ากดสกิลปล่อยมันมานะ'], [(f, o) => f.k.st === RING && f.k.t > KEEN && o.y < .4 && Math.hypot(o.x - f.k.cx, o.z - f.k.cz) < WIDE + .3, ['comet_c'], 'ฉันยืนกลางวงแล้วไง คุณไม่กล้ากดสกิลเรียกมันกลับหรอก']] },
   moves: {
     comet_1: { light: 1, name: 'งับ', from: 6, to: 8, next: 13, len: 26, dmg: 5, reach: 1.42, side: .75, step: 3.2, push: 2.4, stun: 21, react: 'headL', chain: 'comet_2' },
     comet_2: light({ name: 'งับซ้ำ', from: 7, to: 9, next: 14, len: 30, dmg: 5, reach: 1.4, side: .75, step: 3.4, push: 2.4, stun: 24, react: 'gut', chain: 'comet_3' }),
