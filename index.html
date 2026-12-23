@@ -5,6 +5,7 @@
 <title>จอมโจรข้ามมิติ</title>
 <meta name="claude:search" content="จอมโจรข้ามมิติ (Dimension Thief) is a playable 3D action brawler prototype in Thai, in the style of GetAmped. Hunt a phantom thief alone through rooms with odd rules (ice, low gravity, wind, falling rocks) to win new items for your collection, fight a bot, or fight a friend online. Every item has its own skills, counters and ultimate. Works with on-screen controls on phones and with the keyboard on computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="เกมตีกันกับเพื่อนบนมือถือและคอม กดลิงก์แล้วเล่นได้เลย"><meta name="theme-color" content="#1d1226"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,800&display=swap" rel="stylesheet">
 <style>
@@ -58,12 +59,28 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 @keyframes get{0%{scale:.2;rotate:-30deg}100%{scale:1;rotate:0deg}}
 [data-hunt="1"] .wins{visibility:hidden}#hud[data-hunt] #hunt-law{display:block}#hunt-law{display:none;position:absolute;left:50%;bottom:10px;translate:-50%;white-space:nowrap;margin:0}
 
+/* โจรตามทวง */
+#shards{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#claim{background:radial-gradient(circle at 26% 50%,#1d122600 0 12%,#1d1226f2 62%),repeating-conic-gradient(from 3deg at 26% 50%,#5a2a86 0 5deg,#2b1640 5deg 11deg)}
+#c-top{display:flex;gap:26px;align-items:center;margin:auto 0}#c-top>div{flex:1;position:relative}#c-top .line{margin-top:14px}#c-say{font-size:clamp(28px,8.4vmin,50px);line-height:1.3}
+#claim{overflow:hidden}#c-say{text-wrap:balance}#c-say span,#heckle-t span{display:inline-block}#c-pic{flex:none;width:clamp(190px,62vmin,380px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 18px #ffc52690);animation:lunge .42s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes lunge{0%{scale:.4;translate:-30% 20%;rotate:-14deg}100%{scale:1.45;translate:0 6%;rotate:-4deg}}
+#c-go{background:linear-gradient(90deg,#ff6a3d calc(var(--u,0)*100%),var(--red) 0)}
+#c-skip{display:none}[data-chase="1"] #mid{width:108px}[data-chase="1"] :is(#open,#c-skip){display:inline-block;min-width:52px;padding:2px 4px;margin:0 1px}#c-skip{pointer-events:auto;min-height:44px;border:0;background:#4a3560;color:var(--cream);font-size:15px}
+#heckle{position:absolute;right:14px;top:92px;max-width:min(48%,330px);display:flex;gap:8px;align-items:center;padding:4px 12px 4px 4px;background:var(--ink);color:var(--cream);font-size:15px;line-height:1.35;border-right:6px solid var(--gold);animation:tease .2s ease-out both}#heckle-t{text-wrap:balance}#heckle img{width:44px;height:44px;object-fit:cover;object-position:50% 20%;background:#5a2a86;flex:none}
+@keyframes tease{0%{translate:30px 0;opacity:0}100%{translate:0;opacity:1}}
+#f-shades{display:grid;grid-template-columns:1fr 1fr;gap:10px}#f-shades .offer{flex-direction:row;align-items:center}#f-shades .offer img{width:clamp(84px,24vmin,130px);height:clamp(84px,24vmin,130px);flex:none}#f-shades .offer span{padding:4px 12px}
+#found[data-after] #f-pic{width:clamp(84px,24vmin,170px);height:clamp(84px,24vmin,170px)}#found[data-after] .big{font-size:clamp(28px,8vmin,54px)}#f-tally{font-size:13px;color:#a996b8!important}
+#h-chase{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:6px 14px 6px 6px;background:#5a2a86}#h-chase img{width:58px;height:58px;object-fit:contain}#h-chase p{flex:1 1 180px}
+
 /* สู้กับเพื่อน */
 #friend{background:#7a35f0}#friend:active{background:#5d20c4}.main:disabled{background:#6b5a7d}
 #rooms{background:linear-gradient(#1d122640,#1d1226eb 60%)}#lost{background:#1d1226d9}
 .room{border:0;text-align:left;min-height:64px;padding:8px 16px;background:#33234a;color:var(--cream);border-left:8px solid #7a35f0}
 .room b{display:block;font-size:20px;font-weight:600;line-height:1.3}.room small{display:block;font-size:14px;color:#d9c6e6;min-height:21px}
 .room[aria-pressed=true]{background:#7a35f0;opacity:1}.room[aria-pressed=true] small{color:#fff}.room:disabled{opacity:.45;cursor:default}
+#r-link{display:grid;gap:10px}#r-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+#v-box{margin-top:14px}#v-box summary{min-height:44px;line-height:44px;cursor:pointer;color:#d9c6e6}
 #ping{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;line-height:20px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
 #ping[data-q="1"]{background:var(--gold)}#ping[data-q="2"]{background:var(--red);color:#fff}
 
@@ -140,10 +157,10 @@ fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .row input:checked+span{background:var(--red)}.row input:checked+span::after{left:28px;background:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0 0 14px}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.dim{color:#a996b8;font-weight:400}
 body:not(.touch) .t-only{display:none}
-@media(max-width:600px){#hunt-law{bottom:auto!important;top:96px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{flex:1 0 100%}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
+@media(max-width:600px){#claim{background:radial-gradient(circle at 50% 36%,#1d122600 0 12%,#1d1226f2 62%),repeating-conic-gradient(from 3deg at 50% 36%,#5a2a86 0 5deg,#2b1640 5deg 11deg)}#c-top{flex-direction:column;gap:6px;align-items:stretch}#c-pic{align-self:center;width:74vw}#f-shades{grid-template-columns:1fr}#heckle{top:128px;max-width:78%}#hunt-law{bottom:auto!important;top:96px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{flex:1 0 100%}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
 @media(max-width:600px){#foes{flex-direction:column;gap:5px;top:8px;right:10px}.foe{flex:none;max-width:none;width:100%}.foe p{font-size:12px;line-height:15px;margin:0 0 1px;padding-right:30px}.foe .bar{height:12px}.foe .bar i{inset:2px}.foe .gauge{height:5px;padding:1px}.foe{position:relative}.foe .wins{position:absolute;right:0;top:1px;margin:0;gap:3px}.foe .wins::before,.foe .wins::after{width:11px}}
 @media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px;padding:6px 22px}.line{gap:8px 8px}#intro .seg span{padding:0 11px}.plain{padding:4px 12px}#g-foe{width:88px;height:88px}#g-road li{line-height:22px}}
-@media(prefers-reduced-motion:reduce){#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+@media(prefers-reduced-motion:reduce){#c-pic,#heckle{animation:none}#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 body:not(.touch) #hunt-law{bottom:56px}
 @media(max-height:430px){.ready #how{display:none}}
 @media(max-height:360px){.sheet{gap:6px;--p:8px}#intro .kit img{height:52px;object-fit:contain}h1,.big{font-size:28px}#looks span{min-height:40px}}
@@ -174,8 +191,8 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div id="foes"></div>
     <div id="prac"><div id="drills"><button data-k="try">ไล่ลองท่า</button><button data-k="still">ซ้อมอิสระ</button><button data-k="counter">ฝึกสวน</button><button data-k="moves">ท่าตามสั่ง</button></div><div id="then" hidden><button id="t-bot">เอาไปสู้บอต</button><button id="t-hunt">ล่าต่อ</button></div></div>
     <div id="say" aria-live="polite"><p id="task"></p><p id="sub"></p></div>
-    <div id="mid"><div id="clock"></div><button id="open">หยุด</button></div>
-    <p id="hunt-law"></p><p id="hint" hidden></p><p id="ping" hidden></p>
+    <div id="mid"><div id="clock"></div><button id="open">หยุด</button><button id="c-skip">ข้าม</button></div>
+    <p id="hunt-law"></p><div id="heckle" hidden aria-live="polite"><img id="heckle-p" alt=""><span id="heckle-t"></span></div><p id="hint" hidden></p><p id="ping" hidden></p>
     <div id="combo"><span id="n">2</span>ฮิต</div><div id="call"></div><div id="tag"></div>
     <p id="keys"><b>WASD</b> เดิน<b>Shift</b> วิ่ง<b>J</b> ตี<b>K</b> สกิล<b>L</b> กัน<b>Space</b> กระโดด<b>I</b> อัลติ</p>
     <div id="stick"><div id="knob"></div></div>
@@ -204,6 +221,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
   <div id="hunt" class="sheet" hidden>
     <div class="head"><div class="big">ล่าจอมโจร</div><p id="h-n"></p></div>
     <p id="h-say"></p>
+    <div id="h-chase" hidden></div>
     <div id="h-list"></div>
     <p id="h-count"></p>
     <ul id="h-own"></ul>
@@ -219,13 +237,21 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
   </div>
   <div id="found" class="sheet" hidden>
     <div id="f-top"><img id="f-pic" alt=""><div><div class="big" id="f-title"></div><p id="f-text"></p><p id="f-count"></p></div></div>
-    <div class="line"><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
+    <div id="f-shades" hidden></div>
+    <div class="line"><button class="plain" id="f-redo" hidden>แก้มือ</button><button class="main" id="f-try">ลองของใหม่</button><button class="main" id="f-again">ล่าต่อ</button><button class="plain" id="f-home">หน้าแรก</button></div>
+    <p id="f-tally"></p>
   </div>
+  <div id="claim" class="sheet" hidden role="alertdialog" aria-labelledby="c-say">
+    <div id="c-top"><img id="c-pic" alt="จอมโจร"><div><div class="big" id="c-say"></div><p>ล้มเขาให้ได้ หรือรอดให้ครบ 45 วินาที</p>
+    <div class="line"><button class="main" id="c-go">เข้ามาเลย!</button><button class="plain" id="c-no">ข้าม</button></div></div></div>
+  </div>
+  <canvas id="shards" hidden aria-hidden="true"></canvas>
   <div id="rooms" class="sheet" hidden>
     <div class="big">สู้กับเพื่อน</div>
     <p id="r-say" aria-live="polite"></p>
     <div id="r-list" class="cards"></div>
-    <div class="line"><button class="plain" id="r-back">หน้าแรก</button></div>
+    <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button></div></div>
+    <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-back">หน้าแรก</button></div>
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
     <header><h2>ท่าและตั้งค่า</h2><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
@@ -247,6 +273,11 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
         <h3 style="margin-top:14px">ความลื่น</h3>
         <dl><dt>เฉลี่ย (เฟรมต่อวินาที)</dt><dd id="m-fps"></dd><dt>เวลาที่ต่ำกว่า 50</dt><dd id="m-low"></dd><dt>เล่นมาแล้ว</dt><dd id="m-time"></dd><dt>ความละเอียดภาพ</dt><dd id="m-res"></dd></dl>
         <button class="plain" id="reset">เริ่มวัดใหม่</button>
+        <details id="v-box"><summary>ย้ายของไปเครื่องหรือเว็บอื่น</summary>
+          <p class="note">หน้าเดิมกดสร้างรหัสแล้วคัดลอก หน้าใหม่วางรหัสแล้วกดรับของ ของที่มีอยู่แล้วไม่หาย</p>
+          <input id="v-in" aria-label="รหัสย้ายของ" placeholder="วางรหัสที่นี่" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="line" style="margin-top:8px"><button class="plain" id="v-out">สร้างรหัส</button><button class="plain" id="v-get">รับของ</button></div>
+          <p class="note" id="v-say" aria-live="polite"></p></details>
       </div>
     </div>
   </div>
