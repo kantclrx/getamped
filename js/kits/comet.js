@@ -3,6 +3,7 @@
 // - เรียกแล้วมันบินมาหา "ที่ที่เรายืนอยู่ตอนนี้" เราจึงเดินเลือกแนวขากลับได้   ร้อนแล้วต้องกดรับให้ทัน ไม่งั้นโดนลากไปทั้งตัว
 // - ใครยืนในวงตอนเรียก โดนสายพันแล้วหมุนเป็นลูกข่าง ไม่เลือกว่าใคร เจ้าของก็ด้วย
 // - มันหลงของเงา: กันตอนมันเกือบถึงตัว มันเห็นเงาตัวเองในการ์ด ตื่นเต้นบินกลับไปชนเจ้าของ
+import { eyes } from '../maps.js';
 export const ARM = 0, OUT = 1, RING = 2, HOME = 3, DIZZY = 4; // มังกรอยู่ไหน: บนแขน / พุ่งไป / วนไล่หาง / บินกลับ / นอนเวียนหัว
 export const LAP = 40, LAPS = 3, WIDE = 1.15, FLY = 26, LONG = 5.4, HOLD = 14, GLINT = 9, NAP = 110, PRAISE = 28, VAIN = 84, BIG = 92, BITE = 1.55, KEEN = 22; // วนรอบละกี่ tick / กี่รอบถึงเวียนหัว / วงกว้างแค่ไหน / ขาไปนานเท่าไร / สายยาวสุด / กดรับก่อนถึงได้กี่ tick / กันใหม่ๆ ไม่เกินกี่ tick / นอนนานแค่ไหน / ชมนานเท่านี้ร้อนขึ้นขั้นหนึ่ง / ชมเกินนี้ไม่ยอมไป / อัลติ / วนนานเท่านี้ถึงยอมทำงานตอนเรียก
 export const loose = f => !!f.k && f.k.st !== ARM;
@@ -149,7 +150,7 @@ const COMET = {
     if (k.st === OUT) {
       const o = S.prey(w, f), st = f.st === 'atk' && f.move === 'comet_t', a = st && k.d < 9 ? k.d : o ? M.atan2(o.x - k.x, o.z - k.z) : k.a, r = st && k.d < 9 ? .105 : .035; k.a = S.wrap(k.a + M.max(-r, M.min(r, S.wrap(a - k.a)))); k.x += M.sin(k.a) * 9.4 * DT; k.z += M.cos(k.a) * 9.4 * DT;
       for (const e of S.foes(w, f)) if (near(e, .85) && !S.safe(e)) { if (dazzle(S, w, f, e)) return; const r = S.touchHit(w, f, e, S.MOVES.comet_f, k.x, k.z, M.sin(k.a), M.cos(k.a)); if (r === 'reflect') { home(S, w, f, 2, true); return; } ring(S, w, f, e.x, e.z); return; }
-      if (k.t >= FLY || S.hyp(k.x, k.z) > w.R - .5) ring(S, w, f, k.x + M.sin(k.a) * .5, k.z + M.cos(k.a) * .5); return;
+      if (k.t >= FLY || S.rad(w, k.x, k.z) > w.R - .5) ring(S, w, f, k.x + M.sin(k.a) * .5, k.z + M.cos(k.a) * .5); return;
     }
     if (k.st === RING) {
       const n = heat(k); k.p = S.wrap(k.p + M.PI * 2 / LAP); k.x = k.cx + M.sin(k.p) * WIDE; k.z = k.cz + M.cos(k.p) * WIDE; k.a = S.wrap(k.p + M.PI / 2); if (k.t % LAP === 0 && k.t < LAP * LAPS && n > heat({ ...k, t: k.t - 1 })) ev(S, w, 'hot', f, { n });
@@ -176,7 +177,7 @@ const COMET = {
   bot: {
     near: 1.8, rush: .3,
     think(c) {
-      const { w, me, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, down = ['down', 'air', 'rise'].includes(s.st);
+      const { w, me, q, b, L, s, d, r, nx, nz, R, go, open, hx, hz } = c, k = me.k, down = ['down', 'air', 'rise'].includes(s.st);
       if (d < 1.9 && s.st === 'atk' && b.guardKey !== s.seq) { b.guardKey = s.seq; const x = k.st === ARM ? R() : 1; if (x < .09) { q.guard = q.atk = true; return true; } if (x < .13) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d < 6 && !down && s.st !== 'jump' && k.st !== HOME && R() < L.rate) { q.ult = true; return true; }
       if (k.st === ARM) {
@@ -186,14 +187,14 @@ const COMET = {
       }
       if (k.st === RING) {
         const n = heat(k), ox = s.x - k.cx, oz = s.z - k.cz, inn = Math.hypot(ox, oz) < WIDE + .1, mine = Math.hypot(me.x - k.cx, me.z - k.cz) < WIDE + .5; if (b.ring !== k.cx) { b.ring = k.cx; b.want = R() < .4 ? 2 : R() < .5 ? 1 : 0; }
-        if (mine) { const x = me.x - k.cx, z = me.z - k.cz, l = Math.hypot(x, z) || 1; go(x / l - me.x / (r || 1) * .4, z / l - me.z / (r || 1) * .4); return true; } // ออกจากวงตัวเองก่อน
+        if (mine) { const x = me.x - k.cx, z = me.z - k.cz, l = Math.hypot(x, z) || 1; go(x / l + hx * .4, z / l + hz * .4); return true; } // ออกจากวงตัวเองก่อน
         const lx = me.x - k.cx, lz = me.z - k.cz, ll = Math.hypot(lx, lz) || 1, along = (ox * lx + oz * lz) / ll, off = Math.abs(ox * lz - oz * lx) / ll, lane = along > -.3 && along < ll && off < .8; // เขาอยู่บนแนวขากลับไหม
         const poke = !inn && Math.hypot(ox, oz) < WIDE + 1.3 && s.st !== 'atk' && k.t > 26;
-        if ((inn && k.t > (b.want ? 22 : 13) || poke && lane || lane && n >= b.want && k.t > 13 || n === 2 && k.t % LAP > 12) && s.st !== 'jump' && R() < L.rate * (inn ? 3 : 2.2)) { q.skill = true; const e = Math.hypot(s.x, s.z) || 1; if (Math.hypot(s.x, s.z) > 3) { q.x = s.x / e; q.z = s.z / e; } return true; }
+        if ((inn && k.t > (b.want ? 22 : 13) || poke && lane || lane && n >= b.want && k.t > 13 || n === 2 && k.t % LAP > 12) && s.st !== 'jump' && R() < L.rate * (inn ? 3 : 2.2)) { q.skill = true; const [x, z] = eyes.home(w, s.x, s.z); if (eyes.rad(w, s.x, s.z) > 3) { q.x = -x; q.z = -z; } return true; }
         if (d < 2.7 && d > 1.5 && s.st !== 'atk' && R() < L.rate * .25) { q.jump = true; return true; }
         if (d < 1.9) return false; // เขามาถึงตัว ใช้เท้าสู้
         if (ll > LONG - .9) { if (n > 0 && s.st !== 'jump') { q.skill = true; return true; } go(-lx / ll, -lz / ll); return true; } // ใกล้สุดสายแล้ว อย่าให้มันโดนกระชาก
-        const back = d < 3.2 ? 1 : 0, sx = -ox, sz = -oz; go(-nx * back * .6 + (off > .6 ? (sx * .3) : nz * b.strafe * .3), -nz * back * .6 + (off > .6 ? sz * .3 : -nx * b.strafe * .3)); if (r > w.R - 2) go(-me.x / r, -me.z / r); return true;
+        const back = d < 3.2 ? 1 : 0, sx = -ox, sz = -oz; go(-nx * back * .6 + (off > .6 ? (sx * .3) : nz * b.strafe * .3), -nz * back * .6 + (off > .6 ? sz * .3 : -nx * b.strafe * .3)); if (r > w.R - 2) go(hx, hz); return true;
       }
       if (k.st === HOME && (k.w || k.n > 1)) { const x = Math.hypot(k.x - me.x, k.z - me.z), v = 8.4 + k.n * 1.5; if (b.fly !== k.hits.length + k.st * 9 + w.tick - k.t) { b.fly = k.hits.length + k.st * 9 + w.tick - k.t; b.early = (R() - .5) * (1.15 - L.block) * 20; } if (x / v * 60 < HOLD - 5 + b.early) { q.skill = true; return true; } go(0, 0); return true; }
       if (k.st === DIZZY && k.t > 12 && d > 1.4) { const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || 1; if (l < 4 && (d > 2.2 || (x * nx + z * nz) < 0)) { go(x / l, z / l, l > 1.6); return true; } if (R() < L.rate * .6) { q.skill = true; return true; } }
@@ -203,11 +204,11 @@ const COMET = {
     atk({ w, me, q, b, s, d }) {
       const k = me.k; if (me.move === 'comet_t' && me.t < 13) q.skillHeld = b.praise > 0; if (me.move === 'comet_h') q.skillHeld = me.t < b.praise && !(d < 2 && s.st === 'atk');
       if (me.move === 'comet_t' && k.st === OUT) { const x = s.x - k.x, z = s.z - k.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } void w;
-      if (me.move === 'comet_c') { const e = Math.hypot(s.x, s.z) || 1; if (e > 3) { q.x = s.x / e; q.z = s.z / e; } }
+      if (me.move === 'comet_c') { const [x, z] = eyes.home(w, s.x, s.z); if (eyes.rad(w, s.x, s.z) > 3) { q.x = -x; q.z = -z; } }
     },
     fear(c) {
-      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k; if (k.u.t > 0) { // มังกรใหญ่: วิ่งออกก่อนวงแคบ
-        const x = me.x - k.u.x, z = me.z - k.u.z, l = Math.hypot(x, z) || 1; if (b.big !== o.seq) { b.big = o.seq; b.brave = R() < L.block + .25; } if (b.brave && l < span(k.u.t) + .9) { const e = r > w.R - 1.6 ? 1 : 0; go(x / l - me.x / (r || 1) * e + nz * .3, z / l - me.z / (r || 1) * e - nx * .3, true); return true; } return false;
+      const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz } = c, k = o.k; if (k.u.t > 0) { // มังกรใหญ่: วิ่งออกก่อนวงแคบ
+        const x = me.x - k.u.x, z = me.z - k.u.z, l = Math.hypot(x, z) || 1; if (b.big !== o.seq) { b.big = o.seq; b.brave = R() < L.block + .25; } if (b.brave && l < span(k.u.t) + .9) { const e = r > w.R - 1.6 ? 1 : 0; go(x / l + hx * e + nz * .3, z / l + hz * e - nx * .3, true); return true; } return false;
       }
       if (k.st === ARM || k.t < L.see * .5) return false; const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || 1;
       if ((k.st === OUT || k.st === HOME && !k.w && !k.v) && !k.hits.includes(me.id)) { // กันตอนมันเกือบถึงตัว

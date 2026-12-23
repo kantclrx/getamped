@@ -1,4 +1,5 @@
 // ภาพของแหวนเพลิงดื้อ: ไฟแพะหน้าบึ้งสีมิ้นต์ขอบเบอร์รี เขาม้วนสีครีม รอยกีบ และเสียงแบ๊ะ
+import { eyes } from '../maps.js';
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { loud, slide, UP, DOWN, SLAM, LOCK, FARS, WIDE } from './ring.js'; import { MOVES } from '../moves.js';
 const BERRY = '#a8124f', MINT = '#8affc8', MILK = '#effff4', HORN = '#f6e3bd', COCOA = '#6b3a2c', INK = '#2a1220', TAU = 6.283;
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
@@ -214,12 +215,12 @@ export default {
         hide(); const k = f.k, mv = f.st === 'atk' ? f.move : '';
         if (first(w, i)) w.shots.filter(p => p.move.startsWith('ring_f')).forEach((p, j) => { if (!heads[j]) return; const lv = +p.move[6], s = [.7, 1.25, 1.7, 2.4][lv] * Math.min(1, .55 + p.t * .09); place(heads[j], p.x, 1.02 + lv * .06 + Math.sin(p.t * .7) * .05, p.z, p.dx, .02, p.dz, s, 1.12); }); if (f.out) return;
         const wind = !k.go && (mv === 'ring_s' || mv === 'ring_h') || mv === 'ring_b' && f.t < 17; if (wind) {
-          const lv = loud(k), away = mv === 'ring_b', a = away ? f.face + Math.PI : k.w, L = FARS[lv] + .5, u = clamp(f.t / 15, 0, 1), s = away ? 3.6 + lv * .6 : slide(lv), bx = f.x - Math.sin(a) * s, bz = f.z - Math.cos(a) * s, bad = Math.hypot(bx, bz) > w.R && (lv > 1) ? 1 : 0;
+          const lv = loud(k), away = mv === 'ring_b', a = away ? f.face + Math.PI : k.w, L = FARS[lv] + .5, u = clamp(f.t / 15, 0, 1), s = away ? 3.6 + lv * .6 : slide(lv), bx = f.x - Math.sin(a) * s, bz = f.z - Math.cos(a) * s, bad = eyes.rad(w, bx, bz) > w.R && (lv > 1) ? 1 : 0;
           lane.visible = true; lane.position.set(f.x, .038 + i * .003, f.z); lane.rotation.y = a; lane.scale.set(WIDE[lv] * 2.6, 1, L); lane.u.uA.value.set(L, 0, lv); lane.u.uK.value = u;
-          if (lv > 0) { if (s > .9) { back.visible = true; back.position.set(f.x, .042 + i * .003, f.z); back.rotation.y = a + Math.PI; back.scale.set(1, 1, s); back.u.uA.value.set(s, bad, 0); } spot.visible = lv > 1 || away; const br = bad ? Math.min(1, (w.R - .1) / Math.hypot(bx, bz)) : 1; spot.position.set(bx * br, .05 + i * .003, bz * br); // เลยขอบ: ปักเตือนไว้ตรงขอบให้เห็นในจอ
+          if (lv > 0) { if (s > .9) { back.visible = true; back.position.set(f.x, .042 + i * .003, f.z); back.rotation.y = a + Math.PI; back.scale.set(1, 1, s); back.u.uA.value.set(s, bad, 0); } spot.visible = lv > 1 || away; const [px, pz] = bad ? eyes.inside(w, bx, bz, .1) : [bx, bz]; spot.position.set(px, .05 + i * .003, pz); // เลยขอบ: ปักเตือนไว้ตรงขอบให้เห็นในจอ
             spot.scale.setScalar(.6 + lv * .1); spot.u.uA.value.set(0, bad, 0); }
         }
-        if (mv === 'ring_u' && f.t >= UP && f.t < DOWN) { sky.visible = true; sky.position.set(k.tx, .046 + i * .003, k.tz); const u = clamp((f.t - UP) / (DOWN - UP), 0, 1); sky.u.uA.value.set(u, f.t >= DOWN - LOCK ? 1 : 0, Math.hypot(k.tx, k.tz) > w.R ? 1 : 0); if (f.t > DOWN - 12) place(big, seen.x, seen.y + .35, seen.z, 0, -1, .12, 3.4, 1.15); else if (f.t < UP + 14) place(big, seen.x, seen.y + 1.9, seen.z, 0, 1, .15, 2.4, 1.2); }
+        if (mv === 'ring_u' && f.t >= UP && f.t < DOWN) { sky.visible = true; sky.position.set(k.tx, .046 + i * .003, k.tz); const u = clamp((f.t - UP) / (DOWN - UP), 0, 1); sky.u.uA.value.set(u, f.t >= DOWN - LOCK ? 1 : 0, eyes.rad(w, k.tx, k.tz) > w.R ? 1 : 0); if (f.t > DOWN - 12) place(big, seen.x, seen.y + .35, seen.z, 0, -1, .12, 3.4, 1.15); else if (f.t < UP + 14) place(big, seen.x, seen.y + 1.9, seen.z, 0, 1, .15, 2.4, 1.2); }
         else if (mv === 'ring_u' && f.t >= DOWN && f.t < DOWN + 5) place(big, f.x, .75, f.z, 0, -1, .12, 2.8 - (f.t - DOWN) * .4, .6);
       },
     };

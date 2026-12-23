@@ -26,7 +26,7 @@ export function link({ items = ['glove', 'umb'], delay = 60, jitter = 10, loss =
 }
 // เดินใหม่จากปุ่มจริงของทั้งสองฝั่งรวดเดียว ไม่มีเน็ต ไม่มีการเดา = เฉลย
 export function truth(items, logs) {
-  let w = createWorld({ items }); const ev = [], hashes = [], ends = [];
+  const salt = logs[0]?.rb.w.salt; let w = createWorld({ items, salt }); const ev = [], hashes = [], ends = [];
   for (let n = 1; ; n++) {
     const a = logs.find(l => l.me === 0 && l.n === n), b = logs.find(l => l.me === 1 && l.n === n); if (!a || !b) return { ev, hashes, ends };
     if (n > 1) { if (matchOver(w)) w = createWorld({ items }); else { w = cloneWorld(w); nextRound(w, items); } }
