@@ -1,10 +1,11 @@
 // ตราชั่งแลกฟ้า: คานหาบทองของ "ผู้แบกฟ้า" ยักษ์ดาวที่กางแขนชั่งฟ้ากับดินมาตั้งแต่ก่อนมีกลางวันกลางคืน   แกยุติธรรมกับทุกคน รวมทั้งกับเจ้าของ
 // กฎเดียวของชิ้นนี้: โยงเขาไว้ปลายคานอีกข้าง แล้วใครเท้ากระแทกพื้น อีกคนโดนดีดขึ้นฟ้า   เหมือนไม้กระดก ไม่มีเลขให้นับ
 // - เราโดดลงมา เขาเด้ง   เขาโดดลงมา เราเด้ง   ยืนเฉยๆ อยู่แค่ลอย ออกท่าค้างอยู่ตีลังกา   ยกการ์ดหรือลอยอยู่ไม่โดน
-// - หนึ่งการโดดดีดได้หนึ่งครั้ง คนที่โดนดีดลอยลงมาไม่ดีดกลับ จึงไม่เด้งกันไม่รู้จบ
+// - หนึ่งการโดดดีดได้หนึ่งครั้ง คนที่โดนดีดลอยลงมาไม่ดีดกลับ และคานข้างที่เพิ่งดีดใครไปต้องพัก REST tick จึงไม่เด้งกันไม่รู้จบ
+// - คนพองซาลาเปากับคนในระฆังหนักเกินคาน ไม่ลอย   แต่คนพองลงพื้นเมื่อไร อีกข้างโดนดีดเต็มแรง
 // - กระโดด+สกิล = แลกความสูงกันตรงๆ เราลงพื้น เขาขึ้นไปแทนที่เรา
-import { eyes } from '../maps.js';
-export const ROPE = 330, HOP = 5.4, TUMBLE = 5.6, RISE = 40, HIGH = 2.1, SWAP = 9, FAR = 3.7, PALM = 1.35, GRAB = 42, UP = 72, HUGE = 3; // คานอยู่นานแค่ไหน / เด้งเบา / ตีลังกา / กดคานนานสุด / ยกสูงสุด / แลกความสูงใช้กี่ tick / แลกได้ไกลแค่ไหน / รัศมีฝ่ามือดาว / มือหุบ tick ไหน / ทุ่มลง tick ไหน / ยักษ์ยกสูงแค่ไหน
+import { eyes } from '../maps.js'; import { puffed, belled } from '../drops.js';
+export const REST = 80, ROPE = 330, HOP = 5.4, TUMBLE = 5.6, RISE = 40, HIGH = 2.1, SWAP = 9, FAR = 3.7, PALM = 1.35, GRAB = 42, UP = 72, HUGE = 3; // คานข้างหนึ่งพักกี่ tick หลังดีด / คานอยู่นานแค่ไหน / เด้งเบา / ตีลังกา / กดคานนานสุด / ยกสูงสุด / แลกความสูงใช้กี่ tick / แลกได้ไกลแค่ไหน / รัศมีฝ่ามือดาว / มือหุบ tick ไหน / ทุ่มลง tick ไหน / ยักษ์ยกสูงแค่ไหน
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FREE = ['idle', 'walk', 'run', 'lower'], ev = (S, w, type, f, more) => S.emit(w, 'scale.' + type, { id: f.id, x: f.x, y: f.y, z: f.z, ...more });
 const who = (w, id) => id < 0 ? null : w.f.find(o => o.id === id && !o.out) || null;
@@ -13,13 +14,15 @@ const tie = (S, w, f, o, t = ROPE) => { const k = f.k, was = k.t > 0 && k.by ===
 const cut = f => { f.k.by = -1; f.k.t = 0; };
 const still = u => { u.drag(.75); u.move(); u.clampEdge(); };
 const grab = (S, o, y) => { if (o.st !== 'air') S.set(o, 'air'); o.y = S.Math.max(.12, y); o.vx = o.vy = o.vz = 0; o.bounce = 0; o.landed = false; o.react = 'launch'; }; // ถูกยกค้าง: เลิกยกเมื่อไรก็ร่วงเองตามปกติ
+const got = o => o.hp > 0 && (o.st === 'hurt' || o.st === 'air'); // โดนเต็มตัวจริง ไม่ใช่ซาลาเปารับแทนแล้วเขาพุ่งหนีไป
 const held = (S, o) => o && !o.out && o.st === 'air' && o.hp > 0;
 
 // เท้ากระแทกพื้นข้างหนึ่ง อีกข้างโดนดีด   from = คนลงพื้น to = คนโดนดีด   hard = ลงพร้อมท่าโจมตี
 function seesaw(S, w, f, from, to, hard) {
-  const own = to === f; if (S.safe(to) || to.y > .25 || to.st === 'air' || to.st === 'hurt' || to.st === 'stun' || to.st === 'jump') return ev(S, w, 'creak', f, { to: to.id });
+  const own = to === f, side = own ? 'c' : 'd'; if (S.safe(to) || to.y > .25 || to.st === 'air' || to.st === 'jump' || f.k[side] > 0) return ev(S, w, 'creak', f, { to: to.id });
+  if (puffed(w, to) || belled(w, to)) return ev(S, w, 'brace', f, { to: to.id, px: to.x, pz: to.z, fat: 1 });
   if (to.st === 'guard') { ev(S, w, 'brace', f, { to: to.id, px: to.x, pz: to.z }); to.vx = to.vz = 0; return; }
-  if (!hard && FREE.includes(to.st)) { S.set(to, 'jump'); to.vy = HOP; to.y = .06; if (own) f.k.a = 2; else f.k.b = 2; ev(S, w, 'hop', f, { to: to.id, px: to.x, pz: to.z, own: own ? 1 : 0 }); return; } // ยังบังคับตัวเองได้
+  f.k[side] = REST; if (!hard && FREE.includes(to.st)) { S.set(to, 'jump'); to.vy = HOP; to.y = .06; if (own) f.k.a = 2; else f.k.b = 2; ev(S, w, 'hop', f, { to: to.id, px: to.x, pz: to.z, own: own ? 1 : 0 }); return; } // ยังบังคับตัวเองได้
   ev(S, w, 'flip', f, { to: to.id, px: to.x, pz: to.z, own: own ? 1 : 0 });
   if (!own) { const d = S.hyp(to.x - f.x, to.z - f.z) || 1; S.touchHit(w, f, to, S.MOVES.scale_w, to.x, to.z, (to.x - f.x) / d, (to.z - f.z) / d); return; }
   tumble(S, w, f, TUMBLE + (hard ? 1 : 0), 4);
@@ -85,9 +88,9 @@ const SCALE = {
     forms: [{ name: 'ตอนโยงคานอยู่', how: 'โยนจานโดนเขาแล้ว', gap: 2.6, set(f, o) { Object.assign(f.k, { by: o.id, t: ROPE, a: 0, b: 0 }); }, show: { scale_t: { gap: 2.6, me: '10 skill', len: 110 }, scale_h: { gap: 2.6, me: '10-62 skill', len: 130 } } }],
     show: { scale_s: { gap: 3.2, me: '10 skill, 70 skill', len: 150 }, scale_r: { gap: 3 }, scale_x: { gap: 2.2, me: '8 jump, 20 skill', len: 110 }, scale_u: { gap: 3, len: 150 } },
   },
-  // by t = โยงใครอยู่ เหลือกี่ tick   a b = เท้าเรากับเท้าเขา: 0 อยู่พื้น 1 โดดเอง 2 โดนดีด   h = ยกใครค้างอยู่ นานแค่ไหน   s = แลกความสูงกับใคร tick ที่เท่าไร จากสูงเท่าไร   j = ข้ามคานจากไหนไปไหน
+  // by t = โยงใครอยู่ เหลือกี่ tick   a b = เท้าเรากับเท้าเขา: 0 อยู่พื้น 1 โดดเอง 2 โดนดีด   c d = คานข้างเรากับข้างเขาพักอีกกี่ tick   h = ยกใครค้างอยู่ นานแค่ไหน   s = แลกความสูงกับใคร tick ที่เท่าไร จากสูงเท่าไร   j = ข้ามคานจากไหนไปไหน
   // g = ฝ่ามือดาว: s ออกอยู่ไหม t นานแค่ไหน x z ใต้เท้าเขา u v ใต้เท้าเรา hits คนที่ถูกยก
-  state: () => ({ by: -1, t: 0, a: 0, b: 0, h: { by: -1, n: 0, e: 0 }, s: { by: -1, t: 0, p: 0, q: 0 }, j: { x: 0, z: 0, u: 0, v: 0 }, g: { s: 0, t: 0, x: 0, z: 0, u: 0, v: 0, hits: [] } }),
+  state: () => ({ by: -1, t: 0, a: 0, b: 0, c: 0, d: 0, h: { by: -1, n: 0, e: 0 }, s: { by: -1, t: 0, p: 0, q: 0 }, j: { x: 0, z: 0, u: 0, v: 0 }, g: { s: 0, t: 0, x: 0, z: 0, u: 0, v: 0, hits: [] } }),
   slots: f => f.k?.t > 0 ? TIED : null,
   hold: (S, w, f) => !!mate(w, f),
   act(S, w, f, q, m, u) {
@@ -95,7 +98,7 @@ const SCALE = {
     if (id === 'scale_t') { // เล็งคนที่โยงไว้เสมอ อยู่ไกลแค่ไหนก็ดีดถึง
       still(u); if (p && t < m.from) f.face = S.wrap(f.face + M.max(-.12, M.min(.12, S.wrap(S.dirTo(f, p) - f.face))));
       if (t === m.from) { const ok = p && S.grounded(p), x = p ? p.x - f.x : 0, z = p ? p.z - f.z : 0, d = S.hyp(x, z) || 1; ev(S, w, 'stomp', f, { ok: ok ? 1 : 0 });
-        if (ok) { f.hits.push(p.id); ev(S, w, 'flip', f, { to: p.id, px: p.x, pz: p.z, big: 1 }); S.touchHit(w, f, p, S.MOVES.scale_t2, p.x, p.z, x / d, z / d); k.b = 2; k.t = M.max(1, k.t - 110); for (const e of S.foes(w, f)) if (e !== p && S.grounded(e) && S.hyp(e.x - p.x, e.z - p.z) < 1.1) { f.hits.push(e.id); S.touchHit(w, f, e, S.MOVES.scale_w, p.x, p.z, (e.x - p.x) || .1, e.z - p.z); } } else if (p) ev(S, w, 'creak', f, { to: p.id }); }
+        if (ok) { f.hits.push(p.id); ev(S, w, 'flip', f, { to: p.id, px: p.x, pz: p.z, big: 1 }); S.touchHit(w, f, p, S.MOVES.scale_t2, p.x, p.z, x / d, z / d); k.b = 2; k.t = M.max(1, k.t - 80); for (const e of S.foes(w, f)) if (e !== p && S.grounded(e) && S.hyp(e.x - p.x, e.z - p.z) < 1.1) { f.hits.push(e.id); S.touchHit(w, f, e, S.MOVES.scale_w, p.x, p.z, (e.x - p.x) || .1, e.z - p.z); } } else if (p) ev(S, w, 'creak', f, { to: p.id }); }
       if (t >= m.len) S.set(f, 'idle'); return true;
     }
     if (id === 'scale_h') return press(S, w, f, q, u, p);
@@ -106,12 +109,12 @@ const SCALE = {
   // หงายมือสองข้าง: ข้างหนึ่งใต้เท้าเขา อีกข้างใต้เท้าเรา
   cast(S, w, f) { const g = f.k.g, o = S.nearest(w, f) || f; [g.x, g.z] = S.inside(w, o === f ? f.x + S.Math.sin(f.face) * 3 : o.x, o === f ? f.z + S.Math.cos(f.face) * 3 : o.z, .5); Object.assign(g, { s: 1, t: 0, u: f.x, v: f.z }); g.hits = []; ev(S, w, 'giant', f, { px: g.x, pz: g.z }); },
   tick(S, w, f) {
-    const k = f.k, M = S.Math; if (k.g.s) giant(S, w, f); if (f.st !== 'atk' || f.move !== 'scale_h') { k.h.by = -1; k.h.n = k.h.e = 0; } if (f.st !== 'atk' || f.move !== 'scale_x') { k.s.by = -1; k.s.t = 0; } if (!k.t) return;
+    const k = f.k; if (k.c) k.c--; if (k.d) k.d--; if (k.g.s) giant(S, w, f); if (f.st !== 'atk' || f.move !== 'scale_h') { k.h.by = -1; k.h.n = k.h.e = 0; } if (f.st !== 'atk' || f.move !== 'scale_x') { k.s.by = -1; k.s.t = 0; } if (!k.t) return;
     const o = mate(w, f); if (!o || --k.t <= 0) { if (o) ev(S, w, 'loose', f, { to: o.id }); cut(f); return; }
     for (const [p, to, key] of [[f, o, 'a'], [o, f, 'b']]) {
       if (p.st === 'fall' && p.t === 1 && !p.ledge) { if (!S.safe(to) && FREE.includes(to.st) && to.y < .1) { S.set(to, 'jump'); to.vy = 10.5; to.y = .06; k[key === 'a' ? 'b' : 'a'] = 2; ev(S, w, 'fly', f, { to: to.id, px: to.x, pz: to.z }); } continue; } // ใครร่วงขอบ อีกคนพุ่งขึ้นฟ้า ไม่เจ็บ
-      const l = foot(S, p, k, key); if (l) { ev(S, w, 'thud', f, { to: p.id, px: p.x, pz: p.z, n: l }); seesaw(S, w, f, p, to, l > 1); if (f.k !== k || !k.t) return; }
-    } void M;
+      const l = foot(S, p, k, key); if (l) { const hard = l > 1 || !!puffed(w, p); ev(S, w, 'thud', f, { to: p.id, px: p.x, pz: p.z, n: hard ? 2 : 1 }); seesaw(S, w, f, p, to, hard); if (f.k !== k || !k.t) return; }
+    }
   },
   hit(S, w, f, o, m, r) {
     if (f.item !== 'scale' || r.ko || !f.k) return; if (['scale_s', 'scale_x', 'scale_g2', 'scale_k2'].includes(m.id)) tie(S, w, f, o, m.id === 'scale_s' ? ROPE : ROPE * .6);
@@ -126,8 +129,8 @@ const SCALE = {
       if (me.ult >= 100 && d > .8 && d < 6 && R() < L.rate * (s.st === 'down' || s.st === 'atk' || s.st === 'stun' ? 2 : .5)) { q.ult = true; return true; }
       if (p) { // โยงอยู่: เขาอยู่พื้นก็กระทืบหรือกดค้าง เขาลอยอยู่ให้ยกการ์ดรอเขาลง
         if (['jump', 'air'].includes(s.st) && s.st === 'jump' && s.vy < 0 && R() < L.block * .3) { b.held = 9; q.guard = true; return true; }
-        if (!down && s.st !== 'jump' && d > 1.1 && R() < L.rate * (s.st === 'atk' || s.st === 'hurt' ? 3 : 1.8)) { b.press = R() < .4 ? 18 + R() * 24 : 0; q.skill = true; return true; }
-        if (d > 1.6 && d < 3.4 && !down && r < w.R - 1.5 && R() < L.rate * .6) { q.jump = true; return true; }
+        if (!down && s.st !== 'jump' && d > .9 && R() < L.rate * (s.st === 'atk' || s.st === 'hurt' || s.st === 'stun' ? 7 : 4.5)) { b.press = R() < .3 ? 18 + R() * 24 : 0; q.skill = true; return true; }
+        if (!k.d && !down && s.st !== 'jump' && d > 1.2 && r < w.R - 1.2 && R() < L.rate * 3) { q.jump = true; return true; }
       } else {
         if (d > 1.9 && d < 4.4 && !down && s.st !== 'jump' && R() < L.rate * .8) { q.skill = true; return true; }
         if (d > 1.3 && d < 3.2 && !down && r < w.R - 1.5 && R() < L.rate * .25) { q.jump = true; return true; }
@@ -145,8 +148,8 @@ const SCALE = {
       const { w, me, o, q, b, L, s, d, r, R, go, hx, hz } = c, k = o.k, g = k.g;
       if (g.s && g.t < GRAB) { const x = me.x - g.x, z = me.z - g.z, l = Math.hypot(x, z) || .01, key = 'g' + g.x; if (b.palm !== key) { b.palm = key; b.flee = R() < L.block + .25; } if (b.flee && l < PALM + .5 && g.t > L.see) { const i = eyes.rad(w, g.x, g.z) > w.R - 2.4 && x * hx + z * hz < 0 ? -1 : 1; go(x / l * i, z / l * i, true); return true; } }
       if (mate(w, o) !== me) return false;
-      if (s.st === 'atk' && s.move === 'scale_t' && s.t < 20 && b.stomp !== s.seq) { b.stomp = s.seq; if (R() < L.block + .1) { q.jump = true; return true; } }
-      if (d > 1.7 && r < w.R - 1 && ['idle', 'walk', 'run', 'atk'].includes(s.st) && R() < L.rate * .7) { q.jump = true; return true; }
+      if (s.st === 'atk' && s.move === 'scale_t' && s.t < 20 && b.stomp !== s.seq) { b.stomp = s.seq; if (R() < L.block * .5) { q.jump = true; return true; } }
+      if (!k.c && d > 1.5 && r < w.R - 1 && ['idle', 'walk', 'run', 'atk', 'guard'].includes(s.st) && R() < L.rate * (s.st === 'atk' ? 1 : .5)) { q.jump = true; return true; }
       return false;
     },
     taste: (w, me, o) => me.k?.t > 0 && me.k.by === o.id ? -1.5 : 0,
@@ -157,11 +160,11 @@ function press(S, w, f, q, u, p) {
   const k = f.k, t = f.t, M = S.Math, h = k.h; still(u); if (p) f.face = S.wrap(f.face + M.max(-.12, M.min(.12, S.wrap(S.dirTo(f, p) - f.face))));
   if (h.e) { if (t >= 26) S.set(f, 'idle'); return true; } // ปล่อยแล้ว ค้างท่า
   if (h.by < 0) { if (t < 14) return true; const d = p ? S.hyp(p.x - f.x, p.z - f.z) || 1 : 1;
-    if (!p || !S.grounded(p) || S.touchHit(w, f, p, S.MOVES.scale_h1, p.x, p.z, (p.x - f.x) / d, (p.z - f.z) / d) !== 'hit' || p.hp <= 0) { if (p) ev(S, w, 'creak', f, { to: p.id }); h.by = -1; h.e = 1; f.t = 4; return true; }
+    if (!p || !S.grounded(p) || S.touchHit(w, f, p, S.MOVES.scale_h1, p.x, p.z, (p.x - f.x) / d, (p.z - f.z) / d) !== 'hit' || !got(p)) { if (p) ev(S, w, 'creak', f, { to: p.id }); h.by = -1; h.e = 1; f.t = 4; return true; }
     f.stop = p.stop = 0; h.by = p.id; h.n = 0; grab(S, p, .12); k.b = 2; ev(S, w, 'lift', f, { to: p.id, px: p.x, pz: p.z }); return true; }
   const o = who(w, h.by); if (!held(S, o)) { h.by = -1; h.e = 1; f.t = 4; return true; }
   h.n++; const g = M.min(1, h.n / RISE); grab(S, o, .12 + HIGH * g * (2 - g)); if (f.held && h.n < RISE + 6 || h.n < 10) return true;
-  const n = g; ev(S, w, 'drop', f, { to: o.id, px: o.x, pz: o.z, py: o.y, n: M.round(n * 9) }); S.touchHit(w, f, o, { ...S.MOVES.scale_h2, dmg: M.round(5 + 9 * n) }, o.x, o.z, M.sin(f.face), M.cos(f.face)); if (o.hp > 0) { o.vx = o.vz = 0; } o.vy = -16; k.t = M.max(1, k.t - 110); h.by = -1; h.e = 1; f.t = 4; return true;
+  const n = g; ev(S, w, 'drop', f, { to: o.id, px: o.x, pz: o.z, py: o.y, n: M.round(n * 9) }); S.touchHit(w, f, o, { ...S.MOVES.scale_h2, dmg: M.round(5 + 9 * n) }, o.x, o.z, M.sin(f.face), M.cos(f.face)); if (o.hp > 0) { o.vx = o.vz = 0; } o.vy = -16; k.t = M.max(1, k.t - 80); h.by = -1; h.e = 1; f.t = 4; return true;
 }
 // ค้ำคานข้ามหัว: ลอยเป็นวงโค้งไปลงอีกฝั่ง ลงพื้นแล้วคานดีดคนที่โยงไว้
 function vault(S, w, f, m, u, o) {
@@ -175,7 +178,7 @@ function trade(S, w, f, m, u, p) {
   const k = f.k, t = f.t, M = S.Math, s = k.s; if (f.landed) return;
   if (s.by < 0) {
     if (t < m.from) { u.drag(.85); f.vy = M.max(f.vy * .8, .6); f.y += f.vy / S.HZ; u.move(); return true; } if (t > m.from) return; // แลกวืด ร่วงลงไปเสียท่า
-    const o = p || S.nearest(w, f), d = o ? S.hyp(o.x - f.x, o.z - f.z) : 99, y = o ? o.y : 0, x = f.y; if (!o || d > (p ? 5 : FAR) || S.rad(w, f.x, f.z) > w.R - .2 || S.touchHit(w, f, o, m, o.x, o.z, d ? (o.x - f.x) / d : 0, d ? (o.z - f.z) / d : 1) !== 'hit' || o.hp <= 0) { if (f.st === 'atk') ev(S, w, 'miss', f); return; }
+    const o = p || S.nearest(w, f), d = o ? S.hyp(o.x - f.x, o.z - f.z) : 99, y = o ? o.y : 0, x = f.y; if (!o || d > (p ? 5 : FAR) || S.rad(w, f.x, f.z) > w.R - .2 || S.touchHit(w, f, o, m, o.x, o.z, d ? (o.x - f.x) / d : 0, d ? (o.z - f.z) / d : 1) !== 'hit' || !got(o)) { if (f.st === 'atk') ev(S, w, 'miss', f); return; }
     f.stop = o.stop = 0; Object.assign(s, { by: o.id, t: 0, p: M.max(x, 1.3) + .35, q: y < .25 ? 0 : y }); f.vx = f.vz = f.vy = 0; grab(S, o, y); k.a = k.b = 2; ev(S, w, 'trade', f, { to: o.id, px: o.x, pz: o.z, py: y }); return true;
   }
   const o = who(w, s.by); if (!held(S, o)) { s.by = -1; S.set(f, 'jump'); f.vy = 0; k.a = 2; return true; }
@@ -188,7 +191,7 @@ function trade(S, w, f, m, u, p) {
 function giant(S, w, f) {
   const g = f.k.g, M = S.Math, n = ++g.t;
   if (n < GRAB) return; if (n === GRAB) {
-    for (const o of S.foes(w, f)) if (!S.safe(o) && o.y < 1.5 && S.hyp(o.x - g.x, o.z - g.z) < PALM + .2) { const d = S.hyp(o.x - f.x, o.z - f.z) || 1; if (S.touchHit(w, f, o, S.MOVES.scale_u1, o.x, o.z, (o.x - f.x) / d, (o.z - f.z) / d) === 'hit' && o.hp > 0) { o.stop = 0; grab(S, o, o.y); g.hits.push(o.id); } }
+    for (const o of S.foes(w, f)) if (!S.safe(o) && o.y < 1.5 && S.hyp(o.x - g.x, o.z - g.z) < PALM + .2) { const d = S.hyp(o.x - f.x, o.z - f.z) || 1; if (S.touchHit(w, f, o, S.MOVES.scale_u1, o.x, o.z, (o.x - f.x) / d, (o.z - f.z) / d) === 'hit' && got(o)) { o.stop = 0; grab(S, o, o.y); g.hits.push(o.id); } }
     const own = !g.hits.length && !S.safe(f) && f.y < .25 && f.st !== 'guard' && S.hyp(f.x - g.u, f.z - g.v) < PALM; ev(S, w, 'close', f, { ok: g.hits.length ? 1 : 0, own: own ? 1 : 0, px: g.x, pz: g.z }); if (own) tumble(S, w, f, 10, 4); return;
   }
   const u = M.min(1, (n - GRAB) / 24), y = HUGE * u * (2 - u);

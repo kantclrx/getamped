@@ -1,6 +1,6 @@
 // ตราชั่งแลกฟ้า: ใครเท้ากระแทกพื้น อีกคนโดนดีด ใช้ได้สองฝ่าย และทุกท่ามีทางแก้
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createWorld, step, ITEMS, MOVES, NONE } from '../js/sim.js'; import { flipWorld } from '../js/net.js'; import { think, newBrain } from '../js/bot.js'; import { ROPE, GRAB, UP, PALM, HIGH, mate } from '../js/kits/scale.js';
+import { createWorld, step, ITEMS, MOVES, NONE } from '../js/sim.js'; import { flipWorld } from '../js/net.js'; import { think, newBrain } from '../js/bot.js'; import { ROPE, REST, GRAB, UP, PALM, HIGH, mate } from '../js/kits/scale.js';
 const world = (gap = 2, items = ['scale', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });
@@ -14,6 +14,30 @@ test('ไม้กระดกใช้ได้สองฝ่าย: เรา
   const a = run(link(world(4)), 60, tap('jump')); assert.deepEqual(of(a, 'scale.hop').map(e => [e.to, e.own]), [[1, 0]]);
   const b = run(link(world(4)), 60, undefined, tap('jump')); assert.deepEqual(of(b, 'scale.hop').map(e => [e.to, e.own]), [[0, 1]]);
   assert.equal(of(run(world(4), 60, tap('jump')), 'scale.hop').length, 0);
+});
+test('ลงพื้นดีดคนที่กำลังเสียหลักได้ โดดละครั้งเดียว', () => {
+  for (const st of ['hurt', 'stun']) { const w = link(world(4)), ev = run(w, 70, tap('jump'), (i, w) => { if (i < 40) Object.assign(w.f[1], { st, t: 1, stun: 60 }); return {}; }); assert.equal(hits(ev, 'scale_w').length, 1, st); assert.equal(w.f[1].hp < 100, true); }
+});
+// สิ่งที่หยุดการเด้ง: คานข้างที่เพิ่งดีดพัก REST tick, คนโดนดีดลงมานอนแล้วลุกแบบแตะไม่ได้, และสายคานหมดอายุ
+test('เด้งกันไม่รู้จบไม่ได้: ฝ่ายหนึ่งโดดรัว หรือโดดรัวทั้งคู่ ทุกคนได้ยืนพื้นเองเสมอ', () => {
+  const mash = i => ({ jump: i % 3 === 0 }), smash = i => ({ jump: i % 40 === 0, atk: i % 40 === 14 }), stand = () => ({});
+  for (const [name, A, B] of [['เราโดดรัว', mash, stand], ['เขาโดดรัว', stand, mash], ['โดดรัวทั้งคู่', mash, mash], ['ทิ้งตัวรัว', smash, stand], ['ทิ้งตัวรัว เขาโดดหนี', smash, mash]]) for (const gap of [2, 4, 7]) {
+    const w = link(world(gap)); w.practice = true; const last = [-999, -999], air = [0, 0], most = [0, 0]; for (let i = 0; i < 900; i++) { if (w.f[0].k.t < 5) link(w); /* สายไม่มีวันหมด ร้ายกว่าของจริง */ for (const e of step(w, [{ ...NONE, ...A(i) }, { ...NONE, ...B(i) }])) if (e.type === 'scale.hop' || e.type === 'scale.flip') { assert.ok(i - last[e.to] >= REST, `${name} ${gap}: ดีดซ้ำใน ${i - last[e.to]} tick`); last[e.to] = i; }
+      w.f.forEach((f, j) => { const own = (j ? B : A) !== stand; air[j] = f.y > .05 && !own ? air[j] + 1 : 0; most[j] = Math.max(most[j], air[j]); }); }
+    assert.ok(Math.max(...most) < 75, `${name} ${gap}: ลอยนานสุด ${most}`);
+  }
+});
+test('คนที่โดนดีดได้ยืนตั้งตัวก่อนโดนดีดอีก: ในสายเส้นเดียวไม่เกินห้าครั้ง และกันได้', () => {
+  const w = link(world(4)), ev = run(w, ROPE + 60, i => ({ jump: i % 3 === 0 })); assert.ok(of(ev, 'scale.hop').length + of(ev, 'scale.flip').length <= 5); assert.equal(w.f[0].k.by, -1);
+  const g = link(world(4)), e2 = run(g, ROPE, i => ({ jump: i % 3 === 0 }), () => ({ guard: true })); assert.equal(of(e2, 'scale.hop').length + of(e2, 'scale.flip').length, 0);
+});
+const wear = (w, i, k, s = 0) => { w.drop = { s: 1, n: 0, on: [], fx: [{ k, by: i, t: 200, s, hits: [] }], song: null }; return w; };
+test('ระฆังกับซาลาเปา: หนักเกินคาน ไม่ลอย   คนพองลงพื้นแล้วอีกข้างโดนเต็มแรง   ท่าหนักจบฤทธิ์', () => {
+  for (const k of ['bell', 'bun']) { const w = wear(link(world(4)), 1, k), ev = run(w, 60, tap('jump')); assert.equal(of(ev, 'scale.brace').length, 1, k); assert.equal(of(ev, 'scale.hop').length, 0); assert.ok(w.f[1].y < .05); }
+  const fat = wear(link(world(4)), 1, 'bun'), a = run(fat, 60, undefined, tap('jump')); assert.equal(of(a, 'scale.flip').filter(e => e.own).length, 1);
+  const bell = wear(link(world(4)), 1, 'bell'), b = run(bell, 40, tap('skill')); assert.equal(hits(b, 'scale_t2').length, 1); assert.ok(!bell.drop.fx.some(e => e.k === 'bell'));
+  for (const key of ['hold', 'jump', 'ult']) { const w = wear(link(world(3)), 1, 'bun'); w.f[0].ult = 100; run(w, 130, i => key === 'hold' ? { skill: i === 0, skillHeld: i < 60 } : key === 'jump' ? { jump: i === 0, skill: i === 14 } : { ult: i === 0 }); assert.ok(!w.drop.fx.some(e => e.k === 'bun'), key); assert.ok(w.f.every(f => Number.isFinite(f.x + f.y + f.z)) && w.f[1].st !== 'air', key + w.f[1].st); }
+  const tray = wear(world(3.4), 1, 'bell'), c = run(tray, 60, tap('skill')); assert.equal(of(c, 'scale.tie').length, 0);
 });
 test('โดดหนึ่งครั้งดีดได้หนึ่งครั้ง ไม่เด้งกันไม่รู้จบ', () => { const ev = run(link(world(4)), 300, tap('jump')); assert.equal(of(ev, 'scale.hop').length, 1); assert.equal(of(ev, 'scale.thud').length, 1); });
 test('โดนดีดตอนยืนเฉยๆ ไม่เจ็บ และยังออกท่ากลางอากาศได้', () => { const w = link(world(4)), ev = run(w, 90, tap('jump'), i => ({ atk: i === 58 })); assert.equal(w.f[1].hp, 100); assert.ok(of(ev, 'swing').some(e => e.id === 1)); });
