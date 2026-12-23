@@ -1,6 +1,6 @@
 // หาที่ที่ยังคิดว่าสนามเป็นวงกลมรอบจุด 0,0   node tools/ground.mjs = รายงาน   node tools/ground.mjs fix = แก้แบบกลไกให้ก่อน ที่เหลือแก้มือ (วิธีอยู่ใน docs/kits.md หัวข้อ "พื้นสนาม")
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-const ROOT = fileURLToPath(new URL('../', import.meta.url)), FILES = ['js/bot.js', 'js/crowd.js', 'js/chase.js', ...readdirSync(ROOT + 'js/kits').filter(f => f.endsWith('.js')).map(f => 'js/kits/' + f)];
+const ROOT = fileURLToPath(new URL('../', import.meta.url)), FILES = ['js/bot.js', 'js/crowd.js', 'js/chase.js', 'js/drops.js', 'js/drops.bot.js', ...readdirSync(ROOT + 'js/kits').filter(f => f.endsWith('.js')).map(f => 'js/kits/' + f)];
 const A = '((?:[^(),]|\\([^()]*\\))+)', VS = '(?=\\s*[<>]=?\\s*(?:c\\.|V\\.)?w\\.R)'; // A = ตัวเลขหนึ่งช่อง   VS = กำลังเทียบกับ w.R
 const FIX = [
   [new RegExp(`S\\.hyp\\(${A}, ${A}\\)${VS}`, 'g'), 'S.rad(w, $1, $2)'],
