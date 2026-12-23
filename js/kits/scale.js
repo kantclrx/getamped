@@ -148,8 +148,8 @@ const SCALE = {
       const { w, me, o, q, b, L, s, d, r, R, go, hx, hz } = c, k = o.k, g = k.g;
       if (g.s && g.t < GRAB) { const x = me.x - g.x, z = me.z - g.z, l = Math.hypot(x, z) || .01, key = 'g' + g.x; if (b.palm !== key) { b.palm = key; b.flee = R() < L.block + .25; } if (b.flee && l < PALM + .5 && g.t > L.see) { const i = eyes.rad(w, g.x, g.z) > w.R - 2.4 && x * hx + z * hz < 0 ? -1 : 1; go(x / l * i, z / l * i, true); return true; } }
       if (mate(w, o) !== me) return false;
-      if (s.st === 'atk' && s.move === 'scale_t' && s.t < 20 && b.stomp !== s.seq) { b.stomp = s.seq; if (R() < L.block * .5) { q.jump = true; return true; } }
-      if (!k.c && d > 1.5 && r < w.R - 1 && ['idle', 'walk', 'run', 'atk', 'guard'].includes(s.st) && R() < L.rate * (s.st === 'atk' ? 1 : .5)) { q.jump = true; return true; }
+      if (s.st === 'atk' && s.move === 'scale_t' && s.t < 20 && b.stomp !== s.seq) { b.stomp = s.seq; if (R() < L.block * .4) { q.jump = true; return true; } }
+      if (!k.c && d > 1.5 && r < w.R - 1 && ['idle', 'walk', 'run', 'atk', 'guard'].includes(s.st) && R() < L.rate * (s.st === 'atk' ? .5 : .25)) { q.jump = true; return true; }
       return false;
     },
     taste: (w, me, o) => me.k?.t > 0 && me.k.by === o.id ? -1.5 : 0,

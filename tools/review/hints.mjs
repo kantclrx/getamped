@@ -113,7 +113,7 @@ export const HINTS = {
     [T('ไฟดับ วิ่งออกข้างเลน', { ...evt('bus.last', (e, c) => e.id === c.o.id), near: 12, len: 60, far: 260, by: ['bus_in', 'bus_u2'], follow: offLane, also: { วิ่งหนีเขา: away, ตีเขา: hit } })],
   ],
   scale: [
-    [T('โดนโยงแล้ว กระโดด', { ...evt('scale.tie', (e, c) => e.id === c.o.id), near: 7, len: 90, far: 200, follow: (c, i) => ({ jump: free(c.me) && i % 50 === 26 }), also: { เข้าไปตี: hit, ยกการ์ด: guard, ถอย: away }, mark: e => ['scale.hop', 'scale.flip'].includes(e.type) && e.own })],
+    [T('โดนโยงแล้ว กระโดด', { ...evt('scale.tie', (e, c) => e.id === c.o.id), busy: 1, near: 9, len: 90, far: 200, follow: (c, i) => ({ jump: free(c.me) && i % 50 === 26 }), also: { เข้าไปตี: hit, ยกการ์ด: guard, ถอย: away }, mark: e => ['scale.hop', 'scale.flip'].includes(e.type) && e.own })],
     [T('เขายกเท้าสูง กระโดด', { ...sw('scale_t'), near: 8, len: 40, by: ['scale_t2', 'scale_h1', 'scale_h2'], kind: 'jump', follow: (c, i) => ({ jump: i === 0 }), also: { ยกการ์ด: guard, ถอย: away }, mark: e => e.type === 'scale.stomp' && !e.ok })],
     [T('ฝ่ามือดาวขึ้น วิ่งออกจากวง', { ...sw('scale_u'), near: 9, len: 80, by: ['scale_u1', 'scale_u2'], follow: c => { const g = c.o.k.g; return g.s && hyp(c.me.x - g.x, c.me.z - g.z) < 2 ? outOf(() => [g.x, g.z])(c) : {}; }, also: { ยกการ์ด: guard, กระโดด: (c, i) => ({ jump: i === 0 }) }, mark: e => e.type === 'scale.close' && !e.ok })],
   ],
