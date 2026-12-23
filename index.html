@@ -169,6 +169,8 @@ body:not(.touch) .t-only{display:none}
 body:not(.touch) #hunt-law{bottom:56px}
 @media(max-height:430px){.ready #how{display:none}}
 @media(max-height:360px){.sheet{gap:6px;--p:8px}#intro .kit img{height:52px;object-fit:contain}h1,.big{font-size:28px}#looks span{min-height:40px}}
+/* iPhone แนวนอนมีแถบ Safari กินที่ เหลือสูงราว 330 ปุ่มหลักต้องไม่จม */
+@media(max-height:360px){.ip #intro{gap:4px;--p:4px}.ip #pick-i{font-size:14px;line-height:1.3}}
 /* ตะลุมบอน 3-4 คน */
 #edges{position:absolute;z-index:1;pointer-events:none;inset:calc(-1*var(--st)) calc(-1*var(--sx)) calc(-1*var(--sb));container-type:size}.edge{position:absolute;left:0;top:0;width:40px;height:40px;display:grid;place-items:center;background:#1d1226;border-radius:50%}.edge b{position:absolute;inset:-11px;transform:rotate(var(--r));}.edge b::before{content:"";position:absolute;left:50%;top:0;translate:-50%;border:9px solid transparent;border-top:0;border-bottom:11px solid #1d1226}.edge[data-hot="1"]{background:var(--red)}.edge[data-hot="1"] b::before{border-bottom-color:var(--red)}.edge .sh{width:20px;height:20px}
 #foes,#watch{display:none}#hud:is([data-n="3"],[data-n="4"]) #foes{display:flex}#hud:is([data-n="3"],[data-n="4"]) .side.r{display:none}
@@ -256,7 +258,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div class="big">สู้กับเพื่อน</div>
     <p id="r-say" aria-live="polite"></p>
     <div id="r-list" class="cards"></div>
-    <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button></div></div>
+    <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button><button class="plain" id="r-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
     <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-back">หน้าแรก</button></div>
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
@@ -283,7 +285,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
           <p class="note">หน้าเดิมกดสร้างรหัสแล้วคัดลอก หน้าใหม่วางรหัสแล้วกดรับของ ของที่มีอยู่แล้วไม่หาย</p>
           <input id="v-in" aria-label="รหัสย้ายของ" placeholder="วางรหัสที่นี่" autocomplete="off" autocapitalize="off" spellcheck="false">
           <div class="line" style="margin-top:8px"><button class="plain" id="v-out">สร้างรหัส</button><button class="plain" id="v-get">รับของ</button></div>
-          <p class="note" id="v-say" aria-live="polite"></p></details>
+          <p class="note" id="v-say" aria-live="polite"></p><p class="note" id="v-ios" hidden></p></details>
       </div>
     </div>
   </div>
@@ -292,7 +294,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div class="line"><button class="main" id="l-again">รอคนใหม่</button><button class="plain" id="l-home">หน้าแรก</button></div>
   </div>
 </div>
-<script>addEventListener('error',e=>{if(e.target?.tagName!=='LINK'&&!document.body.classList.contains('ready')){document.getElementById('how').textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'โหลดไฟล์ไม่ครบ')+' ลองโหลดหน้าใหม่ หรือเปิดด้วย Chrome รุ่นล่าสุด'}},true)</script>
+<script>addEventListener('error',e=>{if(e.target?.tagName!=='LINK'&&!document.body.classList.contains('ready')){document.getElementById('how').textContent='เปิดเกมไม่สำเร็จ: '+(e.message||'โหลดไฟล์ไม่ครบ')+' ลองโหลดหน้าใหม่ หรืออัปเดตเบราว์เซอร์แล้วเปิดใหม่'}},true)</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

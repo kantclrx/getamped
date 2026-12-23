@@ -65,7 +65,7 @@ export function webRoom({ base = location.origin, key, tag, open = u => new WebS
     };
     all.add(api); build(); dial(); later(beat, 1000); return api;
   };
-  if (globalThis.document) { const wake = () => { if (!document.hidden) for (const r of all) r.probe(1500); }; document.addEventListener('visibilitychange', wake); addEventListener('online', wake); navigator.connection?.addEventListener?.('change', wake); addEventListener('pagehide', () => { for (const r of all) r.bye(); }); }
+  if (globalThis.document) { const wake = () => { if (!document.hidden) for (const r of all) r.probe(1500); }; document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake); navigator.connection?.addEventListener?.('change', wake); addEventListener('pagehide', () => { for (const r of all) r.bye(); }); }
   return { links: true, all, join: name => new Promise((ok, no) => { if (NAME.test(name)) make(name, ok, no); else no(Object.assign(new Error('name'), { code: 'bad' })); }) };
 }
 // หน้านี้มาจากเว็บที่มีตัวส่งต่อไหม   เน็ตล่มหรือโควตาหมดก็ถือว่ามี จะได้บอกเหตุผลที่ถูก
