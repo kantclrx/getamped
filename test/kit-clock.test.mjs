@@ -1,7 +1,7 @@
 // กติกาของนาฬิกาย้อนเวลา: ย้อน ฟันซ้ำ ปักหมุด ตัดคลื่น เข็มฝืด
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js';
-import { FULL, PAST, PINNED, ghost } from '../js/kits/clock.js'; import CLOCK from '../js/kits/clock.js';
+import { FULL, PAST, PINNED, WIND, EMPTY, KEEP, ghost } from '../js/kits/clock.js'; import CLOCK from '../js/kits/clock.js';
 const mk = (gap = 1.6, foe = 'glove') => { const w = createWorld({ items: ['clock', foe] }); w.phase = 'fight'; w.f[0].x = -gap / 2; w.f[1].x = gap / 2; w.f[0].z = w.f[1].z = 0; w.f[0].face = Math.PI / 2; w.f[1].face = -Math.PI / 2; return w; };
 const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(w, [{ ...NONE, ...a(i, w.f[0]) }, { ...NONE, ...b(i, w.f[1]) }]).map(e => ({ ...e, tick: i }))); return ev; };
 const near = (a, b, d, m) => assert.ok(Math.abs(a - b) < d, `${m || ''} ${a} ~ ${b}`), D = (f, x, z) => Math.hypot(f.x - x, f.z - z);
@@ -69,4 +69,58 @@ test('โดนขัดตอนตวัดแรก: อดีตฟันต
 });
 test('อดีตฟันต่อเสียลาน ลานไม่พอก็ไม่มา', () => {
   assert.ok(cutIn('glove', () => ({})).ev.some(e => e.type === 'clock.slip')); const dry = cutIn('glove', () => ({}), w => { w.f[0].k.s = 20; }); assert.ok(!dry.ev.some(e => e.type === 'clock.slip')); assert.ok(!dry.f);
+});
+
+/* ---------- หยุดเวลากลางอากาศ ---------- */
+// โดดที่ tick j แล้วกดหยุดเวลา   again = กดสกิลอีกทีที่ tick ไหน
+const leap = (j, again = -1) => i => ({ jump: i === j, skill: i === j + 2 || i === again });
+const airborne = ev => ev.filter(e => e.type.startsWith('clock.')).map(e => e.type.slice(6));
+test('หยุดเวลาแล้วไม่มีอะไรเข้ามา: ไม่ได้อะไร ร่วงลงมาตรงๆ เวลาเท่าเดิมทุกครั้ง และโล่งพอให้ตี', () => {
+  const w = mk(5), ev = run(w, 90, leap(0)); assert.deepEqual(airborne(ev), ['stop', 'dud']); const land = ev.find(e => e.type === 'land').tick; assert.ok(land < 62, 'ลงพื้น ' + land); assert.equal(w.f[1].hp, 100); near(w.f[0].x, -2.5, .01);
+  const v = mk(2.2), hit = run(v, 100, leap(0), i => ({ atk: i === land + 6 })); assert.ok(hit.some(e => e.type === 'hit' && e.id === 1), 'ยืนรอแล้วตีตอนลงได้');
+  const early = run(mk(5), 90, leap(0, 24)); assert.ok(early.find(e => e.type === 'land').tick < land - 6, 'กดอีกทีแล้วลงก่อน');
+});
+test('คนที่เดินเข้ามาเฉยๆ ไม่ค้าง มีแต่คนที่พุ่งเข้ามาตี', () => {
+  const w = mk(4), ev = run(w, 60, leap(0), () => ({ x: -1, run: true })); assert.deepEqual(airborne(ev), ['stop', 'dud']);
+  const v = mk(5); let most = 0, held = 0; const x0 = []; const e2 = run(v, 130, leap(8), (i, f) => { held = f.stop && v.f[0].k.h > 0 ? held + 1 : 0; most = Math.max(most, held); if (held === 1) x0.push(f.x); return { x: i < 24 ? -1 : 0, run: true, atk: i === 18 }; });
+  assert.deepEqual(airborne(e2), ['stop', 'held', 'turn', 'sent']); assert.ok(most > 20 && most <= KEEP + 2, 'ค้าง ' + most); assert.ok(e2.some(e => e.type === 'hit' && e.move === 'clock_b' && e.to === 1)); assert.ok(v.f[1].x > x0[0] + .8, 'ปลิวกลับไปทางที่มา');
+});
+// ของทุกชิ้นที่ปล่อยออกไปได้: [ของ, เริ่มโดดตอนไหน, ปุ่มของเขา, เกิดอะไรกับเจ้าของตอนมันกลับไปถึง]
+const skillAt = n => i => ({ skill: i === n }), hurt = move => (ev, w) => ev.some(e => e.type === 'hit' && e.to === 1 && e.id === 0 && e.move === move), dashS = i => ({ x: i < 16 ? -1 : 0, run: true, skill: i === 10 });
+const THROWN = {
+  ss: ['amp', 0, skillAt(0), hurt('ss')], sh: ['amp', 28, i => ({ skill: i === 0, skillHeld: i < 40 }), hurt('sh')], gb: ['glove', 20, i => ({ skill: i === 0, skillHeld: i < 20 }), hurt('gb')], flip: ['flip', 10, skillAt(0), hurt('flip_f1')], ring: ['ring', 4, skillAt(0), hurt('ring_f1'), 3.2],
+  box: ['amp', 6, dashS, (ev, w) => ev.some(e => e.type === 'boxhome') && !ev.some(e => e.type === 'boxset')], hook: ['hook', 5, skillAt(0), ev => ev.some(e => e.type === 'hook.bite'), 4.5], comet: ['comet', 6, skillAt(0), ev => ev.some(e => e.type === 'comet.drag')], seal: ['seal', 2, skillAt(0), (ev, w) => w.f[1].k.m.length > 0 && w.f[1].k.m.every(p => p[0] > 0)],
+};
+test('ของที่ปล่อยมาทุกแบบค้างในวง แล้วกลับไปหาเจ้าของ ไม่โดนเรา', () => {
+  for (const [name, [foe, j, b, back, gap = 5]] of Object.entries(THROWN)) {
+    const w = mk(gap, foe), ev = run(w, 170, leap(j), b); assert.ok(ev.some(e => e.type === 'clock.turn' && e.to === 1), name + ' ไม่ค้าง'); assert.ok(back(ev, w), name + ' ไม่ถึงเจ้าของ'); assert.equal(w.f[0].hp, 100, name + ' โดนเรา');
+  }
+});
+test('ว่าวที่โฉบมา: ค้างอยู่กับที่ ปล่อยแล้วสายขาด', () => {
+  const w = mk(5, 'kite'); Object.assign(w.f[1].k, { st: 'up', x: 1.5, z: 0 }); let still = 0, last = null; const ev = run(w, 130, leap(4), i => { const k = w.f[1].k; if (k.st === 'dive' && last === k.x) still++; last = k.x; return { x: i < 12 ? -1 : 0, run: true, skill: i === 8 }; }); assert.ok(still > 20, 'ค้าง ' + still); assert.ok(ev.some(e => e.type === 'kite.swat'));
+});
+test('ของใหญ่ไม่หยุด: พายุ จังหวะจากพื้น ภาพหมู่ ประตู และลำโพงที่วางแล้ว เดินต่อ', () => {
+  for (const [foe, key] of [['umb', 'storm'], ['amp', 'beat'], ['cam', 'photo'], ['glove', 'gates']]) { const w = mk(5, foe); w.f[1].ult = 100; run(w, 40, () => ({}), at0({ ult: true })); assert.ok(w[key], key); const t = w[key].t; run(w, 30, leap(0)); assert.equal(w[key].t, t + 30, key); }
+});
+test('โดนตีกลางคัน เวลาเดินต่อ ของที่ค้างอยู่พุ่งต่อตามเดิม', () => {
+  const w = mk(5, 'amp'); run(w, 40, leap(0), at0({ skill: true })); const s = w.shots[0]; assert.equal(s.k, 0); const x = s.x; Object.assign(w.f[0], { st: 'hurt', t: 0, stun: 20 }); run(w, 6); assert.equal(w.shots[0].k, 1); assert.ok(w.shots[0].x < x - .5); assert.equal(w.shots[0].by, 1);
+});
+test('ลอยหนึ่งครั้งหยุดเวลาได้ครั้งเดียว และค้างฟ้าได้ไม่นาน', () => {
+  const w = mk(5, 'amp'), ev = run(w, 160, i => ({ jump: i === 0, skill: i > 1 && i % 4 === 0 }), i => ({ skill: i % 30 === 0 })); let up = 0, most = 0; assert.ok(ev.filter(e => e.type === 'clock.stop').length <= 2);
+  const v = mk(5, 'amp'); run(v, 600, (i, f) => { up = f.y > .05 ? up + 1 : 0; most = Math.max(most, up); return { jump: i % 5 === 0, skill: i % 7 === 0 }; }, i => ({ skill: i % 3 === 0 })); assert.ok(most <= WIND + EMPTY + KEEP + 60, 'ลอย ' + most);
+});
+test('หยุดเวลา: สลับที่นั่งแล้วผลเหมือนกัน และย้อนเดินใหม่จากกลางทางได้ผลเดิม', () => {
+  for (const [name, [foe, j, b]] of Object.entries(THROWN)) {
+    const A = createWorld({ items: ['clock', foe] }), B = createWorld({ items: [foe, 'clock'] }); for (const [w, c] of [[A, 0], [B, 1]]) { w.phase = 'fight'; const s = [w.f[c], w.f[1 - c]]; s[0].x = -2.5; s[1].x = 2.5; s[0].z = s[1].z = 0; s[0].face = Math.PI / 2; s[1].face = -Math.PI / 2; } let C = null;
+    for (let i = 0; i < 150; i++) { const p = { ...NONE, ...leap(j)(i) }, q = { ...NONE, ...b(i) }; step(A, [p, q]); step(B, [q, p]); if (C) step(C, [p, q]); if (i === j + 30) C = JSON.parse(JSON.stringify(A)); for (const [k, l] of [[0, 1], [1, 0]]) assert.deepEqual([A.f[k].x, A.f[k].y, A.f[k].hp, A.f[k].st], [B.f[l].x, B.f[l].y, B.f[l].hp, B.f[l].st], `${name} tick ${i}`); }
+    assert.deepEqual(JSON.parse(JSON.stringify(A)), JSON.parse(JSON.stringify(C)), name);
+  }
+});
+test('สี่คน: ของของแต่ละคนกลับไปหาเจ้าของมันเอง และสถานะยังเล็ก', () => {
+  const w = createWorld({ items: ['clock', 'amp', 'amp', 'flip'] }); w.phase = 'fight'; [[0, 0], [4.6, 0], [-4.6, 0], [0, 4.6]].forEach(([x, z], i) => Object.assign(w.f[i], { x, z, face: Math.atan2(-x, -z) })); const all = [];
+  for (let i = 0; i < 150; i++) { all.push(...step(w, w.f.map((f, n) => ({ ...NONE, ...(n ? { skill: i === 0 } : leap(2)(i)) })))); const c = w.f[0].k.c; assert.ok(c.hits.length <= 3 && c.n.length <= 24); }
+  assert.deepEqual(all.filter(e => e.type === 'clock.turn').map(e => e.to).sort(), [1, 2, 3]); assert.equal(all.find(e => e.type === 'clock.sent').n, 3); assert.deepEqual([...new Set(all.filter(e => e.type === 'hit' && e.id === 0).map(e => e.to))].sort(), [1, 2, 3]); assert.equal(w.f[0].hp, 100);
+});
+test('บอตใช้หยุดเวลาเป็น: รับของได้มากกว่าหยุดว่างเปล่า', () => {
+  let sent = 0, dud = 0; for (let s = 1; s <= 50; s++) { const w = createWorld({ items: ['clock', 'amp'], seed: s * 71 }), b = [newBrain(), newBrain()]; for (let i = 0; i < 2400 && w.phase !== 'over'; i++) for (const e of step(w, [think(w, 0, b[0], 'mid'), think(w, 1, b[1], 'mid')])) { if (e.type === 'clock.sent') sent++; if (e.type === 'clock.dud') dud++; } } assert.ok(sent >= 5 && sent > dud * 2, `ส่งคืน ${sent} ว่าง ${dud}`);
 });

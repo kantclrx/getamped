@@ -36,7 +36,7 @@ const MOUTH = {
   g1: t => [.1, SNAP(t, 5), 0, 0], g2: t => [SNAP(t, 6), .1, 0, 0], g3: t => [.1, t < 9 ? .3 + t * .07 : t < 17 ? .75 : 0, 0, t < 8 ? t / 10 : 0],
   gs: t => t < 24 ? [.08 + .06 * Math.sin(t * 1.4), .1, t / 24, 0] : [t < 37 ? 1 : 0, .1, 0, 0], gh: t => [t < 21 ? .8 : 0, .1, t > 22 ? .8 : 0, 0],
   gb: t => t < 22 ? [.04, t < 9 ? .5 : .15, t / 22, 0] : [t < 31 ? 1.1 : .12, t > 30 ? .4 : .2, 0, 0], gx: t => t < 5 ? [1.1, 1.1, 0, 0] : [0, 0, 1 - t / 18, 1 - t / 18],
-  gr: t => t < 9 ? [0, 0, t / 9, t / 9] : t < 25 ? [.9, .9, 0, 0] : [0, 0, .7, .7], gj: t => t < 10 ? [.2, .2, .8, .8] : [1, 1, 0, 0],
+  gr: t => t < 9 ? [0, 0, t / 9, t / 9] : t < 25 ? [.9, .9, 0, 0] : [0, 0, .7, .7], gj: t => t < 7 ? [0, .1, ease(t / 6), .2] : [t < 13 ? 1.15 : .3, .4, 0, 0], gk: t => t < 4 ? [1.1, 1.1, 0, 0] : [0, 0, 1 - t / 14, 1 - t / 14],
   gp: t => t < 17 ? [0, 0, 0, ease(t / 3)] : [.3, .3, 0, 0], gq: t => t < 15 ? [0, 0, ease(t / 3), ease(t / 3)] : [.4, .4, 0, 0], gp2: t => t < 5 ? [0, 0, 1 - t / 5, 0] : [t < 14 ? 1 : .1, .1, 0, 0], gq2: t => t < 8 ? [0, 0, .8, .8] : t < 18 ? [1.1, 1.1, 0, 0] : [0, 0, 0, 0],
   gu: t => t < 26 ? [.05, .05, ease(t / 22), ease(t / 22)] : [1.15, 1.15, 0, 0], dash: t => [SNAP(t, 10, 14), .5, 0, 0], kick: t => [.4 + .4 * Math.sin(t), .4 - .4 * Math.sin(t), 0, 0],
 };
@@ -50,7 +50,7 @@ Object.assign(LIFE, { walk: LIFE.idle, air: LIFE.fall, stun: LIFE.fall, ledge: L
 const duet = t => t > 47 ? [0, 0] : [hump(t % 24 / 12), hump((t % 24 - 12) / 12)], chomp = t => clamp((t - 50) / 12, 0, 1);
 
 // หันหน้าไปหาคู่ต่อสู้แค่ไหน (0 = ตามแขน)
-const LOOK = { gs: () => 1, gb: t => t < 20 ? .75 : .1, gq2: () => .9, gp2: () => .5, gp: () => .9, gq: () => 1, gh: t => t < 22 ? 1 : .6, g3: t => t < 9 ? .5 : 0, gj: () => 0, gr: () => .3, gu: t => t < 26 ? .2 : .1, gx: () => .35 };
+const LOOK = { gs: () => 1, gb: t => t < 20 ? .75 : .1, gq2: () => .9, gp2: () => .5, gp: () => .9, gq: () => 1, gh: t => t < 22 ? 1 : .6, g3: t => t < 9 ? .5 : 0, gj: t => t < 7 ? .55 : .9, gk: () => .3, gr: () => .3, gu: t => t < 26 ? .2 : .1, gx: () => .35 };
 
 /* ---------- ท่าทาง: นั่งยองแบบกบ ออกหมัดทีไรโดนกบลากไปทั้งตัว ---------- */
 const FLY = { r: [-.16, .26, -.52], l: [.13, .20, -.38], rp: 1.5, lp: 1.3 }, SQUAT = { r: [-.31, .09, -.04], l: [.31, .09, .06] };
@@ -76,7 +76,6 @@ const poses = {
       if (k > 0) { const e = ease(k); out[1] = .60 + Math.abs(w) * .06; out[5] = w * .10; out[9] = .15 * e; out[11] = w * .22; out.set([lerp(-.42, -.05, e), lerp(1.22, 1.70, e) + hump(k) * .35, lerp(.26, -.06, e)], 12); out[26] = lerp(1.15, 1.9, e); out.set([.52, 1.20 + Math.sin(t * .9) * .20, .20 + Math.cos(t * .9) * .14], 15); out[21] = .31; out[22] = .09 + Math.max(0, w) * .25; }
     }
   },
-  kneel: { gj: { h: [0, .30, .04], hr: [.95, 0, 0], c: [.25, 0, 0], n: [-.85, 0, 0], R: [-.46, .20, .74], L: [.46, .20, .74], r: [-.42, .10, -.52], l: [.42, .10, -.48], rp: 1.2, lp: 1.2, rs: 1.6, ls: 1.6 } },
   moves: {
     g1: [[2, { h: [0, .56, -.06], hr: [0, .25, 0], c: [.10, .2, 0], n: [0, -.4, 0], L: [.30, 1.10, .02], R: [-.24, 1.08, .42], ls: 1.2 }, 'out'], [4, lungeL, 'in'], [8, { ...lungeL, L: [-.02, 1.27, 1.03], ls: 1.2 }, 'out']],
     g2: [[2, { h: [0, .56, -.02], hr: [0, -.6, 0], c: [.05, -.35, 0], n: [0, .95, 0], R: [-.34, 1.06, -.04], L: [.22, 1.20, .42] }, 'out'], [5, lungeR, 'in'], [10, { ...lungeR, R: [.02, 1.24, 1.10], rs: 1.25 }, 'out']],
@@ -90,8 +89,10 @@ const poses = {
     gh: [[10, { h: [0, .58, .02], hr: [0, .2, 0], c: [.05, .3, 0], n: [-.05, -.5, 0], R: [-.08, 1.34, .82], L: [.36, 1.04, .10], ...SQUAT, rs: 1.4 }, 'out'], [19, { h: [0, .54, .06], hr: [.1, .3, 0], c: [.10, .35, 0], n: [-.05, -.6, 0], R: [-.02, 1.38, .92], L: [.36, 1.04, .10], ...SQUAT, rs: 1.75 }, 'io'], [22, { h: [0, .50, -.24], hr: [-.25, -.6, 0], c: [-.20, -.5, 0], n: [.05, 1.1, 0], R: [-.44, .92, -.34], L: [.30, 1.24, .46], r: [-.30, .09, -.42], l: [.24, .12, .34], lp: -.4, rs: 1.8 }, 'in'], [30, { h: [0, .52, -.18], hr: [-.18, -.5, 0], c: [-.15, -.4, 0], n: [.05, .9, 0], R: [-.42, .98, -.24], L: [.30, 1.22, .44], r: [-.30, .09, -.40], l: [.24, .09, .32], rs: 1.5 }, 'out']],
     // กระโจนกบ: พุ่งขนานพื้นทั้งตัว
     gr: [[8, { h: [0, .34, -.10], hr: [.45, 0, 0], c: [.45, 0, 0], n: [-.80, 0, 0], R: [-.26, .30, .34], L: [.26, .30, .34], r: [-.36, .09, -.14], l: [.36, .09, -.10], rs: 1.3, ls: 1.3 }, 'out'], [12, { h: [0, .72, .20], hr: [1.25, 0, 0], c: [.12, 0, 0], n: [-1.05, 0, 0], R: [-.16, 1.02, 1.06], L: [.16, 1.02, 1.06], r: [-.18, .62, -.72], l: [.18, .56, -.70], rp: 1.6, lp: 1.6, rs: 1.45, ls: 1.45 }, 'in'], [24, { h: [0, .42, .02], hr: [.35, 0, 0], c: [.30, 0, 0], n: [-.55, 0, 0], R: [-.30, .46, .44], L: [.30, .46, .44], ...SQUAT, rs: 1.3, ls: 1.3 }, 'out']],
-    // ดำลงบ่อ แล้วโดนกบบนฟ้าคายลงมาท่าพุงกระแทก
-    gj: [[7, { h: [0, .92, 0], hr: [.95, 0, 0], c: [.45, 0, 0], n: [.2, 0, 0], R: [-.08, .52, .66], L: [.08, .52, .66], r: [-.10, 1.02, -.52], l: [.10, 1.08, -.50], rp: 1.6, lp: 1.6 }, 'out'], [27, { h: [0, .92, 0], hr: [1.30, 0, 0], c: [-.05, 0, 0], n: [-.95, 0, 0], R: [-.72, 1.18, .28], L: [.72, 1.18, .28], r: [-.50, .98, -.42], l: [.50, .98, -.42], rp: 1.4, lp: 1.4, rs: 1.6, ls: 1.6 }, 'io'], [31, { h: [0, .84, 0], hr: [1.35, 0, 0], c: [0, 0, 0], n: [-.9, 0, 0], R: [-.50, .46, .62], L: [.50, .46, .62], r: [-.46, 1.06, -.46], l: [.46, 1.06, -.46], rp: 1.4, lp: 1.4, rs: 2.1, ls: 2.1 }, 'in']],
+    // กอดกบที่พองไว้กับพุง แล้วกบคายตัวปลอมแรงจนเจ้าของกระเด็นถอยหลัง
+    gj: [[5, { h: [0, .84, -.02], hr: [.55, 0, 0], c: [.85, 0, 0], n: [.35, .25, 0], R: [-.03, 1.06, .52], L: [.20, .90, .50], r: [-.22, .62, .20], l: [.22, .62, .20], rp: .6, lp: .6, rs: 1.85, ls: 1.1 }, 'out'], [8, { h: [0, .90, -.10], hr: [-.75, 0, 0], c: [-.15, 0, 0], n: [.35, 0, 0], R: [-.06, 1.34, .92], L: [.56, 1.62, -.06], r: [-.30, .72, .66], l: [.30, .66, .62], rp: -.6, lp: -.6, rs: 2.1, ls: 1.4 }, 'in'], [15, { h: [0, .90, -.04], hr: [-.35, 0, 0], c: [-.10, 0, 0], n: [.10, 0, 0], R: [-.40, 1.42, .50], L: [.52, 1.52, .16], r: [-.34, .46, .34], l: [.34, .42, .26], rp: -.2, lp: -.2, rs: 1.4, ls: 1.3 }, 'out']],
+    // กบสองตัวงับหัวเจ้าของคนละข้าง แล้วคายโผล่อีกที่
+    gk: [[3, { h: [0, .46, 0], hr: [.15, 0, 0], c: [.55, 0, 0], n: [.35, 0, 0], R: [-.15, 1.46, .22], L: [.15, 1.46, .22], ...SQUAT, rs: 1.7, ls: 1.7 }, 'out'], [7, { h: [0, .78, 0], hr: [-.1, .45, 0], c: [-.3, .3, 0], n: [-.3, -.4, 0], R: [-.70, 1.40, .10], L: [.34, 1.86, .10], r: [-.40, .30, .10], l: [.18, .09, -.02], rp: .7, rs: 1.4, ls: 1.5 }, 'in']],
     gp: [[3, { h: [0, .56, .04], hr: [0, -.6, 0], c: [.10, -.3, 0], n: [0, .8, 0], L: [-.04, 1.34, .72], R: [-.34, .96, .04], ...SQUAT, ls: 1.45 }, 'out'], [16, { h: [0, .56, .04], hr: [0, -.65, 0], c: [.10, -.35, 0], n: [0, .85, 0], L: [.02, 1.32, .74], R: [-.34, .96, .04], ...SQUAT, ls: 1.4 }, 'io'], [26, droop, 'io']],
     gq: [[3, { ...cheeks, rs: 1.45, ls: 1.45 }, 'out'], [14, { ...cheeks, h: [0, .52, -.06], rs: 1.55, ls: 1.55 }, 'io'], [28, droop, 'io']],
     gp2: [[2, { h: [0, .46, -.02], hr: [0, -.7, 0], c: [.15, -.5, 0], n: [0, 1.1, 0], R: [-.42, .78, -.20], L: [.24, 1.24, .32], ...SQUAT, rs: 1.4 }, 'out'], [5, { ...lungeR, h: [0, .88, .24], hr: [.20, .5, 0], R: [.02, 1.42, 1.28], rs: 2.0 }, 'in'], [13, { ...lungeR, h: [0, .96, .22], hr: [.05, .5, 0], R: [.02, 1.62, 1.05], rs: 1.5 }, 'out']],
@@ -118,9 +119,8 @@ const particles = {
   frog_foot: `vec2 q = p; float d = 9., k_ = 0.; for (float i = -1.; i < 2.; i += 1.) { vec2 e = vec2(i * .52, .62 - abs(i) * .16); float h = clamp(dot(q - vec2(0., -.70), e - vec2(0., -.70)) / dot(e - vec2(0., -.70), e - vec2(0., -.70)), 0., 1.); d = min(d, length(q - mix(vec2(0., -.70), e, h)) - .10); d = min(d, length(q - e) - .19); } float w_ = max(abs(q.x) - (q.y + .72) * .46, q.y - .34 - .16 * abs(sin(q.x * 6.))); k_ = min(d, w_); a = sm(k_) * step(t, .97); c = k_ > -.05 ? ink : d < 0. ? vA : mix(vA, vec3(1.), .45);`,
   // วงน้ำซ้อนกัน
   frog_ripple: `if (r < .97) { vec3 u = clamp(vec3(1.25 * t, 1.25 * t - .16, 1.25 * t - .32), 0., 1.), e = abs(vec3(r + .012 * sin(an * 7. + s)) - .22 - .72 * u) - (.058 - .052 * u) * step(.001, u); float d = min(e.x, min(e.y, e.z)); a = sm(d) * smoothstep(1., .6, t); c = d < -.012 ? vA : vB; }`,
-  // บ่อน้ำบนพื้น: เห็นมิติม่วงข้างใต้ ขอบน้ำใส
-  frog_pond: `float k_ = smoothstep(0., .22, t) * smoothstep(1., .75, t), R = (.86 + .035 * sin(an * 6. + s + t * 9.)) * k_, d = r - R; a = sm(d); ${PIT} c = d > -.05 ? vec3(1.) : d > -.15 ? vA : pit; if (abs(r - fract(t * 2.2) * R) < .022) c = vA;`,
   // พระจันทร์ข้างแรม ค่อยๆ หายไป = ทางที่ลูกผ่าน
+  frog_tad: `float w_ = .20 * sin(p.x * 6. + t * 46. + s * 6.) * smoothstep(.35, -.9, p.x), d = min(length((p - vec2(.46, 0.)) / vec2(1.05, .9)) - .42, max(abs(p.y - w_) - .17 * smoothstep(-1., .3, p.x), max(p.x - .3, -p.x - .98))); a = sm(d); c = d > -.07 ? vA : vB; if (length(p - vec2(.60, .14)) < .11) c = vec3(1.);`,
   frog_phase: `float sh = length(p - vec2(1.9 * (1. - t) - .05, 0.)) - .90, d = max(r - .88, -sh); a = sm(d) * step(t, .94); c = d > -.13 ? vB : vA;`,
   frog_drop: `vec2 q = p; float w = .62 * sqrt(max(0., 1. - q.y * q.y)) * (1. - .55 * q.y), d = abs(q.x) - w; a = sm(d) * step(abs(q.y), .99); c = d > -.14 ? vB : mix(vA, vec3(1.), step(length(q - vec2(-.18, -.30)), .16));`,
   // เสียงร้อง: โค้งสามเส้นออกไปทาง +x
@@ -186,16 +186,21 @@ export default {
     const s = V.snd, id = e.move, f = V.w.f[e.id];
     if (id === 'gs') { oob(s, 84, .17, 13, .02, 1.9); if (s.ready()) s.noise(300, 1500, .42, .10, { a: .3, q: 2 }); } else if (id === 'gb') { oob(s, 70, .15, 8, .02, 1.3); oob(s, 88, .17, 5, .27, 1.5); } else if (id === 'gu') { oob(s, 60, .20, 14, .0, 2.4); lunar(s, 98, .16, .7); }
     else if (m.parry) { if (s.ready()) s.tone(180, 420, .10, .22, { dirty: false, type: 'triangle' }); oob(s, m.heavy || id === 'gq' ? 120 : 190, .12, 3); }
-    else if (id === 'gx') { gulp(s, .3); } else if (id === 'gh') { if (s.ready()) s.noise(900, 3600, .16, .2, { q: 2, a: .05 }); oob(s, 130, .12, 4); } else if (id === 'gr') { plop(s, .25, .7); if (s.ready()) s.noise(500, 1500, .2, .26, { q: 1, a: .08 }); }
+    else if (id === 'gx' || id === 'gk') { gulp(s, .3); } else if (id === 'gj') { oob(s, 74, .18, 4, 0, 1.8); } else if (id === 'gh') { if (s.ready()) s.noise(900, 3600, .16, .2, { q: 2, a: .05 }); oob(s, 130, .12, 4); } else if (id === 'gr') { plop(s, .25, .7); if (s.ready()) s.noise(500, 1500, .2, .26, { q: 1, a: .08 }); }
     else { oob(s, id === 'g2' || id === 'dash' ? 170 : 230, .10, 2 + (m.lv > 1 ? 2 : 0), 0, 1.5); if (s.ready()) s.noise(520, 1700, .09, .16 + .06 * m.lv, { q: 1.1, a: .03 }); }
     return true;
   },
   hit(V, e) { const s = V.snd, k = 1 + Math.min(e.combo || 1, 6) * .07, l = ['g1', 'g3', 'kick'].includes(e.move); slap(s, .26 + e.lv * .10, 1.15 - e.lv * .1); oob(s, (l ? 235 : 165) * k / (1 + (e.lv - 1) * .18), .11 + e.lv * .03, 2 + e.lv, .02); if (e.move === 'g3') { plop(s, .22, 1.4, .10); V.tag({ x: e.x, y: 1.9, z: e.z }, 'โดนเลียแล้ว!', good(e.id)); } if (e.move === 'gr') V.tag({ x: e.x, y: 1.8, z: e.z }, 'แผล็บ!', good(e.id)); if (e.lv > 2) thump(s, .5); if (e.lv > 3) lunar(s, 196, .10, 1.2, .1); seat(e.id).hot[e.to] = { at: V.w.tick, on: 1 }; },
-  slam(V, e) { const s = V.snd, c = paint(V); splash(s, .7); oob(s, 120, .16, 3, .06, .7); splat(V, e.x, .75, e.z, 1.25, .42, { z: 5, tall: .8 }); splat(V, e.x, .06, e.z, 1.7, .5, { mode: 'ground', z: 1.5 }); ripple(V, e.x, e.z, 2.4, .7); drops(V, e.x, .2, e.z, 16, 1.25); V.tag({ x: e.x, y: 1.1, z: e.z }, 'จ๋อม!', good(e.id)); },
+  /* ---------- ตัวปลอมที่กบคายไว้: เจ้าของแบบน้ำทั้งตัว ข้างในมีลูกอ๊อดว่าย   ไกลๆ เหมือนตัวจริง ใกล้ๆ ผิดอยู่สองอย่าง: เด้งเป็นวุ้น และถือกบสลับมือ ---------- */
+  doll(d, k, { M4, time, sag, born, b }) {
+    const m = d.m, x = d.swap ||= new M4(); for (const [p, q] of [[5, 8], [15, 16]]) { x.copy(m[p]); m[p].copy(m[q]); m[q].copy(x); }
+    if (d.frog) d.frog.want = LIFE.air(k.t, time + 2);
+    const jig = Math.exp(-k.t / 9) * Math.cos(k.t * .75) * .30 + (b - .5) * .05, tall = (.30 + .70 * born) * (1 + jig) * (1 - sag * .72), fat = (1.05 - jig * .6) * (.45 + .55 * born) * (1 + sag * .55); // เกิดมาเด้งดึ๋ง ใกล้หมดเวลาละลายกองลงมา
+    d.u.uGlow.value.set(WATER).multiplyScalar(.30 + .20 * b); return new M4().makeRotationZ(Math.sin(time * 2.6) * (k.used ? .03 : .07) + sag * .16 * Math.sin(time * 21)).multiply(new M4().makeScale(fat, tall, fat));
+  },
   /* ---------- เหตุการณ์กลางที่ร่างเดิมวาดเป็นรอยแยกกับเศษแก้ว   คืน true = ร่างนี้วาดเองทั้งหมด ---------- */
   on: {
-    aim(V, e) { const c = paint(V); V.fx.add({ k: 'frog_ripple', p: vec(V, e.x, .05, e.z), mode: 'ground', w: 2.75, h: 2.75, w1: 1.25, h1: 1.25, life: .30, s: 0, ca: c.W, cb: c.v, z: 1 }); V.fx.add({ k: 'frog_pond', p: vec(V, e.x, .045, e.z), mode: 'ground', w: .7, h: .7, w1: 1.25, h1: 1.25, life: .62, s: rnd(0, 1), ca: c.w, cb: c.v, z: .5 }); return true; },
-    rift(V, e) { if (e.y > 2) { mouth(V, e.x, 2.75, e.z, 1.05, 't', .42, { rot: Math.PI, pull: -.4, z: 3 }); spit(V.snd, .35); oob(V.snd, 210, .14, 3); } else { mouth(V, e.x, .85, e.z, .82, 'a', .34, { z: 3, pull: -.3 }); gulp(V.snd, .34); } return true; },
+    rift(V, e) { mouth(V, e.x, .85, e.z, .82, 'a', .34, { z: 3, pull: -.3 }); gulp(V.snd, .34); return true; },
     swap(V, e, i) { const s = V.snd, S = clamp(Math.hypot(e.ax - e.bx, e.az - e.bz) * .42, .62, .92); mouth(V, e.ax, e.ay + 1, e.az, S, 'a', .42); mouth(V, e.bx, e.by + 1, e.bz, S, 't', .42); for (const [x, y, z] of [[e.ax, e.ay, e.az], [e.bx, e.by, e.bz]]) drops(V, x, y + 1, z, 5, .8); gulp(s, .55); spit(s, .34); oob(s, 150, .2, 4, .17, 1.6); seat(i).link = { t: 0, a: [e.ax, e.ay + 1, e.az], b: [e.bx, e.by + 1, e.bz] }; for (const a of V.acts) a.flash = Math.max(a.flash, .6); return true; },
     fizz(V, e) { mouth(V, e.x, 1.2, e.z, .42, 'a', .36); oob(V.snd, 190, .14, 4, 0, .5); return true; },
     parry(V, e) { drops(V, e.x, e.y, e.z, 9, 1.1); plop(V.snd, .3, 1.5); oob(V.snd, 260, .14, 3, .05); }, // วงกับเสียงสวนได้ยังเป็นของกลาง ทุกชิ้นต้องอ่านเหมือนกัน
@@ -203,6 +208,20 @@ export default {
     traded(V, e) { mouth(V, e.x, 1, e.z, 1.5, 't', .48); drops(V, e.x, 1, e.z, 12, 1.2); gulp(V.snd, .6, 0, .8); oob(V.snd, 120, .24, 6, .16, 2); V.shake(.5); if (e.save) { V.tag({ x: e.x, y: 2.1, z: e.z }, 'กลืนไปตกแทนที!', 1); V.buzz(60); } else if (e.oops) V.tag({ x: e.x, y: 1.6, z: e.z }, 'คายผิดที่!', 1); return true; },
     port(V, e, i) { const g = V.w.gates, q = seat(i); for (const [x, z] of [[e.x, e.z], [e.x2, e.z2]]) { drops(V, x, 1, z, 5, .9); if (g) for (const [n, p] of [g.a, g.b].entries()) if (Math.hypot(p[0] - x, p[1] - z) < 1.3) q.chew[n] = g.t; } gulp(V.snd, .42, 0, 1.1); spit(V.snd, .26); return true; },
     gates(V, e, i) { const s = V.snd, q = seat(i); q.chew = [-99, -99]; thump(s, .9); splash(s, .7); oob(s, 92, .30, 9, .02, 2.2); oob(s, 138, .22, 7, .24, 1.8); lunar(s, 147, .13, 1.6, .05); for (const p of [e.a, e.b]) { splat(V, p[0], .55, p[1], 1.0, .26, { pull: .5 }); ripple(V, p[0], p[1], 1.35, .34); drops(V, p[0], .3, p[1], 10, 1.3); } V.shake(.6); if (star(V.w, i)) { V.lines(1, 2); V.hitAt.set(e.a[0], 1.2, e.a[1]); FRAME.t = .16; V.flash([[-1, 60]]); } return true; },
+    fake(V, e) { // กบไอเอาตัวปลอมออกมา   วงหุบขนาดเดียวกับร่างเดิม
+      const s = V.snd, c = paint(V), y = e.y + .9, l = Math.hypot(e.dx, e.dz) || 1; splat(V, e.x, y, e.z, 1.1, .28, { z: 3, pull: -.4 }); V.fx.add({ k: 'frog_ripple', p: vec(V, e.x, y, e.z), w: 1.5, h: 1.5, w1: .5, h1: .5, life: .22, s: 0, ca: c.W, cb: c.v, z: 6 }); drops(V, e.x, y, e.z, 9, .9, -e.dx / l, -e.dz / l);
+      for (let n = 0; n < 5; n++) drops(V, e.x + e.dx * .03 * n, e.y + .4, e.z + e.dz * .03 * n, 1, .3); oob(s, 92, .22, 5, 0, .7); spit(s, .5); plop(s, .3, .7, .10); s.tone?.(150, 420, .16, .16, { at: .12, dirty: false, a: .03 }); V.tip(e); return true; },
+    fakeswap(V, e, i) { const s = V.snd, a = [e.x, e.y + 1, e.z], b = [e.x2, e.y2 + 1, e.z2]; mouth(V, ...a, .92, 'a', .40); mouth(V, ...b, 1.12, 't', .44); drops(V, ...a, 5, .8); drops(V, ...b, 8, 1); seat(i).link = { t: 0, a, b }; gulp(s, .55, 0, 1.1); spit(s, .4); oob(s, 170, .2, 4, .16, 1.7); V.acts[e.id].flash = 1; V.shake(.3); if (!e.id) V.buzz(25);
+      if (e.save) { V.tag({ x: e.x2, y: e.y2 + 1.4, z: e.z2 }, 'ให้ตัวปลอมตกแทน!', 1); V.shake(.5); } else if (e.oops) V.tag({ x: e.x2, y: 1.6, z: e.z2 }, 'ตัวปลอมอยู่นอกขอบ!', 1); return true; },
+    fakepop(V, e) { // แตกโพละ ลูกอ๊อดกระโดดใส่หน้าคนตี
+      const s = V.snd, c = paint(V), y = e.y + .9, o = V.w.f[e.to], tad = (p, v, S, life, q = {}) => V.fx.add({ k: 'frog_tad', p, v, g: 11, w: S, h: S * .62, w1: S, h1: S * .62, life, rot: Math.atan2(v?.y || 0, (v?.x || .1) * side(V, 1, 0)), dr: rnd(-4, 4), s: rnd(0, 1), ca: c.w, cb: c.i, z: 9.4, pull: .5, ...q });
+      splat(V, e.x, y, e.z, 1.35, .32, { z: 8, pull: .4 }); V.fx.add({ k: 'cross', p: vec(V, e.x, y, e.z), w: 1.7, h: .75, life: .09, ca: c.W, cb: c.w, z: 9, pull: .6 }); V.fx.add({ k: 'frog_ripple', p: vec(V, e.x, y, e.z), w: .8, h: .8, w1: 1.5, h1: 1.5, life: .34, s: rnd(0, 1), ca: c.W, cb: c.a, z: 7 }); drops(V, e.x, y, e.z, 16, 1.4);
+      for (let n = 0; n < 11 * V.fx.q; n++) tad(vec(V, e.x + rnd(-.3, .3), y + rnd(-.5, .5), e.z), vec(V, rnd(-4, 4), rnd(2, 6), rnd(-3, 3)), rnd(.13, .20), rnd(.5, .85)); slap(s, .5, .9); splash(s, .5); s.pop?.();
+      if (!o) return true; const h = [o.x, o.y + 1.55, o.z]; for (let n = 0; n < 4; n++) tad(vec(V, h[0] + rnd(-.16, .16), h[1] + rnd(-.13, .16), h[2]), vec(V, 0, -.15, 0), .32, .60 + n * .07, { g: .4, rot: n * 1.7, dr: n % 2 ? 3 : -3, z: 9.8, pull: .7 });
+      splat(V, ...h, .72, .28, { z: 9.5, pull: .6 }); V.fx.add({ k: 'frog_ripple', p: vec(V, ...h), w: 1.3, h: 1.3, w1: .3, h1: .3, life: .24, s: 0, ca: c.W, cb: c.v, z: 9, pull: .6 }); V.acts[e.to].flash = 1; V.acts[e.to].jolt(-13, 8); V.shake(.3); V.hitAt.set(...h); if (!e.to) V.buzz([0, 30, 30, 20]); for (let n = 0; n < 4; n++) plop(s, .14, 1.3 + n * .22, .10 + n * .07); oob(s, 200, .2, 6, .14, 1.6);
+      V.tag({ x: o.x, y: o.y + 1.5, z: o.z }, e.to ? 'ลูกอ๊อดเต็มหน้า!' : 'ตัวปลอม! ลูกอ๊อดเต็มหน้า', e.to ? 1 : 0); return true; },
+    hungout(V, e) { // หมดเวลา: ละลายเป็นน้ำ ลูกอ๊อดหนีไป
+      const s = V.snd, c = paint(V); splat(V, e.x, e.y + .35, e.z, .8, .26, { z: 4 }); drops(V, e.x, e.y + .3, e.z, 8, .6); for (let n = 0; n < 4 * V.fx.q; n++) V.fx.add({ k: 'frog_tad', p: vec(V, e.x, e.y + .4, e.z), v: vec(V, rnd(-2, 2), rnd(1, 3), rnd(-1, 1)), g: 10, w: .15, h: .09, w1: .15, h1: .09, life: .6, rot: rnd(0, 6), dr: 3, s: rnd(0, 1), ca: c.w, cb: c.i, z: 4 }); gulp(s, .25, 0, .8); plop(s, .16, .7, .1); oob(s, 130, .08, 4, .12, .5); return true; },
     shot(V, e) { const s = V.snd, c = paint(V), r = side(V, e.dx, e.dz); splat(V, e.x, .75, e.z, .85, .26, { rot: rnd(0, 6) }); drops(V, e.x, .8, e.z, 9, .9, e.dx * .8, e.dz * .8, { ca: c.w }); croak(V, e.x + e.dx * .2, 1.15, e.z + e.dz * .2, .7, r); oob(s, 105, .30, 5, 0, .7); spit(s, .5); lunar(s, 330, .10, .7, .04); V.shake(.2); return true; },
   },
   // ลูกวาร์ป: ตัวลูกอยู่ใน field   ที่นี่มีแค่รอยที่ทิ้งไว้ วงบนพื้นขนาดและจังหวะเดิม
@@ -219,8 +238,6 @@ export default {
     if (id === 'g3' && t === 8) slap(V.snd, .24, 1.4);
     if (id === 'gh' && t === 9) slap(V.snd, .3, 1.1);
     if (id === 'gr') { if (t === 11) { splat(V, f.x, .35, f.z, .65, .24); ripple(V, f.x, f.z, .8, .34); drops(V, f.x, .2, f.z, 6, 1, -x, -z); splash(V.snd, .3); } if (t > 12 && t < 25 && t % 4 === 0) { ripple(V, f.x, f.z, .5, .28); drops(V, f.x - x * .4, .5, f.z - z * .4, 2, .6, -x, -z); } if (t === 25) { splat(V, f.x, .06, f.z, .75, .26, { mode: 'ground', z: 1.4 }); plop(V.snd, .2, .9); } }
-    if (id === 'gj' && t === 9) { drops(V, f.x, .3, f.z, 8, 1.1); ripple(V, f.x, f.z, 1.2); splash(V.snd, .3); }
-    if (id === 'gj' && t > 28 && f.y > .3 && t % 4 === 0) drops(V, f.x, f.y + .9, f.z, 1, .3);
     if (id === 'dash' && t > 6 && t < 20 && t % 4 === 0) { ripple(V, f.x, f.z, .6, .34); drops(V, f.x - x * .4, .3, f.z - z * .4, 2, .6, -x, -z); }
     if (id === 'kick' && t === 5) { drops(V, f.x + x * .8, f.y + .75, f.z + z * .8, 4, .6, x, z); if (V.snd.ready()) V.snd.noise(900, 300, .08, .2, { q: 1.4 }); }
     if (id === 'gp' || id === 'gq') { if (t === 3) { const p = mouthAt(a, 8); put(V, 'frog_ripple', p[0], p[1], p[2], .3, id === 'gq' ? .95 : .7, .26, { ca: c.W, cb: id === 'gq' ? c.t : c.a, z: 6, pull: .4 }); } }
@@ -232,6 +249,7 @@ export default {
   },
   tick(V, f, a) {
     const q = seat(f.id), w = V.w, n = w.tick, F = a.frog ||= { o: [.03, .03], p: [0, 0], x: new V.T.Matrix4(), s: vec(V, 0, 0, 0) }; q.a = a; F.live = 1; F.look = f.st === 'atk' ? LOOK[f.move]?.(f.t) ?? .35 : f.st === 'win' ? .5 * (1 - chomp(f.t)) : .8; const time = V.shared.uTime.value; F.want = f.st === 'atk' ? MOUTH[f.move]?.(f.t) || [.2, .2, 0, 0] : (LIFE[f.st] || LIFE.idle)(f.t, time + f.id * 1.3);
+    if (f.fake?.t % 12 === 6) drops(V, f.fake.x + rnd(-.15, .15), f.fake.y + .12, f.fake.z, 1, .12);
     // เสียงของกบระหว่างรอ และตอนชนะ
     if (f.st === 'idle' && !crowd(w) && Math.floor((time + f.id * 1.3 - 1 / 60) / 3.1 - .45) !== Math.floor((time + f.id * 1.3) / 3.1 - .45)) oob(V.snd, Math.floor((time + f.id * 1.3) / 3.1) % 2 ? 125 : 185, .045, 5);
     if (f.st === 'win') { const u = f.t % 24; if (f.t < 47 && (u === 2 || u === 14)) { const L = u > 9, p = mouthAt(a, L ? 8 : 5); oob(V.snd, L ? 210 : 140, .22, 6, 0, 1.5); croak(V, p[0], p[1] + .2, p[2], .55, L ? 1 : -1, { rot: L ? .7 : 2.4, cb: paint(V)[L ? 't' : 'a'] }); } if (f.t === 61) { gulp(V.snd, .6, 0, .8); V.tag({ x: f.x, y: 2, z: f.z }, 'งับ!', 1); } if (f.t > 80 && f.t % 40 === 0) oob(V.snd, 90, .13, 5, 0, .8); }
@@ -270,6 +288,9 @@ export default {
     const lick = tongue(), link = tongue({ depthTest: false }), leash = []; link.renderOrder = 7;
     // ตราบนหัว: พระจันทร์ข้างแรมเท่ากับเวลาที่เหลือ
     const marks = [], mark = () => { const m = add(new T.PlaneGeometry(.66, .66), PLAIN, `varying vec2 vU; ${PEN} void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 1.04; float r = length(p); if (r > 1.) discard; float sh = length(p - vec2(2. * uK - .02, 0.)) - .84; vec3 c = r > .84 ? vec3(.30, .09, .66) : sh < 0. ? vec3(.16, .07, .32) : vec3(1., .95, .72); if (r > .93) c = vec3(1.); if (r < .84 && sh > 0. && length(p - vec2(-.42, .2)) < .13) c = vec3(.93, .76, .40); if (uK < .25 && fract(uTime * 8.) < .4 && r < .84) c = vec3(1., .31, .48); gl_FragColor = vec4(c, 1.); }`, { depthTest: false }); m.renderOrder = 8; return m; };
+    // ลูกอ๊อดที่ว่ายอยู่ในตัวปลอม
+    const pads = add(new T.PlaneGeometry(.66, .96), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU - .5) * vec2(.66, .96); float d = 9., eye = 9.; for (float i = 0.; i < 4.; i += 1.) { float k = uTime * (.9 + .23 * i) + i * 1.9, j = k * .8 + i; vec2 g = normalize(vec2(cos(k) * .19, -sin(j) * .23) + 1e-4), l = p - vec2(.19 * sin(k), .29 * cos(j)); l = vec2(dot(l, g), dot(l, vec2(-g.y, g.x))); float w = .022 * sin(l.x * 34. + uTime * 20.) * smoothstep(0., -.14, l.x); d = min(d, min(length(l) - .042, max(abs(l.y - w) - .017 * smoothstep(-.17, .0, l.x), max(l.x, -.16 - l.x)))); eye = min(eye, length(l - vec2(.014, .014)) - .012); }
+      if (d > .010) discard; gl_FragColor = vec4(eye < 0. ? vec3(1.) : d > 0. ? vec3(.55, .90, 1.) : vec3(.06, .13, .31), 1.); }`); pads.renderOrder = 4;
     // ถุงลมใต้คาง: ฟองใสสีจันทร์
     const orb = new T.SphereGeometry(1, 16, 12), sac = body => { const m = add(orb, `varying vec3 vN, vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, `varying vec3 vN, vW; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float r = 1. - max(dot(N, V), 0.), d = dot(N, ${LIGHT}); vec3 c = mix(vec3(1., .96, .80), uC, smoothstep(.25, .7, r)); if (d > .90) c = vec3(1.); if (r > .74) c = vec3(.09, .05, .16); if (abs(uInk) > .5) c = vec3(r > .74 ? uInk > 0. ? 0. : 1. : uInk > 0. ? 1. : 0.); gl_FragColor = vec4(c, r > .74 ? 1. : .62 + .3 * r); }`, { side: T.FrontSide }); m.u.uC.value.set(body); m.renderOrder = 5; return m; }, sacs = [sac('#6fd2ff'), sac('#ffb867')];
     // เดือนบนฟ้าตอนอัลติ: กบสองตัวแทะคนละข้าง จนมืด   uA: x แทะไปแค่ไหน  y มืดเต็มดวง
@@ -284,7 +305,7 @@ export default {
       void main(){ if (abs(uInk) < .5) discard; vec3 d = normalize(vD); float far = (length(cameraPosition.xz) + uA.x) / max(length(d.xz), .01), t = d.y < -.001 ? min(far, -(cameraPosition.y - .03) / d.y) : far; vec4 c = projectionMatrix * viewMatrix * vec4(cameraPosition + d * t, 1.); gl_FragDepth = clamp(c.z / c.w * .5 + .5, 0., .99999);
         vec2 p = fromHit(); float sd = fract(uSeed * .37) * 6., r = length(p), an = atan(p.y, p.x), rr = r + .035 * sin(an * 5. + sd) + .02 * sin(an * 9. - sd), o = step(rr, .34); o = max(o, step(abs(rr - .56), .055)); o = max(o, step(abs(rr - .86), .040)); o = max(o, step(abs(rr - 1.22), .028)); o = max(o, step(abs(rr - 1.62), .018));
         float q = (an / 6.28318 + .5) * 11. + sd, k = floor(q), h = hash(k + sd), f = (fract(q) - .5) * .571 * r, R = .70 + h * .9; o = max(o, step(length(vec2((r - R) * .62, f)), .035 + .05 * hash(k * 3. + sd))); gl_FragColor = vec4(vec3(uInk > 0. ? 1. - o : o), 1.); }`, { transparent: false, depthWrite: false }); inkF.renderOrder = .5;
-    const all = [...gate, maw, lick, link, ...sacs, sky, jaws, jaw2, inkF], hide = () => { for (const m of all) m.visible = false; for (const l of [moons, marks, leash]) for (const m of l) m.visible = false; }, eye = new T.Vector3(), off = new T.Vector3(); let last = 0, rd = -1, tk = 0;
+    const all = [pads, ...gate, maw, lick, link, ...sacs, sky, jaws, jaw2, inkF], hide = () => { for (const m of all) m.visible = false; for (const l of [moons, marks, leash]) for (const m of l) m.visible = false; }, eye = new T.Vector3(), off = new T.Vector3(); let last = 0, rd = -1, tk = 0;
     const tail = (m, A, B, w, sag, wob, late) => { m.visible = true; m.u.uA.value.set(...A); m.u.uB.value.set(...B); m.u.uK.value = w; m.u.uC.value.setRGB(sag, wob, late ? 1 : 0); };
     return {
       hide() { hide(); balls.clear(); if (FRAME.by === i) { FRAME.t = 0; FRAME.by = null; } me.sky = me.night = 0; me.eat = me.link = null; dusk(); },
@@ -300,8 +321,9 @@ export default {
           if (len > .03) { const L = mv === 'g3', A = mouthAt(a, L ? 8 : 5), R = (L ? 1.36 : 1.66) * len; tail(lick, A, L ? [f.x + x * Math.max(R, .9), A[1] + .28 * len, f.z + z * Math.max(R, .9)] : [f.x + x * Math.max(R, 1.0), 1.18, f.z + z * Math.max(R, 1.0)], L ? .062 : .095, 0, 1); }
           if (mv === 'gh' && f.t > 7 && f.t < 23) { const o = w.f.find(q => q.mark > 0 && q.markBy === i && !q.out); if (o) { const u = ease((f.t - 7) / 7), A = mouthAt(a, 5), p = all_[o.id]; tail(lick, A, [lerp(A[0], p.x, u), lerp(A[1], p.y + 1.1, u), lerp(A[2], p.z, u)], .075, 0, 1); } }
           // ถุงลม: กบซ้ายขวาพองตามที่ท่าบอก
-          const F = a.frog; for (let k = 0; k < 2; k++) if (F?.p[k] > .06 && a.parts[2].visible && !(mv === 'gj' && f.t > 9 && f.t < 27)) { const M = a.m[k ? 8 : 5].elements, sc = Math.hypot(M[0], M[1], M[2]), R = .155 * F.p[k] * sc, m = sacs[k], y = .13, z_ = .10 + .10 * F.p[k]; m.visible = true; m.position.set(M[12] + M[4] * y + M[8] * z_, M[13] + M[5] * y + M[9] * z_, M[14] + M[6] * y + M[10] * z_); m.scale.setScalar(R * (1 + .03 * Math.sin(time * 30))); } }
+          const F = a.frog; for (let k = 0; k < 2; k++) if (F?.p[k] > .06 && a.parts[2].visible) { const M = a.m[k ? 8 : 5].elements, sc = Math.hypot(M[0], M[1], M[2]), R = .155 * F.p[k] * sc, m = sacs[k], y = .13, z_ = .10 + .10 * F.p[k]; m.visible = true; m.position.set(M[12] + M[4] * y + M[8] * z_, M[13] + M[5] * y + M[9] * z_, M[14] + M[6] * y + M[10] * z_); m.scale.setScalar(R * (1 + .03 * Math.sin(time * 30))); } }
         if (me.link) { const q = me.link; q.t += dt; if (q.t > .24) me.link = null; else { const u = ease(q.t / .20); tail(link, q.b.map((v, k) => lerp(v, q.a[k], 1 - u * .02)), q.a.map((v, k) => lerp(v, q.b[k], u)), .07 * (1 - u * .4), -.35, 1); } } // ลิ้นดึงจากที่เก่าไปที่ใหม่ ให้ตามทันว่าใครไปไหน
+        const K = f.fake; if (K && !f.out && K.t > 5 && K.len - K.t > 14) { const cx = cam.position.x - K.x, cz = cam.position.z - K.z, l = Math.hypot(cx, cz) || 1; face(pads, K.x + cx / l * .34, K.y + 1.0, K.z + cz / l * .34); }
         // ---------- ตราและเส้นโยง ----------
         let c = 0; for (const o of w.f) if (o.mark > 0 && o.markBy === i && !o.out && !f.out) { const A = seen, B = all_[o.id], m = marks[c] ||= mark(), l = leash[c] ||= tongue({ depthTest: false }); c++; tail(l, [A.x, A.y + .95, A.z], [B.x, B.y + .95, B.z], .062, .16, 0, o.mark < 60); m.visible = true; m.u.uK.value = clamp(o.mark / 240, 0, 1); m.position.set(B.x, B.y + 2.15, B.z); m.quaternion.copy(cam.quaternion); }
         // ---------- ประตู = กบยักษ์สองตัว ใครเข้าปากนี้ออกปากโน้น ----------
@@ -318,7 +340,7 @@ export default {
   },
   photo: {
     atk: [1.5, { 0: 'atk', 8: 'atk', 18: 'atk' }, [5, 14, 27, 34]], skill: [2.2, { 0: 'skill' }, [16, 26, 29, 36]], ball: [6, { 0: 'skill+hold' }, [16, 27, 44, 62]], ballx: [4.6, { 0: 'skill+hold', 48: 'skill' }, [44, 52, 56, 64]], hold: [5, { 0: 'skill+hold' }, [10, 20, 24, 32]], dash: [4.6, { 0: 'run', 22: 'run,atk' }, [27, 34, 40, 50]], rskill: [4, { 0: 'run', 22: 'run,skill' }, [32, 38, 44, 52]],
-    jatk: [1.5, { 0: 'jump', 8: 'atk' }, [12, 18, 24, 34]], jskill: [3, { 0: 'jump', 8: 'skill' }, [16, 32, 38, 44]], gatk: [1.5, { 2: 'guard,atk' }, [6, 11, 16, 22], 'atk'], gskill: [1.6, { 19: 'guard,skill' }, [24, 32, 42, 50], 'skill'], ult: [3, { 0: 'ult' }, [20, 29, 44, 70]],
+    jatk: [1.5, { 0: 'jump', 8: 'atk' }, [12, 18, 24, 34]], jskill: [2.4, { 0: 'jump', 8: 'skill' }, [13, 18, 40, 60]], fake: [2.4, { 0: 'jump', 8: 'skill', 52: 'skill' }, [48, 57, 60, 72]], gatk: [1.5, { 2: 'guard,atk' }, [6, 11, 16, 22], 'atk'], gskill: [1.6, { 19: 'guard,skill' }, [24, 32, 42, 50], 'skill'], ult: [3, { 0: 'ult' }, [20, 29, 44, 70]],
   },
 };
 const SPOT = [-.76, .76, -.5, .5, -.42, .42];
