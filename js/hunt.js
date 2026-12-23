@@ -13,7 +13,8 @@ export class Hunt {
     $('g-go').onclick = () => this.enter(); $('f-again').onclick = () => this.show(); $('f-try').onclick = () => { this.hide(); h.pick(this.got); h.tryout(); };
     $('g-pick').onchange = e => { this.arm = e.target.value; this.note(); };
   }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { this.keeps = false; } }
+  // อีกแท็บอาจเพิ่งได้ของใหม่ รวมก่อนเขียนทับ ของจะได้ไม่หาย
+  save() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1 && Array.isArray(o.own)) for (const k of o.own) if (ALL.includes(k) && !this.owns(k)) this.s.own.push(k); } catch { /* ของเดิมอ่านไม่ออก */ } try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { this.keeps = false; } }
   owns(k) { return this.s.own.includes(k); }
   hide() { this.chase.hide(); for (const k of ['hunt', 'gate', 'found', 'claim']) $(k).hidden = true; }
   only(id) { this.hide(); $(id).hidden = false; $(id).scrollTop = 0; }
