@@ -273,6 +273,7 @@ function stepFighter(w, f, q) {
     case 'spawn': f.vy -= GRAV / HZ; f.y += f.vy / HZ; if (f.y <= 0) { f.y = 0; emit(w, 'land', { x: f.x, z: f.z, f: 14, spawn: 1 }); set(f, 'rise'); } break;
     case 'win': if (w.phase === 'fight' && f.t >= 50) set(f, 'idle'); break;
   }
+  if (!isRound(w) && f.y > 0 && f.y < .2 && ['idle', 'walk', 'run', 'guard', 'lower'].includes(f.st)) f.y = 0; // โดนตีตอนเท้าเกือบแตะพื้น หายมึนแล้วต้องเหยียบพื้น ไม่งั้นลอยค้างเหนือรูไม่มีวันตก   ลานกลมก็เป็นได้แต่ยังไม่แก้ ผลจะได้เท่าเดิมทุกบิต
   if (edge() && f.y <= 0 && !['fall', 'ledge', 'climb'].includes(f.st) && !f.out && !(f.st === 'atk' && MOVES[f.move].reel)) { f.vy = Math.min(f.vy, 0); set(f, 'fall'); emit(w, 'slip', { id: f.id, x: f.x, z: f.z }); }
 }
 

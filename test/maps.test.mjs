@@ -96,3 +96,4 @@ test('พิซซ่า: คว้าขอบได้เฉพาะที่
   }
   const w = world('pizza', ['umb', 'cam', 'glove']), f = w.f[0], a = Math.PI / 8; w.time = 600; w.f.forEach((o, i) => { if (i) Object.assign(o, { x: i - 1.5, z: 0 }); }); Object.assign(f, { x: Math.sin(a) * 8, z: Math.cos(a) * 8 }); w.mem.s[0].up = 1; let grab = 0; for (let i = 0; i < 200; i++) for (const e of step(w, w.f.map(() => NONE))) if (e.type === 'grab' && e.id === 0) grab++; assert.equal(grab, 0); assert.ok(f.out);
 });
+test('พิซซ่า: ยืนลอยเหนือพื้นนิดเดียวตอนชิ้นหาย ก็ต้องตก', () => { const w = world('pizza', ['umb', 'cam', 'glove']), f = w.f[0], a = Math.PI / 8; w.time = 600; w.f.forEach((o, i) => { if (i) Object.assign(o, { x: i - 1.5, z: 0 }); }); w.mem.s[0].up = 85; Object.assign(f, { x: Math.sin(a) * 9, z: Math.cos(a) * 9, y: .02, st: 'idle' }); for (let i = 0; i < 120; i++) step(w, w.f.map(() => NONE)); assert.ok(f.out); });
