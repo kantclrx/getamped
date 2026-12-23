@@ -1,5 +1,5 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
-import { eyes, inland, isRound } from './maps.js';
+import { eyes, inland, isRound, mapOf } from './maps.js'; import { tread } from './tread.js';
 import { NONE, MOVES, nearest, rng, busy, PULSE } from './sim.js';
 import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js';
 const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
@@ -124,7 +124,8 @@ function wary({ w, me, o, q, b, L, s, d, R, go }) {
   if (l > 2.3 || d < l * 1.2 || p.y > 1.5 || eyes.rad(w, p.x, p.z) > w.R - .3) return false;
   go(x / l, z / l, l > 2.4); if (l < my.reach + .2) q.atk = true; return true;
 }
-export function think(w, id, b, level) {
+export const think = (w, id, b, level) => tread(w, w.f[id], choose(w, id, b, level));
+function choose(w, id, b, level) {
   const q = plan(w, id, b, level), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
   const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || .01; if (l < 2 && l < Math.hypot(o.x - me.x, o.z - me.z) && smart(b, k, L, () => rng(w), w)) { q.atk = q.skill = false; q.x = -x / l * .6 - z / l * .5; q.z = -z / l * .6 + x / l * .5; } return q;
 }
@@ -160,7 +161,7 @@ function plan(w, id, b, level) {
   // กดท่าเดิมซ้ำๆ เป็นจังหวะเดิม: จับทางได้เหมือนคน
   if (habit({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
-  const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go, mad, rush: b.careful > w.tick ? .08 : KITS[me.item]?.bot?.rush }; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
+  const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go, mad, rush: b.careful > w.tick ? .08 : KITS[me.item]?.bot?.rush }; if (mapOf(w).bot?.(kit)) return q; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 
   if (wary({ w, me, o, q, b, L, s, d, R, go })) return q;
 

@@ -16,7 +16,8 @@ export const cut = b => ({ ...b, cut: 1 });
    q = { t: tick ของสนาม เป็นเศษได้เพราะภาพถาม, u: แคบไปแล้ว 0-1, n: กี่คน, mem: ความจำของฉาก, dice(i): เลขสุ่ม 0-1 ที่ทุกเครื่องได้ตรงกัน }
    close [เริ่มแคบ tick ที่, แคบอยู่กี่ tick]   R(q) = จากขอบถึงกลางแผ่นที่หนาที่สุดกี่เมตร   land(q) = แผ่นเรียงจากล่างขึ้นบน ลำดับต้องคงเดิมทั้งยก   round = วงกลมวงเดียวรัศมี R
    spawn(i, n) = จุดเกิด (ไม่ใส่ = วงกลมกลางสนาม)   seats = เหมาะกับกี่คน   open = มีให้เลือกในเมนู
-   ฉากที่มีกติกาของตัวเอง: start(q) = ความจำตอนเริ่มยก   tick(S, w, mem, strikes) -> ความจำใหม่ (ห้ามแก้ก้อนเดิม)   fits(mem) = หน้าตาถูกไหม (ข้อมูลจากเน็ต)   bot(c) -> true ถ้าตัดสินใจแทนแล้ว */
+   ฉากที่มีกติกาของตัวเอง: start(q) = ความจำตอนเริ่มยก   tick(S, w, mem, strikes) -> ความจำใหม่ (ห้ามแก้ก้อนเดิม)   fits(mem) = หน้าตาถูกไหม (ข้อมูลจากเน็ต)   bot(c) -> true ถ้าตัดสินใจแทนแล้ว   taste(w, me, o, L) = บอตอยากสู้กับใคร เลขน้อย = น่าสู้
+   key = ข้อความหรือฟังก์ชันที่เปลี่ยนเมื่อกติกาของฉากเปลี่ยน ใช้จับคู่เครื่อง (ไม่ใส่ = ตัวหนังสือของ tick)   say = บอกกติกาหนึ่งบรรทัดก่อนเริ่มยก   ภาพของฉาก: js/maps/views.js */
 export const MAPS = {
   ring: { name: 'ลานกลม', seats: [2, 8], open: 1, round: 1, close: [45 * HZ, 35 * HZ], R: q => 8.6 + (2.4 - 8.6) * q.u },
   // ใช้พิสูจน์ระบบพื้นเท่านั้น เปิดด้วยลิงก์ ?map=wide
@@ -103,4 +104,4 @@ export function haven(w, x, z) {
 // ทิศที่บอตควรเดินเมื่ออยากกลับเข้าที่ปลอดภัย ยาวหนึ่ง
 export function inland(w, x, z) { if (isRound(w)) return eyes.home(w, x, z); const [a, b] = haven(w, x, z), l = Math.hypot(a - x, b - z); return l > .3 ? [(a - x) / l, (b - z) / l] : eyes.home(w, x, z); }
 // ลายเซ็นของทุกฉาก: สองเครื่องที่ฉากไม่เหมือนกันจะไม่จับคู่กัน
-export const mapsKey = () => JSON.stringify(Object.keys(MAPS).map(k => { const w = { map: k, salt: 5, round: 1, mem: null, f: { length: 6 } }; w.mem = memory({ ...w, time: 0 }); return [k, MAPS[k].close, String(MAPS[k].tick || ''), [0, 100, 1800, 3000, 5400].map(t => groundAt(w, t, t).map(b => [b.x, b.z, b.w, b.h, b.c, b.a].map(v => floor(v * 1e4))))]; }));
+export const mapsKey = () => JSON.stringify(Object.keys(MAPS).map(k => { const w = { map: k, salt: 5, round: 1, mem: null, f: { length: 6 } }; w.mem = memory({ ...w, time: 0 }); return [k, MAPS[k].close, String((typeof MAPS[k].key === 'function' ? MAPS[k].key() : MAPS[k].key) ?? MAPS[k].tick ?? ''), [0, 100, 1800, 3000, 5400].map(t => groundAt(w, t, t).map(b => [b.x, b.z, b.w, b.h, b.c, b.a].map(v => floor(v * 1e4))))]; }));

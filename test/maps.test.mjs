@@ -64,4 +64,4 @@ test('สู้สองคนออนไลน์: ฉากตามเจ้
   for (const f of [m => { m.r[2] = 'zzz'; return m; }, m => { m.r[3] = -1; return m; }, m => { m.r.length = 2; return m; }]) assert.equal(go('wide', f)[1].rb, null);
 });
 test('ไฟล์ของแต่ละชิ้นและบอตไม่คิดว่าสนามเป็นวงกลม', () => assert.deepEqual(scan(), []));
-test('ลายเซ็นฉากเปลี่ยนเมื่อฉากเปลี่ยน', () => { const a = mapsKey(), old = MAPS.wide.close; MAPS.wide.close = [1, 2]; assert.notEqual(mapsKey(), a); MAPS.wide.close = old; assert.equal(mapsKey(), a); });
+test('ลายเซ็นฉากเปลี่ยนเมื่อฉากเปลี่ยน', () => { const a = mapsKey(), old = MAPS.wide.close; MAPS.wide.close = [1, 2]; assert.notEqual(mapsKey(), a); MAPS.wide.close = old; assert.equal(mapsKey(), a); MAPS.wide.key = () => 'x'; assert.notEqual(mapsKey(), a); delete MAPS.wide.key; });

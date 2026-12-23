@@ -209,6 +209,7 @@ function stepFighter(w, f, q) {
   if (f.mark > 0 && --f.mark === 0) f.markBy = -1;
   const move = () => { f.x += f.vx / HZ; f.z += f.vz / HZ; }, ice = has(w, 'ice'), drag = k => { if (ice) k = 1 - (1 - k) * .22; f.vx *= k; f.vz *= k; }, g = GRAV * (has(w, 'moon') ? .42 : 1);
   const mag = Math.min(1, hyp(q.x, q.z)), ix = mag ? q.x / mag : 0, iz = mag ? q.z / mag : 0;
+  const lost = () => !isRound(w) && rad(w, f.x, f.z) > w.R + 1.2 && (set(f, 'fall'), f.vy = 0, true); // แผ่นที่เกาะอยู่หายไปแล้ว
   const edge = () => rad(w, f.x, f.z) > w.R, clampEdge = () => hug(w, f);
 
   switch (f.st) {
@@ -264,7 +265,7 @@ function stepFighter(w, f, q) {
       else if (f.y < -7) eliminate(w, f, 'fall');
       break;
     }
-    case 'ledge': { if (f.buf.skill > 0 && f.t > 6 && saved(w, f)) break; [f.x, f.z] = rim(w, f.x, f.z, .28); if ((f.t > 14 && (f.buf.jump > 0 || f.buf.atk > 0)) || f.t > 60) { f.buf.jump = f.buf.atk = 0; set(f, 'climb'); } break; }
+    case 'ledge': { if (lost()) break; if (f.buf.skill > 0 && f.t > 6 && saved(w, f)) break; [f.x, f.z] = rim(w, f.x, f.z, .28); if ((f.t > 14 && (f.buf.jump > 0 || f.buf.atk > 0)) || f.t > 60) { f.buf.jump = f.buf.atk = 0; set(f, 'climb'); } break; }
     case 'climb': { const u = f.t / 16; [f.x, f.z] = rim(w, f.x, f.z, .28, Math.max(0, u - .4) * 2.1); f.y = Math.min(0, -1.18 + u * 1.7); if (f.t >= 16) { f.y = 0; f.inv = 30; set(f, 'idle'); } break; }
     case 'spawn': f.vy -= GRAV / HZ; f.y += f.vy / HZ; if (f.y <= 0) { f.y = 0; emit(w, 'land', { x: f.x, z: f.z, f: 14, spawn: 1 }); set(f, 'rise'); } break;
     case 'win': if (w.phase === 'fight' && f.t >= 50) set(f, 'idle'); break;
