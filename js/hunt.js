@@ -1,21 +1,22 @@
 // หน้าจอล่าของ: เลือกเบาะแส -> ห้อง -> ห้อง -> จอมโจร -> ผล   การต่อสู้จริงอยู่ใน main.js
 import { LAWS, HEARTS, load, offers, route, won, lost, clue, weak, weekOf } from './loot.js';
-import { ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { THIEF } from './rig.js';
+import { ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { THIEF } from './rig.js'; import { Chase } from './chase.view.js';
 const $ = id => document.getElementById(id), KEY = 'punch-hunt', ALL = Object.keys(ITEMS), INK = '#1d1226';
 const chip = l => `<i class="law" style="--l:${LAWS[l].color}">${LAWS[l].name}</i>`;
 
 export class Hunt {
   constructor(h) { // h: { item, pick(k), look, pic(item, look, dark), start(room), home, tryout, found(item) }
     this.h = h; let raw = null; try { raw = localStorage.getItem(KEY); this.keeps = true; localStorage.setItem(KEY + '-t', '1'); localStorage.removeItem(KEY + '-t'); } catch { this.keeps = false; }
-    const now = new Date(); this.s = load(raw, ALL, weekOf(now.getTime(), now.getTimezoneOffset()), now.getTime() % 2147483646); offers(this.s, ALL); this.save(); this.run = null;
+    const now = new Date(); this.s = load(raw, ALL, weekOf(now.getTime(), now.getTimezoneOffset()), now.getTime() % 2147483646); offers(this.s, ALL); this.save(); this.run = null; this.chase = new Chase(this);
     $('h-list').onclick = e => { const b = e.target.closest('button'); if (b) this.begin(this.s.offers[+b.dataset.i]); };
     $('h-back').onclick = $('g-home').onclick = $('f-home').onclick = () => { this.run = null; this.hide(); h.home(); };
     $('g-go').onclick = () => this.enter(); $('f-again').onclick = () => this.show(); $('f-try').onclick = () => { this.hide(); h.pick(this.got); h.tryout(); };
     $('g-pick').onchange = e => { this.arm = e.target.value; this.note(); };
   }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { this.keeps = false; } }
+  // อีกแท็บอาจเพิ่งได้ของใหม่ รวมก่อนเขียนทับ ของจะได้ไม่หาย
+  save() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1 && Array.isArray(o.own)) for (const k of o.own) if (ALL.includes(k) && !this.owns(k)) this.s.own.push(k); } catch { /* ของเดิมอ่านไม่ออก */ } try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { this.keeps = false; } }
   owns(k) { return this.s.own.includes(k); }
-  hide() { for (const k of ['hunt', 'gate', 'found']) $(k).hidden = true; }
+  hide() { this.chase.hide(); for (const k of ['hunt', 'gate', 'found', 'claim']) $(k).hidden = true; }
   only(id) { this.hide(); $(id).hidden = false; $(id).scrollTop = 0; }
 
   /* ---------- เลือกเบาะแส ---------- */
@@ -23,12 +24,13 @@ export class Hunt {
     const s = this.s, o = offers(s, ALL), left = ALL.filter(k => !this.owns(k)).length; this.save(); this.run = null;
     $('h-say').textContent = o.some(q => q.fresh) ? 'จอมโจรถือของที่คุณยังไม่มี ล้มเขาได้ ของเป็นของคุณแน่นอน' : left ? 'เบาะแสหมดแล้ว ได้เพิ่ม 2 ใบทุกวันจันทร์ ระหว่างนี้ลองมือกับโจรร่างโหดได้' : 'คุณมีครบทุกชิ้นแล้ว ลองมือกับโจรร่างโหดได้';
     $('h-n').textContent = `เบาะแสเหลือ ${s.tick} ใบ เสียใบก็ต่อเมื่อล่าสำเร็จ` + (this.keeps ? '' : ' (เครื่องนี้ไม่ให้เกมจำข้อมูล ปิดหน้าแล้วของจะหาย)');
-    $('h-list').innerHTML = o.map((q, i) => `<button class="offer" data-i="${i}" style="--l:${LAWS[q.laws[0]].color};--m:${LAWS[q.laws[1]].color}"><img alt="" src="${this.h.pic(q.item, THIEF, q.fresh ? INK : '')}"><span><b>${q.fresh ? 'ของที่ยังไม่มี' : 'โจรร่างโหด'}</b>${q.laws.map(chip).join('')}<small>${q.fresh ? this.known(q.item) : 'ไม่มีของใหม่ แต่เก่งกว่าเดิม'}</small></span></button>`).join('');
+    $('h-list').innerHTML = o.map((q, i) => this.offer(q, i)).join('');
     $('h-own').innerHTML = ALL.map(k => `<li${this.owns(k) ? '' : ' class="no"'}><img alt="" src="${this.h.pic(k, this.owns(k) ? this.h.look() : THIEF, this.owns(k) ? '' : '#6b5a7d')}"><span>${this.owns(k) ? ITEMS[k].name : 'ยังไม่เจอ'}</span></li>`).join(''); $('h-count').textContent = `คลังของคุณ ${s.own.length} จาก ${ALL.length} ชิ้น`;
-    this.only('hunt'); $('h-list').querySelector('button').focus({ preventScroll: true });
+    this.chase.banner(); this.only('hunt'); $('h-list').querySelector('button').focus({ preventScroll: true });
   }
+  offer(q, i) { return `<button class="offer" data-i="${i}" style="--l:${LAWS[q.laws[0]].color};--m:${LAWS[q.laws[1]].color}"><img alt="" src="${this.h.pic(q.item, THIEF, q.fresh ? INK : '')}"><span><b>${q.fresh ? 'ของที่ยังไม่มี' : 'โจรร่างโหด'}</b>${q.laws.map(chip).join('')}<small>${q.fresh ? this.known(q.item) : 'ไม่มีของใหม่ แต่เก่งกว่าเดิม'}</small></span></button>`; }
   known(item) { const n = Math.min(this.s.clues[item] || 0, weak(item, KITS).length); return n ? `รู้จุดอ่อนแล้ว ${n} จาก 3` : 'ยังไม่รู้จุดอ่อน'; }
-  begin(o) { this.run = route(this.s, o, ALL); this.arm = ''; this.gate(); }
+  begin(o, shade = 0) { this.chase.started(shade); this.run = route(this.s, o, ALL); this.arm = ''; this.gate(); }
 
   /* ---------- ก่อนเข้าห้อง ---------- */
   gate(note = '') {
@@ -46,9 +48,11 @@ export class Hunt {
   // จอมโจรง้างท่าที่เรารู้จุดอ่อนแล้ว
   cue(move) { const q = this.run?.rooms[this.run.at]; if (!q?.boss) return ''; for (const k of ALL) for (const x of weak(k, KITS).slice(0, this.s.clues[k] || 0)) if (x.on?.includes(move)) return x.cue; return ''; }
 
+  tick(w, ev) { return this.chase.tick(w, ev); }
+
   /* ---------- ผล ---------- */
   done(winner) {
-    const r = this.run; if (!r) return; const q = r.rooms[r.at];
+    const r = this.run; if (!r) return; if (r.chase) return this.chase.done(winner); const q = r.rooms[r.at];
     if (winner < 0) return this.gate('ตกพร้อมกัน เอาใหม่ ไม่เสียหัวใจ');
     if (winner === 1) {
       r.hearts--; let hint = ''; if (q.boss) { const all = weak(q.foe, KITS), had = this.s.clues[q.foe] || 0; if (had < all.length) { clue(this.s, q.foe, all.length); hint = all[had].text; } this.save(); }
@@ -58,9 +62,9 @@ export class Hunt {
     const got = won(this.s, r.offer); offers(this.s, ALL); this.save(); this.result(r.offer, q, '', got);
   }
   result(o, q, hint, got) {
-    this.run = null; this.got = got ? o.item : ''; $('f-title').textContent = got ? `ได้${ITEMS[o.item].name}แล้ว!` : o ? 'ล้มโจรร่างโหดได้!' : 'จอมโจรหนีไปได้';
+    this.run = null; this.chase.plainFound(!!o); this.got = got ? o.item : ''; $('f-title').textContent = got ? `ได้${ITEMS[o.item].name}แล้ว!` : o ? 'ล้มโจรร่างโหดได้!' : 'จอมโจรหนีไปได้';
     $('f-pic').src = this.h.pic(o ? o.item : q.foe, o ? this.h.look() : q.boss ? THIEF : -1, o || !q.boss || this.owns(q.foe) ? '' : INK); $('found').dataset.win = o ? 1 : 0;
     $('f-text').textContent = got ? ITEMS[o.item].quirk : o ? 'ยังไม่มีของรางวัลสำหรับโจรร่างโหดในรุ่นนี้' : hint ? 'รู้จุดอ่อนเพิ่ม: ' + hint : 'เบาะแสยังอยู่ ลองเส้นทางอื่นได้';
-    $('f-try').hidden = !got; $('f-again').className = got ? 'plain' : 'main'; $('f-count').textContent = `คลังของคุณ ${this.s.own.length} จาก ${ALL.length} ชิ้น`; this.only('found'); this.h.found(got ? o.item : null, !!o); $(got ? 'f-try' : 'f-again').focus({ preventScroll: true });
+    $('f-try').hidden = !got; $('f-again').className = got ? 'plain' : 'main'; $('f-count').textContent = `คลังของคุณ ${this.s.own.length} จาก ${ALL.length} ชิ้น`; this.only('found'); this.h.found(got ? o.item : null, !!o); $(got ? 'f-try' : 'f-again').focus({ preventScroll: true }); if (o) this.chase.claim(o.item); // ชนะแล้วจอมโจรกลับมาทวง
   }
 }

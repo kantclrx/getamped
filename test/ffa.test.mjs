@@ -1,6 +1,6 @@
 // ตะลุมบอน 3-4 คน: เป้าไม่เปลี่ยนกลางท่า ของที่ล่ามหรือแปะไว้จำคนได้ คนที่สามเข้ามายุ่งแล้วไม่ค้าง
 import test from 'node:test'; import assert from 'node:assert';
-import { createWorld, step, nextRound, matchOver, NONE, ITEMS, nearest } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js';
+import { createWorld, step, nextRound, matchOver, NONE, ITEMS, nearest } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { KITS } from '../js/kits/index.js';
 const K = Object.keys(ITEMS), still = w => w.f.map(() => ({ ...NONE }));
 // วางคนตามจุด หันหน้าเข้าหาคนแรก แล้วเริ่มสู้ทันที
 function arena(items, at) { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; at.forEach(([x, z], i) => { const f = w.f[i]; f.x = x; f.z = z; f.face = Math.atan2(at[0][0] - x, at[0][1] - z); }); return w; }
@@ -49,3 +49,9 @@ test('บอตทุกชิ้นสู้กันสี่คนจนจ�
     for (; t < 40000; t++) { step(w, w.f.map((f, i) => brawl(w, i, b[i], 'mid'))); for (const f of w.f) { assert.ok(Number.isFinite(f.x + f.y + f.z)); up[f.id] = !f.out && f.y > .1 && ['idle', 'walk', 'run', 'hurt', 'stun', 'down', 'rise'].includes(f.st) ? up[f.id] + 1 : 0; assert.ok(up[f.id] < 130, f.item); } if (w.phase === 'over' && w.pt > 30) { if (matchOver(w)) break; nextRound(w, it); } } assert.ok(t < 40000); }
 });
 test('สองคนยังไม่มีช่องของตะลุมบอนติดมา', () => { const w = createWorld({ items: ['hook', 'hero'] }); assert.ok(!('tg' in w.f[0]) && !('pr' in w.f[0]) && !('by' in w.f[0].k)); });
+test('บอตถือโซ่ ล่ามใครแล้วสู้กับคนนั้น', () => { const w = arena(['hook', 'umb', 'umb'], [[0, 0], [2.5, 0], [-1, 0]]), c = newCrowd(); Object.assign(w.f[0].k, { on: 1, t: 400, len: 3, by: 1 }); for (let i = 0; i < 20; i++) { brawl(w, 0, c, 'mid'); w.tick++; } assert.equal(c.main, 1); });
+test('บอตฮีโร่ที่ติดพลุใครไว้ ไปหาคนนั้น   ถ้ามีคนจ้องอยู่ใกล้ๆ ไม่ยืนโพส', () => {
+  const w = arena(['hero', 'umb', 'umb'], [[0, 0], [4, 0], [-1, 0]]), c = newCrowd(); Object.assign(w.f[0].k, { h: 1, t: 300, n: 2, by: 1 }); brawl(w, 0, c, 'mid'); assert.equal(c.main, 1);
+  const pose = (gap, tg) => { const w = arena(['hero', 'umb', 'umb'], [[0, 0], [gap, 0], [0, 4]]), k = KITS.hero.bot; w.f[1].tg = tg; let n = 0; for (let i = 0; i < 300; i++) if (k.chance({ w, me: w.f[0], q: { ...NONE }, b: {}, L: { rate: .1 }, R: () => (i % 100) / 100 })) n++; return n; };
+  assert.equal(pose(2, 0), 0); assert.ok(pose(4, 2) > 10);
+});

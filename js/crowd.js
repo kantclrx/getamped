@@ -1,6 +1,7 @@
 // บอตในตะลุมบอน 3-4 คน: เลือกว่าจะสู้กับใคร แล้วให้สมองเดิมใน bot.js สู้ตามปกติ
 import { NONE, MOVES, rng, busy } from './sim.js';
-import { think, newBrain, LEVELS } from './bot.js';
+import { think, newBrain, LEVELS } from './bot.js'; import { KITS } from './kits/index.js';
+const habit = me => KITS[me.item]?.bot || {}; // ของบางชิ้นมีนิสัยเฉพาะตอนตะลุมบอน: pal = ต้องสู้กับใคร  taste = ชอบใคร  chance = จังหวะที่คู่เดียวไม่มี  mend = กันพลาด
 const PER = ['log', 'hab', 'seen', 'shot'], GONE = ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn'];
 // eye = กำลังดูใคร   mem = ความจำแยกต่อคน เปลี่ยนคู่แล้วไม่ลืมทางของคนเก่า   sore = แค้นใครเท่าไร   until = คิดใหม่ตอนไหน
 export const newCrowd = () => ({ b: newBrain(), eye: -1, mem: {}, sore: {}, until: 0, main: -1, hp: 100 });
@@ -9,12 +10,13 @@ export const newCrowd = () => ({ b: newBrain(), eye: -1, mem: {}, sore: {}, unti
 function worth(w, me, o, c) {
   const d = Math.hypot(o.x - me.x, o.z - me.z), all = w.f.filter(x => !x.out), avg = all.reduce((a, x) => a + x.hp, 0) / all.length;
   const on = all.filter(x => x !== me && x !== o && x.tg === o.id).length;
-  return d * .55 + on * 1.9 - (o.hp - avg) * .035 - Math.min(3, (c.sore[o.id] || 0) * .12) - (o.id === c.main ? 1 : 0) + (GONE.includes(o.st) ? 1.5 : 0);
+  return d * .55 + on * 1.9 - (o.hp - avg) * .035 - Math.min(3, (c.sore[o.id] || 0) * .12) - (o.id === c.main ? 1 : 0) + (GONE.includes(o.st) ? 1.5 : 0) + (habit(me).taste?.(w, me, o) || 0);
 }
 function pick(w, me, c, L) {
   const foes = w.f.filter(o => o !== me && !o.out); if (!foes.length) return -1;
   for (const e of w.events) if (e.type === 'hit' && e.to === me.id && e.id >= 0 && e.id !== me.id) { c.sore[e.id] = (c.sore[e.id] || 0) + e.dmg; c.until = Math.min(c.until, w.tick + L.see); } // โดนตี: เห็นว่าใคร แล้วคิดใหม่
   for (const k in c.sore) c.sore[k] *= .997;
+  const pal = w.f[habit(me).pal?.(me) ?? -1]; if (pal && !pal.out && pal !== me) return c.main = pal.id;
   const now = w.f[c.main]; if (now && !now.out && now !== me && w.tick < c.until) return watch(w, me, c, L);
   let best = null, bs = 1e9; for (const o of foes) { const s = worth(w, me, o, c) + rng(w) * 1.2; if (s < bs) { bs = s; best = o; } }
   c.main = best.id; c.until = w.tick + 70 + Math.floor(rng(w) * 80); return watch(w, me, c, L);
@@ -31,7 +33,7 @@ export function brawl(w, id, c, level) {
   const me = w.f[id]; if (me.out || !LEVELS[level]) return { ...NONE }; const L = LEVELS[level], b = c.b, eye = pick(w, me, c, L); if (eye < 0) return { ...NONE };
   for (const o of w.f) if (o !== me && o.id !== eye) { const m = c.mem[o.id] ||= { log: [], hab: null, seen: -1, shot: 0 }, log = o.id === c.eye ? b.log : m.log; log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (log.length > 30) log.shift(); }
   if (eye !== c.eye) { const old = c.mem[c.eye], m = c.mem[eye] ||= { log: [], hab: null, seen: -1, shot: 0 }; if (old) for (const k of PER) old[k] = b[k]; for (const k of PER) b[k] = m[k]; c.eye = eye; b.plan = ''; }
-  b.eye = eye; const q = think(w, id, b, level), o = w.f[eye];
+  b.eye = eye; const hq = { ...NONE }, q = habit(me).chance?.({ w, me, q: hq, b, L, R: () => rng(w) }) ? hq : think(w, id, b, level), o = w.f[eye]; if (hq.skill) return q; habit(me).mend?.({ w, me, q });
   // กดท่าโดยไม่ดันก้าน: เอนก้านไปทางคนที่ตั้งใจตีนิดเดียว ไม่พอให้ขยับ เหมือนที่คนเล่นชี้เป้า
   if ((q.atk || q.skill || q.ult) && !busy(me) && Math.hypot(q.x, q.z) < .11) { const x = o.x - me.x, z = o.z - me.z, l = Math.hypot(x, z) || 1; q.x = x / l * .11; q.z = z / l * .11; }
   return q;

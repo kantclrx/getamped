@@ -1,5 +1,5 @@
 // ภาพของว่าวสายฟ้า: ว่าวจุฬาหน้ากวน สายไฟฟ้า ป้ายเหลืองดำไฟแรงสูง และโครงกระดูกตอนโดนช็อต
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js';
+import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js';
 const Y = '#ffe92e', K = '#17141f', W = '#fffbe6', SKY = 2.7; // SKY = ว่าวลอยสูงเท่านี้
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
@@ -196,7 +196,7 @@ export default {
   /* ---------- ของในสนาม: ว่าวบนฟ้า สาย เงา วงฟ้าผ่า และแนวโฉบ ---------- */
   field({ T, i, scene, cam, shared, add, PLAIN }) {
     const b = new Build(), ball = new T.SphereGeometry(1, 14, 10), tube = new T.CylinderGeometry(1, 1, 1, 12); kiteShape(b, { T, ball, tube }); const geo = b.done();
-    const u = { ...shared, uMood: { value: 0 }, uHot: { value: 0 }, uSway: { value: 0 } };
+    const u = { ...shared, uSee: { value: 0 }, uMood: { value: 0 }, uHot: { value: 0 }, uSway: { value: 0 } };
     const VS = `attribute float bone; attribute vec3 color, sn; uniform float uTime, uMood, uSway, uOut; uniform vec2 uRes; varying vec3 vN, vC, vW;
       void main(){ vec3 q = position; vC = color; if (bone > .5 && bone < 1.5) { float y = max(0., -.8 - q.y); q.x += sin(uTime * 9. + y * 7. + sign(q.x)) * y * .42 - uSway * y * 1.3; q.y += y * y * .25 * abs(uSway); }
         if (bone > 3.5) { float x = step(uMood, -.45), m = step(4.5, bone) * (1. - step(5.5, bone)) + step(6.5, bone), k = bone < 4.5 ? mix(1., .42, x) : bone < 5.5 ? x : bone < 6.5 ? mix(1., 1.25, x) : 1. - x; vec2 e = m > .5 ? vec2(0., -.10) : vec2(sign(q.x) * .165, .13); q.xy = mix(e, q.xy, k); if (k < .01) q.z = 0.; } else if (bone > 1.5) { float s = bone < 2.5 ? -1. : 1., a = s * uMood * .62; vec2 c = vec2(s * .16, .285), d = q.xy - c; q.xy = c + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)) + vec2(0., -.05 * max(0., uMood)); }
@@ -205,8 +205,9 @@ export default {
         vec2 d2 = (projectionMatrix * viewMatrix * vec4(normalize(mat3(modelMatrix) * sn + 1e-6), 0.)).xy; gl_Position.xy += normalize(d2 + 1e-5) * uOut / uRes * 2. * min(gl_Position.w, 7.5);
         #endif
       }`;
-    const FS = `precision highp float; uniform float uInk, uHot, uTime; varying vec3 vN, vC, vW; ${SHADE}
+    const FS = `precision highp float; uniform float uInk, uHot, uTime, uSee; varying vec3 vN, vC, vW; ${SHADE}
       void main(){
+        if (uSee > .01) { vec2 g = mod(floor(gl_FragCoord.xy / 2.), 2.); if ((g.x * 2. + abs(g.x - g.y)) / 4. + .12 < uSee) discard; } // บังคนอยู่: โปร่งแบบตาราง
         #ifdef OUTLINE
         gl_FragColor = vec4(uInk > .5 ? vec3(1.) : uInk < -.5 ? vec3(0.) : vec3(.09, .07, .12), 1.); return;
         #endif
@@ -228,11 +229,11 @@ export default {
       c = mix(c, blk, sh * step(a, sh)); a = max(a, sh * .72); if (a < .02) discard; gl_FragColor = vec4(c, a); }`); m.renderOrder = 1; return m; }, rings = [0, 1, 2, 3].map(ring);
     // แนวโฉบ: ลูกศรเหลืองดำวิ่งไปข้างหน้า
     const lane = add(new T.PlaneGeometry(1.7, 6.4).rotateX(-Math.PI / 2).translate(0, 0, 3.2), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; float x = abs(vU.x - .5) * 2., y = (1. - vU.y) * 6.4; float ch = fract(y * .95 + x * .62 - uTime * 3.2), k = step(ch, .5), side = step(.90, x), on = step(y, uK * 7.); float a = max(k * .80 * step(x, .84), side) * on * smoothstep(6.4, 5.2, y); if (a < .02) discard; gl_FragColor = vec4(mix(vec3(.09, .08, .12), vec3(1., .90, .16), max(step(ch, .36), side)), a); }`); lane.renderOrder = 1;
-    const at = new T.Vector3(0, -9, 0), aim = new T.Vector3(), hand = new T.Vector3(), Q = new T.Quaternion(), q2 = new T.Quaternion(), E = new T.Euler(), X = new T.Vector3(); let was = 'hand', last = 0, roll = 0;
+    const at = new T.Vector3(0, -9, 0), aim = new T.Vector3(), hand = new T.Vector3(), Q = new T.Quaternion(), q2 = new T.Quaternion(), E = new T.Euler(), X = new T.Vector3(); let was = 'hand', last = 0, roll = 0, see = 0; // see = กำลังบังตัวคนแค่ไหน (มีเกินสองคนเท่านั้น)
     const all = [...body, string, ...rings, lane], show = v => { for (const m of all) m.visible = v; };
     return {
       hide: () => show(false),
-      update(f, seen, { time }) {
+      update(f, seen, { time, w, seen: all_ }) {
         const k = f.k, m = f.st === 'atk' ? f.move : '', dt = clamp(time - last, 0, .05); last = time; show(false); if (f.out) { was = 'hand'; return; }
         const hang = m === 'kite_k' || f.st === 'win'; if (TIP[i]) hand.copy(TIP[i]); else hand.set(seen.x, seen.y + 1.7, seen.z);
         if (k.st !== 'hand' && !hang) {
@@ -248,9 +249,9 @@ export default {
           if (k.st === 'dive') { aim.set(k.x, lerp(1.0, SKY, Math.max(0, clamp(k.t / 30, 0, 1) * 2.2 - 1.2)), k.z); mood = 1; hot = .5; sc = .9; }
           if (k.st === 'lost') { const v = k.t / (BACK + k.lag), g = clamp((v - .55) / .45, 0, 1), sw = Math.sin(k.t * .11) * .9 * (1 - g); aim.set(lerp(k.x, seen.x, ease(g)) + sw, Math.max(.5, SKY * (1 - Math.min(1, v * 1.9)) + .5) + ease(g) * 1.2, lerp(k.z, seen.z, ease(g))); mood = -1; sc = lerp(.78, .5, g); }
           if (was === 'hand' || at.distanceTo(aim) > 6) at.copy(aim); const px = at.x, pz = at.z; at.lerp(aim, 1 - Math.exp(-(k.st === 'dive' ? 40 : 18) * dt));
-          X.setFromMatrixColumn(cam.matrixWorld, 0); const side = dt > 0 ? ((at.x - px) * X.x + (at.z - pz) * X.z) / dt : 0; roll += (clamp(side * .11, -.75, .75) - roll) * (1 - Math.exp(-9 * dt));
+          see += (covers(cam, w, all_, at, sc * .95) - see) * (1 - Math.exp(-12 * dt)); X.setFromMatrixColumn(cam.matrixWorld, 0); const side = dt > 0 ? ((at.x - px) * X.x + (at.z - pz) * X.z) / dt : 0; roll += (clamp(side * .11, -.75, .75) - roll) * (1 - Math.exp(-9 * dt));
           Q.copy(cam.quaternion).multiply(q2.setFromEuler(E.set(k.st === 'dive' ? .55 : .20, Math.sin(time * 1.7) * .16, -roll + Math.sin(time * 2.1) * .06 + (k.st === 'lost' ? Math.sin(k.t * .11) * .9 : 0))));
-          for (const b of body) { b.visible = true; b.position.copy(at); b.quaternion.copy(Q); b.scale.setScalar(sc); } u.uMood.value += (mood - u.uMood.value) * (1 - Math.exp(-14 * dt)); u.uHot.value = hot; u.uSway.value = clamp(side * .06, -.5, .5);
+          for (const b of body) { b.visible = true; b.position.copy(at); b.quaternion.copy(Q); b.scale.setScalar(sc * (1 - .42 * see)); } u.uSee.value = see * (i ? .72 : .5); u.uMood.value += (mood - u.uMood.value) * (1 - Math.exp(-14 * dt)); u.uHot.value = hot; u.uSway.value = clamp(side * .06, -.5, .5);
           if (k.st !== 'lost') { string.visible = true; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
         }
         was = hang ? 'hand' : k.st;
