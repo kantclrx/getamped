@@ -10,9 +10,12 @@ let version = ''; const ruleset = () => {
 };
 const code = () => Math.random().toString(36).slice(2, 10) + 'x';
 
+export const inClaude = () => !!window.claude || /(^|\.)(claude|claudeusercontent|anthropic)\.(ai|com)$/.test(location.hostname);
 export async function getRoom() {
   const fake = new URLSearchParams(location.search).get('fakeroom');
   if (fake !== null && ['localhost', '127.0.0.1'].includes(location.hostname)) return (await import('./fakeroom.js')).browserRoom(+fake || 0);
+  // เว็บของเราเองใช้ตัวส่งต่อของเรา ใน Claude ใช้ห้องของ Claude เหมือนเดิม
+  if (!window.claude && !inClaude() && location.origin !== 'null') return (await import('./webroom.js')).findRelay();
   try { return (await window.claude?.use?.('room')) || null; } catch { return null; }
 }
 
@@ -25,7 +28,7 @@ export class Table {
     if (this.closed) { this.c.leave(); return; } this.renew();
     const bad = e => this.fail(e?.code); this.c.onPeers(() => this.look(), bad); this.c.onConnection?.(on => { this.off = on ? 0 : this.off || this.now(); }, bad); this.look();
   }
-  fail(why) { if (this.closed) return; this.state = why === 'not_granted' || why === 'not_permitted' || why === 'revoked' ? 'denied' : 'error'; }
+  fail(why) { if (this.closed) return; this.why = why; this.state = why === 'not_granted' || why === 'not_permitted' || why === 'revoked' ? 'denied' : 'error'; }
   set(patch) { if (!this.closed && this.c) Promise.resolve(this.c.presence(patch)).catch(() => {}); }
   // เน็ตของเราเองหลุด (หลุดแวบเดียวเป็นเรื่องปกติของแพลตฟอร์ม)
   get cut() { return this.off > 0 && this.now() - this.off > 2000; }

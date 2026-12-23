@@ -1,0 +1,8 @@
+# ปิดทุกอย่างไว้ก่อน แล้วเปิดเฉพาะไฟล์ที่เกมใช้จริง
+/*
+!/index.html
+!/manifest.webmanifest
+!/icons
+!/js
+!/vendor
+/js/fakeroom.js
