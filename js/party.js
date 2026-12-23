@@ -1,17 +1,20 @@
-// ตะลุมบอนออนไลน์ 3-4 คน   ทุกเครื่องส่งปุ่มให้กันตรงๆ แล้วเดากับย้อนเหมือนสู้สองคน (net.js)
+// ตะลุมบอนออนไลน์ 3-8 คน   ทุกเครื่องส่งปุ่มให้กันตรงๆ แล้วเดากับย้อนเหมือนสู้สองคน (net.js)
 // ต่างกันที่มีเจ้าห้องคอย "ปิดบัญชี" ว่าแต่ละ tick ใครกดอะไร ทุกเครื่องเดินตามบัญชีนั้น จึงตรงกันแม้มีคนช้า หลุด หรือออก
 // ไฟล์นี้ไม่รู้จักเว็บหรือห้อง รับส่งเป็นก้อนข้อมูลเฉยๆ จึงทดสอบใน node ได้
 import { createWorld, nextRound, matchOver, step, NONE, ITEMS } from './sim.js';
 import { pack, unpack, REST, toText, fromText, cloneWorld, hashWorld, TAIL, Rollback } from './net.js';
-import { brawl, newCrowd } from './crowd.js'; import { HOME, isMap, isSalt } from './maps.js';
+import { brawl, newCrowd } from './crowd.js'; import { HOME, isMap, isSalt, suits } from './maps.js';
 
-export const HOLD = 15, AWAY = 60, SEATS = 4, MARK = 30; // รอปุ่มคนช้ากี่ tick   เงียบนานแค่ไหนบอตเล่นแทน   ที่นั่งมากสุด   เทียบลายนิ้วมือทุกกี่ tick
-const KEEP = 180, NEAR = 100, FAR = 130, ONCE = 0b11110 << 10, sure = e => e.type === 'out' || e.type === 'round' || (e.type === 'hit' && e.ko);
+export const HOLD = 15, AWAY = 60, SEATS = 8, ROOM = 12, MARK = 30; // รอปุ่มคนช้ากี่ tick   เงียบนานแค่ไหนบอตเล่นแทน   ที่นั่งมากสุด   เทียบลายนิ้วมือทุกกี่ tick   ROOM = คนในห้องรวมคนดู
+// เกิน 4 คน: ทั้งห้องส่งรวมกันไม่เกิน RATE ข้อความต่อวินาที (โควตาฟรีเล่นได้นานเท่าสี่คน)   เก็บโลกสำรองทุก 3 tick แทนทุก tick (ต้องหาร MARK ลงตัว) ย้อนแล้วคัดลอกโลกน้อยลง
+export const RATE = 120, thin = n => n > 4 ? 3 : 1;
+const KEEP = 180, near_ = n => n > 4 ? Math.floor(400 / n) : 100, far_ = n => n > 4 ? Math.floor(520 / n) : 130, ONCE = 0b11110 << 10, sure = e => e.type === 'out' || e.type === 'round' || (e.type === 'hit' && e.ko);
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, spot = w => w.f.map(f => [f.x, f.y, f.z]), isItem = v => typeof v === 'string' && Object.hasOwn(ITEMS, v), isId = v => typeof v === 'string' && /^[\w-]{1,24}$/.test(v);
 
 /* ---------- มุมมอง: ตัวเราต้องเป็นลำดับ 0 เสมอ ที่เหลือเรียงตามที่นั่ง ---------- */
 export const WHO = new Set(['id', 'by', 'markBy', 'winner', 'tg', 'pr']); const SAID = new Set(['id', 'to', 'a', 'b', 'winner']), ROW = new Set(['f', 'wins']);
-export const seatsFrom = (n, me) => { const l = Array.from({ length: n }, (_, i) => i); return me > 0 ? [me, ...l.filter(i => i !== me)] : l; }; // ลำดับบนจอ -> ที่นั่งจริง
+// เกิน 4 คน: แค่สลับเรากับที่นั่ง 0 คนเดียวกันจึงได้รูปทรงกับสีเดียวกันบนทุกเครื่อง (ยกเว้นคนที่นั่ง 0)
+export const seatsFrom = (n, me) => { const l = Array.from({ length: n }, (_, i) => i); if (n > 4 && me > 0) { l[0] = me; l[me] = 0; return l; } return me > 0 ? [me, ...l.filter(i => i !== me)] : l; }; // ลำดับบนจอ -> ที่นั่งจริง
 function turn(v, to, from, key = '', who = WHO) {
   if (typeof v === 'number') return who.has(key) && v >= 0 && v < to.length ? to[v] : v; if (typeof v !== 'object' || v === null) return v;
   if (Array.isArray(v)) return key === 'hits' ? v.map(x => to[x] ?? x) : ROW.has(key) ? from.map(i => turn(v[i], to, from, '', who)) : v.map(x => turn(x, to, from, '', who));
@@ -35,10 +38,10 @@ export class Book {
   // seat = ที่นั่งของเรา  -1 = นั่งดู
   constructor({ card, seat, delay = 2, max = 40 }) {
     const w = open(card), N = card.items.length; Object.assign(this, { card, seat, delay, max, N, loc: [], fin: [], seen: card.items.map(() => []), top: card.items.map(() => 0), stats: { ticks: 0, stalls: 0, stallTicks: 0, back: [], backN: 0 }, stuck: false, chasing: false, front: 0, told: new Map(), out: [], drift: 0 });
-    const t = cloneWorld(w); let n = 0; while (t.phase === 'ready' && n < 900) { step(t, []); n++; } this.base = Math.max(0, n - 1); // ก่อนระฆังดังปุ่มไม่มีผล ปิดบัญชีไว้ล่วงหน้าได้
+    const t = cloneWorld(w); let n = 0; while (t.phase === 'ready' && n < 900) { step(t, []); n++; } this.gap = thin(N); this.base = Math.max(0, n - 1); // ก่อนระฆังดังปุ่มไม่มีผล ปิดบัญชีไว้ล่วงหน้าได้
     for (let k = 1; k <= this.base; k++) this.fin[k] = card.items.map(() => REST); this.fc = this.base; this.reset(w);
   }
-  reset(w = open(this.card)) { Object.assign(this, { w: cloneWorld(w), cur: 0, cf: 0, over: 0, ended: 0, dirty: 0, used: [], evs: [], hashes: {}, log: [], snaps: { 0: w }, off: w.f.map(() => [0, 0, 0]) }); for (let k = 0; k <= this.delay; k++) this.loc[k] ??= REST; }
+  reset(w = open(this.card)) { Object.assign(this, { w: cloneWorld(w), cur: 0, cf: 0, over: 0, ended: 0, dirty: 0, used: [], evs: [], hashes: {}, log: [], outs: [], snaps: { 0: w }, off: w.f.map(() => [0, 0, 0]) }); for (let k = 0; k <= this.delay; k++) this.loc[k] ??= REST; }
   get done() { return this.over > 0 && this.cur >= this.over; }
   guess(s, k) {
     if (k <= this.fc) return this.fin[k][s]; if (s === this.seat) return this.loc[k] ?? REST; const q = this.seen[s]; if (q[k] !== undefined) return q[k];
@@ -55,27 +58,29 @@ export class Book {
   // ตามหลังบัญชีอยู่ไกล (เพิ่งเข้ามาดู หรือเพิ่งเปิดจอ): เดินรวดเดียวตามบัญชี ไม่ต้องเดา ไม่เล่นเอฟเฟกต์
   chase(n) {
     this.chasing = true; for (const l of this.log) l.lost = false;
-    while (n-- > 0 && this.cur < this.fc - 2 && !this.over) { const k = ++this.cur; for (const e of step(this.w, this.fin[k].map(unpack))) if (e.type === 'round') this.shut(k, e); if (k % MARK === 0) this.hashes[k] = hashWorld(this.w); }
+    while (n-- > 0 && this.cur < this.fc - 2 && !this.over) { const k = ++this.cur; for (const e of step(this.w, this.fin[k].map(unpack))) if (e.type === 'round') this.shut(k, e); else if (e.type === 'out') this.outs[e.id] = k; if (k % MARK === 0) this.hashes[k] = hashWorld(this.w); }
     this.cf = this.cur; this.snaps = { [this.cur]: cloneWorld(this.w) }; this.evs = []; this.used = []; this.dirty = 0; for (const o of this.off) o.fill(0); for (let k = this.cur; k <= this.cur + this.delay; k++) this.loc[k] ??= REST; return true;
   }
   shut(k, e) { this.ended = k; this.over = k + TAIL(e.winner); }
   sim(k) {
-    const u = this.used[k] = this.w.f.map((_, s) => this.guess(s, k)), ev = step(this.w, u.map(unpack)).slice(); this.evs[k] = ev; this.snaps[k] = cloneWorld(this.w); for (const e of ev) if (!sure(e)) this.show(e, k);
+    const u = this.used[k] = this.w.f.map((_, s) => this.guess(s, k)), ev = step(this.w, u.map(unpack)).slice(); this.evs[k] = ev; if (k % this.gap === 0) this.snaps[k] = cloneWorld(this.w); else delete this.snaps[k]; for (const e of ev) if (!sure(e)) this.show(e, k);
   }
+  // โลกหลัง tick ที่ k: เริ่มจากตัวสำรองที่ใกล้ที่สุดก่อนหน้า แล้วเดินซ้ำด้วยปุ่มเดิม   ไม่มีแล้ว = null
+  at(k) { let j = k; while (j > 0 && !this.snaps[j] && k - j < this.gap) j--; if (!this.snaps[j]) return null; const w = cloneWorld(this.snaps[j]); while (j < k) step(w, this.used[++j].map(unpack)); return w; }
   // ปุ่มใหม่หรือบัญชีใหม่ไม่ตรงกับที่เดา: ย้อนครั้งเดียวต่อภาพ ไม่ว่าจะมีข้อความเข้ามากี่ก้อน
   flush() {
     const from = this.dirty; this.dirty = 0; if (!from) return; if (this.over && from > this.ended) return this.confirm(); let bad = 0;
     for (let k = Math.max(from, this.cf + 1); k <= this.cur && !bad; k++) for (let s = 0; s < this.N; s++) if (this.guess(s, k) !== this.used[k][s]) { bad = k; break; }
     if (bad) {
       const old = spot(this.w); this.stats.back.push(this.cur - bad + 1); this.stats.backN++; if (this.stats.back.length > 3000) this.stats.back.shift(); for (const l of this.log) if (l.k >= bad) l.lost = true;
-      this.w = cloneWorld(this.snaps[bad - 1]); for (let k = bad; k <= this.cur; k++) this.sim(k); this.ease(old);
+      this.w = this.at(bad - 1); for (let k = bad; k <= this.cur; k++) this.sim(k); this.ease(old);
     }
     this.confirm();
   }
   confirm() {
     for (;;) {
       if (this.cf >= (this.over ? this.cur : Math.min(this.fc, this.cur))) break; const k = ++this.cf; delete this.snaps[k - KEEP]; if (k % MARK === 0) this.hashes[k] = hashWorld(this.snaps[k]);
-      for (const e of this.evs[k] || []) if (sure(e)) { const key = `${e.type} ${e.id} ${e.to} ${e.winner}`; if (!(Math.abs(this.told.get(key) - k) < 60)) this.out.push(e); this.told.set(key, k); if (e.type === 'round') this.shut(k, e); } delete this.evs[k];
+      for (const e of this.evs[k] || []) if (sure(e)) { if (e.type === 'out') this.outs[e.id] = k; const key = `${e.type} ${e.id} ${e.to} ${e.winner}`; if (!(Math.abs(this.told.get(key) - k) < 60)) this.out.push(e); this.told.set(key, k); if (e.type === 'round') this.shut(k, e); } delete this.evs[k];
     }
     if (this.log.length > 60) this.log = this.log.filter(l => l.lost ? l.k > this.cur - 40 : l.k > this.cf);
   }
@@ -89,8 +94,8 @@ export class Book {
   // เจ้าห้องคนใหม่เริ่มบัญชีจาก tick ที่ base ของที่เกินมาใช้ไม่ได้แล้ว
   rewind(base) {
     base = Math.max(base, this.base); if (this.fc <= base) return; this.fin.length = base + 1; this.fc = base; for (const k in this.hashes) if (k > base) delete this.hashes[k];
-    if (this.cf <= base) return this.touch(base + 1); const w = this.snaps[base]; if (!w) { this.out.length = 0; return this.reset(); }
-    this.cf = base; if (this.ended > base) this.over = this.ended = 0; const old = spot(this.w); for (const l of this.log) if (l.k > base) l.lost = true; this.w = cloneWorld(w); for (let k = base + 1; k <= this.cur; k++) this.sim(k); this.ease(old); this.confirm();
+    if (this.cf <= base) return this.touch(base + 1); const w = this.at(base); if (!w) { this.out.length = 0; return this.reset(); }
+    this.cf = base; this.outs = this.outs.map(k => k > base ? 0 : k); if (this.ended > base) this.over = this.ended = 0; const old = spot(this.w); for (const l of this.log) if (l.k > base) l.lost = true; this.w = w; for (let k = base + 1; k <= this.cur; k++) this.sim(k); this.ease(old); this.confirm();
   }
   // true/false = ตรง/ไม่ตรงกับเจ้าห้อง   ไม่ตรง (ไม่ควรเกิด) = เดินใหม่จากใบเริ่มยกครั้งเดียว ยกหน้าเริ่มจากใบใหม่อยู่แล้ว
   check(k, h) { if (k > this.cf || this.hashes[k] === undefined) return undefined; if (this.hashes[k] === h) return true; if (!this.drift++) this.reset(); return false; }
@@ -138,7 +143,7 @@ export class Party {
   obey(p, m, L, echo) {
     if (L.S && typeof L.S === 'object' && L.r !== this.r && int(L.r, 1, 1e6)) {
       const S = L.S, c = S.c ? readCard(S.c) : null; if (!Array.isArray(S.o) || S.o.length > 16 || !S.o.every(isId) || (S.c && !c)) return; if (!c && this.card) { this.lead = ''; return; }
-      this.r = L.r; this.order = [...S.o]; this.size = S.z === 4 ? 4 : 3; this.phase = c ? 'play' : 'lobby'; if (!c) { this.card = this.book = null; } else if (!this.card || c.n !== this.n || !this.book || String(c.seats) !== String(this.card.seats)) this.begin(c);
+      this.r = L.r; this.order = [...S.o]; this.size = int(S.z, 3, SEATS) ? S.z : 3; if (isMap(S.m)) this.map = S.m; this.phase = c ? 'play' : 'lobby'; if (!c) { this.card = this.book = null; } else if (!this.card || c.n !== this.n || !this.book || String(c.seats) !== String(this.card.seats)) this.begin(c);
     }
     const b = this.book; if (L.r !== this.r || !b || p.n !== this.n) return;
     b.front = p.f; if (this.from >= 0) { const old = this.from; this.from = -1; for (const x of Array.isArray(L.b) ? L.b.slice(0, 40) : []) if (Array.isArray(x) && int(x[0], 1, 1e6) && int(x[1], 0, 1e6) && x[0] > old) b.rewind(x[1]); }
@@ -164,19 +169,20 @@ export class Party {
   change() { this.r++; }
   manage() {
     if (!this.host) return; const before = String(this.order), gone = id => id !== this.me && !this.peers.has(id), seated = this.card?.seats || [];
-    this.order = this.order.filter(id => !gone(id) || seated.includes(id)); for (const id of [this.me, ...[...this.peers.keys()].sort()]) if (!this.order.includes(id) && this.order.length < 8) this.order.push(id); if (String(this.order) !== before) this.change();
+    this.order = this.order.filter(id => !gone(id) || seated.includes(id)); for (const id of [this.me, ...[...this.peers.keys()].sort()]) if (!this.order.includes(id) && this.order.length < ROOM) this.order.push(id); if (String(this.order) !== before) this.change();
     if (!this.done) { this.rests = this.now(); this.endAt = 0; return; }
     // จบยก: ครบทุกคนที่อยู่ก็เริ่ม   มีคนพร้อมแล้วแต่คนอื่นเงียบ รอไม่เกินเวลาที่กำหนด
     const now = this.now(), line = matchOver(this.book.w) ? this.people() : this.people().filter(id => seated.includes(id)), here = line.filter(id => this.alive(id)), yes = here.filter(id => this.isReady(id)); if (!yes.length) { this.rests = now; this.endAt = 0; return; } this.endAt = this.rests + this.wait; if (yes.length === here.length || now >= this.endAt) this.next();
   }
   // เจ้าห้องกดเริ่ม
   start() { if (!this.host || this.phase !== 'lobby') return false; this.deal(); return true; }
-  resize(n) { if (this.host && this.phase === 'lobby') { this.size = n === 4 ? 4 : 3; this.change(); } }
+  resize(n) { if (this.host && this.phase === 'lobby') { this.size = int(n, 3, SEATS) ? n : 3; this.change(); } }
+  place(map) { if (this.host && this.phase === 'lobby' && isMap(map) && map !== this.map) { this.map = map; this.change(); } }
   itemOf(id) { return id === this.me ? this.item : this.peers.get(id)?.it || 'glove'; }
   bots(items) { return items.map((it, i) => { if (it) return it; const free = Object.keys(ITEMS).filter(k => !items.includes(k)); return items[i] = free[Math.floor(this.rand() * free.length)]; }); }
   deal() { // ตาใหม่
     const here = this.people().filter(id => this.alive(id)).slice(0, SEATS), n = Math.max(this.size, here.length), seats = Array.from({ length: n }, (_, i) => here[i] || ''), z = seats.map(() => 0);
-    this.write({ n: this.n + 1, round: 1, map: this.map, salt: Math.floor(this.rand() * 2 ** 31), ...(this.drops ? { drops: 1 } : {}), items: this.bots(seats.map(id => id && this.itemOf(id))), wins: z, ult: z, dealt: z, seats });
+    this.write({ n: this.n + 1, round: 1, map: suits(this.map, n), salt: Math.floor(this.rand() * 2 ** 31), ...(this.drops ? { drops: 1 } : {}), items: this.bots(seats.map(id => id && this.itemOf(id))), wins: z, ult: z, dealt: z, seats });
   }
   next() { const w = this.book.w; if (matchOver(w)) return this.deal(); const r = w.winner; this.write({ n: this.n + 1, round: w.round + 1, map: w.map, salt: w.salt, ...(w.drop ? { drops: 1 } : {}), items: this.bots(this.card.seats.map((id, i) => id && this.peers.has(id) || id === this.me ? this.itemOf(id) : i !== r && this.rand() < .35 ? '' : w.f[i].item)), wins: [...w.wins], ult: w.f.map(f => f.ult), dealt: w.f.map(f => f.dealt), seats: [...this.card.seats] }); }
   write(card) { this.phase = 'play'; this.change(); this.begin(card); this.crowd = []; this.got = card.seats.map(id => id ? this.book.base : -1); }
@@ -185,24 +191,26 @@ export class Party {
     const w = this.book.w, was = w.seed; w.seed = this.seed; const q = pack(brawl(w, s, this.crowd[s] ||= newCrowd(), this.level)); this.seed = w.seed; w.seed = was; return q;
   }
   close() {
-    const b = this.book, seats = this.card.seats; if (!this.up || this.hid) return; const sure = b.snaps[b.cf];
+    const b = this.book, seats = this.card.seats; if (!this.up || this.hid) return; // ตกรอบแล้วไม่ต้องรอปุ่ม
     while (b.fc < b.cur + b.delay && !b.over) {
       const k = b.fc + 1, row = []; let hold = false;
       for (let s = 0; s < b.N && !hold; s++) {
-        const id = seats[s], v = s === b.seat ? b.loc[k] ?? REST : b.seen[s][k]; if (sure?.f[s].out) { row.push(REST); this.got[s] = k; continue; } if (v !== undefined) { row.push(v); if (id) this.got[s] = k; continue; }
+        const id = seats[s], v = s === b.seat ? b.loc[k] ?? REST : b.seen[s][k]; if (b.outs[s]) { row.push(REST); this.got[s] = k; continue; } if (v !== undefined) { row.push(v); if (id) this.got[s] = k; continue; }
         const lost = !id || k - (this.got[s] ?? -999) > AWAY || !this.peers.has(id); if (lost) row.push(this.mind(s)); else if (b.cur - k >= HOLD) row.push(b.guess(s, k)); else hold = true;
       }
       if (hold) break; b.add(row);
     }
-    this.away = seats.map((id, s) => s).filter(s => seats[s] && s !== b.seat && !sure?.f[s].out && (b.fc - (this.got[s] ?? -999) > AWAY || !this.peers.has(seats[s])));
+    this.away = seats.map((id, s) => s).filter(s => seats[s] && s !== b.seat && !b.outs[s] && (b.fc - (this.got[s] ?? -999) > AWAY || !this.peers.has(seats[s])));
   }
 
   /* ---------- เรียกจากลูปเกม ---------- */
   pick(item) { if (isItem(item)) this.item = item; }
   ready(item) { this.pick(item); if (this.done && !this.waiting) { this.ready_ = this.n + 1; if (this.host) this.manage(); } }
   hide(v) { this.hid = v; }
+  // เว้นอย่างน้อยกี่ ms ระหว่างข้อความ   0 = ส่งทุกครั้งที่ตัวส่งยอม (30 ครั้งต่อวินาที)   นับเฉพาะคนจริงที่นั่งอยู่ บอตไม่ส่งอะไร   คนดูแค่บอกว่ายังอยู่และตามถึงไหน
+  get gap() { if (!this.book) return 0; const n = this.card.seats.filter(Boolean).length; return this.seat < 0 && !this.host ? 250 : n > 4 ? n * 1000 / RATE : 0; }
   // เน็ตไกลมากต้องเดินนำเจ้าห้องนิดหน่อย ปุ่มจึงไปถึงก่อนปิดบัญชี
-  get goal() { return Math.max(0, Math.min(14, this.rtt * .03 + 8 - this.delay - HOLD)); }
+  get goal() { return Math.max(0, Math.min(14, this.rtt * .03 + 8 + Math.max(0, this.gap * .06 - 2) - this.delay - HOLD)); }
   get pace() { const b = this.book; if (this.host || !this.playing || this.fresh || b.chasing) return 1; const early = b.w.phase === 'ready', a = this.ahead - this.goal; return Math.abs(a) < .5 ? 1 : a < -12 ? 1.5 : a < -3 ? 1.2 : 1 - Math.max(-(early ? .3 : .05), Math.min(early ? .3 : .05, a * (early ? .08 : .015))); }
   tick(read) {
     const b = this.book; if (!b) return false; const was = b.done, ok = b.tick(read, this.host && !this.hid ? k => this.card.seats.forEach((id, s) => { if (!id) b.take(s, k, [this.mind(s)]); }) : null); if (this.host) this.close();
@@ -217,12 +225,12 @@ export class Party {
     for (const p of this.peers.values()) { p.sent.set(q, t); p.sent.delete(q - 300); } const echo = p => [p.q, Math.min(9999, Math.round(t - p.heard)), Math.max(-9999, Math.min(9999, p.raw))];
     if (b) { m.f = b.cur; m.a = b.fc; if (b.seat >= 0) m.i = [b.fc + 1, toText(b.mine().slice(0, 120))]; }
     if (!this.host) { const p = this.peers.get(this.lead); if (p) m.e = echo(p); return m; }
-    const L = m.L = { r: this.r, e: {} }; for (const [id, p] of this.peers) L.e[id] = echo(p); if ([...this.peers.values()].some(p => p.r !== this.r || p.ep !== this.ep)) L.S = { o: this.order, z: this.size, c: this.card }; if (this.endAt) L.t = Math.max(0, Math.round(this.endAt - t));
+    const L = m.L = { r: this.r, e: {} }; for (const [id, p] of this.peers) L.e[id] = echo(p); if ([...this.peers.values()].some(p => p.r !== this.r || p.ep !== this.ep)) L.S = { o: this.order, z: this.size, m: this.map, c: this.card }; if (this.endAt) L.t = Math.max(0, Math.round(this.endAt - t));
     if (!b) return m; if (this.bases.length) L.b = this.bases.slice(-30); if (this.away.length) L.a = this.away;
-    const at = [...this.peers.values()].filter(p => t - p.heard < 5000).map(p => { const a = p.n !== this.n ? b.base : p.ep === this.ep ? p.a : Math.min(p.a, ...this.bases.filter(x => x[0] > p.ep).map(x => x[1])); return Math.max(b.base, a); }), near = at.filter(a => a >= b.fc - NEAR), far = at.filter(a => a < b.fc - NEAR);
-    if (near.length && Math.min(...near) < b.fc) { const k = Math.min(...near) + 1; L.g = [k, b.rows(k, b.fc)]; } if (far.length) { const k = Math.min(...far) + 1; L.w = [k, b.rows(k, k + FAR)]; }
-    const x = { k: b.fc + 1 }; let some = false; this.card.seats.forEach((id, s) => { if (!id && b.top[s] > b.fc) { x[s] = toText(b.seen[s].slice(b.fc + 1, b.top[s] + 1).slice(0, 60).map(v => v ?? REST)); some = true; } }); if (some) L.x = x;
-    const h = b.cf - b.cf % MARK; if (b.hashes[h] !== undefined) L.h = [h, b.hashes[h]]; return m;
+    const at = [...this.peers.values()].filter(p => t - p.heard < 5000).map(p => { const a = p.n !== this.n ? b.base : p.ep === this.ep ? p.a : Math.min(p.a, ...this.bases.filter(x => x[0] > p.ep).map(x => x[1])); return Math.max(b.base, a); }), edge = b.fc - near_(b.N), near = at.filter(a => a >= edge), far = at.filter(a => a < edge);
+    if (near.length && Math.min(...near) < b.fc) { const k = Math.min(...near) + 1; L.g = [k, b.rows(k, b.fc)]; } if (far.length) { const k = Math.min(...far) + 1; L.w = [k, b.rows(k, k + far_(b.N))]; }
+    const x = { k: b.fc + 1 }; let some = false; this.card.seats.forEach((id, s) => { if (!id && b.top[s] > b.fc) { x[s] = toText(b.seen[s].slice(b.fc + 1, b.top[s] + 1).slice(0, b.N > 4 ? 30 : 60).map(v => v ?? REST)); some = true; } }); if (some) L.x = x;
+    const h = b.cf - b.cf % MARK; if (b.hashes[h] !== undefined) L.h = [h, b.hashes[h]]; if (L.w && JSON.stringify(m).length > 3600) delete L.w; return m; // เกินที่ตัวส่งต่อรับ: คนที่ตามอยู่ไกลรอรอบหน้า
   }
   stats() { const s = this.book?.stats, l = s ? [...s.back].sort((x, y) => x - y) : []; return { rtt: Math.round(this.rtt), ep: this.ep, avg: l.length ? l.reduce((x, y) => x + y, 0) / l.length : 0, p95: l[Math.floor(l.length * .95)] || 0, stalls: s?.stalls || 0, stallTicks: s?.stallTicks || 0, drift: this.book?.drift || 0, lag: this.book ? this.book.cur - this.book.fc : 0, ahead: +this.ahead.toFixed(1) }; }
 }

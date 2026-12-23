@@ -73,6 +73,10 @@ test('ตกบนพื้นที่หายไปแล้ว = ลงก�
 test('ของของแต่ละชิ้นจัดการลูกที่ปามาได้เอง: ร่มปัดระฆังกลับไปครอบคนปา', () => {
   const w = mk(['glove', 'umb']); w.drop.on = [thing('bell', 'held', { by: 0 })]; at(w.f[0], -2, 0, 1.57); at(w.f[1], 1.6, 0, -1.57); const ev = run(w, 90, i => [{ atk: i === 0 }, { guard: i > 18 && i < 24, atk: i === 23 }]); assert.ok(has(ev, 'reflect').length, 'ปัดได้'); assert.ok(has(ev, 'dropcover').some(e => e.to === 0));
 });
+test('บอตสู้ก่อนเก็บ: เขายืนอยู่ใกล้ไม่หันไปหาของ เขาล้มหรืออยู่ไกลค่อยไป', () => {
+  const walks = (gap, st) => { let n = 0; for (let seed = 1; seed <= 20; seed++) { const w = mk(['umb', 'glove']); w.seed = seed * 77; w.drop.on = [thing('bun', 'lie', { x: 0, z: 4, t: 60 })]; at(w.f[0], 0, 0); at(w.f[1], 0, -gap); const b = newBrain(); let q; for (let t = 0; t < 24; t++) { w.f[1].st = st; q = think(w, 0, b, 'hard'); } if (q.z > .5) n++; } return n; };
+  assert.ok(walks(3, 'idle') <= 3, 'ใกล้'); assert.ok(walks(7, 'idle') >= 10, 'ไกล'); assert.ok(walks(3, 'down') >= 10, 'ล้มอยู่');
+});
 test('บอตทุกชิ้นสู้กับของตกได้ครบทุกแบบ ไม่พัง และสถานะถูกรูปทุก tick (2 และ 4 คน)', () => {
   const seen = new Set(); for (let g = 0; g < K.length; g++) for (const n of [2, 4]) { if (n === 4 && g % 3) continue; const it = Array.from({ length: n }, (_, i) => K[(g + i * 4) % K.length]), w = createWorld({ items: it, seed: g + 1, salt: g * 7 + 1, drops: true }), B = it.map(() => n > 2 ? newCrowd() : newBrain());
     for (let t = 0; t < 2600 && w.phase !== 'over'; t++) { step(w, w.f.map((f, i) => n > 2 ? brawl(w, i, B[i], 'hard') : think(w, i, B[i], 'mid'))); for (const e of w.events) if (e.type.startsWith('drop')) seen.add(e.type); for (const f of w.f) assert.ok(Number.isFinite(f.x + f.y + f.z), it.join()); if (t % 7 === 0) assert.ok(fitsDrop(JSON.parse(JSON.stringify(w.drop)), n), JSON.stringify(w.drop)); } }
