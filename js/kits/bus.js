@@ -192,6 +192,11 @@ const BUS = {
       const k = me.k; void w; if (me.move === 'bus_s' && me.t < 13 && k.v > 8) q.skillHeld = b.turn > 0; if (me.move === 'bus_h') { q.skillHeld = me.t < b.turn && !(d < 1.7 && s.st === 'atk'); const e = Math.hypot(s.x, s.z) || 1; q.x = s.x / e; q.z = s.z / e; }
       if (me.move === 'bus_o' && k.h.by >= 0 && k.h.t > 3) { const x = s.x - me.x, z = s.z - me.z, f = x * Math.sin(me.face) + z * Math.cos(me.face), side = Math.abs(x * Math.cos(me.face) - z * Math.sin(me.face)); if (f > .3 && f < 3 && side < 1.3 || k.h.t > 7 && R() < .5) q.atk = true; }
     },
+    // ลอยอยู่: รถกำลังมาก็ชูมือโหน   ไม่มีรถก็ขึ้นคันเล็กข้ามไปหา ใกล้แล้วทุ่มเสา
+    air({ me, q, b, d, nx, nz, r, w, R, go }) {
+      const k = me.k, ride = k.s && b.strap === k.x && rolling(k); if (r > w.R - 1.4) go(-me.x / r, -me.z / r); else go(ride ? 0 : nx, ride ? 0 : nz);
+      if (me.t > 6) { if (ride) q.skill = true; else if (d < 1.7) q.atk = R() < .25; else if (d < 3.6) q[R() < .4 ? 'skill' : 'atk'] = R() < .08; } return true;
+    },
     busy({ w, me, q, L, R }) { if (me.st === 'hurt' && w.f.some(f => f.item === 'bus' && !f.out && f.k?.hits?.includes(me.id)) && R() < L.block * .6) q.jump = true; },
     fear(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = o.k; if (!k.s || k.e) return false; const [mq, ms] = where(k, me.x, me.z), p = front(k), key = k.x + k.z + k.big; if (b.stop !== key) { b.stop = key; b.brave = R() < L.block + (k.big ? .2 : .35); b.spin = R() < L.block * .35; b.lazy = R() * 16; }
