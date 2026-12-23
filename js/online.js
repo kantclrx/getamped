@@ -1,7 +1,7 @@
 // คุมการสู้กับเพื่อน: หน้าเลือกห้อง รอเพื่อน เริ่มยก และบอกเมื่อเน็ตหรือเพื่อนหายไป
 // ฝั่งภาพ (main.js) เห็นแค่โลกที่ตัวเราเป็นลำดับ 0 กับรายการเหตุการณ์ เหมือนตอนสู้บอต
 import { ITEMS } from './sim.js';
-import { Duel } from './net.js';
+import { Duel } from './net.js'; import { skinFor } from './kits/forms.js';
 import { getRoom, inClaude, Table, Lobby, ROOMS } from './room.js'; import { newName } from './webroom.js';
 const $ = id => document.getElementById(id), HOW = 'เลือกห้องเดียวกันทั้งสองเครื่อง แล้วเกมจะเริ่มเอง';
 // เว็บของเราเอง: ห้องคือลิงก์ ใครมีลิงก์ก็เข้าได้ ชื่อห้องอยู่หลัง # จึงไม่ถูกส่งไปกับคำขอหน้าเว็บ
@@ -22,6 +22,8 @@ export class Online {
   }
   // เลขตัวละครของเพื่อนมาจากเครื่องเขา ตรวจก่อนใช้ ถ้าซ้ำกับเราให้เห็นเป็นตัวถัดไป
   look(n, mine) { const v = this.table?.seen?.lk, k = Number.isInteger(v) && v >= 0 && v < n ? v : 0; return k === mine ? (k + 1) % n : k; }
+  // ร่างของของแต่ละชิ้นที่เพื่อนแต่งไว้ (ภาพกับเสียงเท่านั้น ไม่เข้ากติกาและไม่เข้าลายนิ้วมือของโลก)  ส่งทั้งชุด จะได้ไม่บอกว่าเลือกชิ้นไหน
+  forms() { const v = this.table?.seen?.fm; return Object.fromEntries(Object.keys(ITEMS).map(k => [k, skinFor(k, v && typeof v === 'object' && Object.hasOwn(v, k) ? v[k] : '')])); }
   get on() { return !!this.duel?.rb; }
   // ปิดหน้าไปไม่ต้องหยุดตาม: ตัวจับเวลานี้ทำงานแม้ไม่ได้วาดภาพ
   async show(tapped = true, name = '') {
@@ -52,9 +54,9 @@ export class Online {
   close() { if (!this.open || this.stay) return; this.leaveRoom(); this.open = false; this.lobby?.close(); this.lobby = null; clearInterval(this.timer); this.timer = 0; $('rooms').hidden = true; if (this.api?.links) mark(''); }
   // เพื่อนเดิมไปแล้ว รอคนใหม่ในห้องเดิม
   again() { this.duel = null; this.ended = this.broken = false; $('lost').hidden = $('ping').hidden = true; this.stay = true; this.hooks.home(); this.stay = false; $('rooms').hidden = false; if (this.table.state === 'gone') this.table.renew(); else { const n = this.room; this.leaveRoom(); this.join(n); } this.paint(); }
-  pair(me) { const d = this.duel = new Duel({ me }); d.onstart = () => this.start(); if (this.tapped || !this.api.links) d.ready(this.hooks.item()); this.table.set({ lk: this.hooks.look() }); this.send(); this.paint(); }
+  pair(me) { const d = this.duel = new Duel({ me }); d.onstart = () => this.start(); if (this.tapped || !this.api.links) d.ready(this.hooks.item()); this.table.set({ lk: this.hooks.look(), fm: this.hooks.form() }); this.send(); this.paint(); }
   start() { this.ended = false; this.said = ''; this.last = [{}, {}]; this.put = {}; $('rooms').hidden = $('lost').hidden = true; $('ping').hidden = false; this.hooks.start(this.duel.view()); }
-  ready(item) { this.duel.ready(item); this.send(); }
+  ready(item) { this.table?.set({ fm: this.hooks.form() }); this.duel.ready(item); this.send(); }
   send() { this.sentAt = performance.now(); this.table?.set({ m: this.duel.message() }); }
   // ข้อมูลเพี้ยนจากอีกฝั่งต้องไม่ทำให้หน้าเว็บเราพัง
   guard(f) { try { return f(); } catch (e) { console.warn('net', e); this.broken = true; return undefined; } }

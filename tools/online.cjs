@@ -1,7 +1,7 @@
 // สองเบราว์เซอร์จริงสู้กันผ่านตัวส่งต่อจริง มีเน็ตหน่วงจำลองคั่นกลาง (ท่อเรียงลำดับแบบ TCP ค้างได้ ขาดได้)
 //   node tools/online.cjs [หน่วงขาเดียวระหว่างผู้เล่น ms] [ค้างครั้งละ ms] [เหตุการณ์]      ต้องหา playwright และ ws เจอ (NODE_PATH)
 //   RELAY=8787 ใช้ตัวส่งต่อที่เปิดไว้แล้วที่พอร์ตนั้น (เช่น wrangler dev) ไม่ใส่ = เปิด server/node.mjs เอง
-//   เหตุการณ์: cut ตัดสายกลางยก  dead สายตายเงียบ  third คนที่สาม  restart ตัวส่งต่อรีสตาร์ต  reload เพื่อนโหลดหน้าใหม่  old คนละรุ่น  junk ข้อความขยะ  shot ถ่ายภาพ
+//   เหตุการณ์: cut ตัดสายกลางยก  dead สายตายเงียบ  third คนที่สาม  restart ตัวส่งต่อรีสตาร์ต  reload เพื่อนโหลดหน้าใหม่  old คนละรุ่น  junk ข้อความขยะ  shot ถ่ายภาพ  form ร่างของไอเทมสองฝั่ง
 const { chromium } = require('playwright'), net = require('net'), path = require('path'), fs = require('fs'); const lag = +process.argv[2] || 0, stall = +process.argv[3] || 0, what = process.argv[4] || '', out = path.join(__dirname, '../out/');
 const wait = ms => new Promise(f => setTimeout(f, ms)), say = (...a) => console.log(`[${lag}ms ค้าง${stall} ${what || 'ปกติ'}]`, ...a);
 function wire(to, half) { // หน้าเว็บวิ่งเต็มความเร็ว หน่วงเฉพาะสายที่เป็น WebSocket
@@ -11,11 +11,11 @@ function wire(to, half) { // หน้าเว็บวิ่งเต็มค
     pass(a, b, 0); pass(b, a, 1); for (const s of [a, b]) { s.on('error', end); s.on('close', () => setTimeout(end, ws ? half : 0)); }
   }).listen(0); W.port = () => W.srv.address().port; W.cut = () => { for (const l of W.links) if (l.ws) { l.a.destroy(); l.b.destroy(); } }; W.kill = () => { for (const l of W.links) if (l.ws) l.dead = true; }; return W;
 }
-let dump = async () => '';
+let dump = async () => [];
 (async () => {
   let port = +process.env.RELAY || 0, R = null; const { serve } = port ? {} : await import('../server/node.mjs'); if (!port) { R = await serve(); port = R.port; }
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), err = [], W = [wire(() => port, lag / 2), wire(() => port, lag / 2), wire(() => port, lag / 2)];
-  const page = async i => { const c = await b.newContext({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.on('pageerror', e => err.push(i + ' ' + e.stack.slice(0, 300))); await p.route(/googleapis|gstatic/, r => r.abort()); return p; };
+  const page = async i => { const c = await b.newContext({ viewport: { width: 800, height: 360 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); if (what === 'form') await c.addInitScript(i => { if (!localStorage.getItem('punch-lab')) localStorage.setItem('punch-lab', JSON.stringify({ all: true, item: 'flip', form: i ? {} : { flip: 'flip_sky' } })); }, i); p.on('pageerror', e => err.push(i + ' ' + e.stack.slice(0, 300))); await p.route(/googleapis|gstatic/, r => r.abort()); return p; };
   // บอตกดปุ่มแทนคน  เดินเกมด้วยตัวจับเวลา ไม่วาดภาพ (เครื่องทดสอบไม่มีการ์ดจอ) ส่วนอื่นเป็นโค้ดจริงทั้งหมด
   const bot = p => p.evaluate(async () => {
     const { think, newBrain } = await import('/js/bot.js'), { hashWorld } = await import('/js/net.js'), P = punchLab, br = newBrain(); let seed = 5 + Math.random() * 1e6 | 0, last = performance.now(), n = 0; window.ends = []; window.press = []; window.freeze = [];
@@ -34,6 +34,9 @@ let dump = async () => '';
   await until(B, () => punchLab.net.table.state === 'play'); await wait(300); say('เพื่อน:', await says(B)); await shot(B, 'web-friend'); say('คนชวน:', await says(A)); await B.tap('#r-go'); await until(A, () => punchLab.net.on); await until(B, () => punchLab.net.on); await Promise.all([bot(A), bot(B)]);
   const alive = async (tag, ms = 12000) => { const k = await A.evaluate(() => [punchLab.net.duel.n, punchLab.net.duel.rb.cur]), t = Date.now(); await A.waitForFunction(k => punchLab.net.duel.n > k[0] || punchLab.net.duel.done || punchLab.net.duel.rb.cur > k[1] + 30, k, { timeout: ms, polling: 50 }); say(tag, 'เล่นต่อได้ใน', Date.now() - t, 'ms'); };
   let stalls = 0, on = true; if (stall) (async () => { while (on) { await wait(2000 + Math.random() * 3000); W[stalls++ % 2].hold = performance.now() + stall; } })();
+  // form: แต่ละฝั่งเห็นร่างของทั้งคู่ถูกที่ และเปลี่ยนร่างระหว่างยกแล้วอีกฝั่งเห็นยกหน้า
+  const skins = p => p.evaluate(async () => { const { skinOf } = await import('/js/kits/forms.js'); return punchLab.w.f.map(f => skinOf(f.item, f.id)).join(' '); }), expect = async (tag, a, b) => { const g = [await skins(A), await skins(B)]; say(tag, g.join(' | ')); if (g[0] !== a || g[1] !== b) throw Error('เห็นร่างผิด ควรเป็น ' + a + ' | ' + b); };
+  if (what === 'form') { await expect('ร่างที่เห็น:', 'flip_sky flip', 'flip flip_sky'); await B.evaluate(() => { punchLab.opt.form.flip = 'flip_sky'; }); await A.evaluate(() => { delete punchLab.opt.form.flip; }); for (const p of [A, B]) await until(p, () => punchLab.net.duel.n > 1 && punchLab.net.duel.playing, 240000); await wait(500); await expect('ยกสอง สลับกัน:', 'flip flip_sky', 'flip_sky flip'); }
   await wait(4000); if (what === 'shot') { await A.evaluate(() => punchLab.frame()); await shot(A, 'web-fight'); }
   if (what === 'cut') for (const i of [0, 1, 0]) { W[i].cut(); await wait(100); await alive('ตัดสาย ' + i); await wait(1500); }
   if (what === 'dead') { W[1].kill(); await wait(3500); say('ระหว่างสายตาย:', await says(A)); await alive('สายตายเงียบ', 20000); }

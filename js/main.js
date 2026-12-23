@@ -435,8 +435,8 @@ function names(on) { const n = on ? 'เพื่อน' : 'บอต', lag = do
 function offline() { net.close(); names(false); input.lag = opt.lag; } // เปิดโลกใหม่ที่ไม่ใช่ของออนไลน์ = ออกจากห้อง
 const lock = v => { for (const r of $('again').querySelectorAll('input')) r.disabled = v || !have(r.value); $('b-go').disabled = v; };
 const net = new Online({
-  item: () => opt.item, look: () => opt.look, full, home,
-  start(v) { mode = 'net'; drill = null; reset({}, v); names(true); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
+  item: () => opt.item, look: () => opt.look, form: () => wear(), full, home,
+  start(v) { mode = 'net'; drill = null; reset({}, v); forms[1] = net.forms(); dress(); names(true); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
   resume() { $('between').hidden = true; paused = false; input.on = true; },
   end() {
     const over = matchOver(w), r = w.winner; input.on = false; paused = true; $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; }

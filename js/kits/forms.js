@@ -7,7 +7,7 @@ export const FORMS = Object.fromEntries([flipSky].map(v => [v.id, v]));
 export const SKINS = { ...VIEWS, ...FORMS };
 export const formsOf = item => Object.values(FORMS).filter(v => v.of === item);
 // ค่าที่มาจากเครื่องหรือจากเพื่อน ใช้ไม่ได้ก็กลับเป็นร่างเดิม
-export const skinFor = (item, form) => Object.hasOwn(FORMS, form ?? '') && FORMS[form].of === item ? form : item;
+export const skinFor = (item, form) => typeof form === 'string' && Object.hasOwn(FORMS, form) && FORMS[form].of === item ? form : item;
 
 // ตอนนี้แต่ละที่นั่งถืออะไร ร่างไหน (main.js บอกทุกครั้งที่แต่งตัวใหม่)
 let cast = [];
