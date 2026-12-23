@@ -3,7 +3,7 @@ import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; im
 const BERRY = '#a8124f', MINT = '#8affc8', MILK = '#effff4', HORN = '#f6e3bd', COCOA = '#6b3a2c', INK = '#2a1220', TAU = 6.283;
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const first = (w, i) => !w.f.slice(0, i).some(o => o.item === 'ring'); // แหวนสองวงในสนาม ให้วงแรกวาดไฟที่พุ่งทั้งหมด
-const BUTT = [0, 0], SNEEZE = [0, 0]; // หัวไฟกำลังโขก (นับถอยหลัง) / จามตอนชนะ
+const BUTT = [0, 0, 0, 0], SNEEZE = [0, 0, 0, 0]; // หัวไฟกำลังโขก (นับถอยหลัง) / จามตอนชนะ
 
 /* ---------- หัวไฟแพะ: ใช้ทั้งบนแหวน ไฟที่พุ่งออกไป และตอนตกลงจากฟ้า   หน้าหันไปทาง +z ---------- */
 // เขาม้วน: ท่อก้นหอยเรียวลงถึงปลาย   side = ซ้ายหรือขวา

@@ -1,8 +1,8 @@
 // ภาพของโซ่ล่ามคู่: ป้ากุญแจหัวดัดลอน รูกุญแจคือปาก โซ่ฟ้าสลับช็อกโกแลต หย่อนแล้วห้อยพื้น ตึงแล้วสั่น
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SHINE, HANG, LEN, hanging } from './hook.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SHINE, HANG, LEN, hanging } from './hook.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const SKY = '#86ccff', DEEP = '#4b93dc', CHOC = '#63351f', DARK = '#3c1e12', CORAL = '#ff6a5e', PEARL = '#fff6ea', INK = '#1d1512', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), mix = (a, b, u) => a + (b - a) * u;
-const NO = { toArray() {} }, ACT = [null, null], FACE = [{ talk: 0, mad: 0 }, { talk: 0, mad: 0 }]; let VV = null;
+const NO = { toArray() {} }, ACT = [], FACE = [0, 1, 2, 3].map(() => ({ talk: 0, mad: 0 })), mate = (w, f) => w.f.length > 2 ? f.k && (f.k.on === 1 || f.k.sp || f.k.big === 2) && w.f[f.k.by] || nearest(w, f) : w.f.find(q => q !== f); let VV = null;
 
 /* ---------- ท่าทาง ---------- */
 const base = { h: [0, .72, 0], hr: [0, 0, 0], c: [0, 0, 0], n: [0, 0, 0], R: [-.36, 1.02, .30], L: [.34, 1.06, .32], r: [-.24, .09, -.12], l: [.23, .09, .18], rp: 0, lp: 0, rs: 1, ls: 1 };
@@ -21,7 +21,7 @@ const poses = {
   guard: { h: [0, .58, -.10], hr: [.05, -.1, 0], c: [.15, 0, 0], n: [.1, .1, 0], R: [-.26, 1.38, .46], L: [.26, 1.10, .50], r: [-.28, .09, -.24], l: [.25, .09, .26] },
   stride(out, s, c, run) { if (run) out.set([-.50, 1.28, -.16 + s * .10, .36, 1.02 + s * .16, .04 + s * .42], 12); else out.set([-.38, 1.12, .22 + s * .08, .32, .98, .14 - s * .2], 12); },
   adjust(out, f, t, time) {
-    const k = f.k, o = VV?.w.f.find(q => q !== f && !q.out);
+    const k = f.k, p = VV && mate(VV.w, f), o = p && !p.out ? p : null;
     if (k.d > 0 && ['idle', 'walk', 'run'].includes(f.st)) { mixTo(out, F.hop, 1); const j = Math.abs(Math.sin(f.st === 'idle' ? time * 4 : f.gait * 1.4)); out[1] += j * .10; out[19] += j * .16; out[22] += j * .16; return; } // โดนงับขา กระโดดเหยงๆ
     if (f.st === 'idle') { if (k.on === 1 && o && Math.hypot(o.x - f.x, o.z - f.z) > k.len - .2) mixTo(out, F.taut, 1); else if (k.on === 0 && t % 360 > 200 && t % 360 < 310) { const v = t % 360 - 200; mixTo(out, F.pet, ease(clamp(Math.min(v, 110 - v) / 12, 0, 1))); out[16] += Math.sin(time * 9) * .035; } } // ลูบหัวป้า
     if (f.st === 'win') { mixTo(out, F.bow, ease(clamp(t / 10, 0, 1))); out[13] += Math.sin(time * 8) * .05; out[1] += Math.abs(Math.sin(time * 8)) * .05; }
@@ -155,8 +155,8 @@ export default {
   slam(V, e) { clang(V.snd, .45); ring(V, e.x, .05, e.z, 2.6, .4); V.fx.dust(e.x, e.z, 10, 5, .28); links(V, e.x, .3, e.z, 6); },
   hit(V, e) { clang(V.snd, .14 + (e.lv || 1) * .10); if (e.move === 'hook_uf' || e.move === 'hook_wf') V.shake(.4); },
   move(V, f, a, t, id) { const p1 = whirl(id, t, f), p0 = t > 1 && whirl(id, t - 1, f); if (p1 && p0) { const s = Math.sin(f.face), c = Math.cos(f.face), C = paint(V), v = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); if (v > .16) for (const u of [0, .5]) { const q = [0, 1, 2].map(j => mix(p0[j], p1[j], u)), w = .13 + v * .10; V.fx.add({ k: 'hook_bead', p: vec(V, f.x + s * q[2] + c * q[0], f.y + q[1], f.z + c * q[2] - s * q[0]), w, h: w, w1: .02, h1: .02, life: .20, ca: (t + (u ? 1 : 0)) % 2 ? C.s : C.c, cb: NO, z: 2, pull: -.3 }); } }
-    const x = Math.sin(f.face), z = Math.cos(f.face); if (id === 'hook_l' && t > 25 && t < 58 && t % 2 === 0) { V.fx.dust(f.x - x * .3, f.z - z * .3, 1, 2, .18, f.face + Math.PI); const o = V.w.f.find(q => q !== f); if (o) V.fx.dust(o.x, o.z, 2, 2, .2); } if (id === 'hook_z' && t > 17 && t < 30) V.fx.dust(f.x, f.z, 1, 2, .18, f.face + Math.PI); },
-  tick(V, f, a) { VV = V; ACT[0] = V.acts[0]; ACT[1] = V.acts[1]; const F0 = FACE[f.id]; F0.talk = Math.max(0, F0.talk - .025); F0.mad = Math.max(0, F0.mad - .03); void a; },
+    const x = Math.sin(f.face), z = Math.cos(f.face); if (id === 'hook_l' && t > 25 && t < 58 && t % 2 === 0) { V.fx.dust(f.x - x * .3, f.z - z * .3, 1, 2, .18, f.face + Math.PI); const o = mate(V.w, f); if (o) V.fx.dust(o.x, o.z, 2, 2, .2); } if (id === 'hook_z' && t > 17 && t < 30) V.fx.dust(f.x, f.z, 1, 2, .18, f.face + Math.PI); },
+  tick(V, f, a) { VV = V; V.acts.forEach((a, i) => { ACT[i] = a; }); const F0 = FACE[f.id]; F0.talk = Math.max(0, F0.talk - .025); F0.mad = Math.max(0, F0.mad - .03); void a; },
   pips: f => f.k?.on === 1 ? Math.ceil(clamp(f.k.t / 540, 0, 1) * 3) : 0,
 
   /* ---------- โซ่ ป้า และห่วงรัดเอว ---------- */
@@ -184,7 +184,7 @@ export default {
     const run = (p, q, sag, buzz, time) => { const len = p.distanceTo(q) + sag * sag * 1.6, c = clamp(Math.round(len / .262), 1, N - n); for (let j = 0; j < c && n < N; j++, n++) { pt(p, q, sag, j / c, X, buzz, time); pt(p, q, sag, (j + 1) / c, Y, buzz, time); S.subVectors(Y, X); const l = S.length() || .01; Q.setFromUnitVectors(Z, S.divideScalar(l)); X.add(Y).multiplyScalar(.5); M4.compose(X, Q, S.set(1, 1, clamp(l / .262, .7, 1.5))); for (const m of rope) m.setMatrixAt(n, M4); } };
     const put = (p, size, yaw, roll, face, bob) => { Q.setFromEuler(E.set(bob || 0, yaw, roll, 'YXZ')); M4.compose(p, Q, S.setScalar(size)); body(M4); (face.shut ? shut : open)(M4); const t = face.talk; M4.compose(X.set(0, -.072 * size * t * .8, 0).applyQuaternion(Q).add(p), Q, S.set(size * (1 - t * .15), size * (1 + t * 1.1), size)); lips(M4); };
     return { hide, update(f, seen, { time, w }) {
-      hide(); n = 0; if (f.out) return; const k = f.k, a = ACT[f.id] || null, me = seen[f.id] || f, o = w.f.find(q => q !== f), ao = o && ACT[o.id], os = o && (seen[o.id] || o), f0 = FACE[f.id], atk = f.st === 'atk', id = atk ? f.move : '', t = f.t; if (!a) return; a.inField = 3;
+      hide(); n = 0; if (f.out) return; const k = f.k, a = ACT[f.id] || null, me = seen[f.id] || f, o = mate(w, f), ao = o && ACT[o.id], os = o && (seen[o.id] || o), f0 = FACE[f.id], atk = f.st === 'atk', id = atk ? f.move : '', t = f.t; if (!a) return; a.inField = 3;
       const cy = Math.atan2(cam.position.x - me.x, cam.position.z - me.z), talk = f0.talk > 0 ? Math.abs(Math.sin(time * 22)) * f0.talk : 0; solid.u.uHot.value = 0; chain.u.uHot.value = 0;
       A.set(0, -.07, 0).applyMatrix4(a.m[5]); let size = .80, sag = .25, buzz = 0, roll = Math.sin(time * 3) * .10, face = { talk, shut: 0 }, yaw = cy;
       if (atk && id === 'hook_u' && k.big) { // ป้าใหญ่

@@ -92,7 +92,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
 }
 
 export function think(w, id, b, level) {
-  const me = w.f[id], o = nearest(w, me), q = { ...NONE }; if (!o || me.out) return q;
+  const me = w.f[id], o = w.f[b.eye] || nearest(w, me), q = { ...NONE }; if (!o || me.out) return q;
   if (level === 'still') return q;
   // ยิงอยู่แล้วโดนสวน: จำไว้ พักหนึ่งจะยิงเฉพาะตอนไกลพอหรือเขาเสียจังหวะ
   if (me.st === 'atk' && me.move === 'cs') b.fired = w.tick; else if (b.fired > w.tick - 4 && ['hurt', 'air'].includes(me.st)) { b.fired = 0; b.wary = w.tick + 420; }

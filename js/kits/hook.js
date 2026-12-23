@@ -11,12 +11,15 @@ export const hanging = f => f.st === 'fall' && f.y < -1.2;
 const grip = o => o.guardT === 0 && STAND.includes(o.st) ? 5 : o.st === 'air' ? 4 : o.y > .1 ? .5 : o.st === 'atk' ? 1.4 : ['down', 'rise'].includes(o.st) ? 1.2 : 1;
 
 const ev = (S, w, type, f, o, more) => S.emit(w, 'hook.' + type, { id: f.id, x: f.x, z: f.z, ...(o ? { to: o.id, x2: o.x, z2: o.z } : {}), ...more });
+// คนที่อยู่อีกปลายโซ่   สู้กันสองคนก็คือคู่ต่อสู้เสมอ   มีเกินสองคนต้องจำว่าใคร (k.by) ไม่ใช่คนที่ใกล้ที่สุด
+const held = k => k.on === 1 || !!k.sp || k.big === 2;
+function mate(S, w, f) { if (!S.many(w) || !held(f.k)) return S.nearest(w, f); const o = w.f[f.k.by]; return o && !o.out ? o : null; }
 function stagger(S, o, n, react = 'gut') { S.set(o, 'hurt'); o.stun = n; o.react = react; o.vx = o.vz = 0; o.landed = false; }
 function free(k) { k.on = 0; k.t = 0; k.sh = 0; k.sp = null; k.pn = 0; k.hg = 0; k.rf = 0; k.len = LEN; }
 // ล่ามติด   ถ้าอีกฝ่ายก็ถือโซ่และเพิ่งล่ามเราใน tick เดียวกัน โซ่พันกันหลุดทั้งคู่
 function latch(S, w, f, o) {
   const k = f.k, e = o.item === 'hook' ? o.k : null; if (e?.on === 1) { const tie = e.age === w.tick; free(e); ev(S, w, 'tangle', o, f); if (tie) { free(k); return false; } }
-  free(k); k.on = 1; k.t = LINK; k.age = w.tick; k.jk = 20; k.sl = 0; k.d = 0; ev(S, w, 'latch', f, o); return true;
+  free(k); if (S.many(w)) { k.by = o.id; k.gb = o.guardT === 0 ? 1 : 0; } k.on = 1; k.t = LINK; k.age = w.tick; k.jk = 20; k.sl = 0; k.d = 0; ev(S, w, 'latch', f, o); return true;
 }
 // กดกันตรงจังหวะ: กุญแจหลุด แล้วงับขาเจ้าของเอง
 function cut(S, w, f, o, who) { const k = f.k; free(k); if (who !== f) { k.d = SELF; if (f.y < .1 && !LOW.includes(f.st)) stagger(S, f, 18); } ev(S, w, 'cut', f, who); who.inv = S.Math.max(who.inv, 8); if (STAND.includes(who.st)) S.set(who, 'idle'); }
@@ -83,7 +86,7 @@ const HOOK_KIT = {
   pick(S, w, f, id) { const k = f.k; if ((id === 'hook_s' || id === 'hook_v') && k.q) return id === 'hook_s' ? 'hook_r' : 'hook_j'; if (id === 'hook_z' && k.wt) return 'hook_r'; },
   hold: (S, w, f, m) => m.id === 'hook_s' ? !f.k.on : f.k.on === 1,
   act(S, w, f, q, m, u) {
-    const k = f.k, M = S.Math, id = f.move, t = f.t, o = S.nearest(w, f), still = () => { u.drag(.75); u.move(); u.clampEdge(); }, end = () => { if (t >= m.len) S.set(f, 'idle'); return true; }, aim = () => { if (o) f.face = S.dirTo(f, o); };
+    const k = f.k, M = S.Math, id = f.move, t = f.t, o = mate(S, w, f), still = () => { u.drag(.75); u.move(); u.clampEdge(); }, end = () => { if (t >= m.len) S.set(f, 'idle'); return true; }, aim = () => { if (o) f.face = S.dirTo(f, o); };
     if (id === 'hook_s' || id === 'hook_h') { // ปาออกไปตรงๆ พลาดแล้วกัดพื้น
       still(); if (id === 'hook_h' && t < 20) aim();
       if (t === m.from && !k.on) { k.q = { x: f.x + M.sin(f.face) * .6, z: f.z + M.cos(f.face) * .6, dx: M.sin(f.face), dz: M.cos(f.face), m: k.dz > 0 ? 1 : 0, t: 0, far: (id === 'hook_h' ? 27 : 23) - (k.dz > 0 ? 15 : 0), v: id === 'hook_h' ? 19 : 16 }; ev(S, w, 'throw', f); if (k.dz > 0) ev(S, w, 'dizzy', f); k.dz = DIZZY; } return end();
@@ -144,10 +147,11 @@ const HOOK_KIT = {
   // เตะกุญแจที่กัดพื้น เจ้าของโดนโซ่ดึงเซ
   touch(S, w, o, f, m, arc) { const k = o.k; if (k.on !== 2 || k.wt || !arc(k.x, k.z, .35) || f.hits.includes(9)) return; f.hits.push(9); free(k); if (STAND.includes(o.st)) { stagger(S, o, 20); const a = S.Math.atan2(k.x - o.x, k.z - o.z); o.vx = S.Math.sin(a) * 6; o.vz = S.Math.cos(a) * 6; } ev(S, w, 'kick', { id: o.id, x: k.x, z: k.z }, f); },
   tick(S, w, f) {
-    const k = f.k, M = S.Math, o = S.nearest(w, f), pf = f.guardT === 0 && !k.ga, po = !!o && o.guardT === 0 && !k.gb; k.ga = f.guardT === 0 ? 1 : 0; k.gb = o && o.guardT === 0 ? 1 : 0;
+    const k = f.k, M = S.Math, o = mate(S, w, f), pf = f.guardT === 0 && !k.ga, po = !!o && o.guardT === 0 && !k.gb; k.ga = f.guardT === 0 ? 1 : 0; k.gb = o && o.guardT === 0 ? 1 : 0;
     if (k.dz > 0) k.dz--; if (k.sh > 0) k.sh--; if (k.jk > 0) k.jk--; if (k.cg > 0) k.cg--;
     if (k.d > 0) { k.d--; if (k.d === 0) ev(S, w, 'loose', f); if (f.st === 'run' || f.st === 'walk') { f.vx *= .84; f.vz *= .84; } } // กุญแจงับขาตัวเอง กระโดดเหยงๆ
-    if (k.q) fly(S, w, f, o);
+    if (k.q) fly(S, w, f, S.many(w) ? S.foes(w, f).find(e => !S.safe(e) && e.y < 1.3 && S.hyp(e.x - k.q.x, e.z - k.q.z) < .72) : o); // กุญแจงับคนแรกที่ขวางทาง
+    if (k.big === 2 && !(f.st === 'atk' && f.move === 'hook_u')) k.big = 0; // โดนขัดตอนป้าอุ้มอยู่ ปล่อยมือทันที
     if (k.on === 2) return bitten(S, w, f);
     if (k.on !== 1) return; if (!o || o.st === 'spawn' || f.st === 'spawn' || o.st === 'win' || f.st === 'win') return free(k);
     if (k.sp) return spin(S, w, f, o, po);
@@ -171,6 +175,7 @@ const HOOK_KIT = {
     }
     tie(S, w, f, o, k.len);
   },
+  holds: f => f.k.sp || f.k.big === 2 ? f.k.by : -1, // กำลังหิ้วใครลอยอยู่
   drill(f) { if (f.k) { free(f.k); f.k.d = 0; f.k.q = null; } },
   bot: {
     rush: .3,
@@ -264,8 +269,8 @@ function ult(S, w, f, q, m, u, o) {
   if (t === 1) { k.big = 0; if (k.on === 2) free(k); } if (t < m.from) { u.drag(.75); u.move(); u.clampEdge(); if (t < 24 && o) f.face = S.dirTo(f, o); return true; }
   if (t === m.from) { k.big = 1; k.x = f.x + M.sin(f.face) * .8; k.z = f.z + M.cos(f.face) * .8; ev(S, w, 'aunt', f); }
   if (k.big === 1) { // พุ่งออกไป 6.5 เมตร
-    u.drag(.7); u.move(); u.clampEdge(); k.x += M.sin(f.face) * .29; k.z += M.cos(f.face) * .29;
-    if (o && !S.safe(o) && o.y < 1.7 && S.hyp(o.x - k.x, o.z - k.z) < 1.15) { const h = S.touchHit(w, f, o, S.MOVES.hook_ub, k.x, k.z, M.sin(f.face), M.cos(f.face)); if (h === 'hit' && o.hp > 0) { k.big = 2; k.ut = 0; k.on = 0; k.sp = null; k.px = f.x; k.pz = f.z; k.ox = o.x; k.oz = o.z; [k.x, k.z] = S.inside(w, (f.x + o.x) / 2, (f.z + o.z) / 2, 1.6); k.ua = S.dirTo(f, o); ev(S, w, 'grabbed', f, o); return true; } if (h) { k.big = 3; k.ut = 0; } }
+    u.drag(.7); u.move(); u.clampEdge(); k.x += M.sin(f.face) * .29; k.z += M.cos(f.face) * .29; if (S.many(w)) o = S.foes(w, f).find(e => !S.safe(e) && e.y < 1.7 && S.hyp(e.x - k.x, e.z - k.z) < 1.15);
+    if (o && !S.safe(o) && o.y < 1.7 && S.hyp(o.x - k.x, o.z - k.z) < 1.15) { const h = S.touchHit(w, f, o, S.MOVES.hook_ub, k.x, k.z, M.sin(f.face), M.cos(f.face)); if (h === 'hit' && o.hp > 0) { if (S.many(w)) k.by = o.id; k.big = 2; k.ut = 0; k.on = 0; k.sp = null; k.px = f.x; k.pz = f.z; k.ox = o.x; k.oz = o.z; [k.x, k.z] = S.inside(w, (f.x + o.x) / 2, (f.z + o.z) / 2, 1.6); k.ua = S.dirTo(f, o); ev(S, w, 'grabbed', f, o); return true; } if (h) { k.big = 3; k.ut = 0; } }
     if (t >= m.from + 22) { k.big = 3; k.ut = 0; } if (k.big === 3) ev(S, w, 'boomerang', { id: f.id, x: k.x, z: k.z }); return true;
   }
   if (k.big === 3) { k.ut++; u.drag(.7); u.move(); const n = 24 - k.ut; if (n > 0) { k.x += (f.x - k.x) / n; k.z += (f.z - k.z) / n; return true; } k.big = 0; stagger(S, f, 46, 'gut'); ev(S, w, 'squash', f); return true; }
