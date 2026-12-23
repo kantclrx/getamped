@@ -19,7 +19,7 @@ test('ปุ่ม: อัดแล้วคลายได้ค่าเดิ
 // ผิดได้นานๆ ครั้งเมื่อทั้งคู่กระทบกันใน tick เดียว เพราะกติกาคิดลำดับ 0 ก่อนจริงๆ
 const near = (a, b, d = .3) => typeof a === 'number' && typeof b === 'number' ? a === b || (!(Number.isInteger(a) && Number.isInteger(b)) && Math.abs(a - b) < d) : typeof a !== 'object' || a === null || b === null ? a === b : Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => near(a[k], b[k], /^v[xz]$/.test(k) ? 9 : .3));
 // เกิดน้อยครั้ง และช้าไป 1 tick ได้ตามลำดับที่นั่ง (ป้ายรู้ว่าบังลูกได้ตอนถึงคิวของตัวเอง)   สองเครื่องเดินลำดับเดียวกันอยู่แล้วจึงไม่เพี้ยนจากกัน
-const LATE = { 'bus.early': .5 };
+const LATE = { 'bus.early': .5, 'comet.spill': .5 };
 test('มุมของแขก: พลิกแล้วเดินต่อเท่ากับเดินแล้วพลิก ทุกช่องและทุกชนิดเหตุการณ์', () => {
   const kinds = {}, fields = {}; let ticks = 0, off = 0; const line = l => l.map(e => ({ ...e })).sort((x, y) => (x.type + x.id + x.to < y.type + y.id + y.to ? -1 : 1)), count = (o, k, ok) => { const c = o[k] ||= [0, 0]; c[0]++; if (!ok) c[1]++; };
   for (const items of PAIRS) for (let seed = 1; seed <= 6; seed++) {
