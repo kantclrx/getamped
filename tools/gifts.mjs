@@ -1,0 +1,19 @@
+// ของที่วางอยู่ตั้งแต่เริ่มยก: มีคนเก็บไวไหม คนเก็บก่อนชนะเกินไปไหม หนีอย่างเดียวชนะไหม ยกยาวแค่ไหน
+// node tools/gifts.mjs <ฉาก> <คน> [ยก] [ระดับ] [old = ทุกยกมีของวางไว้  fall = มีแต่ของตก  none = ไม่มีของ  flee = คนที่ 0 หนีอย่างเดียว  shy = คนที่ 0 ไม่สนของ] [เริ่มยกที่]
+import { createWorld, step, ITEMS, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { eyes } from '../js/maps.js'; import { OLD, THINGS } from '../js/drops.js';
+const [map = 'wide', N = 2, G = 40, LV = 'mid', mode = 'old', G0 = 0] = process.argv.slice(2), n = +N, K = Object.keys(ITEMS), len = [], hit1 = [], got = [], miles = []; let rounds = 0, picks = 0, soon = 0, win = 0, zero = 0, draw = 0, stuck = 0, max = 0, falls = 0, out0 = [], drops = 0; const by = {};
+// หนีอย่างเดียว: ออกห่างคนใกล้สุด ถึงขอบแล้ววิ่งเลียบ
+const run = w => { const f = w.f[0]; if (f.out) return NONE; let x = 0, z = 0; for (const o of w.f) if (o !== f && !o.out) { const dx = f.x - o.x, dz = f.z - o.z, l = Math.hypot(dx, dz) || .1; x += dx / l / l; z += dz / l / l; } const l = Math.hypot(x, z) || 1; x /= l; z /= l; const e = w.R - eyes.rad(w, f.x, f.z); if (e < 2.6) { const [a, b] = eyes.home(w, f.x, f.z), s = x * b - z * a > 0 ? 1 : -1, k = Math.max(0, (2.6 - e) / 1.6); x += a * k * 1.4 + b * s; z += b * k * 1.4 - a * s; const m = Math.hypot(x, z) || 1; x /= m; z /= m; } return { ...NONE, x, z, run: true, jump: f.st === 'ledge' || f.st === 'hurt' }; };
+for (let g = +G0; g < +G0 + +G; g++) {
+  let s = (g + 1) * 7919 % 2147483647, w = null; const pool = [...K], items = Array.from({ length: n }, () => pool.splice((s = s * 48271 % 2147483647) % pool.length, 1)[0]);
+  for (let salt = g * 101 + 1; !w || mode !== 'fall' && mode !== 'none' && !w.drop.on.length; salt++) { w = createWorld({ items, seed: g * 31 + 7, map, salt, drops: mode !== 'none' }); if (mode === 'fall') { w.drop.on = []; break; } if (mode === 'none') break; }
+  const B = items.map(n > 2 ? newCrowd : newBrain), bot = n > 2 ? brawl : (w, i, b, l) => think(w, i, b, l); let first = -1, h = 0, t = 0;
+  for (; t < 9000 && w.phase !== 'over'; t++) {
+    const shy = mode === 'shy' && w.drop ? w.drop.on : null, q = w.f.map((f, i) => { if (mode === 'flee' && !i) return run(w); if (shy && !i) w.drop.on = w.drop.on.filter(o => o.by === 0 || o.st === 'fly'); const r = bot(w, i, B[i], LV); if (shy && !i) w.drop.on = shy; return r; }), ev = step(w, q); max = Math.max(max, w.drop?.on.filter(o => o.st === 'lie' || o.st === 'warn').length || 0);
+    for (const e of ev) { if (e.type === 'dropget') { drops++; if (e.n >= OLD - 100 && first < 0) { first = e.id; got.push(w.time / 60); by[e.what] ||= [0, 0]; by[e.what][0]++; if (w.time < 600) soon++; } } if (e.type === 'hit' && e.id !== e.to && !h) { h = 1; hit1.push(w.time / 60); } if (e.type === 'out') { if (e.how === 'fall') falls++; if (!e.id) out0.push(w.time / 60); } }
+  }
+  rounds++; if (w.phase !== 'over') stuck++; len.push(w.time / 60); if (w.winner < 0) draw++; if (w.winner === 0) zero++; if (first >= 0) { picks++; if (w.winner === first) { win++; } }
+}
+const q = (a, k) => ([...a].sort((x, y) => x - y)[Math.floor(a.length * k)] ?? 0).toFixed(1), P = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+console.log(JSON.stringify({ map, n, LV, mode, rounds, soon, picks, win, zero, draw, stuck, max, drops, falls, len: len.map(x => +x.toFixed(1)), hit1: hit1.map(x => +x.toFixed(2)), got: got.map(x => +x.toFixed(1)) }));
+console.error(`${map} ${n} คน ${LV} ${mode} ${rounds} ยก | เก็บใน 10 วิ ${P(soon, rounds)} (กลาง ${q(got, .5)}) | คนเก็บก่อนชนะ ${P(win, picks)} จากส่วนเท่ากัน ${P(1, n)} | คนที่ 0 ชนะ ${P(zero, rounds)} | ยกกลาง ${q(len, .5)} (10% ${q(len, .1)} 90% ${q(len, .9)}) | โดนครั้งแรกกลาง ${q(hit1, .5)} 90% ${q(hit1, .9)} | เก็บของต่อยก ${(drops / rounds).toFixed(1)} บนพื้นมากสุด ${max} | ตกฉาก ${falls} เสมอ ${draw} ค้าง ${stuck}`);
