@@ -13,10 +13,10 @@ export const newBrain = () => ({ log: [], plan: '', until: 0, strafe: 1, held: 0
 
 // จำท่าที่คู่ต่อสู้ออกและห่างกันกี่ tick   ออกท่าเดิม (หรือสลับสองท่าเดิม) ซ้ำจนครบ จึงเดาครั้งถัดไปได้
 // ใช้แต่สิ่งที่เห็นช้าแล้ว (s) กับนาฬิกาในหัว ไม่แอบดูของจริง
-function watch(w, b, s, L) {
+function watch(w, b, s, L, o) {
   const h = b.hab ||= { mv: [], seq: -1, at: 0, old: 0, keep: 0, gap: 0, rep: 0, key: 0, use: false, par: false, dk: -1, dx: 0, dz: 0, gx: 0, gz: 0 };
   if (s.st === 'atk' && s.seq !== h.seq) {
-    h.seq = s.seq; const m = MOVES[s.move]; if (m.sub && !(h.mv.length > 1 && h.mv.at(-2) === s.move)) return h; // ท่าต่อชุดไม่นับ
+    h.seq = s.seq; const m = MOVES[s.move], S = slotsOf(o); h.slow = [S.atk, S.dash, S.jatk, S.gatk].includes(s.move) || m.sub && m.from < 12 ? 0 : (h.slow || 0) + 1; if (m.sub && !(h.mv.length > 1 && h.mv.at(-2) === s.move)) return h; // ท่าต่อชุดไม่นับ
     const at = w.tick - L.see - s.t, up = h.mv.length && MOVES[h.mv.at(-1)].hold === s.move && at - h.at < 24; if (up) { h.mv.pop(); h.at = h.old; } const last = h.mv.at(-1), two = h.mv.at(-2); const g = at - h.at; if (g < 130) h.gap = g; h.old = h.at; h.at = at; if (up && last === s.move) h.rep = h.keep; h.keep = h.rep;
     h.rep = s.move === last || s.move === two ? h.rep + 1 : Math.max(0, h.rep - 2); h.mv.push(s.move); h.mash = !!m.chain; if (h.mv.length > 3) h.mv.shift();
   }
@@ -28,7 +28,7 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go, ux, uz, hx, hz }) {
   if (!n || h.rep < (MOVES[h.mv[n - 1]].chain ? 3 : 2) || b.held > 0 || (o.cut && Math.hypot(me.x - o.cut.x, me.z - o.cut.z) < 1.9)) return false; // มีป้ายหลอกอยู่ใกล้ อย่าเพิ่งตี
   // T = ท่านั้นเดินมากี่ tick แล้ว   ใกล้ครบรอบก็นับถอยหลังรอท่าถัดไป (ติดลบ)
   let T = w.tick - h.at, id = h.mv[n - 1]; const lost = T > h.gap + 24, next = !lost && T > h.gap - 16; if (lost && w.tick - h.at > MOVES[id].len + 6 && s.st === 'atk') return false; if (next) { T -= h.gap; id = h.mv[n - 1] === h.mv[n - 2] || n < 2 ? id : h.mv[n - 2]; }
-  const key = h.at + (next ? 1 : 0) + (lost ? 2 + Math.floor(w.tick / 50) : 0), m = MOVES[id]; if (h.key !== key) { h.key = key; h.use = R() < Math.min(.97, L.block + .5, L.block * .8 + .15 * h.rep) * L.learn; h.par = R() < Math.min(.35, L.parry + .1); } if (!h.use || me.st === 'guard') return false;
+  const key = h.at + (next ? 1 : 0) + (lost ? 2 + Math.floor(w.tick / 50) : 0), m = MOVES[id]; if (h.key !== key) { h.key = key; h.use = R() < Math.min(.97, L.block + .5, L.block * .8 + .15 * h.rep) * L.learn; h.par = R() < Math.min(.35, L.parry + .1) + (L.learn === 1 && m.reach && h.rep > 3 ? Math.min(.4, (h.rep - 3) * .15) : 0); } if (!h.use || me.st === 'guard') return false;
   const my = MOVES[slotsOf(me).atk], safeR = r > w.R - 2.2, side = ux * nz - uz * nx > 0 ? -1 : 1; // หลบไปทางกลางสนาม
   const dodge = run => { const v = Math.hypot(me.vx, me.vz); if (m.drop && me.st === 'run' && v > 1 && r < w.R - 2) { go(me.vx / v, me.vz / v, true); return true; } // วิ่งหนีของหล่นอยู่แล้ว อย่าหันกลับ
     if (h.dk !== h.at) { h.dk = h.at; const a = KITS[o.item]?.bot?.from?.(o, id); let ax = nx, az = nz, sd = side; // อันตรายไม่ได้มาจากตัวเขาเสมอไป (ว่าว)
@@ -92,6 +92,16 @@ function habit({ w, me, o, q, b, L, s, d, r, nx, nz, R, go, ux, uz, hx, hz }) {
   return false;
 }
 
+// เขาใช้แต่ปุ่มสกิล ท่าง้างช้าทั้งนั้น: ยืนติดกันก็ตีไวแทรกก่อนเลย ไม่ต้องรอเดาว่าท่าไหน
+function poke({ w, me, o, q, b, L, s, d, nx, nz, R, go }) {
+  if (L.learn < 1 || !(b.hab?.slow > 2) || b.held > 0 || me.guardT < 9 || !['idle', 'walk', 'atk', 'lower', 'stun'].includes(s.st)) return false;
+  const my = MOVES[slotsOf(me).atk]; if (d > my.reach + .55 || my.from > 12) return false;
+  const h = b.hab, next = h.at + h.gap + (MOVES[h.mv.at(-1)]?.from || 0) - w.tick; if (h.rep > 1 && next > 0 && next <= my.from + 2) return false; // ท่าเดิมกำลังจะมาถึงก่อนหมัดเรา แทรกไม่ทัน
+  if (b.nudge !== s.seq) { b.nudge = s.seq; b.eager = R() < L.block * .8 + .3; } if (!b.eager) return false;
+  if (s.st === 'atk') { const m = MOVES[s.move], left = (m.from || 0) - s.t - L.see; if (m.parry || m.air || m.ult || left < my.from && left > (m.from || 0) - (m.to || 0) - 4) return false; }
+  q.atk = true; go(nx, nz); return true;
+}
+
 // รู้แล้วว่าเขารัวชุดตี: อย่าง้างของช้าใส่หน้า ตั้งการ์ดรอ แล้วค่อยสวน   บอตง่ายไม่มีข้อนี้
 function cool(w, id, b, level, q) {
   const h = b.hab, me = w.f[id], L = LEVELS[level]; if (!L || L.learn < 1 || !h?.mash || h.rep < 3 || !(q.ult || q.skill) || q.guard && !q.ult || busy(me) || me.st === 'jump') return q;
@@ -144,7 +154,15 @@ function settle(w, me, b, level, q) {
   const o = w.f[b.eye] || nearest(w, me), s = b.log[Math.max(0, b.log.length - 1 - (LEVELS[level] || LEVELS.mid).see)]; if (!o || Math.hypot(o.x - me.x, o.z - me.z) <= 2.4 || s?.st === 'atk' && MOVES[s.move].reach) return q;
   q.atk = q.skill = false; return q;
 }
-export const think = (w, id, b, level) => tread(w, w.f[id], settle(w, w.f[id], b, level, choose(w, id, b, level)));
+// ลานกลม: กำลังวิ่งจะเลยขอบเองให้เลี้ยวกลับ และอยู่กลางอากาศอย่ากดท่าที่พาตัวเองออกนอกลาน   บอตง่ายยังพลาดได้เหมือนเดิม
+function brink(w, me, level, q) {
+  if (!me || me.out || !isRound(w) || !(LEVELS[level]?.learn === 1)) return q;
+  if (me.st === 'jump') { KITS[me.item]?.bot?.mend?.({ w, me, q }); return q; } if (!['idle', 'walk', 'run'].includes(me.st) || q.jump) return q;
+  const r = eyes.rad(w, me.x, me.z), [hx, hz] = inland(w, me.x, me.z), x = -hx, z = -hz, out = q.x * x + q.z * z, v = me.vx * x + me.vz * z; if (out <= 0 || r + Math.max(0, v) * .2 < w.R - .45) return q;
+  q.x -= x * (out + .5); q.z -= z * (out + .5); const l = Math.hypot(q.x, q.z) || 1; q.x /= l; q.z /= l; return q;
+}
+
+export const think = (w, id, b, level) => tread(w, w.f[id], brink(w, w.f[id], level, settle(w, w.f[id], b, level, choose(w, id, b, level))));
 function choose(w, id, b, level) {
   const q = cool(w, id, b, level, plan(w, id, b, level)), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
   const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || .01; if (l < 2 && l < Math.hypot(o.x - me.x, o.z - me.z) && smart(b, k, L, () => rng(w), w)) { q.atk = q.skill = false; q.x = -x / l * .6 - z / l * .5; q.z = -z / l * .6 + x / l * .5; } return q;
@@ -157,7 +175,7 @@ function plan(w, id, b, level) {
   if (o.st === 'atk' && o.move === 'bq2' && ['hurt', 'air'].includes(me.st)) b.careful = w.tick + 420; // เพิ่งโดนสวนหนัก: ใช้ท่าหนักน้อยลงพักหนึ่ง
   b.log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (b.log.length > 30) b.log.shift();
   const lv = LEVELS[level] || LEVELS.mid, slow = (KITS[me.item]?.bot?.slow || SLOW[me.item])?.[level], L = slow ? { ...lv, see: lv.see + slow } : lv, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
-  if (s && (L.learn === 1 || !busy(me))) watch(w, b, s, L); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
+  if (s && (L.learn === 1 || !busy(me))) watch(w, b, s, L, o); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
   const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || .01, r = eyes.rad(w, me.x, me.z), R = () => rng(w), nx = dx / d, nz = dz / d, [hx, hz] = inland(w, me.x, me.z), [ux, uz] = isRound(w) ? [me.x, me.z] : [-hx, -hz]; // r = ห่างกลาง (เทียบกับ w.R)  h = ทางกลับเข้าพื้น  u = ทางออก
   const go = (x, z, run) => { q.x = x; q.z = z; q.run = !!run; };
 
@@ -177,11 +195,13 @@ function plan(w, id, b, level) {
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3 && !['down', 'rise'].includes(s.st)) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go }); return q; }
   if (me.st === 'jump' && KITS[me.item]?.bot?.air?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
+  if (me.st === 'jump' && L.learn === 1 && d < 1.7 && s.y > .3 && me.t > 1 && me.t <= 12 && R() < L.rate * 3) { q.atk = true; return q; } // ลอยอยู่ด้วยกันใกล้ๆ: ชิงตีก่อน
   if (me.st === 'jump') { if (me.t > 12) q[R() < .5 ? 'atk' : 'skill'] = R() < .12; go(nx, nz); return q; }
   if (me.st === 'hurt') for (const by of w.f) KITS[by.item]?.bot?.caught?.({ me, by, q, L, R }); // โดนของใครพาไปอยู่ ดิ้นออกได้ไหม
   if (busy(me)) { KITS[me.item]?.bot?.busy?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go }); return q; }
   // กดท่าเดิมซ้ำๆ เป็นจังหวะเดิม: จับทางได้เหมือนคน
   if (habit({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
+  if (poke({ w, me, o, q, b, L, s, d, nx, nz, R, go })) return q;
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
   const kit = { S: { HZ: 60, MOVES }, w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go, mad, rush: b.careful > w.tick ? .08 : KITS[me.item]?.bot?.rush }; if (mapOf(w).bot?.(kit)) return q; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 
