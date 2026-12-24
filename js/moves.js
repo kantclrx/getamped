@@ -30,7 +30,7 @@ export const MOVES = {
   gu: { ...S, name: 'ประตูมิติ', lv: 3, shape: 'round', from: 26, to: 28, next: 99, len: 48, dmg: 9, reach: 2.1, push: 8, up: 5, react: 'launch', ult: 'gate' },
 
   // ร่มพายุ: สายคุมพื้นที่
-  u1: { ...L, name: 'ฟาดร่ม', from: 9, to: 12, next: 18, len: 34, dmg: 6, reach: 1.95, side: 1.1, step: 2.8, push: 4, stun: 28, react: 'headR', chain: 'u2' },
+  u1: { ...L, name: 'ฟาดร่ม', from: 9, to: 12, next: 18, len: 34, dmg: 4, reach: 1.75, side: 1.1, step: 2.8, push: 4, stun: 28, react: 'headR', chain: 'u2' },
   u2: { ...L, name: 'ฟาดร่ม', sub: 1, from: 9, to: 12, next: 19, len: 36, dmg: 5, reach: 1.9, side: 1.1, step: 3, push: 4, stun: 31, react: 'headL', chain: 'u3' },
   u3: { ...L, name: 'ฟาดเสยร่ม', sub: 1, from: 12, to: 15, next: 99, len: 44, dmg: 7, lv: 2, reach: 1.95, side: 1, step: 3.4, push: 5, up: 8, react: 'launch' },
   us: { ...S, name: 'กางร่มเป่า', from: 27, to: 31, next: 99, len: 54, dmg: 9, shape: 'cone', reach: 3.9, ang: .75, push: 11.5, up: 2.6, react: 'blast', wind: 1 },
