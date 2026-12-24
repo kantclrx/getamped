@@ -25,7 +25,7 @@ export const STYLE = {
   kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', raw: 1 }, // สายฟ้าแตกแขนง
   clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, raw: 1 }, // เฟืองน้ำเงินกับเข็มทอง
   seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, raw: 1 }, // รอยตราสี่เหลี่ยมแดง
-  ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, raw: 1 }, // วงไฟลิ้นเลื่อย
+  ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e' }, // วงไฟลิ้นเลื่อย
   flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, raw: 1 }, // พื้นรองเท้าตบ
   hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, raw: 1 }, // ตราแสงส้มใจเขียว
   hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', raw: 1 }, // ห่วงโซ่สองข้อกระชาก

@@ -1,6 +1,6 @@
 // ภาพของแหวนเพลิงดื้อ: ไฟแพะหน้าบึ้งสีมิ้นต์ขอบเบอร์รี เขาม้วนสีครีม รอยกีบ และเสียงแบ๊ะ
 import { eyes } from '../maps.js';
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { loud, slide, UP, DOWN, SLAM, LOCK, FARS, WIDE } from './ring.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { loud, slide, UP, DOWN, SLAM, LOCK, FARS, WIDE } from './ring.js'; import { MOVES } from '../moves.js';
 const BERRY = '#a8124f', MINT = '#8affc8', MILK = '#effff4', HORN = '#f6e3bd', COCOA = '#6b3a2c', INK = '#2a1220', TAU = 6.283;
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const first = (w, i) => !w.f.slice(0, i).some(o => o.item === 'ring'); // แหวนสองวงในสนาม ให้วงแรกวาดไฟที่พุ่งทั้งหมด
@@ -109,7 +109,7 @@ const hoof = (V, x, z, a, s = .2, life = 1.2) => { const c = paint(V); V.fx.add(
 const wave = (V, x, y, z, S, life, o = {}) => { const c = paint(V); V.fx.add({ k: 'ring_wave', p: vec(V, x, y, z), mode: 'ground', w: S * .25, h: S * .25, w1: S, h1: S, life, rot: rnd(0, 6), s: rnd(0, 1), ca: c.m, cb: c.b, z: 1, ...o }); };
 
 export default {
-  id: 'ring', colors: [MINT, BERRY, HORN], dark: '#7a1040', portrait: .9, poses, particles, reach: .34, trail: { width: .13, kind: 1 },
+  id: 'ring', colors: [MINT, BERRY, HORN], dark: '#7a1040', portrait: .9, poses, particles, reach: .34, trail: { width: NEW ? .055 : .13, kind: 1 },
   gear(b, { T }) {
     // แหวนเขาแพะวงโตสวมทับหมัด เป็นปล้องสลับสี ไม่ครบวง ปลายเชิดออก
     const ball = new T.SphereGeometry(1, 10, 8); for (let i = 0; i < 13; i++) { const a = -2.75 + i * .46, th = .064 - Math.abs(i - 6) * .0025; b.add(ball, i % 2 ? COCOA : HORN, { bone: 15, at: [Math.sin(a) * .155, .045 + (i === 0 || i === 12 ? .03 : 0), Math.cos(a) * .155], scale: [th, th * 1.15, th], rot: [0, a, 0] }); }
@@ -153,7 +153,7 @@ export default {
       foomp(s, 3); baa(s, .4, 230, 16, .06); if (s.ready()) { s.tone(110, 30, .6, 1.1, {}); s.noise(1200, 90, .5, 1, { q: .4, wet: .4 }); } clop(s, .6); clop(s, .6, .09);
       V.hitAt.set(e.x, .6, e.z); V.lines(.55, 2.6); V.flash([[-1, 60], [1, 45]]); V.shake(1); if (!e.id) V.buzz([30, 30, 40]); for (const [S, l, t] of [[SLAM * 1.15, .5, 0], [SLAM * .8, .42, -.05], [SLAM * 1.5, .6, -.10]]) wave(V, e.x, .06, e.z, S, l, { t });
       V.fx.add({ k: 'ring_horns', p: vec(V, e.x, .045, e.z), mode: 'ground', w: 1.2, h: 1.2, w1: 2.3, h1: 2.3, life: 1.5, ca: c.h, cb: c.b, z: .6, s: 3 }); V.fx.add({ k: 'ring_horns', p: vec(V, e.x, 1.75, e.z), w: 1, h: 1, w1: 2.5, h1: 2.5, life: .55, ca: c.h, cb: c.b, z: 0, pull: -1.2, s: 1 });
-      for (let i = 0; i < 16 * V.fx.q; i++) { const a = i / 16 * TAU + rnd(-.1, .1), r = SLAM * rnd(.78, 1); lick(V, e.x + Math.sin(a) * r, .28, e.z + Math.cos(a) * r, rnd(.34, .60), { v: vec(V, Math.sin(a) * 2.4, rnd(1, 2.4), Math.cos(a) * 2.4), life: rnd(.35, .6) }); } V.fx.dust(e.x, e.z, 14, 8, .4); V.fx.crack(e.x, e.z, 2.2);
+      for (let i = 0; i < 16 * V.fx.q; i++) { const a = (V.fx.style ? i * 7 % 16 : i) / 16 * TAU + rnd(-.1, .1), r = SLAM * rnd(.78, 1); lick(V, e.x + Math.sin(a) * r, .28, e.z + Math.cos(a) * r, rnd(.34, .60), { v: vec(V, Math.sin(a) * 2.4, rnd(1, 2.4), Math.cos(a) * 2.4), life: rnd(.35, .6) }); } V.fx.dust(e.x, e.z, 14, 8, .4); V.fx.crack(e.x, e.z, 2.2);
     },
   },
   swing(V, e, m) {
@@ -183,7 +183,7 @@ export default {
   },
   slam(V, e) { // ทิ้งตัวขวิด: วงไฟกับรอยเขาบนพื้น แทนลมหมุนของแกน
     const s = V.snd, c = paint(V); foomp(s, 2); clop(s, .5); clop(s, .4, .07); wave(V, e.x, .05, e.z, 1.9, .36); wave(V, e.x, .06, e.z, 1.2, .28, { t: -.04 }); V.fx.add({ k: 'ring_horns', p: vec(V, e.x, .045, e.z), mode: 'ground', w: .5, h: .5, w1: 1.15, h1: 1.15, life: .8, ca: c.h, cb: c.b, z: .6, s: 2 });
-    for (let i = 0; i < 9 * V.fx.q; i++) { const a = i / 9 * TAU + rnd(-.15, .15); lick(V, e.x + Math.sin(a) * 1.0, .2, e.z + Math.cos(a) * 1.0, rnd(.26, .42), { v: vec(V, Math.sin(a) * 2.4, rnd(.8, 1.8), Math.cos(a) * 2.4) }); } for (const x of [-.22, .22]) hoof(V, e.x + x, e.z, 0, .24, 1.6);
+    for (let i = 0; i < 9 * V.fx.q; i++) { const a = (V.fx.style ? i * 3 + (i / 3 | 0) : i) / 9 * TAU + rnd(-.15, .15); lick(V, e.x + Math.sin(a) * 1.0, .2, e.z + Math.cos(a) * 1.0, rnd(.26, .42), { v: vec(V, Math.sin(a) * 2.4, rnd(.8, 1.8), Math.cos(a) * 2.4) }); } for (const x of [-.22, .22]) hoof(V, e.x + x, e.z, 0, .24, 1.6);
   },
   hit(V, e) { if (e.move?.startsWith('ring_f')) { burst(V, e.x, 1, e.z, 0, 0, +e.move[6]); wave(V, e.x, .05, e.z, .7 + e.move[6] * .35, .3); } clop(V.snd, .22 + e.lv * .1); if (e.lv > 1) baa(V.snd, .10 + e.lv * .03, 520, 3, .05); },
   hidden: f => f.st === 'atk' && f.move === 'ring_u' && f.t > UP + 13 && f.t < DOWN - 11,
