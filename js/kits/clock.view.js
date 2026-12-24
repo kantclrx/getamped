@@ -1,5 +1,5 @@
 // นาฬิกาย้อนเวลา: ภาพ ท่าทาง เสียง   ภาษาภาพ = ลายแกะโลหะ (เส้นขีดขนาน) หน้าปัดเลขโรมัน เฟือง สีทองเก่ากับกรมท่า
-import { eyes } from '../maps.js';
+import { eyes } from '../maps.js'; import { LOOK } from '../style.js';
 import * as T from '../../vendor/three.module.min.js'; import { KITS } from './index.js';
 import { covers } from '../crew.js'; import CLOCK, { FULL, PINNED, RUSH, PAST, LATE, STILL, WIND, EMPTY, KEEP, stopped, ghost, past, zoneOf } from './clock.js';
 const MV = CLOCK.moves, HEAVY = ['clock_s', 'clock_o', 'clock_a'];
@@ -143,7 +143,7 @@ function field({ i, scene, add, PLAIN }) {
   const lanes = [0, 1, 2, 3, 4, 5].map(() => { const m = add(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = vec2((vU.x - .5) * uA.x * 2., (1. - vU.y) * uA.y); float hot = step(.74, uK), k, y = p.y / uA.y, e = fwidth(p.x) * 1.4; vec3 c;
       if (uA.z > .5) { vec2 q = vU * 2. - 1.; float r = length(q), a = atan(q.x, q.y) / 6.28318 + .5; if (r > 1.) discard; float ed = smoothstep(.05 + fwidth(r), .05, abs(r - .93)); k = max(ed, step(a, uK) * step(.3, fract(r * 11.)) * .62 * step(r, .9)); k = max(k, .42); }
       else { float w = uA.x * (.40 + .60 * smoothstep(.40, .72, y) * smoothstep(1.0, .74, y) + .0) * (1. - smoothstep(.76, 1., y) * .9), d = abs(p.x) - w; k = smoothstep(.045 + e, .045, abs(d + .045)); k = max(k, step(d, 0.) * step(y, uK * 1.02) * step(.3, fract((p.x + p.y) * 7.)) * .85); k = max(k, step(d, 0.) * .42); }
-      c = mix(vec3(.12, .20, .55), mix(vec3(1., .80, .30), vec3(1., .36, .20), hot * step(.5, fract(uTime * 9.))), smoothstep(.43, .60, k)); gl_FragColor = vec4(c, k * uB_); }`.replace('uB_', '.95')); m.renderOrder = 1; return m; });
+      c = mix(vec3(.12, .20, .55), mix(vec3(1., .80, .30), vec3(1., .36, .20), hot * step(.5, fract(uTime * ${LOOK ? '3.' : '9.'}))), smoothstep(.43, .60, k)); gl_FragColor = vec4(c, k * uB_); }`.replace('uB_', '.95')); m.renderOrder = 1; return m; });
   // อัลติ: หน้าปัดยักษ์เต็มลาน เข็มเดินหนึ่งรอบ = หมดเวลา
   const big = flat(2, `${HAND} void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p); if (r > .995) discard; vec4 q = texture2D(uT, vU); float h = max(hnd(p, (1. - uK) * 6.28318, .60, .030), hnd(p, floor((1. - uK) * 12.) / 12. * 6.28318 * .5, .40, .034)), sw = step(.0, 1.), a = fract(atan(p.x, p.y) / 6.28318 + 1.), left = step(1. - uK, a);
     vec3 c = mix(vec3(.10, .16, .42), vec3(1., .82, .36), q.r); float k = max(q.g * .62, q.r * .95) * mix(.35, 1., left); k = max(k, h * .95); c = mix(c, vec3(1., .93, .66), h); k = max(k, step(r, .60) * step(.75, fract(r * 13.)) * .22 * left); if (k < .02) discard; gl_FragColor = vec4(c, k * uA.x); }`);

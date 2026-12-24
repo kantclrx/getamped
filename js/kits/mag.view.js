@@ -134,7 +134,6 @@ export default {
     a.magQ ||= [new T.Vector3(), new T.Quaternion(), new T.Vector3(1, 1, 1)]; const [p, q, s] = a.magQ; a.magIn = Math.max(0, (a.magIn || 0) - 1); M[16].makeScale(0, 0, 0); if (a.magIn > 0 && dt !== undefined) { M[15].makeScale(0, 0, 0); return; }
     p.set(-.34, .02, .26).applyMatrix4(a.hip); q.setFromRotationMatrix(a.root); M[15].compose(p, q, s);
   },
-  note(fx, e, p) { const n = VV ? poleBy(VV, e.id) : 1, [, r, b] = this.tint, s = .30, c = fx.cam.position, d = p.clone().set(p.x - c.x, 0, p.z - c.z).normalize(); fx.put({ k: sg(n), p: p.clone().addScaledVector(d, .3).setY(p.y + .55), v: p.clone().set(0, 1.4, 0), drag: 2, w: s, h: s, life: .30, ca: n > 0 ? r : b, cb: NO, z: 7 }); }, // ลุคใหม่: ขั้วที่ใช้ตีหนึ่งตัว ลอยเหนือหัวคนโดน
   hitFx(fx, e, { p, S, lv, q }) {
     const [w, r, b] = this.tint, up = p.clone(); up.y += .06; const plus = VV ? poleBy(VV, e.id) > 0 : true, A = plus ? r : b, B = plus ? b : r; void w;
     fx.add({ k: 'mag_clang', p: up, w: S * .55, h: S * .55, w1: S * (.62 + lv * .10), h1: S * (.62 + lv * .10), life: .13 + lv * .03, rot: rnd(-.4, .4), s: rnd(0, .1), ca: A, cb: w, z: 1, pull: -.5 });
