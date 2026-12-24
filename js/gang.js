@@ -1,8 +1,8 @@
 // ตะลุมบอนกับเพื่อน 3-8 คน: หน้าห้อง (ใครอยู่บ้าง เจ้าห้องกดเริ่ม) และตัวเชื่อม party.js กับเว็บ
 // ฝั่งภาพ (main.js) ใช้เหมือน Online ทุกอย่าง: ตัวเราเป็นลำดับ 0 เสมอ
 import { ITEMS, step } from './sim.js'; import { hashWorld, unpack } from './net.js'; import { Online, WHY, formsOf, mapRow } from './online.js';
-import { Party, open, seatsFrom, SEATS } from './party.js'; import { getRoom, inClaude, rulesWork, slowly } from './room.js'; import { newName } from './webroom.js'; import { phone } from './phone.js'; import { HOME, suits, suited } from './maps.js'; import { WHO, chip } from './crew.js';
-const $ = id => document.getElementById(id), PROTO = 4; // เปลี่ยนรูปแบบข้อความเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่คุยกัน
+import { Party, open, seatsFrom, SEATS, BURST } from './party.js'; import { getRoom, inClaude, rulesWork, slowly } from './room.js'; import { newName } from './webroom.js'; import { phone } from './phone.js'; import { HOME, suits, suited } from './maps.js'; import { WHO, chip } from './crew.js';
+const $ = id => document.getElementById(id), PROTO = 5; // เปลี่ยนรูปแบบข้อความเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่คุยกัน
 const ROOM = /#g=([a-z2-9]{10})(?![a-z0-9])/, NAME = /^[a-z2-9]{10}$/, LAST = 'punch-gang', TRIED = 'punch-reload', TINT = ['แดง', 'เหลือง', 'ฟ้า', 'ขาว', 'เขียว', 'ม่วง', 'เทา', 'ชมพู'], fromLink = () => location.hash.match(/^#g=([a-z2-9]{10})$/)?.[1] || '';
 const memo = v => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST) || ''; } catch { return ''; } }, mark = name => { try { history.replaceState(null, '', location.pathname + location.search + (name ? '#g=' + name : '')); } catch { /* บางแอปไม่ให้แก้ */ } };
 // ลายนิ้วมือ: กติกาสองคนจาก room.js + ลองเดินกติกาสี่คนกับแปดคนสั้นๆ + เลขรูปแบบข้อความ
@@ -28,6 +28,8 @@ export class Gang {
   get on() { return this.live && !!this.party?.book; }
   get seat() { return this.party?.seat ?? -1; }
   get pace() { return this.party.pace; }
+  get burst() { return BURST; }
+  pulse(ms) { this.party?.pulse(ms); }
   get link() { return location.origin + location.pathname + '?openExternalBrowser=1#g=' + this.room; }
   // ลำดับบนจอ -> คนในห้อง ('' = บอต)
   who(i) { const c = this.party.card; return c.seats[seatsFrom(c.items.length, this.seat)[i]]; }
