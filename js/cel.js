@@ -12,7 +12,7 @@
 // 5. hitFx ของชิ้นนั้นไม่ถูกเรียกแล้ว ถ้ามันบอกข้อมูลจริง (เช่น ขั้ว) ให้ใส่ note(fx, e, p) ในไฟล์ภาพ วาดชิ้นเล็กๆ ได้ไม่เกินหนึ่งชิ้น
 // 6. วัดก่อนหลัง: node tools/clutter.cjs <ของ> <0|1> <โฟลเดอร์>   ผ่าน = คนโดนเห็นตัวอย่างน้อย 70% ใน 6 เฟรม (อัลติ 50% ตั้งแต่เฟรมแรก) อนุภาคสูงสุดตอนโดนกลางเหลือไม่เกินครึ่ง
 import * as T from '../vendor/three.module.min.js';
-import { wears, SKINS, moveView } from './kits/forms.js'; import { ITEMS, MOVES } from './moves.js';
+import { wears, FORMS, SKINS, moveView } from './kits/forms.js'; import { ITEMS, MOVES } from './moves.js';
 const V = T.Vector3, t0 = new V(), col = h => new T.Color(h), rnd = (a, b) => a + Math.random() * (b - a);
 // main = รูปหลักตอนโดน  a = สีสว่าง  b = สีหลัก  g = สีเศษ
 // up: 1 = รูปตั้งตรงหันหาจอ (ตรา ของกลม)  ไม่ใส่ = หันไปทางที่ต่อย    size = คูณขนาด   off = เลื่อนไปทางที่ต่อยกี่ส่วนของขนาด
@@ -37,10 +37,11 @@ export const STYLE = {
   // ร่างใหม่ของของ มีรูปของตัวเอง ไม่ใช้ร่วมกับร่างเดิม
   flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, raw: 1 }, // เสี้ยวชมพูคาบดาวสี่แฉก
   glove_frog: { main: 'cel_web', a: '#fff3c0', b: '#1690e0', g: '#ff8a1c', up: 1, raw: 1 }, // รอยตีนกบ
-  kite_wake: { main: 'cel_storm', a: '#d8fcff', b: '#19c3e6', g: '#ffe92e', up: 1, raw: 1 }, // ฟ้าผ่ารอบทิศ
   scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, raw: 1 }, // วงกลมแยกสองซีก
 };
 const painted = new Map(), paint = y => { if (!y) return; let p = painted.get(y); if (!p) painted.set(y, p = { ...y, a: col(y.a), b: col(y.b), g: col(y.g) }); return p; };
+// ร่างใหม่พกสไตล์มาเอง (ช่อง cel ในไฟล์ภาพของมัน) มี draw = วาดรูปหลักเอง ที่เหลือใช้งบเดียวกัน
+const own = id => paint(FORMS[id]?.cel || SKINS[id]?.cel);
 const W = col('#ffffff'), CREAM = col('#fff4e0'), CLAY = col('#c08a7c'), PLUM = col('#1c0b2a');
 
 // ทุกรูป: p = -1..1  t = 0..1  s = เลขสุ่ม  vA สว่าง  vB หลัก  ink เข้ม   a = ทึบ  c = สี
@@ -76,7 +77,6 @@ export const SHAPES = {
   cel_pair: `float k2 = max(0., (t - .36) / .64), sd = p.y - p.x * .35 > 0. ? 1. : -1., h = hash(sd + s) * .4; vec2 q = p - vec2(.20, .02) * sd - vec2(.1, .28) * sd * k2; float l = length(q), hf = (q.y - q.x * .35) * sd - .045, e = max(l - .78, -hf), in_ = max(l - .50, -(hf - .10)); a = sm(e) * step(k2, .7 + h); vec3 m = sd > 0. ? vA : vB, m2 = sd > 0. ? vB : vA; c = mix(ink, m, sm(e + .04)); c = mix(c, vec3(1., .97, .90), sm(abs(in_) - .028));`,
   cel_moon: `${BREAK(6)} float cr = max(l - .92, .74 - length(q - vec2(.34, .10))); vec2 z = q - vec2(.36, .10); float st = pow(abs(z.x), .55) + pow(abs(z.y), .55) - .74, e = min(cr, st * .5); ${TONE('st * .5', '.045')} c = mix(c, vec3(1.), sm(pow(abs(z.x), .55) + pow(abs(z.y), .55) - .46));`,
   cel_web: `${BREAK(6)} vec2 o = q + vec2(0., .58); float lo = length(o), ao = atan(o.x, o.y), n = .62, i = clamp(floor(ao / n + .5), -1., 1.), da = clamp(ao - i * n, -1.3, 1.3), R = i == 0. ? 1.30 : 1.12, e = max(lo - R * (.62 + .30 * pow(abs(cos(da * 5.)), 3.)), abs(ao) - .78); e = min(e, length(vec2(sin(da) * lo, lo * cos(da) - R)) - .20); e = min(e, lo - .30); ${TONE('min(length(vec2(sin(da) * lo, lo * cos(da) - R)) - .10, length(q + vec2(0., .10)) - .22)', '.045')}`,
-  cel_storm: `${BREAK(7)} float n = 1.0472, i = floor(aq / n + .5), j = (abs(fract(l * 2.6) - .5) * 2. - .5) * .36, da = aq - i * n - j * smoothstep(.1, .4, l), m = mod(i, 2.) < .5 ? .98 : .74, e = min(max(abs(da) * l - .20 * (1. - l / m), l - m), l - .26); ${TONE('l - .15', '.045')} c = mix(c, vec3(1., .93, .25), sm(max(e + .09, .15 - l)));`,
   // ---- ของคล้องกัน ----
   cel_link: `float k2 = max(0., (t - .36) / .64), h = 0., pl = .10 + k2 * .34; float e = 9., li = 9.; for (int i = 0; i < 2; i++) { float z = float(i) * 2. - 1.; vec2 q = p - vec2(z * (.32 + pl * .4), z * .09); q = vec2(q.x * .985 + q.y * .17 * z, q.y * .985 - q.x * .17 * z); float d = length(vec2(max(abs(q.x) - .20, 0.), q.y)) - .32, b = abs(d) - .145; if (i == 1 && p.y < .0 && b > -.0 && b < .05) e = max(e, .0); e = (i == 1 && p.y < 0. && e < 0.) ? e : min(e, b); } float sp = max(abs(p.x) * 3.2 + abs(p.y) - .98, .50 - abs(p.y)); e = min(e, sp); ${TONE('min(sp, e + .10)', '.035')}`,
   cel_pole: `float k2 = max(0., (t - .36) / .64), h = hash(floor(p.y * 2.) + s); vec2 q = p - vec2(0., p.y > 0. ? 1. : -1.) * k2 * .24; float x = q.x - .10, d = (x < 0. ? length(vec2(x, q.y)) : abs(q.y)) - .56, e = max(abs(d) - .21, x - .66), tip = .42 - x; a = sm(e) * step(k2, .7 + .3 * h); vec3 m = q.y > 0. ? vA : vB; c = mix(ink, m, sm(e + .04)); c = mix(c, vec3(1., 1., .97), sm(max(e + .04, tip))); c = mix(c, ink, sm(abs(tip) - .02) * sm(e)); float fl = max(abs(abs(q.y) - .20 - .0) - .035, abs(x - .56) - .24); a = max(a, sm(fl) * step(t, .5)); if (fl < 0.) c = vec3(1.);`,
@@ -96,10 +96,10 @@ export const TRAIL = `if (uK > 4.5) { float x = vU.x, yy = abs(vU.y - .5) * 2., 
 
 const MOVED = { smoke: 'cel_puff', shard: 'cel_bit' };
 export const cel = Base => class extends Base {
-  constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.calm = true; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (x < v) v = x; else if (!F.hush && (F.full || !F.style)) v = F.style ? Math.min(x, .62) : x; } }); let fall = this.lines.fall; Object.defineProperty(this.lines, 'fall', { get: () => fall, set(x) { fall = F.style ? Math.max(x, 3.4) : x; } }); } // ลุคใหม่ เส้นความเร็วอยู่แค่ขอบจอ ไม่เกิน .2 วิ
+  constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.steady = true; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (x < v) v = x; else if (!F.hush && (F.full || !F.style)) v = F.style ? Math.min(x, .62) : x; } }); let fall = this.lines.fall; Object.defineProperty(this.lines, 'fall', { get: () => fall, set(x) { fall = F.style ? Math.max(x, 3.4) : x; } }); } // ลุคใหม่ เส้นความเร็วอยู่แค่ขอบจอ ไม่เกิน .2 วิ
   // เรื่องที่กำลังวาดเป็นของใคร (main.js บอกก่อนทุกเหตุการณ์และทุกท่า) งบเริ่มนับใหม่ทุกครั้ง
   set from(e) { this.src = e; this.full = !!e && this.grand(e); this.shapes = 0; this.bits = 0; this.style = this.styleFor(e); }
-  styleAt(id) { const k = wears(id); return k && paint(STYLE[k] || SKINS[k]?.cel); }
+  styleAt(id) { const s = wears(id); return paint(STYLE[s]) || own(s); }
   // จังหวะใหญ่: โดนหนัก หรืออัลติ   เส้นความเร็วกับงบเต็มใช้ได้แค่ตอนนี้
   grand(e) { if (e.lv > 2 || ['gates', 'storm', 'concert', 'pose'].includes(e.type)) return true; const f = e.st ? e : this.crowd?.()[e.id], m = f && f.st === 'atk' && f.move; return !!m && (!!MOVES[m]?.ult || ITEMS[f.item]?.slots.ult === m); }
   worn(k) { return [0, 1, 2, 3, 4, 5, 6, 7].some(i => wears(i) === k) ? paint(STYLE[k]) : null; }
@@ -130,7 +130,8 @@ export const cel = Base => class extends Base {
     this.put({ k: 'cel_tick', p: p.clone().addScaledVector(d, -.10), dir: d, mode: 'cone', w: lv > 1 ? .50 : S, h: lv > 1 ? .50 : S, life: lv > 1 ? .12 : .16, ca: y.a, cb: y.b, z: 10, pull: .75, fps: 30 }); if (lv < 2) return;
     this.put({ k: 'cel_shade', p: new V(e.x + e.dx * .2, .035, e.z + e.dz * .2), mode: 'ground', w: S * 1.05, h: S * 1.05, life: [0, 0, .16, .24, .30][lv], ca: PLUM, cb: PLUM, z: .5 });
     const cut = y.main === 'cel_cut', tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, at = this.back(p, .62), z = S * (y.size || 1), R = t0.setFromMatrixColumn(this.cam.matrixWorld, 0), sx = R.dot(d) < 0 ? -1 : 1;
-    if (y.up) this.put({ k: y.main, p: at.addScaledVector(d, S * (y.off ?? .34)).setY(Math.max(at.y + S * .16, S * .62)), w: z * .84 * sx, h: z * .84, rot: rnd(-.10, .10) - .10 * sx, life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
+    if (y.draw) { this.free = true; y.draw(this, e, p, new V(e.dx, 0, e.dz), S, lv, y.a); this.free = false; }
+    else if (y.up) this.put({ k: y.main, p: at.addScaledVector(d, S * (y.off ?? .34)).setY(Math.max(at.y + S * .16, S * .62)), w: z * .84 * sx, h: z * .84, rot: rnd(-.10, .10) - .10 * sx, life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
     else this.put({ k: y.main, p: at.addScaledVector(tilt, S * (y.off ?? .46)), dir: tilt, mode: 'cone', w: S * 1.05, h: z * (cut ? 1.05 : .92), life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
     if (cut && lv > 2) this.put({ k: 'soul_line', p, dir: new V(-d.z * .8, .7, d.x * .8).normalize(), w: S * .85, h: .035, life: .09, mode: 'along', ca: W, cb: PLUM, z: 9 });
     const n = Math.round([0, 0, 3, 8, 12][lv] * q); for (let i = 0; i < n; i++) { const v = d.clone().add(new V(rnd(-.6, .6), rnd(-.3, .7), rnd(-.6, .6))).normalize().multiplyScalar(rnd(7, 12) * (1 + lv * .12)); this.put({ k: lv < 3 || i % 2 ? 'cel_bit' : 'streak', p: at.clone(), v, drag: 6, w: lv < 3 || i % 2 ? rnd(.12, .20) : rnd(.22, .38), h: lv < 3 || i % 2 ? rnd(.06, .10) : .035, life: rnd(.16, .26) + lv * .02, mode: 'along', ca: i % 2 ? y.a : y.g, cb: y.b, z: 5 }); }
