@@ -1,6 +1,6 @@
 // บอตในตะลุมบอน 3-4 คน: เลือกว่าจะสู้กับใคร แล้วให้สมองเดิมใน bot.js สู้ตามปกติ
 import { NONE, MOVES, rng, busy } from './sim.js';
-import { think, newBrain, LEVELS } from './bot.js'; import { eyes, inland, mapOf } from './maps.js'; import { tread } from './tread.js'; import { KITS } from './kits/index.js';
+import { think, newBrain, LEVELS } from './bot.js'; import { thrift } from './mana.bot.js'; import { eyes, inland, mapOf } from './maps.js'; import { tread } from './tread.js'; import { KITS } from './kits/index.js';
 const habit = me => KITS[me.item]?.bot || {}; // ของบางชิ้นมีนิสัยเฉพาะตอนตะลุมบอน: pal = ต้องสู้กับใคร  taste = ชอบใคร  chance = จังหวะที่คู่เดียวไม่มี  mend = กันพลาด
 const PER = ['log', 'hab', 'seen', 'shot'], GONE = ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn'];
 // eye = กำลังดูใคร   mem = ความจำแยกต่อคน เปลี่ยนคู่แล้วไม่ลืมทางของคนเก่า   sore = แค้นใครเท่าไร   until = คิดใหม่ตอนไหน
@@ -44,7 +44,7 @@ export function brawl(w, id, c, level) {
   const me = w.f[id]; if (me.out || !LEVELS[level]) return { ...NONE }; const L = LEVELS[level], b = c.b, eye = pick(w, me, c, L); if (eye < 0) return { ...NONE };
   for (const o of w.f) if (o !== me && o.id !== eye) { const m = c.mem[o.id] ||= { log: [], hab: null, seen: -1, shot: 0 }, log = o.id === c.eye ? b.log : m.log; log.push(shot(o)); if (log.length > 30) log.shift(); }
   if (eye !== c.eye) { const old = c.mem[c.eye], m = c.mem[eye] ||= { log: [], hab: null, seen: -1, shot: 0 }; if (old) for (const k of PER) old[k] = b[k]; for (const k of PER) b[k] = m[k]; c.eye = eye; b.plan = ''; }
-  b.eye = eye; const hq = { ...NONE }, o = w.f[eye], own = breathe(w, me, b, hq) || habit(me).chance?.({ w, me, q: hq, b, L, R: () => rng(w) }), q = own ? tread(w, me, hq) : think(w, id, b, level); if (own) { b.log.push(shot(o)); if (b.log.length > 30) b.log.shift(); } // ยังมองคู่อยู่ตลอด
+  b.eye = eye; const hq = { ...NONE }, o = w.f[eye], own = breathe(w, me, b, hq) || habit(me).chance?.({ w, me, q: hq, b, L, R: () => rng(w) }), q = own ? tread(w, me, thrift(w, me, b, L, hq)) : think(w, id, b, level); if (own) { b.log.push(shot(o)); if (b.log.length > 30) b.log.shift(); } // ยังมองคู่อยู่ตลอด
   if (hq.skill) return q; habit(me).mend?.({ w, me, q });
   // กดท่าโดยไม่ดันก้าน: เอนก้านไปทางคนที่ตั้งใจตีนิดเดียว ไม่พอให้ขยับ เหมือนที่คนเล่นชี้เป้า
   if ((q.atk || q.skill || q.ult) && !busy(me) && Math.hypot(q.x, q.z) < .11) { const x = o.x - me.x, z = o.z - me.z, l = Math.hypot(x, z) || 1; q.x = x / l * .11; q.z = z / l * .11; }

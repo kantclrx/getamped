@@ -25,6 +25,7 @@ function change(S, w, f, t) { const k = f.k; k.h = 1; k.t = t; k.s = 0; k.n = 0;
 const away = (S, w, f) => { const o = star(S, w, f); if (o) f.face = S.wrap(S.dirTo(f, o) + S.Math.PI); };
 
 const HERO_KIT = {
+  mana: { cost: { hero_p: 0 } }, // ดึงกางเกงขึ้น
   id: 'hero',
   item: { name: 'เข็มขัดฮีโร่', style: 'สายโพส', range: 'ใกล้', quirk: 'โพสครบสามฉากได้แปลงร่าง ระเบิดเกิดข้างหลังเสมอ เป็นฮีโร่แล้วกระโดดข้ามไปติดพลุ หันหลังโพสให้ระเบิด',
     slots: { atk: 'hero_1', skill: 'hero_s', hold: 'hero_h', dash: 'hero_d', rskill: 'hero_r', jatk: 'hero_j', jskill: 'hero_v', gatk: 'hero_g', gskill: 'hero_k', ult: 'hero_u' } },

@@ -12,7 +12,7 @@ import { FX } from './fx.js';
 import { Sound } from './sound.js';
 import { Input } from './input.js';
 import { Online } from './online.js'; import { Gang } from './gang.js'; import { SEATS } from './party.js';
-import { KITS } from './kits/index.js'; import { TRY, TRY_MAP, TRIAL, FOUR } from './kits/trial.js';
+import { KITS } from './kits/index.js'; import { TRY, TRY_MAP, TRY_MANA, TRIAL, FOUR } from './kits/trial.js';
 import { Hunt } from './hunt.js'; import { receive } from './bet.js';
 import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
@@ -27,7 +27,7 @@ const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 const rest = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opt = { calm: rest, flash: !rest, shake: !rest, sound: true, buzz: true, drops: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', map: HOME, count: 2, pad: {}, form: {} }; // form = ร่างของแต่ละชิ้นที่เลือกไว้ { ของ: ร่าง }
 try { const o = JSON.parse(localStorage.getItem('punch-lab') || '{}'); for (const k in opt) if (typeof o[k] === typeof opt[k] && o[k] !== null) opt[k] = o[k]; if (o.calm === undefined && o.flash === false && o.shake === false) opt.calm = true; opt.slow = false; if (!isMap(opt.map) || !MAPS[opt.map].open) opt.map = HOME; if (!ITEMS[opt.item]) opt.item = 'glove'; if (!LOOKS[opt.look]) opt.look = 0; if (!['easy', 'mid', 'hard'].includes(opt.level)) opt.level = 'mid'; if (![2, 3, 4, 5, 6, 7, 8].includes(opt.count)) opt.count = 2; if (![0, 60, 100, 150].includes(opt.lag)) opt.lag = 0; } catch { /* ใช้ค่าเริ่มต้น */ }
-if (TRIAL) { if (TRY) opt.item = TRY; else if (!FOUR.includes(opt.item)) opt.item = FOUR[0]; if (TRY_MAP) { opt.count = Math.min(opt.count, 4); opt.drops = false; } for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของหรือฉาก = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
+if (TRIAL) { if (TRY) opt.item = TRY; else if (TRY_MAP && !FOUR.includes(opt.item)) opt.item = FOUR[0]; if (TRY_MAP || TRY_MANA) opt.count = Math.min(opt.count, 4); if (TRY_MAP) opt.drops = false; for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของหรือฉาก = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
 const asked = new URLSearchParams(location.search).get('map'), linked = TRY_MAP || asked, arena = () => isMap(linked) ? linked : opt.map; // ?map=ชื่อฉาก = ลองฉากที่ยังไม่เปิดให้เลือก ใช้กับสู้บอตและซ้อมเท่านั้น
 const save = () => { if (TRIAL) return; try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
 
@@ -179,7 +179,7 @@ const EV = {
   },
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
-const fire1 = e => { fx.crowd ||= () => w.f; fx.from = e; talk = !LOOK || !ffa() || ALL.has(e.type) || [e.id, e.to, e.a, e.b].includes(0); const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); fx.from = null; talk = true; }, fire = e => { stage.v?.on?.(e, w); return mine(e) ? fire1(e) : quiet(() => fire1(e)); };
+const fire1 = e => { fx.crowd ||= () => w.f; fx.from = e; talk = !LOOK || !ffa() || ALL.has(e.type) || [e.id, e.to, e.a, e.b].includes(0); const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); fx.from = null; talk = true; }, fire = e => { stage.v?.on?.(e, w); manaView?.on(e); return mine(e) ? fire1(e) : quiet(() => fire1(e)); };
 // ภาพเฉพาะของฉากที่กำลังเล่น
 const stage = { id: '', v: null, all: {} };
 function setStage() {
@@ -217,8 +217,8 @@ function vacant(x, y, x0, x1, y0, y1) {
 function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight' || LOOK && (word.t > .15 || !talk || far) && w.phase === 'fight') return; const len = LOOK ? /กด/.test(text) ? 1 : .55 : .75; $('tag').style.animationDuration = LOOK ? len + 's' : ''; tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = len; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; keep = null; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
-function hud() {
-  put('map-say', w.phase === 'ready' || !w.practice && w.time < 100 ? mapOf(w).say || '' : '', v => { $('map-say').textContent = v; $('map-say').hidden = !v; });
+function hud() { manaView?.hud(w, put, ffa());
+  put('map-say', w.phase === 'ready' || !w.practice && w.time < 100 ? w.mana && w.round === 1 && 'สกิลใช้ขีดเหลือง ตีโดนได้ขีดคืน' || mapOf(w).say || '' : '', v => { $('map-say').textContent = v; $('map-say').hidden = !v; });
   if (ffa()) put('gone', w.f[0].out || watching(), v => { $('watch').hidden = !v; $('skip').hidden = net.on; $('watch-t').textContent = watching() ? 'ตาหน้าคุณได้เล่น' : net.on ? 'ตกรอบแล้ว ดูต่อจนจบยก' : 'ดูต่อได้ หรือ'; $('hud').dataset.out = v ? 1 : 0; });
   if (w.f.length > 4 && (w.f[0].out || watching()) && w.phase !== 'over') put('eye', crew.eye, v => { $('watch-t').textContent = `กำลังดู${WHO[v].name} แตะจอเพื่อเปลี่ยนคน` + (watching() ? ' ตาหน้าคุณได้เล่น' : net.on ? '' : ' หรือ'); });
   w.f.forEach((f, i) => {
@@ -350,10 +350,11 @@ function moveFx(f, a) {
   fx.from = null;
 }
 const fxC = Object.fromEntries(Object.entries({ white: '#fffdf2', lilac: '#d3a6ff', violet: '#6a1fe0', aqua: '#4fe3d2', teal: '#0c7f9c', pink: '#ff3d86', orange: '#ff7a1f', lime: '#c8ff4a', green: '#0fa052' }).map(([k, v]) => [k, new T.Color(v)]));
+let manaView = null; if (TRY_MANA) import('./mana.view.js').then(m => { manaView = new m.ManaView({ snd, fx, buzz, tag }); }); // ตัวลองแรงท่า หน้าอื่นไม่โหลดไฟล์นี้
 function tickWorld() {
   prev = snap(); if (net.on) return netTick(); if (demo) return demoTick(); const mine = playing ? input.read(C.yaw) : think(w, 0, bots[0], 'mid');
   const level = mode === 'fight' ? opt.level : mode === 'hunt' ? room.level : mode === 'counter' ? (drill.done ? 'still' : 'heavy') : mode === 'demo' ? 'mid' : 'still';
-  const ev = step(w, ffa() ? w.f.map((f, i) => i ? brawl(w, i, crowd[i] ||= newCrowd(), level) : mine) : [mine, think(w, 1, brain, level)]).slice(); if (mode === 'hunt') ev.push(...hunt.tick(w, ev, brain)); react(ev); drillTick();
+  const ev = step(w, ffa() ? w.f.map((f, i) => i ? brawl(w, i, crowd[i] ||= newCrowd(), level) : mine) : [mine, think(w, 1, brain, level)]).slice(); if (mode === 'hunt') ev.push(...hunt.tick(w, ev, brain)); react(ev); manaView?.tick(w, seen); drillTick();
   if (w.phase === 'over' && after > 0 && --after === 0) endRound();
 }
 // สู้กับเพื่อน: โลกมาจาก net.js ซึ่งอาจเพิ่งย้อนเดินใหม่ ถ้าต้องรอเน็ตก็ค้างภาพไว้ แต่เหตุการณ์ที่เพิ่งรู้ยังต้องเล่น
@@ -465,8 +466,8 @@ function show(practice) {
 }
 // ของในตะลุมบอนไม่ซ้ำกัน เห็นท่าก็รู้ว่าใคร
 const deal = (n, keep = []) => { const out = [opt.item]; for (let i = 1; i < n; i++) { const left = (TRY_MAP ? FOUR : Object.keys(ITEMS)).filter(k => !out.includes(k)), spare = left.filter(k => !keep.includes(k)), free = spare.length ? spare : left; out.push(keep[i] && !out.includes(keep[i]) ? keep[i] : free[Math.floor(Math.random() * free.length)]); } return out; };
-function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ items: deal(opt.count), map: suits(arena(), opt.count), drops: opt.drops && !TRY_MAP }); show(false); call('ตะลุมบอน!', 1); return; } reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item], map: isMap(linked) ? linked : suits(opt.map, 2), drops: opt.drops && !TRY_MAP }); show(false); call('ยก 1'); }
-function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true, map: suits(arena(), opt.count) }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
+function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ items: deal(opt.count), map: suits(arena(), opt.count), drops: opt.drops && !TRY_MAP, mana: TRY_MANA }); show(false); call('ตะลุมบอน!', 1); return; } reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item], map: isMap(linked) ? linked : suits(opt.map, 2), drops: opt.drops && !TRY_MAP, mana: TRY_MANA }); show(false); call('ยก 1'); }
+function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true, map: suits(arena(), opt.count), mana: TRY_MANA && kind === 'still' }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
 // หนึ่งห้องของการล่า: ยกเดียวจบ
 function enterRoom(q) {
   mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.sly ?? (q.boss ? 1 : 0); w.f[0].ult = q.ult || 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
@@ -553,7 +554,7 @@ const sync = () => { for (const k in ctl) ctl[k].checked = opt[k]; still_(); $('
 const still_ = () => { document.body.classList.toggle('calm', opt.calm); for (const k of ['flash', 'shake']) ctl[k].disabled = opt.calm; };
 for (const k in ctl) ctl[k].onchange = () => { opt[k] = ctl[k].checked; if (k === 'calm') still_(); if (k === 'drops' && gang.party) gang.party.drops = opt.drops; if (k === 'sound') snd.mute(!opt.sound); if (k === 'all') recard(); save(); };
 for (const r of document.querySelectorAll('[name=lag]')) r.onchange = () => { opt.lag = +r.value; input.lag = net.on ? 0 : opt.lag; save(); sync(); task(); };
-function places() { const l = suited(opt.count), box = $('maps'), on = suits(opt.map, opt.count); box.hidden = l.length < 2 || !!TRY_MAP; if (TRY_MAP) for (const o of $('n-of').options) o.hidden = o.disabled = +o.value > 4; box.innerHTML = l.map(k => `<label><input type="radio" name="map" id="map-${k}" value="${k}"${k === on ? ' checked' : ''}><span>${MAPS[k].name}</span></label>`).join(''); } // มีฉากเดียวก็ไม่ต้องถาม
+function places() { const l = suited(opt.count), box = $('maps'), on = suits(opt.map, opt.count); box.hidden = l.length < 2 || !!TRY_MAP; if (TRY_MAP || TRY_MANA) for (const o of $('n-of').options) o.hidden = o.disabled = +o.value > 4; box.innerHTML = l.map(k => `<label><input type="radio" name="map" id="map-${k}" value="${k}"${k === on ? ' checked' : ''}><span>${MAPS[k].name}</span></label>`).join(''); } // มีฉากเดียวก็ไม่ต้องถาม
 places(); $('maps').onchange = e => { opt.map = e.target.value; save(); };
 $('n-of').onchange = e => { opt.count = +e.target.value; save(); places(); }; $('skip').onclick = skip; $('stage').addEventListener('pointerdown', e => { if (playing && !paused && (w.f[0].out || watching()) && !e.target.closest('button')) crew.turn(w); });
 for (const r of document.querySelectorAll('[name=level]')) r.onchange = () => { opt.level = r.value; save(); };

@@ -80,6 +80,7 @@ function send(S, w, f) {
 function thaw(w, k) { for (const s of w.shots) { const i = k.c.n.indexOf(s.n); if (i >= 0 && !s.k) s.k = k.c.v[i]; } k.c = none(); k.h = k.g = k.r = 0; }
 
 const CLOCK = {
+  mana: { cost: { clock_r: 0 } }, // ย้อนรอยจ่ายด้วยลานเต็มแล้ว
   id: 'clock',
   item: { name: 'นาฬิกาย้อนเวลา', style: 'สายล่อให้พลาด', range: 'ใกล้', quirk: 'ตัวเราเมื่อครู่เดินตามมาเสมอ ตีท่าหนักซ้ำ และฟันต่อให้ตอนโดนขัด ลานเต็มแล้วกดสกิลค้างเพื่อย้อนไปหา',
     slots: { atk: 'clock_1', skill: 'clock_s', hold: 'clock_r', dash: 'clock_d', rskill: 'clock_a', jatk: 'clock_j', jskill: 'clock_v', gatk: 'clock_p', gskill: 'clock_k', ult: 'clock_u' } },
