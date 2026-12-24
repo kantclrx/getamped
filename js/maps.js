@@ -95,7 +95,7 @@ export function hug(w, f) {
   const p = probe(ground(w), f.x, f.z); if (p.d > -.1 && p.d < .7) [f.x, f.z] = tuck(ground(w), f.x, f.z, .1);
 }
 // จุดเกิดของคนที่ i จาก n คน   null = ใช้วงเดิมใน sim.js
-export function spawn(w, i, n) { const m = mapOf(w); if (m.round && !m.spawn) return null; const R = n > 2 ? 2.1 / sin(PI / n) : 2.1, a = 2 * PI * i / n - (n > 2 ? 0 : PI / 2), [x, z] = m.spawn && n > 2 ? m.spawn(i, n) : [sin(a) * R, cos(a) * R]; return tuck(ground(w), x, z, 1); }
+export function spawn(w, i, n) { const m = mapOf(w); if (m.round && !m.spawn) return null; const R = n > 2 ? 2.1 / sin(PI / n) : 2.1, a = 2 * PI * i / n - (n > 2 ? 0 : PI / 2), [x, z] = m.spawn && (n > 2 || m.tall) ? m.spawn(i, n) : [sin(a) * R, cos(a) * R]; return tuck(ground(w), x, z, 1); }
 
 /* ---------- พื้นพาคนไป ---------- */
 // จากพื้น a เป็นพื้น b   null = ไม่มีอะไรพาไปไหน   ไม่งั้นได้ฟังก์ชัน: จุดที่ยืนบน a -> [จุดใหม่ x, z, หมุนไปเท่าไร] หรือ null ถ้าไม่ได้ยืนบนแผ่นที่ขยับ

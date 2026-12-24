@@ -1,7 +1,7 @@
 // รายการท่าและของทั้งหมด เวลาเป็น tick (60 = 1 วินาที)
 // kind: light = กันได้ / skill = ทำลายกัน   from-to = ช่วงที่โดนได้   next = ต่อท่าได้เมื่อโดน   len = จบท่า
 // lv: 1 เบา 2 กลาง 3 หนัก (มี impact frame)   shape: front (หมัด) cone (พัด) round (รอบตัว)
-import { KITS } from './kits/index.js'; import { DROP_MOVES } from './drops.js';
+import { KITS } from './kits/index.js'; import { DROP_MOVES } from './drops.js'; import { TRY_MAP } from './kits/trial.js'; import { LEAP_MOVE } from './height.js';
 const L = { kind: 'light', lv: 1, y: 1.25, side: .75 }, S = { kind: 'skill', lv: 2, y: 1.15, side: .85 };
 export const MOVES = {
   // ท่าพื้นฐาน ใช้เมื่อของชิ้นนั้นไม่มีท่าในช่องนั้น
@@ -181,3 +181,5 @@ export const GUIDE = {
     show: { cs: { gap: 3.6 }, ch: { gap: 2.4, me: '0 skill, 56-90 skill', foe: '46-60 fwd right' }, cd: { gap: 3, me: '0-10 run back, 7 skill, 14-34 back', foe: '24-80 back' }, cj: { gap: 2.4, me: '8 jump, 17 skill, 44-66 back, 84 jump, 94 skill', foe: '56-88 back' }, cl: { gap: 3.6 }, cu: { gap: 2.4, foe: '60-120 right' } },
   },
 };
+
+if (TRY_MAP === 'tall') MOVES.lp = LEAP_MOVE; // ตัวลองสนามสูงเท่านั้น
