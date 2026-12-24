@@ -105,8 +105,8 @@ export function meet(S, w, f, o, m, dx, dz, far) {
     if (o.y > .3) return false; hurt(Math.min(m.dmg, S.spare(w, o))); const g = held(w, o); if (g) spill(S, w, g, o); const p = puffed(w, o); if (p) drop(w, p); const b = w.drop.on.find(x => x.st === 'fly' && x.k === 'bell' && hyp(x.x - o.x, x.z - o.z) < 1.6); if (b) b.st = 'gone';
     o.y = 0; o.vx = o.vz = o.vy = 0; S.set(o, 'hurt'); o.stun = m.stun; o.react = m.react; w.drop.fx.push({ k: 'bell', by: o.id, t: COVER, s: 0, hits: [] }); S.emit(w, 'dropcover', at); return true;
   }
-  const b = belled(w, o); if (b) { if (m.kind !== 'light') { unbell(S, w, b); return false; } const d = Math.min(3, S.spare(w, o)); hurt(d); if (b.s < 1 && b.s > -45) b.s = b.s < 0 ? b.s : SHAKE; back(11); S.emit(w, 'dropbong', { ...at, dmg: d }); return true; }
-  const p = puffed(w, o); if (!p) return false; const light = m.kind === 'light', d = Math.max(1, Math.round(m.dmg * (light ? .5 : 1))); if (o.hp - d * S.bite(w) <= 0) { drop(w, p); return false; }
+  const b = belled(w, o); if (b) { if (m.kind !== 'light' || m.pop) { unbell(S, w, b); return false; } const d = Math.min(3, S.spare(w, o)); hurt(d); if (b.s < 1 && b.s > -45) b.s = b.s < 0 ? b.s : SHAKE; back(11); S.emit(w, 'dropbong', { ...at, dmg: d }); return true; }
+  const p = puffed(w, o); if (!p) return false; const light = m.kind === 'light' && !m.pop, d = Math.max(1, Math.round(m.dmg * (light ? .5 : 1))); if (o.hp - d * S.bite(w) <= 0) { drop(w, p); return false; }
   hurt(d); S.gain(f, d * 1.7 * S.bite(w)); S.gain(o, d * 1.2 * S.bite(w)); if (light) { back(5); o.vx += dx * 1.5; o.vz += dz * 1.5; S.emit(w, 'dropboing', { ...at, dmg: d }); return true; }
   drop(w, p); if (o.y > .3) return false; o.stop = 7; if (!far) f.stop = Math.max(f.stop, 7); S.emit(w, 'dropburst', { ...at, dmg: d }); rocket(S, w, o); return true;
 }
@@ -117,7 +117,9 @@ export function tickDrops(S, w) {
   if (w.time === when(w, D.n)) { const n = D.n++, p = w.R > SLIM && D.on.length < (alive(w).length > 5 ? 2 : 1) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
   for (const o of D.on) {
     o.t++; if (o.rest > 0) o.rest--; const bye = (x, z, y = .3) => { o.st = 'gone'; S.emit(w, 'dropgone', { x, y, z, what: o.k, n: o.n }); };
-    if (o.st === 'warn') { if (o.t >= FALL) { lay(S, w, o, ...near(S, w, o.x, o.z, .3)); o.rest = 0; if (o.st === 'lie') S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } } // พื้นตรงนั้นหายไปแล้ว = ลงกลางแทน
+    if (o.st === 'warn' && !floor(S, w, o.x, o.z)) [o.x, o.z] = near(S, w, o.x, o.z, .3); // พื้นตรงนั้นหายไปแล้ว = ย้ายวงเตือนไปกลางทันที ไม่ให้วงลอยอยู่บนอากาศ
+    if (o.st === 'warn' && S.hot?.(w, o.x, o.z)) { const p = spot(S, w, o.n); if (!p) { bye(o.x, o.z, 2.4); continue; } o.x = p[0]; o.z = p[1]; o.t = 0; S.emit(w, 'dropsoon', { x: o.x, z: o.z, what: o.k, n: o.n }); } // ฉากเพิ่งมาเล็งตรงนี้: รอยแยกหนีไปเปิดที่อื่น นับเตือนใหม่
+    if (o.st === 'warn') { if (o.t >= FALL) { lay(S, w, o, ...near(S, w, o.x, o.z, .3)); o.rest = 0; if (o.st === 'lie') S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } }
     else if (o.st === 'held') { const f = w.f[o.by]; o.x = f.x; o.z = f.z; if (f.out || o.t > HOLD) bye(f.x, f.z, f.y + 1); else if (LOSE.includes(f.st)) { S.emit(w, 'droplost', { x: f.x, y: f.y + 1, z: f.z, what: o.k, n: o.n }); spill(S, w, o, f); } }
     else if (o.st === 'fly') { const s = w.shots.find(s => s.n === o.sh); if (s) { o.x = s.x; o.z = s.z; } else if (o.u < (THINGS[o.k].keep || 0) && floor(S, w, o.x, o.z, .1)) { lay(S, w, o, o.x, o.z); S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } else bye(o.x, o.z); }
     else if (o.st === 'lie') {

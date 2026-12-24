@@ -49,9 +49,9 @@ test('เน็ตขาดไป 5 วินาทีแล้วกลับ�
   assert.ok(L.P[0].d.rb.cur - at <= 30); L.P.forEach((p, i) => { p.d.receive = f[i]; }); L.run(300000); assert.ok(L.P.every(p => p.d.done && p.d.resyncs === 0)); assert.equal(hashWorld(L.P[0].d.rb.w), hashWorld(L.P[1].d.rb.w));
 });
 test('ข้อความมั่วจากอีกฝั่งไม่ทำให้พังหรือเปลี่ยนโลก', () => {
-  const R = rand(77), junk = [null, -1, 1e99, NaN, 'x', '<b>', [], {}, [1, 2], true, { length: 5 }, '__proto__', 3.5]; const d = new Duel({ me: 1, now: () => 0 }); d.ready('glove'); d.receive({ q: 1, n: 0, r: [1, 'umb', 'ring', 5] }); assert.ok(d.playing); for (let i = 0; i < 100; i++) d.tick(() => NONE);
+  const R = rand(77), junk = [null, -1, 1e99, NaN, 'x', '<b>', [], {}, [1, 2], true, { length: 5 }, '__proto__', 3.5]; const d = new Duel({ me: 1, now: () => 0 }); d.ready('glove'); d.receive({ q: 1, n: 0, r: [1, 'umb'], p: [1, 'ring', 5] }); assert.ok(d.playing); for (let i = 0; i < 100; i++) d.tick(() => NONE);
   const good = stateText(d.rb.w), h = hashWorld(d.rb.snaps[d.rb.cf]);
-  for (let i = 0; i < 4000; i++) { const m = { q: d.lastQ + 1, n: 1, f: 100, a: 80, b: 75, i: '', d: 0, k: 5, c: 1, g: 0, r: [2, 'glove'] }; for (let j = 0; j < 3; j++) m['qnfabidkcgrsxeh'[Math.floor(R() * 15)]] = junk[Math.floor(R() * junk.length)]; if (R() < .4) m.s = [1, d.rb.cf, good.replace(/\d+/g, x => R() < .02 ? ['null', '"a"', '{}', '1e400'][Math.floor(R() * 4)] : x).slice(0, R() < .3 ? 900 : 9999)]; if (m.s && m.s[2] === good) continue; d.receive(m); for (const w of [d.rb.w]) assert.ok(w.f.every(f => Number.isFinite(f.x))); d.tick(() => NONE); d.view(); d.events(); }
+  for (let i = 0; i < 4000; i++) { const m = { q: d.lastQ + 1, n: 1, f: 100, a: 80, b: 75, i: '', d: 0, k: 5, c: 1, g: 0, r: [2, 'glove'] }; for (let j = 0; j < 3; j++) m['qnfabidkcgrsxehp'[Math.floor(R() * 16)]] = junk[Math.floor(R() * junk.length)]; if (R() < .4) m.s = [1, d.rb.cf, good.replace(/\d+/g, x => R() < .02 ? ['null', '"a"', '{}', '1e400'][Math.floor(R() * 4)] : x).slice(0, R() < .3 ? 900 : 9999)]; if (m.s && m.s[2] === good) continue; d.receive(m); for (const w of [d.rb.w]) assert.ok(w.f.every(f => Number.isFinite(f.x))); d.tick(() => NONE); d.view(); d.events(); }
   assert.ok(readState(good)); for (const [a, b] of [["'item':'glove'", "'item':'toString'"], ["'phase':'fight'", "'phase':'x'"], ["'hp':100", "'hp':null"], ["'id':1", "'id':0"]]) if (good.includes(a)) assert.equal(readState(good.replace(a, b)), null, a);
   for (const m of [null, 5, 'x', [], { q: 'a' }]) assert.equal(d.receive(m), false); assert.ok(h);
 });
@@ -61,6 +61,7 @@ test('ก่อนระฆังดังไม่ต้องรอปุ่�
 
 /* ---------- จับคู่ในห้อง (room.js บนห้องปลอม นาฬิกาจำลอง) ---------- */
 const { Table } = await import('../js/room.js');
+test('เลขรุ่นที่คิดทีละท่อนเท่ากับคิดรวดเดียว', async () => { const { rulesWork, ruleset } = await import('../js/room.js?bits'), one = (await import('../js/room.js?once')).ruleset(); let n = 0; while (!rulesWork.bit()) { assert.equal(rulesWork.done, ''); n++; } assert.ok(n > 50, `แค่ ${n} ท่อน`); assert.equal(rulesWork.done, one); assert.equal(ruleset(), one); });
 function hall({ delay = 80, seed = 1 } = {}) {
   let t = 0, seq = 0; const q = [], subs = [], R = rand(seed * 977 + 5), later = (f, ms) => q.push({ at: t + Math.max(0, ms), n: seq++, f }), tables = [];
   const run = async ms => { const end = t + ms; for (;;) { for (let i = 0; i < 6; i++) await null; let b = -1; q.forEach((x, i) => { if (x.at <= end && (b < 0 || x.at < q[b].at || (x.at === q[b].at && x.n < q[b].n))) b = i; }); if (b < 0) break; const [x] = q.splice(b, 1); t = Math.max(t, x.at); x.f(); } t = end; };

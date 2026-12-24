@@ -48,6 +48,15 @@ test('บอตใช้ครบทุกท่า และแปลงร่�
   for (let s = 1; s <= 16; s++) { const w = createWorld({ items: ['hero', ['glove', 'umb', 'amp', 'cam'][s % 4]], seed: s * 77 }), b = [newBrain(), newBrain()]; for (let t = 0; t < 14000; t++) { for (const e of step(w, [think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')])) { if (e.type === 'swing' && e.id === 0) used.add(e.move); if (e.type === 'hero.change') change++; if (e.type === 'hero.cut') cut++; if (e.type === 'round') rounds++; } if (w.phase === 'over' && w.pt > 30) { if (matchOver(w)) break; nextRound(w, ['hero', w.f[1].item]); } } }
   for (const id of ['hero_1', 'hero_2', 'hero_3', 'hero_s', 'hero_h', 'hero_d', 'hero_j', 'hero_r', 'hero_v', 'hero_g', 'hero_k', 'hero_a1', 'hero_a2', 'hero_a3', 'hero_e', 'hero_jh', 'hero_x', 'hero_u']) assert.ok(used.has(id), 'บอตไม่ใช้ ' + id); assert.ok(change > rounds * .5, 'แปลงร่างน้อยไป'); assert.ok(cut > rounds * .3, 'โพสฟรีไป');
 });
+test('ระเบิดหลังฉากทำให้ซาลาเปาแตกและระฆังหลุด หมัดเบายังเด้งออก', () => {
+  const go = (k, A) => { const w = createWorld({ items: ['hero', 'glove'], seed: 5, drops: true }), p = world(1.6); w.phase = 'fight'; w.f = p.f; w.drop.n = 900; w.drop.fx = [{ k, by: 1, t: 60, s: 0, hits: [] }]; const ev = run(w, 40, A); return [ev, w.drop.fx.filter(x => x.k === k).length]; };
+  const [a, n] = go('bun', tap('skill')); assert.equal(of(a, 'dropburst').length, 1); assert.equal(n, 0); assert.equal(go('bell', tap('skill'))[1], 0);
+  const [b, m] = go('bun', tap('atk')); assert.equal(of(b, 'dropburst').length, 0); assert.equal(m, 1);
+});
+test('บอตตั้งท่ารอเฉพาะตอนหมัดเขากำลังจะถึงตัว', () => {
+  const guards = t => { const w = world(1.4), q = {}; HERO_KIT.bot.think({ S: { MOVES }, w, me: w.f[0], o: w.f[1], q, b: {}, L: { see: 12, block: .7, rate: 0, combo: 1 }, s: { st: 'atk', move: 'gs', seq: 7, t }, d: 1.4, r: 1, nx: 1, nz: 0, R: () => 0, go() {} }); return !!q.guard; }, F = MOVES.gs.from; // t = ที่บอตเห็น ช้ากว่าจริง 12
+  assert.equal(guards(F - 12 - 5), true); assert.equal(guards(F - 12 - 20), false, 'เร็วไป ท่ารอหมดก่อน'); assert.equal(guards(F - 12 + 1), false, 'หมัดผ่านไปแล้ว');
+});
 test('ใส่เข็มขัดทั้งคู่ และย้อนเวลาแล้วได้ผลเดิม', () => { // บอตสุ่มจาก seed ของโลก จึงอัดปุ่มไว้ก่อน แล้วเล่นซ้ำโดยไม่มีบอตเหมือนตอนออนไลน์
   for (const items of [['hero', 'hero'], ['glove', 'hero']]) {
     const w = createWorld({ items, seed: 9 }), b = [newBrain(), newBrain()], log = []; for (let t = 0; t < 1500; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); step(w, q); }
