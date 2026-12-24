@@ -1,5 +1,6 @@
 // หลายเครื่องจำลองในห้องเดียว นาฬิกาจำลอง   ทุกข้อความผ่านตัวกลาง: ขาขึ้นของคนส่ง + ขาลงของคนรับ
-import { Party } from '../../js/party.js'; import { unpack, hashWorld } from '../../js/net.js'; import { step, matchOver, ITEMS } from '../../js/sim.js'; import { brawl, newCrowd } from '../../js/crowd.js'; import { open } from '../../js/party.js'; import { rand } from './link.mjs';
+import { Party } from '../../js/party.js'; import { unpack, hashWorld } from '../../js/net.js'; import { step, matchOver, ITEMS } from '../../js/sim.js'; import { brawl, newCrowd } from '../../js/crowd.js'; import { open, BURST } from '../../js/party.js'; import { rand } from './link.mjs';
+// p.fps = ภาพต่อวินาทีของเครื่องนั้น
 export function hall({ n = 4, delay = 20, jitter = 5, loss = 0, seed = 1, size = 3, order = true, links = {}, rounds = 99, items = Object.keys(ITEMS), late = 0, wait = 15000, map, drops = false } = {}) {
   const R = rand(seed * 7919 + 3), wire = [], H = { t: 0, P: [], ends: [], cards: new Map(), msg: 0, sent: 0, bytes: 0 }, one = i => links[i]?.delay ?? delay, wob = i => links[i]?.jitter ?? jitter;
   H.add = (id = 'p' + H.P.length, o = {}) => {
@@ -10,7 +11,7 @@ export function hall({ n = 4, delay = 20, jitter = 5, loss = 0, seed = 1, size =
   };
   for (let i = 0; i < n; i++) H.add();
   const frame = p => {
-    const d = p.d; if (d.book) { p.acc = Math.min(p.acc + d.pace * p.cpu, 6); while (p.acc >= 1 - 1e-9) { p.acc--; d.tick(p.read); } p.out.push(...d.events().map(e => ({ ...e, n: d.n }))); H.watch?.(p); if (d.seat >= 0 && p.gone?.[0] !== d.n && d.book.w.f[d.seat].out) p.gone = [d.n, d.book.cur - 45]; 
+    const d = p.d; d.pulse(1000 / (p.fps || 60)); if (d.book) { p.acc = Math.min(p.acc + d.pace * p.cpu * 60 / (p.fps || 60), p.cap || BURST); while (p.acc >= 1 - 1e-9) { p.acc--; d.tick(p.read); } p.out.push(...d.events().map(e => ({ ...e, n: d.n }))); H.watch?.(p); if (d.seat >= 0 && p.gone?.[0] !== d.n && d.book.w.f[d.seat].out) p.gone = [d.n, d.book.cur - 45]; 
       if (d.done && p.logged !== d.n) { p.logged = d.n; if (d.seat >= 0) for (let k = d.book.base + 1; k <= Math.min(d.book.ended, p.gone?.[0] === d.n ? p.gone[1] : 1e9); k++) { p.all++; if (d.book.fin[k][d.seat] !== d.book.loc[k]) p.lost++; } p.ends.push([d.n, d.book.over, hashWorld(d.book.w)]); H.ends.push({ id: p.id, n: d.n, over: d.book.over, fin: d.book.fin.slice(0, d.book.ended + 1), ended: d.book.ended, hash: hashWorld(d.book.w), card: d.card, st: d.stats() }); if (d.n < rounds) d.ready(d.item); } }
     if (H.t - p.sentAt < (d.playing && !(d.seat < 0) ? Math.max(33.3, d.gap - 4) : 200)) return; p.sentAt = H.t; const m = JSON.stringify(d.message()); H.msg = Math.max(H.msg, m.length); H.sent++; H.bytes += m.length;
     if (p.up) for (const o of H.P) if (o !== p && !o.dead && R() >= loss) { let at = H.t + one(p.i) + one(o.i) + (R() + R() - 1) * (wob(p.i) + wob(o.i)); if (order) at = p.last[o.i] = Math.max(p.last[o.i] || 0, at); wire.push({ at, p, o, m }); }
@@ -21,7 +22,7 @@ export function hall({ n = 4, delay = 20, jitter = 5, loss = 0, seed = 1, size =
   H.run = (ms, until) => {
     const end = H.t + ms; while (H.t < end) {
       H.t++; for (let i = wire.length - 1; i >= 0; i--) if (wire[i].at <= H.t) { const [x] = wire.splice(i, 1); if (x.o.up && x.p.up && !x.p.dead && !x.o.dead) x.o.box.set(x.p.id, JSON.parse(x.m)); }
-      for (const p of H.P) if (!p.dead && !p.hid && H.t >= p.next) { p.next += 1000 / 60; if (!p.stall || H.t > p.stall) { p.d.look([...p.box].map(([peer, m]) => ({ peer, m })), p.up); frame(p); } else p.next = p.stall; }
+      for (const p of H.P) if (!p.dead && !p.hid && H.t >= p.next) { p.next += 1000 / (p.fps || 60); if (!p.stall || H.t > p.stall) { p.d.look([...p.box].map(([peer, m]) => ({ peer, m })), p.up); frame(p); } else p.next = p.stall; }
       if (H.t % 10 === 0 && until?.()) return true;
     } return !until;
   };
