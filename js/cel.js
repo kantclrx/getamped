@@ -127,10 +127,10 @@ export const cel = Base => class extends Base {
     if (L.length >= CEIL && s) { const i = L.findIndex(small); if (i < 0) return; L.splice(i, 1); }
     super.add(this.settle(life === o.life ? o : { ...o, life }));
   }
-  // กันมึนหัว: รูปใหญ่กว่าหนึ่งเมตรโผล่ตรงไหนอยู่ตรงนั้น หมุนได้ไม่เกินราวยี่สิบแปดองศา เลื่อนได้ไม่เกินครึ่งเมตร   โหมดภาพนิ่งไม่หมุน ไม่เลื่อน ไม่ขยาย (วงบอกระยะยังขยายตามจริง)
+  // กันมึนหัว: รูปกว้างเกินเมตรกว่าโผล่ตรงไหนอยู่ตรงนั้น หมุนได้ไม่เกินราวยี่สิบแปดองศา เลื่อนได้ไม่เกินครึ่งเมตร   โหมดภาพนิ่งไม่หมุน ไม่เลื่อน ไม่ขยาย (วงบอกระยะยังขยายตามจริง)
   // ลูกที่ลอยมา (วาดใหม่ทุก tick) ไม่เกี่ยว มันต้องไปตามทางจริง
   settle(o) {
-    const S = Math.max(o.w ?? 1, o.w1 || 0), life = o.life ?? .3; if (S < 1 || life <= .1 || small(o)) return o;
+    const S = Math.max(o.w ?? 1, o.w1 || 0), life = o.life ?? .3; if (S < .6 || life <= .1 || small(o)) return o;
     if (this.still) return { ...o, dr: 0, v: null, ...o.mode === 'ground' || o.w1 == null ? {} : { w: o.w1, h: o.h1 ?? o.h } };
     const spin = Math.abs(o.dr || 0) * life, go = o.v ? o.v.length() * (o.drag ? (1 - Math.exp(-o.drag * life)) / o.drag : life) : 0; if (spin <= .5 && go <= .5) return o;
     return { ...o, dr: spin > .5 ? o.dr * .5 / spin : o.dr, v: go > .5 ? o.v.clone().multiplyScalar(.5 / go) : o.v };

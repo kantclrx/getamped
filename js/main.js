@@ -418,7 +418,7 @@ function advance(dt, real = dt) {
   seat(dt); if (playing) hud();
 }
 // เส้นสปีดเต็มจอ: วาดครั้งเดียวแล้วจาง ไม่สุ่มใหม่ทุกภาพจนกะพริบ และไม่เข้มจนบังคน
-let lined = 0; function streaks() { const L = fx.lines; fx.still = opt.calm; if (opt.calm || !opt.shake && !opt.flash) L.v = 0; L.v = Math.min(L.v, .75); L.fall = Math.max(L.fall, 2.4); if (lined > .02) L.f = Math.floor(time * 24); lined = L.v; }
+let lined = 0; function streaks() { const L = fx.lines; fx.still = zones.calm = opt.calm; if (opt.calm || !opt.shake && !opt.flash) L.v = 0; L.v = Math.min(L.v, .75); L.fall = Math.max(L.fall, 2.4); if (lined > .02) L.f = Math.floor(time * 24); lined = L.v; }
 function draw() { gl.render(scene, cam); }
 let manual = false;
 function loop(now) {
