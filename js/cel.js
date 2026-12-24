@@ -24,7 +24,7 @@ export const STYLE = {
   cam: { main: 'cel_snap', a: '#f4ffe0', b: '#6fce12', g: '#c8ff4a', up: 1, raw: 1 }, // ภาพถ่ายโดนตัดขาดกลาง
   kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', raw: 1 }, // สายฟ้าแตกแขนง
   clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, raw: 1 }, // เฟืองน้ำเงินกับเข็มทอง
-  seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, raw: 1 }, // รอยตราสี่เหลี่ยมแดง
+  seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, trail: '#e8300f' }, // รอยตราสี่เหลี่ยมแดง
   ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e' }, // วงไฟลิ้นเลื่อย
   flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, trail: '#4f63ff' }, // พื้นรองเท้าตบ
   hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, trail: '#f0782a' }, // ตราแสงส้มใจเขียว
