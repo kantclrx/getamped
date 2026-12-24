@@ -42,7 +42,7 @@ const MAG = {
     { text: 'ตอนแปะติดกัน กดกันไว้ พอเด้งแล้วเขาปลิวคนเดียว' },
   ],
   moves: {
-    mag_1: { light: 1, name: 'ตบจาน', from: 5, to: 7, next: 11, len: 26, dmg: 5, reach: 1.5, side: .7, step: 2.6, push: .6, stun: 21, react: 'headL', chain: 'mag_2' },
+    mag_1: { light: 1, name: 'ตบจาน', from: 5, to: 7, next: 11, len: 26, dmg: 4, reach: 1.5, side: .7, step: 2.6, push: .6, stun: 18, react: 'headL', chain: 'mag_2' },
     mag_2: light({ name: 'พลิกหลังจานตบ', from: 7, to: 9, next: 13, len: 29, dmg: 4, reach: 1.55, side: .75, step: 2.6, push: .8, stun: 18, react: 'headR', chain: 'mag_3' }),
     mag_3: light({ name: 'ขั้วเหมือนกระแทก', from: 11, to: 14, next: 22, len: 40, dmg: 7, lv: 2, reach: 1.65, step: 2.6, push: 3, up: 5, react: 'launch' }),
     mag_b1: { light: 1, name: 'ห่านจิก', from: 10, to: 12, next: 17, len: 34, dmg: 2, lv: 2, reach: 2.35, side: .6, step: 1.6, push: 1.5, stun: 28, react: 'headL', chain: 'mag_b2' },
@@ -60,7 +60,7 @@ const MAG = {
     mag_v: { light: 1, name: 'เหยียบหน้าคู่กัด', air: 1, from: 11, to: 11, next: 99, len: 30, dmg: 0, quiet: 1 },
     mag_vh: light({ name: 'หน้าหลุดโขกหัว', lv: 2, dmg: 6, push: 3, stun: 26, react: 'gut' }),
     mag_g: { light: 1, name: 'ดูดหมัด', parry: { win: 14, to: 'mag_g2' }, len: 44 },
-    mag_g2: light({ name: 'เหวี่ยงข้ามไป', lv: 2, from: 9, to: 12, next: 99, len: 36, dmg: 5, reach: 1.7, step: 2, push: 5, up: 5, react: 'launch' }),
+    mag_g2: light({ name: 'เหวี่ยงข้ามไป', lv: 2, from: 9, to: 12, next: 99, len: 36, dmg: 9, reach: 1.7, step: 2, push: 12, up: 5, react: 'launch' }), // สวนต้องคุ้ม: ท่านี้คือคำตอบของคนกดรัว ปลิวให้พ้นระยะก่อนเขาตีซ้ำ
     mag_k: { skill: 1, name: 'กอดเศษรับหนัก', parry: { win: 14, heavy: 1, to: 'mag_k2' }, len: 46, quiet: 1 },
     mag_k2: heavy({ name: 'ห่านตกใจ', lv: 3, from: 12, to: 14, next: 99, len: 44, dmg: 8, shape: 'round', reach: 1.9, push: 8, up: 5.4, react: 'blast', quiet: 1 }),
     mag_u: { skill: 1, aim: 1, name: 'ปลุกพญาห่านร้อยเศษ', lv: 3, from: 32, to: 32, next: 199, len: 150, dmg: 0, ult: 1, quiet: 1 },
