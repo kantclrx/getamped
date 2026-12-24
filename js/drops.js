@@ -105,8 +105,8 @@ export function meet(S, w, f, o, m, dx, dz, far) {
     if (o.y > .3) return false; hurt(Math.min(m.dmg, S.spare(w, o))); const g = held(w, o); if (g) spill(S, w, g, o); const p = puffed(w, o); if (p) drop(w, p); const b = w.drop.on.find(x => x.st === 'fly' && x.k === 'bell' && hyp(x.x - o.x, x.z - o.z) < 1.6); if (b) b.st = 'gone';
     o.y = 0; o.vx = o.vz = o.vy = 0; S.set(o, 'hurt'); o.stun = m.stun; o.react = m.react; w.drop.fx.push({ k: 'bell', by: o.id, t: COVER, s: 0, hits: [] }); S.emit(w, 'dropcover', at); return true;
   }
-  const b = belled(w, o); if (b) { if (m.kind !== 'light') { unbell(S, w, b); return false; } const d = Math.min(3, S.spare(w, o)); hurt(d); if (b.s < 1 && b.s > -45) b.s = b.s < 0 ? b.s : SHAKE; back(11); S.emit(w, 'dropbong', { ...at, dmg: d }); return true; }
-  const p = puffed(w, o); if (!p) return false; const light = m.kind === 'light', d = Math.max(1, Math.round(m.dmg * (light ? .5 : 1))); if (o.hp - d * S.bite(w) <= 0) { drop(w, p); return false; }
+  const b = belled(w, o); if (b) { if (m.kind !== 'light' || m.pop) { unbell(S, w, b); return false; } const d = Math.min(3, S.spare(w, o)); hurt(d); if (b.s < 1 && b.s > -45) b.s = b.s < 0 ? b.s : SHAKE; back(11); S.emit(w, 'dropbong', { ...at, dmg: d }); return true; }
+  const p = puffed(w, o); if (!p) return false; const light = m.kind === 'light' && !m.pop, d = Math.max(1, Math.round(m.dmg * (light ? .5 : 1))); if (o.hp - d * S.bite(w) <= 0) { drop(w, p); return false; }
   hurt(d); S.gain(f, d * 1.7 * S.bite(w)); S.gain(o, d * 1.2 * S.bite(w)); if (light) { back(5); o.vx += dx * 1.5; o.vz += dz * 1.5; S.emit(w, 'dropboing', { ...at, dmg: d }); return true; }
   drop(w, p); if (o.y > .3) return false; o.stop = 7; if (!far) f.stop = Math.max(f.stop, 7); S.emit(w, 'dropburst', { ...at, dmg: d }); rocket(S, w, o); return true;
 }

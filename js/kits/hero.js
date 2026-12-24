@@ -1,6 +1,6 @@
 // เข็มขัดฮีโร่ "ท่านโฆษก": โพสให้คนดู ครบสามฉากแล้วแปลงร่าง
 // กฎเดียวของชิ้นนี้: ระเบิดเกิดข้างหลังฮีโร่เสมอ   คนธรรมดาตีให้ล้มแล้วรีบโพส   ฮีโร่กระโดดข้ามหัวไปติดพลุ แล้วหันหลังโพสให้มันระเบิด
-export const SCENE = 22, LOOK = 5, HERO = 400, FUSE = 330, PANTS = 50, STALE = 300; // หนึ่งฉากกี่ tick / คนดูต้องอยู่ใกล้แค่ไหน / เป็นฮีโร่ได้นานเท่าไร / พลุติดอยู่นานเท่าไร / กางเกงหลุดนานเท่าไร
+export const SCENE = 20, LOOK = 5, HERO = 400, FUSE = 330, PANTS = 50, STALE = 300; // หนึ่งฉากกี่ tick / คนดูต้องอยู่ใกล้แค่ไหน / เป็นฮีโร่ได้นานเท่าไร / พลุติดอยู่นานเท่าไร / กางเกงหลุดนานเท่าไร
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const POSES = ['hero_s', 'hero_h', 'hero_x', 'hero_r', 'hero_u'], PLANT = { hero_a1: 1, hero_a2: 1, hero_a3: 1, hero_e: 1, hero_jh: 1, hero_g2: 1 };
 export const ZONE = { hero_b1: [1.45, 1.35], hero_b3: [1.9, 2.3], hero_uf: [1.7, 2.5] }; // ระเบิดอยู่ข้างหลังกี่เมตร / กว้างกี่เมตร
@@ -59,9 +59,9 @@ const HERO_KIT = {
     hero_jh: { light: 1, aim: 1, name: 'ส้นตอกพลุ', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 6, shape: 'round', reach: 1.45, push: 2, stun: 34, react: 'gut', drop: 1, land: 20 },
     hero_x: { skill: 1, name: 'ห้ามหันไปมอง', from: 20, to: 20, next: 99, len: 46, dmg: 0, quiet: 1 },
     // ---------- ตัวระเบิด ----------
-    hero_b1: light({ name: 'ระเบิดหลังฉาก', lv: 2, dmg: 8, push: 7, up: 4.8, react: 'blast' }),
+    hero_b1: light({ name: 'ระเบิดหลังฉาก', pop: 1, lv: 2, dmg: 8, push: 7, up: 4.8, react: 'blast' }),
     hero_b3: heavy({ name: 'ระเบิดเปิดม่าน', lv: 3, dmg: 12, push: 7, up: 6, react: 'blast' }),
-    hero_n1: light({ name: 'พลุหนึ่งดอก', lv: 2, dmg: 5, push: 5, up: 4.6, react: 'launch' }),
+    hero_n1: light({ name: 'พลุหนึ่งดอก', pop: 1, lv: 2, dmg: 5, push: 5, up: 4.6, react: 'launch' }),
     hero_n2: heavy({ name: 'พลุสองดอก', lv: 2, dmg: 11, push: 8, up: 5.4, react: 'blast' }),
     hero_n3: heavy({ name: 'พลุสามดอก', lv: 3, dmg: 14, push: 7, up: 6.4, react: 'blast' }),
     hero_uk: heavy({ name: 'ม่านคลุมหัว', lv: 2, dmg: 4, push: .5, stun: 50, react: 'gut' }),
@@ -164,7 +164,8 @@ const HERO_KIT = {
     near: 1.75, rush: .45,
     think(c) {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go } = c, k = me.k, a = Math.atan2(nx, nz) - me.face, back = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.6, down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq; b.load = 0;
-      if (d < 1.9 && tricky) { b.guardKey = s.seq; const x = R(); if (x < L.block * .3) { q.guard = q.atk = true; return true; } if (x < L.block * .46) { q.guard = q.skill = true; return true; } }
+      const hitIn = tricky ? (c.S.MOVES[s.move].from || 0) - s.t - L.see : 0; // อีกกี่ tick หมัดเขาถึงตัว ตั้งท่ารอได้ 14 tick
+      if (d < 1.9 && tricky) { b.guardKey = s.seq; if (hitIn < 1 || hitIn > 12) return false; const x = R(); if (x < L.block * .3) { q.guard = q.atk = true; return true; } if (x < L.block * .46) { q.guard = q.skill = true; return true; } }
       if (me.ult >= 100 && d > 1.4 && d < 6.5 && !down && s.st !== 'atk' && R() < L.rate) { q.ult = true; return true; }
       if (d > 2.2 && d < 5.2 && s.st === 'atk' && s.t > 6 && b.farKey !== s.seq && !k.d) { b.farKey = s.seq; if (R() < L.block * .75) b.dash = w.tick + 22; } // เขายืนยิงจากไกล: วิ่งเข้าไปตัด
       if (o.item === 'bus' && o.k.s > 0) { b.dash = 0; if (!o.k.big && o.k.c > 0 && o.k.c < 75 && d > 1.6 && r < w.R - 1.6) { go(nz * b.strafe, -nx * b.strafe, true); return true; } } // ป้ายรถเมล์ปักอยู่: อย่าวิ่งผ่านเลน ใกล้มาแล้วก้าวออกข้าง
