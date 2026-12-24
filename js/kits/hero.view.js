@@ -1,5 +1,5 @@
 // ภาพของเข็มขัดฮีโร่: หัวเข็มขัดเป็นโรงละครจิ๋วมีตากับหนวด (ท่านโฆษก) ม่านเขียวกำมะหยี่ หลอดไฟหน้าโรง และระเบิดกระดาษแข็งปักไม้โผล่หลังฉาก
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SCENE, LOOK, HERO, ZONE } from './hero.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
+import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { SCENE, LOOK, HERO, ZONE } from './hero.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BULB = '#fff0b8', GREEN = '#0c8f68', DEEP = '#075a44', COPPER = '#e8853a', INK = '#1c1a17', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const NO = { toArray() {} }; // เอฟเฟกต์สีเดียว ไม่ใช้สีรอง
@@ -90,7 +90,7 @@ const vec = (V, x, y, z) => new V.T.Vector3(x, y, z), say = (V, id, y, text, goo
 const bits = (V, x, y, z, n, sp = 1) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.09, .16); V.fx.add({ k: 'hero_bit', cb: NO, p: vec(V, x, y, z), v: vec(V, rnd(-3.2, 3.2) * sp, rnd(2, 5.4) * sp, rnd(-3.2, 3.2) * sp), g: 7, drag: 1.6, w: s, h: s, w1: s, h1: s, life: rnd(.6, 1.1), rot: rnd(0, 6), dr: rnd(-9, 9), ca: [c.b, c.g, c.o][i % 3], z: 5 }); } };
 const ring = (V, x, y, z, S, life, o = {}) => { const c = paint(V); V.fx.add({ k: 'hero_ring', p: vec(V, x, y, z), mode: 'ground', w: S, h: S, w1: S, h1: S, life, ca: c.b, cb: c.o, z: 1, ...o }); };
 // ระเบิดโผล่หลังฉาก: ลูกเล็กเป็นกระดาษแข็งปักไม้ ลูกใหญ่ของจริง
-const boom = (V, x, z, S, real, y) => { const c = paint(V); V.fx.add({ k: 'hero_boom', p: vec(V, x, y ?? S * .42, z), w: S * .7, h: S * .7, w1: S, h1: S, life: real ? .62 : .5, rot: real ? rnd(-.3, .3) : rnd(-.12, .12), ca: c.o, cb: c.b, z: 0, pull: -.9, s: (real ? .1 : 0) + rnd(.005, .095) }); ring(V, x, .05, z, S * 1.15, .4); V.fx.dust(x, z, real ? 12 : 5, real ? 6 : 3, real ? .34 : .2); };
+const boom = (V, x, z, S, real, y) => { const c = paint(V); const B = V.fx.style ? S * .82 : S; V.fx.add({ k: 'hero_boom', p: vec(V, x, y ?? B * .42, z), w: B * .7, h: B * .7, w1: B, h1: B, life: V.fx.style ? .4 : real ? .62 : .5, rot: real ? rnd(-.3, .3) : rnd(-.12, .12), ca: c.o, cb: c.b, z: 0, pull: -.9, s: (real ? .1 : 0) + rnd(.005, .095) }); ring(V, x, .05, z, S * 1.15, .4); V.fx.dust(x, z, real ? 12 : 5, real ? 6 : 3, real ? .34 : .2); };
 
 /* ---------- หัวเข็มขัดท่านโฆษก ---------- */
 function buckle(b, T, bone) {
@@ -101,7 +101,7 @@ function buckle(b, T, bone) {
 }
 
 export default {
-  id: 'hero', colors: [BULB, GREEN, COPPER], dark: DEEP, portrait: .12, poses, particles, reach: .12, trail: { width: .15, kind: 1 },
+  id: 'hero', colors: [BULB, GREEN, COPPER], dark: DEEP, portrait: .12, poses, particles, reach: .12, trail: { width: NEW ? .085 : .15, kind: 1 },
   gear(b, { T }) {
     const tube = new T.CylinderGeometry(1, 1, 1, 22), ball = new T.SphereGeometry(1, 10, 8); b.add(tube, GREEN, { at: [0, .040, 0], scale: [.222, .100, .186] }); for (const y of [-.012, .092]) b.add(tube, COPPER, { at: [0, y, 0], scale: [.227, .016, .190] });
     for (let i = 0; i < 9; i++) { const a = .75 + i / 8 * (TAU - 1.5); b.add(ball, BULB, { at: [Math.sin(a) * .222, .040, Math.cos(a) * .188], scale: [.022, .022, .022] }); } buckle(b, T, 15);

@@ -1,5 +1,5 @@
 // ภาพของโซ่ล่ามคู่: ป้ากุญแจหัวดัดลอน รูกุญแจคือปาก โซ่ฟ้าสลับช็อกโกแลต หย่อนแล้วห้อยพื้น ตึงแล้วสั่น
-import { eyes as floor } from '../maps.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SHINE, HANG, LEN, hanging } from './hook.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
+import { eyes as floor } from '../maps.js'; import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { SHINE, HANG, LEN, hanging } from './hook.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const SKY = '#86ccff', DEEP = '#4b93dc', CHOC = '#63351f', DARK = '#3c1e12', CORAL = '#ff6a5e', PEARL = '#fff6ea', INK = '#1d1512', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), mix = (a, b, u) => a + (b - a) * u;
 const NO = { toArray() {} }, ACT = [], FACE = [0, 1, 2, 3, 4, 5, 6, 7].map(() => ({ talk: 0, mad: 0 })), mate = (w, f) => w.f.length > 2 ? f.k && (f.k.on === 1 || f.k.sp || f.k.big === 2) && w.f[f.k.by] || nearest(w, f) : w.f.find(q => q !== f); let VV = null;
@@ -80,7 +80,7 @@ const aunt = (s, notes, v = .13) => { if (!s.ready()) return; let at = 0; for (c
 
 let tint = null; const paint = V => tint ||= Object.fromEntries(Object.entries({ s: SKY, d: DEEP, c: CHOC, r: CORAL, p: PEARL }).map(([n, c]) => [n, new V.T.Color(c)]));
 const vec = (V, x, y, z) => new V.T.Vector3(x, y, z), say = (V, e, id, y, text, good) => { const f = V.w.f[id]; FACE[e.id].talk = 1; V.tag({ x: f.x, y: Math.max(f.y, -.4) + y, z: f.z }, text, good ? (id ? 0 : 1) : (id ? 1 : 0)); };
-const links = (V, x, y, z, n, sp = 1, hearts) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const h = hearts && i % 2, s = h ? rnd(.11, .19) : rnd(.12, .19); V.fx.add({ k: h ? 'hook_heart' : 'hook_link', p: vec(V, x, y, z), v: vec(V, rnd(-3.4, 3.4) * sp, rnd(2, 5.4) * sp, rnd(-3.4, 3.4) * sp), g: h ? 2 : 11, drag: 1.3, w: s, h: s, w1: s, h1: s, life: rnd(.5, .95), rot: h ? rnd(-.4, .4) : rnd(0, 6), dr: h ? 0 : rnd(-10, 10), ca: h ? c.r : i % 4 < 2 ? c.s : c.c, cb: NO, z: 5 }); } };
+const links = (V, x, y, z, n, sp = 1, hearts) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const h = hearts && i % 2, s = h ? rnd(.11, .19) : rnd(.12, .19); V.fx.add({ k: h ? 'hook_heart' : 'hook_link', p: vec(V, x, y, z), v: vec(V, rnd(-3.4, 3.4) * sp, rnd(2, 5.4) * sp, rnd(-3.4, 3.4) * sp), g: h ? 2 : 11, drag: 1.3, w: s, h: s, w1: s, h1: s, life: rnd(.5, .95) * (V.fx.style ? .6 : 1), rot: h ? rnd(-.4, .4) : rnd(0, 6), dr: h ? 0 : rnd(-10, 10), ca: h ? c.r : i % 4 < 2 ? c.s : c.c, cb: NO, z: 5 }); } };
 const ring = (V, x, y, z, S, life = .36, o = {}) => { const c = paint(V); V.fx.add({ k: 'hook_ring', p: vec(V, x, y, z), mode: 'ground', w: S, h: S, w1: S * 1.1, h1: S * 1.1, life, ca: c.s, cb: c.c, z: 1, ...o }); };
 const mid = (V, e) => { const p = FACE[e.id].at; return p ? [p.x, p.y, p.z] : [e.x, 1, e.z]; };
 
@@ -98,7 +98,7 @@ const eyes = (b, T, k = 1, bone = 0, dz = 0, lid = 0) => { const ball = new T.Sp
 const mouth = (b, T, k = 1, bone = 0) => { const ball = new T.SphereGeometry(1, 12, 9), put = (g, c, at, scale) => b.add(g, c, { bone, at: at.map(v => v * k), scale: scale.map(v => v * k) }); put(ball, CORAL, [0, -.072, .112], [.074, .060, .026]); put(ball, INK, [0, -.064, .128], [.036, .036, .018]); put(ball, INK, [0, -.098, .126], [.022, .034, .016]); };
 
 export default {
-  id: 'hook', colors: [PEARL, SKY, CHOC], dark: DARK, portrait: .35, poses, particles, reach: .5, trail: { width: .16, kind: 1 },
+  id: 'hook', colors: [PEARL, SKY, CHOC], dark: DARK, portrait: .35, poses, particles, reach: .5, trail: { width: NEW ? .075 : .16, kind: 1 },
   gear(b, { T }) {
     const tor = new T.TorusGeometry(1, .30, 7, 12); auntie(b, T, 15, .92); eyes(b, T, .92, 15); mouth(b, T, .92, 15);
     for (let i = 0; i < 3; i++) b.add(tor, i % 2 ? CHOC : SKY, { bone: 5, at: [0, -.055 - i * .038, 0], rot: [Math.PI / 2, 0, 0], scale: [.108, .108, .070] }); // โซ่พันข้อมือ
@@ -109,6 +109,7 @@ export default {
     a.chainQ ||= [new T.Vector3(), new T.Quaternion(), new T.Vector3(), new T.Vector3(1, 1, 1), new T.Matrix4()]; const [p, q, s] = a.chainQ; a.inField = Math.max(0, (a.inField || 0) - 1); if (a.inField > 0 && dt !== undefined) { M[15].makeScale(0, 0, 0); M[16].makeScale(0, 0, 0); return; }
     p.set(-.30, -.02, .20).applyMatrix4(a.hip); q.setFromRotationMatrix(a.root); s.set(1, 1, 1); M[15].compose(p, q, s); M[16].makeScale(0, 0, 0);
   },
+  note(fx, e, p) { const [, s] = this.tint, z = .20; fx.put({ k: 'hook_link', p, v: p.clone().set(e.dx * 2.6, 3.6, e.dz * 2.6), g: 10, drag: 1.2, w: z, h: z, life: .30, rot: rnd(0, 6), dr: 9, ca: s, cb: NO, z: 5 }); }, // ลุคใหม่: ห่วงหลุดหนึ่งข้อ
   hitFx(fx, e, { p, d, S, lv, q }) {
     const [w, s, c] = this.tint, up = p.clone(); up.y += .06;
     fx.add({ k: 'hook_ring', p: up, w: S * 1.0, h: S * 1.0, w1: S * 1.35, h1: S * 1.35, life: .22 + lv * .06, ca: s, cb: c, z: 0, pull: -.7, rot: rnd(0, 6) }); fx.add({ k: 'hook_clang', p: up, w: S * .5, h: S * .5, w1: S * (.55 + lv * .10), h1: S * (.55 + lv * .10), life: .13 + lv * .03, rot: rnd(-.4, .4), s: rnd(0, .1), ca: s, cb: w, z: 1, pull: -.5 });
@@ -118,10 +119,10 @@ export default {
     throw(V, e) { jingle(V.snd, 7, .10, .028); if (V.snd.ready()) V.snd.noise(900, 2600, .14, .2, { q: 1.6 }); FACE[e.id].talk = 1; },
     latch(V, e) { clack(V.snd, .55); aunt(V.snd, [[330, .09], [440, .14]]); say(V, e, e.to, 1.95, 'ติดแล้ว รักกันนะ', 1); links(V, e.x2, 1, e.z2, 7, .8, 1); V.shake(.25); V.buzz([0, 30, 40, 30]); },
     back(V, e) { jingle(V.snd, 8, .1); say(V, e, e.id, 1.9, 'เขายันอยู่ ลอยไปหาเอง!', 0); },
-    shine(V, e) { const s = V.snd, [x, y, z] = mid(V, e), c = paint(V); if (s.ready()) { s.tone(1568, 1568, .22, .20, { type: 'triangle', dirty: false, wet: .3 }); s.tone(2349, 2349, .26, .12, { type: 'triangle', dirty: false, at: .04, wet: .3 }); } V.fx.add({ k: 'hook_wink', p: vec(V, x, y + .06, z), w: .95, h: .95, w1: .95, h1: .95, life: SHINE / 60, ca: c.s, cb: c.r, z: 12, pull: .7 }); },
+    shine(V, e) { const s = V.snd, [x, y, z] = mid(V, e), c = paint(V); if (s.ready()) { s.tone(1568, 1568, .22, .20, { type: 'triangle', dirty: false, wet: .3 }); s.tone(2349, 2349, .26, .12, { type: 'triangle', dirty: false, at: .04, wet: .3 }); } V.fx.add({ keep: 1, k: 'hook_wink', p: vec(V, x, y + .06, z), w: .95, h: .95, w1: .95, h1: .95, life: SHINE / 60, ca: c.s, cb: c.r, z: 12, pull: .7 }); },
     yank(V, e) { jingle(V.snd, 6, .12, .02); clang(V.snd, .4); say(V, e, e.to, 1.9, 'มานี่!', 1); V.lines(.6, 2.4); V.shake(.35); for (let i = 0; i < 4; i++) V.fx.dust(mix(e.x2, e.x, i / 5), mix(e.z2, e.z, i / 5), 2, 2, .22); },
     tug(V) { jingle(V.snd, 3, .08, .02); },
-    cut(V, e) { clack(V.snd, .6); aunt(V.snd, [[392, .07], [262, .18]], .15); const [x, y, z] = mid(V, e); links(V, x, y, z, 12, 1); ring(V, x, .05, z, 1.8); say(V, e, e.to, 1.95, 'ปลดได้!', 1); V.shake(.3); V.flash([[1, 40]]); },
+    cut(V, e) { clack(V.snd, .6); aunt(V.snd, [[392, .07], [262, .18]], .15); const [x, y, z] = mid(V, e); links(V, x, y, z, 12, 1); ring(V, x, .05, z, 1.8); say(V, e, e.to, 1.95, 'ปลดได้!', 1); V.shake(.3); V.fx.style || V.flash([[1, 40]]); },
     dizzy(V, e) { aunt(V.snd, [[300, .12], [240, .12], [300, .12], [200, .2]]); say(V, e, e.id, 1.9, 'ป้ามึนแล้ว!', 0); },
     bite(V, e) { clack(V.snd, .5); aunt(V.snd, [[300, .08], [220, .16]]); say(V, e, e.id, 1.9, 'งับผิดคน!', 0); },
     loose(V) { if (V.snd.ready()) V.snd.noise(2600, 1500, .03, .2, { q: 1.4 }); },
@@ -140,7 +141,7 @@ export default {
     over2(V, e) { V.fx.dust(e.x2, e.z2, 8, 4, .26); V.shake(.35); },
     hang(V, e) { clang(V.snd, .5); jingle(V.snd, 6, .1, .04); aunt(V.snd, [[523, .08], [523, .08], [660, .2]]); say(V, e, e.to, 1.6, 'ห้อยแล้ว กดรัวๆ!', e.to === 0); V.shake(.5); V.buzz([0, 60]); },
     climb(V, e) { const s = V.snd; jingle(s, 2, .1, .03); if (s.ready()) s.tone(240, 420, .09, .2, { type: 'triangle', dirty: false }); FACE[e.id].mad = 1; },
-    snip(V, e) { clack(V.snd, .6); say(V, e, e.to, 1.9, 'ปลดทัน!', 1); const [x, y, z] = mid(V, e); links(V, x, Math.max(.4, y), z, 12); V.flash([[1, 45]]); V.shake(.4); },
+    snip(V, e) { clack(V.snd, .6); say(V, e, e.to, 1.9, 'ปลดทัน!', 1); const [x, y, z] = mid(V, e); links(V, x, Math.max(.4, y), z, 12); V.fx.style || V.flash([[1, 45]]); V.shake(.4); },
     snap(V, e) { clack(V.snd, .5); aunt(V.snd, [[392, .12], [294, .12], [196, .3]]); say(V, e, e.to, 1.9, 'ป้าไม่ไหวแล้ว!', 0); links(V, e.x2, .3, e.z2, 10); },
     dragged(V, e) { aunt(V.snd, [[330, .08], [440, .08], [554, .22]]); say(V, e, e.to, 1.9, 'ไปด้วยกันนะ!', 0); V.lines(.8, 2); V.shake(.5); V.fx.dust(e.x2, e.z2, 9, 4, .26); },
     both() {},

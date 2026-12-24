@@ -27,8 +27,8 @@ export const STYLE = {
   seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, raw: 1 }, // รอยตราสี่เหลี่ยมแดง
   ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e' }, // วงไฟลิ้นเลื่อย
   flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, trail: '#4f63ff' }, // พื้นรองเท้าตบ
-  hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, raw: 1 }, // ตราแสงส้มใจเขียว
-  hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', raw: 1 }, // ห่วงโซ่สองข้อกระชาก
+  hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, trail: '#f0782a' }, // ตราแสงส้มใจเขียว
+  hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', trail: '#3d9cf0' }, // ห่วงโซ่สองข้อกระชาก
   pan: { main: 'cel_gong', a: '#ffc928', b: '#e8372c', g: '#ffc928', up: 1, raw: 1 }, // แผ่นแดงขอบหยักใจเหลือง
   comet: { main: 'cel_star', a: '#fff07a', b: '#ff5fa8', g: '#b9a0ff', raw: 1 }, // ดาวหางห้าแฉก
   pool: { main: 'cel_splash', a: '#d6fff0', b: '#0f9a78', g: '#ff7a55', up: 1, raw: 1 }, // น้ำแตกเป็นมงกุฎ
