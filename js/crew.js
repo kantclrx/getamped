@@ -132,7 +132,11 @@ export class Crew {
   /* ---------- ป้ายพลังของบอต ---------- */
   build(w, box, items) {
     box.innerHTML = w.f.slice(1).map((f, j) => { const i = j + 1; return `<div class="foe" id="fo${i}" style="--c:${WHO[i].color}"><p><i class="sh ${WHO[i].shape}"></i><span class="nm"></span></p><div class="bar" role="meter" aria-label="พลังของ${WHO[i].name}" aria-valuemin="0" aria-valuemax="100"><i><span class="lag"></span><span class="hp"></span></i></div><div class="gauge"><span></span></div><span class="wins" role="img"></span></div>`; }).join('');
-    this.box = box; this.items = items; const e = document.getElementById('edges'); e.innerHTML = w.f.slice(1).map((_, j) => `<div class="edge" hidden style="--c:${WHO[j + 1].color}"><b></b><i class="sh ${WHO[j + 1].shape}"></i></div>`).join('') + '<div class="edge gift" hidden><b></b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5 8 3.5s4 0 4 3.5c0-3.5 3-5 4-3.5S15 7 12 7" fill="#ffc526" stroke="#1d1226" stroke-width="2" stroke-linejoin="round"/></svg></div>'; this.edge = e;
+    this.box = box; this.items = items; this.pins(w);
+  }
+  // ป้ายชี้ที่ขอบจอ   ฉากกว้างใช้ตอนสู้กันสองคนด้วย
+  pins(w) {
+    const e = document.getElementById('edges'); e.innerHTML = w.f.slice(1).map((_, j) => `<div class="edge" hidden style="--c:${WHO[j + 1].color}"><b></b><i class="sh ${WHO[j + 1].shape}"></i></div>`).join('') + '<div class="edge gift" hidden><b></b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5 8 3.5s4 0 4 3.5c0-3.5 3-5 4-3.5S15 7 12 7" fill="#ffc526" stroke="#1d1226" stroke-width="2" stroke-linejoin="round"/></svg></div>'; this.edge = e;
   }
   hud(f, i, wins, put) {
     const e = this.box.children[i - 1], q = s => e.querySelector(s); if (!e) return;
