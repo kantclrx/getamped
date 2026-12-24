@@ -1,6 +1,6 @@
 // เท้าของบอต: ฉากที่ไม่ใช่ลานกลมมีช่องว่าง หลุม และแผ่นที่ขยับ   ไฟล์นี้รับปุ่มที่สมองเลือกแล้ว แก้เฉพาะตอนที่เดินไปแบบนั้นจะตก
 // ลานกลมไม่ผ่านไฟล์นี้เลย บอตจึงเล่นเหมือนเดิมทุก tick   ใช้ Math ของเบราว์เซอร์ได้ เพราะบอตคิดเครื่องเดียวแล้วส่งเป็นปุ่ม
-import { eyes, ground, under, inland, isRound, mapOf } from './maps.js'; import { around } from './solid.js';
+import { eyes, ground, under, inland, isRound, mapOf } from './maps.js'; import { around } from './solid.js'; import { isTall } from './height.js'; import { climb } from './climb.js';
 const G = 24, CELL = 1, LEAP = 4, SIDE = 40, at = (x, z) => (Math.round(z / CELL) + SIDE / 2) * SIDE + Math.round(x / CELL) + SIDE / 2, px = i => (i % SIDE - SIDE / 2) * CELL, pz = i => (Math.floor(i / SIDE) - SIDE / 2) * CELL;
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4], [1, -1, 1.4], [-1, 1, 1.4], [-1, -1, 1.4]];
 let maps = [];
@@ -20,6 +20,7 @@ const clear = (w, x, z, X, Z) => { const n = Math.ceil(Math.hypot(X - x, Z - z) 
 
 export function tread(w, me, q) {
   if (mapOf(w).solid) q = around(w, me, q);
+  if (me && !me.out && isTall(w)) { const c = climb(w, me, q); if (c) return c; }
   if (isRound(w) || !me || me.out) return q; const go = (x, z, run = q.run) => { const l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; q.run = run; return q; }, bad = (x, z, pad = .15) => eyes.rad(w, x, z) > w.R - pad;
   // กลางอากาศ: ดูว่าจะลงตรงไหน ถ้าไม่มีพื้นก็เอนเข้าหาพื้นที่ใกล้จุดลงที่สุด
   if (me.st === 'jump') { const T = (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 2 * G * Math.max(0, me.y)))) / G, x = me.x + me.vx * T, z = me.z + me.vz * T; if (bad(x, z, .3)) { const [a, b] = eyes.inside(w, x, z, .9); go(a - me.x, b - me.z, true); } return q; }

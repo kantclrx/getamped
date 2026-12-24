@@ -112,7 +112,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #ready{font-weight:600;font-size:14px;line-height:20px;background:var(--gold);padding:0 8px}
 #mid{position:absolute;top:8px;left:50%;translate:-50%;width:92px;text-align:center;color:var(--ink)}
 #clock{font:italic 800 32px/1.1 Kanit,sans-serif;font-variant-numeric:tabular-nums;min-height:35px}
-#open{pointer-events:auto;min-height:44px;min-width:64px;padding:2px 12px;border:0;background:var(--ink);color:var(--cream);font-size:15px;font-weight:600}
+[data-tall] #open{position:fixed;top:86px;right:calc(12px + env(safe-area-inset-right))}#open{pointer-events:auto;min-height:44px;min-width:64px;padding:2px 12px;border:0;background:var(--ink);color:var(--cream);font-size:15px;font-weight:600}
 #hint{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
 #combo{position:absolute;right:max(5vw,20px);top:25%;color:var(--cream);font:italic 800 26px/1 Kanit,sans-serif;opacity:0;transform:rotate(var(--tilt,-6deg));paint-order:stroke fill;-webkit-text-stroke:7px var(--ink)}
 .touch #combo{right:auto;left:max(5vw,20px)}

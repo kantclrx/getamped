@@ -352,7 +352,7 @@ export function dummyGeometry(item, y = '#ffb81c') {
 /* ---------- วัสดุ ---------- */
 const VERT = `
 attribute float bone; attribute vec3 color; attribute vec3 sn;
-uniform mat4 B[${BONES}]; uniform float uOut; uniform vec2 uRes;
+uniform mat4 B[${BONES}]; uniform float uOut, uBase; uniform vec2 uRes;
 varying vec3 vN, vC, vW; ${LOOK ? VERT_NEW.head : ''}
 void main(){
   int i = int(bone + .5);
@@ -361,10 +361,11 @@ void main(){
   // ร่มยืดหดไม่เท่ากันทุกแกน ต้องแก้ทิศผิวให้ถูกก่อนลงแสง
   vec3 s2 = vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz)) + 1e-6;
   ${LOOK ? VERT_NEW.move : ''}
-  vN = normalize(mat3(m) * (normal / s2)); vC = color; vW = w.xyz;
+  vN = normalize(mat3(m) * (normal / s2)); vC = color; vW = w.xyz; vW.y += uBase;
   #ifdef SHADOW
     w.xyz -= ${LIGHT} * (max(w.y, 0.) / ${LIGHT}.y); w.y = .02;
   #endif
+  w.y += uBase; // พื้นใต้เท้าสูงเท่าไร (ฉากที่มีความสูง)
   gl_Position = projectionMatrix * viewMatrix * w;
   #ifdef OUTLINE
     vec3 n = normalize(mat3(m) * (sn / s2) + 1e-6);
@@ -414,7 +415,7 @@ export class Actor {
     this.m = Array.from({ length: BONES }, () => new T.Matrix4());
     this.root = new T.Matrix4(); this.hip = new T.Matrix4(); this.chest = new T.Matrix4(); this.head = new T.Matrix4();
     this.pose = new Float32Array(N); this.from = new Float32Array(N); this.scratch = new Float32Array(N);
-    this.u = { B: { value: this.m }, uFlash: { value: 0 }, uFlashC: { value: new T.Color('#ffffff') }, uGlow: { value: new T.Color(0, 0, 0) }, uGhost: { value: 0 }, uFade: { value: 1 }, ...shared };
+    this.u = { uBase: { value: 0 }, B: { value: this.m }, uFlash: { value: 0 }, uFlashC: { value: new T.Color('#ffffff') }, uGlow: { value: new T.Color(0, 0, 0) }, uGhost: { value: 0 }, uFade: { value: 1 }, ...shared };
     if (LOOK) { this.u.uE = { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }; this.u.uSway = { value: new T.Vector3() }; this.swayV = new T.Vector3(); this.was = new T.Vector3(); this.eye = null; this.gaze = 0; express(this.u.uE.value, 'calm', 0, .2); }
     this.kind = this.skin = ''; this.box = null; this.thump = 0; this.serial = -1; this.wob = new T.Vector2(); this.wobV = new T.Vector2(); this.shake = 0; this.flash = 0; this.squash = 0;
     const mat = (defines, o = {}) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines, ...o });

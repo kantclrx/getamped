@@ -45,3 +45,23 @@ test('ปุ่มมั่วสี่คน: ไม่มีใครค้า
     }
   }
 });
+const { PIECES, FLOOD } = await import('../js/maps/tall.js'), { steerHit, ahead, AIM } = await import('../js/height.js'), { MAPS, fitsMem } = await import('../js/maps.js');
+const fly = (w, i, x, z, vx, vz, more) => at(w, i, x, z, { st: 'air', y: .6, vx, vz, vy: 3, by: 1 - i, combo: 1, ...more });
+test('ของพังได้: ชนแรกร้าว ชนสองพัง เจ็บเพิ่ม เด้งขึ้น และคนซัดพุ่งตามได้', () => {
+  const w = make(), o = fly(w, 1, -6.4, -2.1, 0, -7), i = PIECES.findIndex(p => p.kind === 'stall'); at(w, 0, -6.4, .5); const a = run(w, 12, ON); assert.ok(a.includes('smash')); assert.equal(w.mem.s[i], 1); assert.ok(o.hp < 100 && o.st === 'air'); assert.ok(w.f[0].lt > 0);
+  const hp = o.hp; w.time += 60; fly(w, 1, -6.4, -2.1, 0, -7); run(w, 12, ON); assert.equal(w.mem.s[i], 2); assert.ok(hp - o.hp > 0); const h2 = o.hp; w.time += 60; fly(w, 1, -6.4, -2.1, 0, -7); assert.ok(!run(w, 12, ON).includes('smash')); assert.equal(o.hp, h2);
+  const v = make(); fly(v, 1, -6.4, -2.1, 0, -1.5); at(v, 0, -6.4, .5); assert.ok(!run(v, 20, ON).includes('smash'), 'ชนเบาไม่นับ');
+});
+test('ดันก้านตอนซัดเบนทางได้ไม่เกิน 35 องศา ไม่ดันก้าน = ทางเดิม', () => {
+  const w = make(), f = at(w, 0, 0, 1), o = at(w, 1, 1, 1); for (let k = 0; k < 64; k++) { const a = k * .0982; f.sx = DMath.sin(a); f.sz = DMath.cos(a); const [x, z] = steerHit(w, f, o, 1, 0); assert.ok(x >= DMath.cos(AIM) - 1e-6, `${k} ${x} ${z}`); }
+  f.sx = f.sz = 0; assert.deepEqual(steerHit(w, f, o, 1, 0).slice(0, 2), [1, 0]); assert.ok(ahead(w, -6.4, 0, 0, 0, -1)[0] >= 0); assert.equal(ahead(w, -6.4, 0, 0, 0, 1)[0], -1);
+});
+test('ประตูม้วนพังแล้วเดินเข้า = โผล่ชั้นบนสุด   ถังน้ำแตก = คนบนหลังคานั้นไหลลงมา', () => {
+  const w = make(), f = at(w, 0, 0, -3); at(w, 1, 12, 3); run(w, 40, go(0, -1)); assert.equal(f.h, 0); w.mem = { ...w.mem, s: PIECES.map(p => p.kind === 'door' ? 2 : 0) }; run(w, 40, go(0, -1)); assert.equal(f.h, 3.6);
+  const u = make(), o = at(u, 1, 11, -6); at(u, 0, 0, 2); u.mem = { ...u.mem, t: FLOOD }; run(u, 110, ON); assert.ok(o.h < 1.5, 'หลุดจากหลังคานั้นแล้ว (อาจค้างบนขั้นบันได)'); assert.equal(u.mem.t, 0); assert.ok(!o.out);
+});
+test('ความจำของฉากจากเน็ตต้องหน้าตาถูก', () => { const ok = MAPS.tall.start(); assert.ok(fitsMem('tall', ok)); for (const bad of [null, {}, { s: [0], t: 0 }, { ...ok, t: -1 }, { ...ok, t: 1e9 }, { ...ok, s: ok.s.map(() => 7) }]) assert.ok(!fitsMem('tall', bad)); });
+test('ท่าพุ่งตามมีชื่อท่าในเหตุการณ์ (หน้าจอใช้เลือกภาพกับเสียง)', async () => { const { MOVES } = await import('../js/sim.js'); for (const k in MOVES) assert.equal(MOVES[k].id, k); });
+test('กลางยกมีของมาส่งบนที่สูงอีกรอบ และตกลงมาวางให้เก็บได้', async () => {
+  const { AGAIN } = await import('../js/maps/tall.js'), w = createWorld({ items: ['glove', 'umb', 'amp'], map: 'tall', salt: 9, seed: 9, drops: true }); while (w.phase !== 'fight') step(w, []); w.f.forEach((f, i) => at(w, i, -4 + i * 4, 3)); w.drop.on = []; w.time = AGAIN - 1; const ev = run(w, 3); assert.ok(ev.includes('dropsoon')); run(w, 190); const l = w.drop.on.filter(o => o.st === 'lie'); assert.ok(l.length > 0); for (const o of l) assert.ok(base(w, o.x, o.z) > 1.5);
+});

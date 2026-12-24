@@ -423,6 +423,7 @@ function land(w, f, o, m, dx, dz, far) {
   // ยิ่งเจ็บยิ่งปลิวไกล: ต้นยกจึงไม่ตกฉากง่าย ปลายยกโดนทีเดียวอาจร่วง
   let up = m.up || 0, push = m.push * (m.up ? fly(w, 1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
   if (has(w, 'sumo') && push > 1) push = Math.min(15, push * (up ? 1.75 : 1.5)); // ตีไม่เจ็บแต่ปลิวไกล
+  if (UP.isTall(w)) [dx, dz, push] = UP.aimed(w, f, o, m, dx, dz, push, up);
   o.face = Math.atan2(-dx, -dz); o.vx = dx * push; o.vz = dz * push; o.react = m.react;
   if (up && !cap && !ko) UP.launched(w, f, o, m); if (up) { set(o, 'air'); o.vy = up; o.y = Math.max(o.y, .05); o.bounce = 0; }
   else if (broke) { set(o, 'stun'); o.stun = 46; }
