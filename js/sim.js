@@ -4,6 +4,7 @@ import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } 
 export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
+import { open, at as inSolid, pelt } from './solid.js'; // กำแพงกับเสาของฉากที่มี ฉากอื่นตอบทันทีว่าไม่มีอะไรขวาง
 import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
@@ -383,7 +384,7 @@ function tryHit(w, f, m) {
     for (const [px, pz, face] of from) {
       const fx = Math.sin(face), fz = Math.cos(face), dx = o.x - px, dz = o.z - pz, d = hyp(dx, dz), ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
       const ok = m.shape === 'round' ? d < m.reach + BODY : m.shape === 'cone' ? d < m.reach + BODY && (d < .9 || Math.abs(wrap(Math.atan2(dx, dz) - face)) < m.ang) : ahead > -.1 && ahead < m.reach + BODY && side < m.side;
-      if (!ok) continue;
+      if (!ok || !open(w, px, pz, o.x, o.z)) continue;
       f.hits.push(o.id); const r = d || 1; land(w, f, o, m, m.shape ? dx / r : fx, m.shape ? dz / r : fz); break;
     }
   }
@@ -530,7 +531,8 @@ const grounded = o => o.y < .25 && !safe(o) && o.st !== 'air';
 function things(w) {
   w.shots = w.shots.filter(s => {
     const m = MOVES[s.move], S = m.shot, v = S.v * s.k / HZ; if (++s.t > S.len) return false;
-    s.x += s.dx * v; s.z += s.dz * v; if (s.port > 0) s.port--; if (rad(w, s.x, s.z) > w.R + 2) return false;
+    // ชนกำแพง: ลูกวาร์ปค้างอยู่ตรงนั้น ยังกดสลับไปหาได้   คลื่นดับ
+    s.x += s.dx * v; s.z += s.dz * v; const W = inSolid(w, s.x, s.z); if (W >= 0) { if (S.ball) { s.x -= s.dx * v; s.z -= s.dz * v; } else { pelt(S_, w, W, s.dx, s.dz, m.lv > 2); return false; } } if (s.port > 0) s.port--; if (rad(w, s.x, s.z) > w.R + 2) return false;
     if (w.gates && !s.port) for (const [p, q] of [[w.gates.a, w.gates.b], [w.gates.b, w.gates.a]]) if (hyp(s.x - p[0], s.z - p[1]) < .7) { s.x = q[0]; s.z = q[1]; s.port = 30; emit(w, 'port', { id: -1, x: p[0], z: p[1], x2: q[0], z2: q[1] }); break; }
     const r = S.r + S.grow * s.t / S.len;
     for (const o of w.f) {
@@ -562,7 +564,7 @@ function things(w) {
 function stepBox(w, f, b) {
   b.t++; const hit = (id, r) => { if (b.hot) for (const o of w.f) { const dx = o.x - b.x, dz = o.z - b.z, d = hyp(dx, dz) || .01; if (o !== f && !b.hits.includes(o.id) && !safe(o) && d < r && Math.abs(o.y + .6 - b.y) < 1.1) { b.hits.push(o.id); const v = hyp(b.vx, b.vz) || 1; land(w, f, o, MOVES[id], b.vx / v, b.vz / v, true); } } };
   if (b.st === 'fly') {
-    b.vy -= GRAV / HZ; b.x += b.vx / HZ; b.y += b.vy / HZ; b.z += b.vz / HZ; hit('st', .8);
+    b.vy -= GRAV / HZ; b.x += b.vx / HZ; b.y += b.vy / HZ; b.z += b.vz / HZ; if (inSolid(w, b.x, b.z, .3) >= 0) { b.x -= b.vx / HZ; b.z -= b.vz / HZ; b.vx = b.vz = 0; } hit('st', .8);
     [b.x, b.z] = inside(w, b.x, b.z, .7);
     if (b.y <= 0) { b.y = 0; b.st = 'set'; b.t = 12; emit(w, 'boxset', { id: f.id, x: b.x, z: b.z }); }
   } else if (b.st === 'set') {
@@ -590,7 +592,7 @@ function pull(w, f, o) {
 function flash(w, f, m, fx, fz) {
   if (!f.film) return; f.film--; const F = m.flash; emit(w, 'flash', { id: f.id, x: f.x, z: f.z, dx: fx, dz: fz }); f.vx = -fx * 2; f.vz = -fz * 2;
   for (const o of foes(w, f)) {
-    const dx = o.x - f.x, dz = o.z - f.z, a = dx * fx + dz * fz; if (a < 0 || a > F.len + BODY || Math.abs(dx * fz - dz * fx) > F.w + F.k * a + .25 || o.y > F.over || safe(o)) continue;
+    const dx = o.x - f.x, dz = o.z - f.z, a = dx * fx + dz * fz; if (a < 0 || a > F.len + BODY || Math.abs(dx * fz - dz * fx) > F.w + F.k * a + .25 || o.y > F.over || safe(o) || !open(w, f.x, f.z, o.x, o.z)) continue;
     const P = o.st === 'atk' && MOVES[o.move].parry, front = Math.abs(wrap(Math.atan2(-fx, -fz) - o.face)) < 1.75, at = { x: o.x - fx * .5, y: 1, z: o.z - fz * .5, dx: fx, dz: fz, id: f.id, to: o.id };
     if (P && o.t <= P.win && front) {
       gain(o, 12); if (o.move === 'up') { emit(w, 'reflect', at); if (!safe(f)) land(w, o, f, { ...m, shade: 0 }, -fx, -fz, true); } else { set(o, 'idle'); emit(w, 'absorb', at); }
@@ -654,4 +656,4 @@ function touchHit(w, f, o, m, x, z, dx, dz) {
 const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.(S, w, o, x, z)), flying = (w, f) => KIT(f)?.flying?.(f) || [];
 // ใครเพิ่งตีโดนของในฉากที่ x z รัศมี r   ให้ผลครั้งเดียวต่อท่า   ใช้กับ strikes ที่ tick ของฉากได้มา
 const struck = (strikes, x, z, r = .5) => strikes.find(f => { const m = MOVES[f.move]; if (f.st !== 'atk' || !m.reach || f.t !== m.from) return false; const dx = x - f.x, dz = z - f.z, s = Math.sin(f.face), c = Math.cos(f.face), a = dx * s + dz * c; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || a > -.1 && Math.abs(dx * c - dz * s) < m.side + r * .4); }) || null;
-const S = { bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
+const S = { bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }, S_ = S; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
