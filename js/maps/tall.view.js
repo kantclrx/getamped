@@ -48,10 +48,10 @@ export class View {
   // จอสัมผัส: มุมขวาล่างเป็นปุ่ม นับว่ามองไม่เห็น จัดคนไว้ทางซ้ายของปุ่ม
   eye(w, seen, aspect, calm) {
     const touch = document.body.classList.contains('touch'), RT = touch ? .42 : .84, LF = .84, rest = touch ? 1.6 : 0;
-    const dist = EYE.dist[+!!calm], { y, z, tilt } = EYE, n = Math.hypot(1, tilt), half = (Z, Y) => (tilt * (tilt * dist + y - Y) + dist + z - Z) / n * TAN * aspect, me = w.f[0].out ? -1 : 0, late = w.time > DROP, end = late ? 0 : Math.max(0, HALF[0] + .6 - half(z, 1));
+    const dist = EYE.dist[+!!calm], { y, z, tilt } = EYE, n = Math.hypot(1, tilt), half = (Z, Y) => (tilt * (tilt * dist + y - Y) + dist + z - Z) / n * TAN * aspect, me = w.f[0].out ? -1 : 0, late = w.time > DROP;
     const all = seen.map((p, i) => ({ p, i, half: half(p.z, (p.h || 0) + 1) })).filter(q => !w.f[q.i].out && w.f[q.i].st !== 'fall'), from = me === 0 ? seen[0].x : 0; all.sort((a, b) => (b.i === me) - (a.i === me) || Math.abs(a.p.x - from) - Math.abs(b.p.x - from)); const must = []; let lo = 99, hi = -99;
     for (const q of all) { const a = Math.min(lo, q.p.x), b = Math.max(hi, q.p.x); if (must.length && b - a > q.half * (RT + LF - .18)) break; lo = a; hi = b; must.push(q); if (must.length > 1 && w.f.length > 2) break; }
-    const mean = must.reduce((a, q) => a + q.half, 0) / (must.length || 1), x = late || !must.length ? rest : Math.max(-end, Math.min(end + (touch ? mean * .34 : 0), (lo + hi) / 2 + (LF - RT) / 2 * mean)), off = s => Math.max(late ? Math.abs(s.x - rest) - .4 : -1, ...must.map(q => Math.max(q.p.x - s.x - q.half * RT, s.x - q.p.x - q.half * LF))), move = s => off(s) > 0 && Math.abs(s.x - x) > .4; // เลื่อนได้น้อยกว่านี้ไม่คุ้มจะขยับ
+    const mean = must.reduce((a, q) => a + q.half, 0) / (must.length || 1), near = Math.min(...must.map(q => q.half)), x = late || !must.length ? rest : Math.max(near * LF - HALF[0] - .6, Math.min(HALF[0] + .6 - near * RT, (lo + hi) / 2 + (LF - RT) / 2 * mean)), off = s => Math.max(late ? Math.abs(s.x - rest) - .4 : -1, ...must.map(q => Math.max(q.p.x - s.x - q.half * RT, s.x - q.p.x - q.half * LF))), move = s => off(s) > 0 && Math.abs(s.x - x) > .4; // เลื่อนได้น้อยกว่านี้ไม่คุ้มจะขยับ
     return { want: { at: { x, y, z }, dist }, short: s => dist + (move(s) ? 1 : 0), rush: s => must.length > 0 && Math.abs(must[0].p.x - s.x) > must[0].half * .95, tilt };
   }
   /* ---------- ยกทุกอย่างขึ้นตามความสูง ---------- */
