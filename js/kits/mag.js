@@ -111,9 +111,8 @@ const MAG = {
     }
     if (id === 'mag_u') return ult(S, w, f, m, u, o, still, end);
   },
-  tune(S, w, f, o, m) { // พุ่งหรือลอยใส่คนขั้วเดียวกัน เข้าไม่ถึงตัว เด้งออกเบาๆ ต้องพลิกขั้วก่อน   แต่ตีปิดชุดใส่ขั้วเดียวกันปลิวไกลขึ้นหน่อย
+  tune(S, w, f, o, m) { // พุ่งหรือลอยใส่คนขั้วเดียวกัน เข้าไม่ถึงตัว เด้งออกเบาๆ ต้องพลิกขั้วก่อน
     if (f.item === 'mag' && f.k && SOFT.includes(m.id) && poleOf(f, o) === f.k.p) { f.vx *= -.5; f.vz *= -.5; ev(S, w, 'soft', f, o); return { ...m, dmg: 2, lv: 1, up: 0, push: 3, stun: 12, react: 'gut' }; }
-    if (f.item === 'mag' && f.k && m.light && m.up && m.id !== 'mag_c' && poleOf(f, o) === f.k.p) return { ...m, push: m.push + 1.5 };
   },
   hit(S, w, f, o, m) { if (f.item !== 'mag' || !f.k || o.hp <= 0) return; if (m.id === 'mag_c' || m.id === 'mag_vh' || m.id.startsWith('mag_p') || m.id.startsWith('mag_u')) return; const p = m.id === 'mag_g2' ? -f.k.p : f.k.p; if (poleOf(f, o) !== p) ev(S, w, 'stamp', f, o, { p }); paint(w, o, p); },
   // โดนตี: ขั้วพลิก เศษหลุดหนึ่งชิ้น   คอมโบหนึ่งชุดพลิกครั้งเดียว จะได้ตามทัน
