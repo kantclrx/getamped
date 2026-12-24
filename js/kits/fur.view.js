@@ -27,7 +27,7 @@ const say = (V, e, y, s) => V.tag({ x: e.x, y, z: e.z }, s, e.id ? 1 : 0);
 
 export default {
   id: 'fur', colors: [MOON, NIGHT, '#ffc93c'], dark: DEEP, portrait: .5, poses, gear, weapon() {}, reach: .3, trail: { width: .34, kind: 0 }, beast: beastOf,
-  tall: f => f.k?.b === WOLF ? 1.98 : f.k?.b === POODLE ? 1.18 : 2.12, // ป้ายชื่อลอยสูงเท่าไร
+  tall: f => { const lie = ['down', 'rise'].includes(f.st); return f.k?.b === WOLF ? lie ? 1.45 : 1.98 + (f.move === 'fur_w2' && f.st === 'atk' && f.t > LEAP[0] && f.t < LEAP[1] ? Math.sin((f.t - LEAP[0]) / (LEAP[1] - LEAP[0]) * Math.PI) * .8 : 0) : f.k?.b === POODLE ? lie ? .9 : 1.18 : 2.12; }, // ป้ายชื่อลอยสูงเท่าไร
   cel: { a: MOON, b: NIGHT, g: '#ffc93c', trail: NIGHT, wide: .46, draw(fx, e, p, d, S, lv) {
     const id = e.move || '', w = id.startsWith('fur_w'), c = fx.cam.position, back = new p.constructor(p.x - c.x, 0, p.z - c.z).normalize().multiplyScalar(.7), sx = d.x < 0 ? -1 : 1;
     fx.add({ k: w ? 'fur_claw' : 'fur_moon', ca: NO, cb: NO, p: p.clone().add(back).addScaledVector(d, S * .3).setY(Math.max(p.y, S * .5)), w: S * (w ? 1.05 : .85) * sx, h: S * (w ? 1.05 : .85), rot: -.12 * sx, life: [0, 0, .27, .36, .50][lv], z: 6, fps: 24 });
@@ -65,6 +65,6 @@ export default {
     const ring = add(flat, PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p), e = fwidth(r) * 1.3, a = atan(p.x, p.y) / 6.28318 + .5; float d = abs(r - .90) - .055; float k = 1. - smoothstep(-e, e, d); if (k < .02) discard; vec3 c = a < uK ? uC : vec3(.12, .10, .20); gl_FragColor = vec4(c, k * (a < uK ? 1. : .45)); }`); ring.renderOrder = 1;
     const tag = add(new T.PlaneGeometry(.40, .40), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float d = max(abs(p.x) * .87 - p.y * .5 - .38, p.y - .52), e = fwidth(d) * 1.3, k = 1. - smoothstep(-e, e, d - .14); if (k < .02) discard; gl_FragColor = vec4(mix(vec3(.10, .07, .16), uC, 1. - smoothstep(-e, e, d)), k); }`, { depthTest: false }); tag.renderOrder = 8;
     for (const m of [ring, tag]) m.u.uC.value.copy(own); const hide = () => { ring.visible = tag.visible = false; };
-    return { hide, update(f, seen, { w, time }) { hide(); const b = f.k?.b; if (f.out || !b) return; const W = b === WOLF, r = W ? 1.05 : .62; ring.visible = f.y > -.2; ring.position.set(seen.x, .04 + i * .002, seen.z); ring.scale.set(r, 1, r); ring.u.uK.value = f.k.t / STAY; if (W || !i || w.f.length > 2) return; /* คนอื่นในวงใหญ่กับตัวเรามีป้ายของเกมอยู่แล้ว */ tag.visible = true; tag.position.set(seen.x, seen.y + 1.16 + Math.sin(time * 6) * .03, seen.z); tag.quaternion.copy(cam.quaternion); } };
+    return { hide, update(f, seen, { w, time }) { hide(); const b = f.k?.b; if (f.out || !b) return; const W = b === WOLF, r = .64; ring.visible = f.y > -.2; ring.position.set(seen.x, .04 + i * .002, seen.z); ring.scale.set(r, 1, r); ring.u.uK.value = f.k.t / STAY; if (W || !i || w.f.length > 2) return; /* คนอื่นในวงใหญ่กับตัวเรามีป้ายของเกมอยู่แล้ว */ tag.visible = true; tag.position.set(seen.x, seen.y + 1.16 + Math.sin(time * 6) * .03, seen.z); tag.quaternion.copy(cam.quaternion); } };
   },
 };

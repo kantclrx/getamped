@@ -14,7 +14,7 @@ function off(S, w, f, why) { const k = f.k, was = k.b; if (!was) return; k.b = k
 const FUR = {
   id: 'fur',
   item: { name: 'ผ้าคลุมขนจันทร์', style: 'สายแปลงร่าง', range: 'ใกล้', quirk: 'กดไม้ตายแปลงเป็นหมาป่าตัวโต หรือพุดเดิ้ลตัวจิ๋วที่ใครก็จับไม่ทัน',
-    slots: { atk: 'fur_1', skill: 'fur_s', gatk: 'bq', ult: 'fur_u' } },
+    slots: { atk: 'fur_1', skill: 'fur_s', rskill: 'fur_s', gatk: 'bq', ult: 'fur_u' } },
   weak: [
     { text: 'หมาป่าหันช้า เฉหลบตอนมันหมอบ แล้วตีจากข้างหลัง', on: ['fur_w2'], cue: 'เฉออก!' },
     { text: 'ยกการ์ดรับพุดเดิ้ล งับโดนการ์ดแล้วมันมึนเอง', on: ['fur_p1'], cue: 'ยกการ์ด!' },
