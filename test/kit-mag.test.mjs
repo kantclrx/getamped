@@ -106,3 +106,7 @@ test('ถีบหน้าแล้วไม่ขยับเลย เด้�
   const w = world(8), ev = run(w, 130, i => ({ jump: i === 0, skill: i === 10 })); assert.equal(of(ev, 'spring').length, 2); assert.equal(of(ev, 'padout').length, 1); assert.equal(w.f[0].k.v, null); assert.ok(['idle', 'walk'].includes(w.f[0].st), w.f[0].st);
   const b = world(8); run(b, 60, i => ({ jump: i === 0, skill: i === 10, x: i > 22 ? -1 : 0 })); assert.ok(b.f[0].k.v, 'เบี่ยงออกแล้วหน้ายังลอยอยู่ให้คนอื่นใช้');
 });
+test('บอตที่ติดขั้วกระโดดข้ามแรงค้างได้จริง', () => { // ต้องกดกระโดดก่อนแรงออกอย่างน้อย 9 tick
+  let hop = 0, n = 0; for (let s = 0; s < 80; s++) { const w = createWorld({ items: ['mag', 'glove'], seed: s * 77 + 1 }), b = newBrain(), at = 8 + s % 12; w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * 3.4, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); Object.assign(w.f[0].k, { dr: 9999, a: [], s: [], m: [{ by: 1, p: w.f[0].k.p, t: 400 }] });
+    for (let i = 0; i < at + 50; i++) for (const e of step(w, [{ ...NONE, skill: i === at, skillHeld: true }, think(w, 1, b, 'hard')])) if (e.type === 'mag.hop') hop++; else if (e.type === 'mag.pulse') n++; } assert.ok(n >= 40 && hop >= n * .1, `พ้น ${hop} จาก ${n}`);
+});
