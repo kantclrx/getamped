@@ -34,12 +34,12 @@ export function duskWorld(add, Build, U, land) {
     if (abs(uInk) > .5) { float k = inkWorld(); gl_FragColor = vec4(vec3(uInk > 0. ? 1. - k * .96 : k), 1.); return; }
     vec3 d = normalize(vD); float h = d.y, az = atan(d.x, -d.z);
     vec3 c = mix(vec3(.56, .78, .86), vec3(.22, .52, .78), smoothstep(-.05, .11, h)); c = mix(c, vec3(.08, .22, .52), smoothstep(.08, .50, h));
-    vec2 q = vec2(az / ${PI} + .5, h + .45); vec4 F = texture2D(uSky, q + vec2(uTime * .0004, 0.)), S = texture2D(uSky, q + vec2(uTime * .0009, 0.));
+    vec2 q = vec2(az / ${PI} + .5, h + .45); vec4 F = texture2D(uSky, q), S = texture2D(uSky, q + vec2(uTime * .00008, 0.));
     // ทะเลหมอกใต้ขอบฟ้า แล้วเมฆไกล แล้วเมฆใกล้ที่จมหายลงข้างล่าง
     c = mix(c, mix(vec3(.36, .58, .80), vec3(.12, .27, .55), smoothstep(-.07, -.36, h)), smoothstep(-.03, -.075, h));
     c = mix(c, mix(mix(vec3(.42, .64, .82), vec3(.66, .84, .91), cut(F.w, .55)), vec3(.36, .58, .80), smoothstep(-.03, -.10, h)), cut(F.z, .5));
-    vec3 near = mix(vec3(.40, .61, .82), vec3(.62, .80, .91), cut(S.y, .50)); near = mix(near, vec3(.90, .95, .96), cut(S.y, .67)); near = mix(near, mix(vec3(.22, .42, .70), vec3(.12, .28, .56), smoothstep(-.12, -.40, h)), smoothstep(.03, -.22, h)); c = mix(c, near, cut(S.x, .5));
-    if (uMood > .01) { vec2 g = vec2(az * 22., h * 26.), i_ = floor(g); float tw = step(.93, hash2(i_)) * smoothstep(.16, .05, length(fract(g) - .3 - .4 * vec2(hash2(i_ + 3.), hash2(i_ + 7.)))) * (.6 + .4 * sin(uTime * 2. + hash2(i_) * 50.)); c = mood(c * (1. - .30 * uMood * smoothstep(.02, .5, h)), 1.); c = mix(c, uHi, tw * smoothstep(.12, .35, h) * uMood); }
+    vec3 near = mix(vec3(.40, .61, .82), vec3(.62, .80, .91), cut(S.y, .50)); near = mix(near, vec3(.90, .95, .96), cut(S.y, .67)); near = mix(near, mix(vec3(.22, .42, .70), vec3(.12, .28, .56), smoothstep(-.12, -.40, h)), smoothstep(.03, -.17, h)); c = mix(c, near, cut(S.x, .5));
+    if (uMood > .01) { vec2 g = vec2(az * 22., h * 26.), i_ = floor(g); float tw = step(.93, hash2(i_)) * smoothstep(.16, .05, length(fract(g) - .3 - .4 * vec2(hash2(i_ + 3.), hash2(i_ + 7.)))) * (.6 + .4 * hash2(i_ + 11.)); c = mood(c * (1. - .30 * uMood * smoothstep(.02, .5, h)), 1.); c = mix(c, uHi, tw * smoothstep(.12, .35, h) * uMood); }
     gl_FragColor = vec4(c, 1.);
   }`, { side: T.BackSide, depthWrite: false }, { uSky: tx }); sky.renderOrder = -10; parts.push(sky);
   sky.onBeforeRender = gl => { if (stale) bake(gl); }; globalThis.addEventListener?.('webglcontextrestored', () => stale = true, true);
@@ -51,11 +51,13 @@ export function duskWorld(add, Build, U, land) {
     vec2 p = vW.xz; float r = length(p); if (r > uR + .35) discard;
     if (abs(uInk) > .5) { float k = inkWorld(); gl_FragColor = vec4(vec3(uInk > 0. ? 1. - k * .96 : k), 1.); return; }
     float a = atan(p.y, p.x), e = fwidth(r) * .8, aa = e / max(r, .05);
-    vec3 c = vec3(.615, .655, .740); float row = floor((r + .25) / 2.2), seg = row * 6., q = a / 6.28318 * seg + row * .5; c *= .975 + .05 * hash2(vec2(floor(q), row));
+    // สีเขียวหยกหม่น เข้มพอให้คนกับเอฟเฟกต์เด่น   ลายเดียวทั้งลาน: เข็มทิศสี่จักรวาลรอบดาว   ไม่มีอะไรบนพื้นขยับ
+    vec3 c = vec3(.455, .640, .625); float row = floor((r + .25) / 2.2), seg = row * 6., q = a / 6.28318 * seg + row * .5; c *= .98 + .04 * hash2(vec2(floor(q), row));
     float gr = abs(fract((r + .25) / 2.2 + .5) - .5) * 2.2, ga = abs(fract(q + .5) - .5) / max(seg, 1.) * 6.28318 * r;
-    c = mix(c, vec3(.47, .51, .63), max(smoothstep(.018 + e, .018, gr), row > .5 ? smoothstep(.018 + e, .018, ga) : 0.) * step(.5, r) * .8);
-    float star = r * (1. + .30 * cos(a * 5. + 1.5708)); c = mix(c, vec3(.43, .47, .62), smoothstep(1.24 + e, 1.24, r)); c = mix(c, vec3(.70, .74, .82), smoothstep(.78 + e, .78, star)); c = mix(c, vec3(.70, .74, .82), smoothstep(.028 + e, .028, abs(r - 1.42)));
-    float sh = noise(p * .22 + vec2(uTime * .035, 3.)), se = fwidth(sh) + .002; c *= mix(vec3(.945, .950, .975), vec3(1.), smoothstep(.46 - se, .46 + se, sh));
+    c = mix(c, vec3(.355, .535, .545), max(smoothstep(.016 + e, .016, gr), row > .5 ? smoothstep(.016 + e, .016, ga) : 0.) * step(.5, r) * .8);
+    float leaf = r - 5.1 * pow(abs(cos(a * 2.)), 1.7), tip = r - 3.3 * pow(abs(sin(a * 2.)), 3.), le = fwidth(leaf) + .004, te = fwidth(tip) + .004;
+    c = mix(c, vec3(.375, .565, .585), smoothstep(te, -te, tip)); c = mix(c, vec3(.300, .480, .535), smoothstep(le, -le, leaf)); c = mix(c, vec3(.700, .820, .740), smoothstep(.045 + le, .045, abs(leaf + .16)) * step(1.5, r) * .85);
+    float star = r * (1. + .30 * cos(a * 5. + 1.5708)); c = mix(c, vec3(.700, .820, .740), smoothstep(1.50 + e, 1.50, r)); c = mix(c, vec3(.205, .360, .430), smoothstep(1.41 + e, 1.41, r)); c = mix(c, vec3(.860, .900, .780), smoothstep(.86 + e, .86, star));
     // แถบเตือนใกล้ขอบ
     float R = uR, inb = smoothstep(R - .50 - e, R - .50, r); c = mix(c, mix(vec3(.17, .20, .34), vec3(.93, .70, .28), step(.5, fract(a / 6.28318 * 48. + r * .9))), inb); c = mix(c, vec3(.17, .20, .34), max(smoothstep(.03 + e, .03, abs(r - R + .50)), smoothstep(R + .02, R + .04, r)));
     c = mix(c, mood(c, 1.), .72);

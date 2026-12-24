@@ -30,7 +30,7 @@ export const VERT_NEW = { head: 'attribute vec2 mat; uniform vec3 uSway; uniform
 export const LINE_NEW = L => `.80 * length(sn) * (1. - .42 * dot(n, ${L}))`;
 export const FRAG_NEW = `
 varying vec4 vF; varying float vK; uniform vec4 uE[3];
-vec3 low(vec3 c, float id){ return id > .5 && id < 1.5 || id > 2.5 ? c * vec3(.90, .64, .66) : id > 1.5 ? c * vec3(.56, .56, .80) : c * mix(vec3(.60, .48, .80), c, .35) + vec3(.0, .0, .02); }
+vec3 low(vec3 c, float id){ return id > .5 && id < 1.5 || id > 2.5 ? c * vec3(.95, .73, .74) : id > 1.5 ? c * vec3(.56, .56, .80) : c * mix(vec3(.60, .48, .80), c, .35) + vec3(.0, .0, .02); }
 float on(float d, float e){ return smoothstep(-e, e, d); }
 vec3 face(vec3 skin, float lit){
   float u = atan(vF.x, vF.z) * .2, v = vF.y, sd = u < 0. ? -1. : 1.; vec3 dk = low(skin, 1.), ink = vec3(.10, .06, .13);

@@ -147,7 +147,7 @@ export function heroGeometry(item, look = 0) {
 /* ---------- หน้าตาผู้เล่นอีกสามแบบ: กระดูกและขนาดตัวเดิม ต่างกันแค่หน้าตา ---------- */
 export const THIEF = 4;
 export const LOOKS = [
-  { id: 'red', name: 'หมัดแดง', color: '#e3243b' },
+  { id: 'red', name: 'หมัดแดง', color: '#e3243b', lift: LOOK ? .20 : 0 },
   { id: 'knight', name: 'อัศวิน', color: '#2f5cf0' },
   { id: 'mage', name: 'จอมเวท', color: '#1f9d4d' },
   { id: 'fox', name: 'จิ้งจอก', color: '#4b5478' },
@@ -397,7 +397,7 @@ void main(){
   #endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
   float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.);
-  if (abs(uInk) > .5) { gl_FragColor = vec4(inkBody(vC, d, rim), 1.); return; }
+  if (abs(uInk) > .5) { ${LOOK ? 'vec3 k_ = inkBody(vC, d, rim); if (vF.w > .5 && vF.w < 1.5) k_ = abs(k_ - step(dot(face(vC, 1.), vec3(.3, .59, .11)), .34)); gl_FragColor = vec4(k_, 1.); return;' : 'gl_FragColor = vec4(inkBody(vC, d, rim), 1.); return;'} }
   vec3 c = ${LOOK ? 'paint(vC, N, V, d, rim)' : 'toon(vC, d, rim, vW.y)'};
   c = mix(c, uFlashC, uFlash) + uGlow * smoothstep(.35, 1., rim);
   gl_FragColor = vec4(c, 1.);
