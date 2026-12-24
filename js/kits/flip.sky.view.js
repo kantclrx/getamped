@@ -3,11 +3,11 @@
 // ภาษาภาพ: ฉีกฟ้ากลางวันให้เห็นฟ้ากลางคืนข้างหลัง ขอบมุก   ทางบินเป็นริบบิ้นคู่จากปลายปีก   รอยส้นสูง = เครื่องหมายตกใจ
 // กติกาอยู่ใน flip.js เหมือนเดิมทุกอย่าง ไฟล์นี้มีแต่ภาพ ท่าทาง และเสียง จังหวะของทุกท่าต้องตรงกับร่างเดิม
 import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
-import { SHADE, LIGHT, shared } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
+import { SHADE, LIGHT, shared } from '../look.js'; import { Build } from '../rig.js'; import { LOOK } from '../style.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
 const NIGHT = '#241a5e', PEARL = '#fff3e6', ROSE = '#ff6fa8', GOLD = '#ffd37a', DEEP = '#150e3a', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const SEAT = [], seat = i => SEAT[i] ||= { up: 0, want: 0, hold: 0, flick: 0, hot: {}, night: 0 }; // ท่านแม่ของแต่ละที่นั่ง: โผล่แค่ไหน อยากโผล่แค่ไหน กำลังดีดนิ้ว
-const FRAME = { t: 0, by: null }; // impact frame แบบของร่างนี้ เหลืออีกกี่วินาที
+const FRAME = { t: 0, by: null }; // impact frame แบบของร่างนี้ เหลืออีกกี่วินาที   ลุคใหม่กับโหมดภาพนิ่งไม่ใช้
 const SIN = ['ลืมล้างจาน!', 'นอนดึก!', 'ไม่ปิดไฟ!', 'ไม่ตอบแชต!', 'ตื่นสาย!', 'ไม่กินผัก!', 'ผ้ากองพื้น!']; let sin = 0; // ข้อหา
 
 /* ---------- ส้นสูงหนึ่งข้าง: ปลายเท้าไปทาง +z   wing = กระดูกของปีก ---------- */
@@ -159,6 +159,7 @@ export default {
     M[15].makeBasis(q.x, q.y, q.z).scale(q.f.setScalar(q.s)).setPosition(q.p); M[16].copy(M[15]).multiply(q.w.makeTranslation(HUB[0] * 1.08, HUB[1] * 1.08, HUB[2] * 1.08)).multiply(q.w.makeScale(q.wide, q.tall, .55 + q.wide * .45));
   },
   // โดนแล้วไม่ใช่ดาวกระแทก แต่ฟ้าตรงนั้นฉีก เห็นกลางคืนข้างหลัง แล้วกลุ่มดาวกางออก
+  note(fx, e, p) { const [w, r] = this.tint, s = .22; fx.put({ k: 'sky_tear', p, v: p.clone().set(e.dx * 2.2, 3.4, e.dz * 2.2), g: 8, drag: 1.2, w: s, h: s, life: .28, rot: rnd(0, 1.5), s: 0, ca: w, cb: r, z: 5 }); }, // ลุคใหม่: ดาวหนึ่งดวงกระเด็น
   hitFx(fx, e, { p, d, S, lv, q }) {
     const [w, r, g] = this.tint, n = tintN ||= new w.constructor(NIGHT), side = (e.dx >= 0 ? 0 : Math.PI) + rnd(-.35, .35), add = (k, a, b, life, o) => fx.add({ k, p, w: a, h: a, w1: b, h1: b, life, s: rnd(0, 1), ca: w, cb: n, z: 8, pull: .4, ...o });
     add('sky_moon', S * .6, S * (lv > 1 ? 1.05 : 1.15), .18 + lv * .05, { rot: e.react === 'launch' ? 1.57 : side });
@@ -218,7 +219,7 @@ export default {
     if (id === 'flip_h' && !f.k.go && t > 8) { if (t % 6 === 0 && a.sky) { const an = rnd(0, TAU), q = a.sky.p; V.fx.add({ k: 'streak', p: vec(V, q.x + Math.sin(an) * 1.1, q.y + Math.cos(an) * 1.1, q.z), v: vec(V, -Math.sin(an) * 5.5, -Math.cos(an) * 5.5, 0), w: .16, h: .026, life: .18, mode: 'along', ca: c.p, cb: c.r, z: 5 }); } if (t % 22 === 0) net(V, f.x, .05, f.z, 1 + f.k.c * .35, .5); }
     if (id === 'flip_u' && t < 28 && t % 4 === 0) { const an = rnd(0, TAU); put(V, 'sky_blade', f.x + Math.sin(an) * 1.2, .2, f.z + Math.cos(an) * 1.2, .07, .05, .5, { v: vec(V, -Math.sin(an) * 1.4, 4.5, -Math.cos(an) * 1.4), tall: 2, cb: c.r }); }
   },
-  tick(V, f, a) {
+  tick(V, f, a) { FRAME.off = LOOK || V.calm;
     const k = f.k, c = paint(V), n = V.w.tick, q = seat(f.id); a.skySit = f.st === 'win'; a.skyMove = f.st === 'atk' ? f.move : f.st === 'guard' ? 'flip_g' : ''; a.skyT = f.st === 'guard' ? 5 : f.t; a.skyHit = f.st === 'atk' && ['flip_1', 'flip_2', 'flip_3', 'flip_g2', 'flip_s', 'flip_v', 'flip_y'].includes(f.move);
     const s = (k.st === OUT || k.st === BACK || k.st === FOE) && V.w.shots.find(x => x.n === k.n);
     if (s) { const big = s.move === 'flip_f3', hot = big || k.st === FOE; if (n % 14 === 0) wing(V.snd, .13, .8 + s.k * .4); if (n % (big ? 3 : 6) === 0) V.fx.add({ k: n % 12 ? 'sky_blade' : 'sky_tear', p: vec(V, s.x, 1.1, s.z), v: vec(V, rnd(-.5, .5), rnd(.1, .8), rnd(-.5, .5)), g: 1.6, w: .06, h: n % 12 ? .13 : .08, life: .55, rot: rnd(0, 6), dr: 4, ca: c.p, cb: hot ? c.r : c.n, z: 3 }); if (big && n % 5 === 0) V.fx.add({ k: 'sky_moon', p: vec(V, s.x, 1.1, s.z), w: .5, h: .5, w1: .95, h1: .95, rot: s.dx > 0 ? 0 : Math.PI, life: .22, s: rnd(0, 1), ca: c.r, cb: c.n, z: 2 }); }
@@ -324,7 +325,7 @@ export default {
           const far = P.distanceTo(cam.position), tan = far * Math.tan(cam.fov * Math.PI / 360), S = (many ? 2.5 : 3.3) * far / (far + 9.6); for (let q = 0; q < 2; q++) { eye_.copy(P).setY(P.y + .1 * S).project(cam); P.addScaledVector(off, (SPOT[many ? i % 4 : i + 4] - eye_.x) * tan * cam.aspect); P.y += ((many ? .36 : .52) - eye_.y) * tan; } P.y -= (1 - up) * 2.6 * S - Math.sin(time * .8) * .06;
           lady.rotation.set(0, yaw, 0); lady.scale.setScalar(S); lady.u.uA.value.set(k.u > 0 || me.hold > 0 ? 1 : clamp((me.up - .45) * 2, 0, 1), me.flick, k.c > 2 ? 1 : 0); }
         if (mv === 'flip_u' && f.t < 46 && star(w, i)) { cutin.visible = true; cutin.u.uA.value.set(ease((f.t - 3) / 6) * (1 - ease((f.t - 37) / 8)), ease((f.t - 22) / 6), i ? -1 : 1); }
-        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
+        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = !FRAME.off; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
         // ---------- รองเท้าทุกข้าง ----------
         rib.used = path.used = 0; let n = 0; for (const q of track.values()) q.on = false;
         const under = (x, z, s) => { const d = shade[n]; d.visible = true; d.position.set(x, .03, z); d.scale.setScalar(s); d.u.uA.value.set(0, 0, 0); };
