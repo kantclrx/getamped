@@ -87,7 +87,8 @@ const rubble = (V, x, z, n, sp = 1, up = 1) => { for (let i = 0; i < n * V.fx.q;
 const tag = (V, x, z, t, e) => V.tag({ x, y: 1.4, z }, t, e.id ? 0 : 1), thud = (s, k = 1) => { if (!s.ready()) return; s.land(6 * k); s.noise(420, 140, .22, .3 * k, { q: .8, wet: .2 }); };
 
 export default {
-  id: 'claw', colors: [SAND, ROCK, GLOW], dark: '#2a2530', portrait: .45, poses,
+  id: 'claw', colors: [SAND, ROCK, GLOW], dark: '#2a2530', portrait: .45, poses, cel: { main: 'cel_rake', a: '#ff8a3c', b: '#4a3a40', g: '#ffb45e', raw: 1 }, // ลุคใหม่ ดู ../cel.js
+ 
   particles: { claw_rock: `vec2 q = abs(p); float d = max(q.x * .8 + q.y * .5, q.y * (.85 + s * .3)) - .72; a = sm(d); c = d > -.16 ? vec3(.10, .08, .13) : s < .3 ? vec3(1., .95, .84) : p.y > .1 ? vec3(.42, .38, .47) : vec3(.27, .24, .31); if (s > .85 && d < -.35) c = vec3(1., .65, .36);` },
   reach: 1.1, trail: { width: .2, kind: 1 },
   gear: claw, weapon,

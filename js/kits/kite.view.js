@@ -170,7 +170,7 @@ export default {
     if (id === 'kite_fly' && k.st === 'up') { const q = clamp(k.c / FULL, 0, 1); if (t % (q < 1 ? 7 : 4) === 0) crack(V, vec(V, k.x + rnd(-.4, .4), SKY + rnd(-.4, .3), k.z), 1 + (q >= 1), .25 + q * .25, 5); if (k.c === FULL) { V.snd.ping(); buzz(V.snd, .14, .16); fx.add({ k: 'cross', p: vec(V, k.x, SKY, k.z), w: 1.6, h: .9, life: .2, ca: c.w, cb: c.y, z: 10, pull: .5 }); fx.add({ k: 'ring', p: vec(V, k.x, .05, k.z), mode: 'ground', w: 2.4, h: 2.4, w1: 1.5, h1: 1.5, life: .22, ca: c.w, cb: c.y, z: 1.4 }); } if (t % 22 === 0) buzz(V.snd, .09, .05 + q * .06); }
     if ((id === 'kite_zap' || id === 'kite_big') && t < MOVES[id].from && t % 3 === 0) { const u = t / MOVES[id].from; crack(V, vec(V, lerp(f.x, k.x, u), lerp(1.6, SKY, u), lerp(f.z, k.z, u)), 1, .22 + u * .3, 6); }
     if ((id === 'kite_zap' || id === 'kite_big') && MISS[f.id] && t === MOVES[id].from + 12) { if (V.snd.ready()) { V.snd.tone(420, 300, .12, .14, { type: 'triangle', dirty: false }); V.snd.tone(300, 170, .22, .14, { type: 'triangle', at: .13, dirty: false }); } fx.dust(k.x, k.z, 2, 1.5, .2); }
-    if (id === 'kite_2' && t > 8 && t < 17) { crack(V, a.tip.clone(), 1, .34, 7); fx.add({ k: 'ring', p: vec(V, f.x, .9, f.z), mode: 'ground', w: 1.2, h: 1.2, w1: 2.1, h1: 2.1, life: .14, ca: c.y, cb: c.k, a: .7, z: 4 }); }
+    if (id === 'kite_2' && t > 8 && t < 17 && (!fx.steady || t % 4 === 1)) { crack(V, a.tip.clone(), 1, .34, 7); fx.add({ k: 'ring', p: vec(V, f.x, .9, f.z), mode: 'ground', w: 1.2, h: 1.2, w1: 2.1, h1: 2.1, life: .14, ca: c.y, cb: c.k, a: .7, z: 4 }); }
     if (id === 'kite_d' && t > 6 && t < 24 && t % 2 === 0) { fx.dust(f.x, f.z, 2, 2.4, .22, f.face + Math.PI); crack(V, vec(V, f.x + Math.sin(f.face) * .7, .14, f.z + Math.cos(f.face) * .7), 1, .26, 6); }
     if (id === 'kite_k' && t > 6 && t < 40 && t % 3 === 0) fx.add({ k: 'streak', p: vec(V, f.x + rnd(-.5, .5), f.y + rnd(.8, 2.2), f.z + rnd(-.5, .5)), v: vec(V, -Math.sin(f.face) * 7, 0, -Math.cos(f.face) * 7), drag: 3, w: rnd(.3, .55), h: .025, life: .22, mode: 'along', ca: c.w, cb: c.y, z: 5 });
     if (id === 'kite_s' && t > 4 && t < 20 && t % 3 === 0) crack(V, vec(V, f.x + rnd(-.3, .3), f.y + rnd(.6, 1.9), f.z), 1, .3, 6);
@@ -182,9 +182,9 @@ export default {
     TIP[f.id] = a.tip; const c = paint(V), k = f.k;
     if (f.st === 'idle' && k.st === 'hand' && f.t % 260 > 236 && f.t % 5 === 0) { crack(V, a.tip.clone(), 2, .3, 7); if (f.t % 260 < 242) crackle(V.snd, 3, .12); }
     if (f.st === 'win' && f.t % 24 === 0) flap(V.snd, 2, .14);
-    // โครงกระดูกกะพริบตามตัวคนโดนช็อต ทั้งคู่ต่อสู้และเจ้าของที่ช็อตตัวเอง
+    // โครงกระดูกกะพริบตามตัวคนโดนช็อต ทั้งคู่ต่อสู้และเจ้าของที่ช็อตตัวเอง   ลุคใหม่ (steady) โผล่นิ่งๆ ครั้งเดียว ไม่กะพริบ
     if (V.w.f.find(o => o.item === 'kite').id === f.id) V.acts.forEach((b, i) => {
-      if (!(b.zap > 0)) return; b.zap--; const o = V.w.f[i]; if (o.out) { b.zap = 0; return; } if (Math.floor(b.zap / 3) % 2 === 0) V.fx.add({ k: 'kite_bone', p: vec(V, o.x, o.y + .98, o.z), w: .84, h: .99, life: .020, s: b.zap * .013, ca: c.y, cb: c.k, z: 9.4, pull: .55 }); if (b.zap % 3 === 0) crack(V, vec(V, o.x, o.y + rnd(.5, 1.5), o.z), 1, .42, 9.5);
+      if (!(b.zap > 0)) return; b.zap--; const o = V.w.f[i]; if (o.out) { b.zap = 0; return; } b.zap0 = b.zap === 0 ? 0 : Math.max(b.zap0 || 0, b.zap + 1); const n = b.zap0 - b.zap; if (V.fx.steady ? n > 6 && n < 13 : Math.floor(b.zap / 3) % 2 === 0) V.fx.add({ k: 'kite_bone', p: vec(V, o.x, o.y + .98, o.z), w: .84, h: .99, life: .020, s: b.zap * .013, ca: c.y, cb: c.k, z: 9.4, pull: .55 }); if (b.zap % 3 === 0) crack(V, vec(V, o.x, o.y + rnd(.5, 1.5), o.z), 1, .42, 9.5);
     });
     if (k.st === 'dive' && k.t % 2 === 0) { const p = vec(V, k.x, .95, k.z); V.fx.add({ k: 'ring', p, n: vec(V, k.dx, .15, k.dz).normalize(), mode: 'wall', w: .35, h: .35, w1: .85, h1: .85, life: .2, ca: c.w, cb: c.y, z: 5 }); crack(V, p, 1, .4, 6); V.fx.dust(k.x, k.z, 1, 2, .18); }
     if (k.st === 'lost' && k.t < 60 && k.t % 14 === 0) flap(V.snd, 1, .16);
