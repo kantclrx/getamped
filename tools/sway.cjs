@@ -42,6 +42,7 @@ if (A[0] === 'word') word().catch(e => { console.log('FAIL', e.stack.slice(0, 50
     const still = s => { base.fov = 40; base.aspect = P.cam.aspect; base.updateProjectionMatrix(); base.up.set(0, 1, 0); base.position.set(s.x + Math.sin(s.yaw) * s.D, s.y + s.h, s.z + Math.cos(s.yaw) * s.D); base.lookAt(s.x, s.y + .02 + s.D * .085 * s.sky, s.z); return shot(base); };
     const M = { all: [], turn: [], zoom: [], pan: [], bob: [], shake: [], deg: [], pct: [], tall: [], off: [] }; let fr = 0, dir = 0, flips = 0, moves = 0, was = 0, resting = 0, rollMax = 0, shakeOn = 0, bothIn = 0, meIn = 0, under = 0, hide = 0, lit = 0, liv = 0, lineOn = 0, seeds = 0, fovOn = 0, ink = [], inks = 0, inkMax = 0, inkGap = 1e9, strobe = 0, lastInk = null, dirAcc = 0;
     const pads = () => ['atk', 'skill', 'guard', 'jump', 'ult', 'stick'].map(i => document.getElementById(i).getBoundingClientRect()).filter(r => r.width);
+    if (TRY) { P.brawl(K.slice(0, n), 1, TRY, true); P.frame(1e-6); for (let i = 0; TRY === 'tall' && !document.documentElement.hasAttribute('data-tall'); i++) { if (i > 300) throw new Error('ภาพของฉากไม่มา'); await new Promise(r => setTimeout(r, 200)); } } // รอภาพกับกล้องของฉากโหลดเสร็จก่อน ไม่งั้นวัดกล้องของลานกลม
     for (let g = 0; g < games; g++) {
       c = newCrowd(); nb = newBrain(); P.brawl(Array.from({ length: n }, (_, i) => K[(g * 5 + i * 7 + 1) % K.length]), 40 + g, ...(TRY ? [TRY, true] : [])); let prev = null, box = pads(), seed0 = -1, v0 = 0;
       for (let i = 0; i < 3600 && !(P.w.phase === 'over' && P.w.over > 1); i++) {

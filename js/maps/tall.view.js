@@ -11,7 +11,7 @@ export class View {
     this.spots = Array.from({ length: 4 }, () => { const m = V.zones.add(new T.CircleGeometry(.62, 28).rotateX(-Math.PI / 2), V.zones.PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; float r = length(vU * 2. - 1.); gl_FragColor = vec4(.10, .06, .18, (r > .82 ? .8 : .42) * uK); }`); m.renderOrder = 1; m.free = 1; return m; });
     // รอยต่อเงียบๆ ตรงที่ปีกจะหลุด   ลายเตือนขึ้นแค่ห้าวินาทีก่อนร่วง
     this.seams = [-1, 1].map(s => { const w = HALF[0] - WING, m = V.zones.add(new T.PlaneGeometry(w, HALF[1] * 2).rotateX(-Math.PI / 2).translate(s * (WING + w / 2), 0, MID), V.zones.PLAIN, `varying vec2 vU; varying vec3 vW; void main(){ if (abs(uInk) > .5) discard; float d = abs(vW.x) - ${WING}.; if (d < .07) { gl_FragColor = vec4(.17, .13, .21, .8); return; } if (uK < .01 || fract((vW.x + vW.z) * .55 + uTime * .6) > .5) discard; gl_FragColor = vec4(1., .30, .20, .62 * uK); }`); m.renderOrder = 1; m.free = 1; m.position.y = .035; return m; });
-    this.turnUp = document.createElement('div'); this.turnUp.textContent = 'หมุนมือถือเป็นแนวนอนนะ ฉากนี้กว้าง'; this.turnUp.style.cssText = 'position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;text-align:center;font:600 24px/1.5 Kanit,sans-serif;background:#1d1226;color:#fff3dc'; document.body.append(this.turnUp); this.turnUp.style.display = 'none';
+    this.turnUp = document.createElement('div'); this.turnUp.textContent = 'หมุนมือถือเป็นแนวนอนนะ\nฉากนี้กว้าง'; this.turnUp.style.cssText = 'position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;text-align:center;white-space:pre-line;font:600 24px/1.5 Kanit,sans-serif;background:#1d1226;color:#fff3dc'; document.body.append(this.turnUp); this.turnUp.style.display = 'none';
     this.market = new Market(V, (g, fn) => this.solid(g, fn, 0)); this.show(true);
   }
   // list = กล่องยกพื้น   null = แผ่นพื้นของปีก ใช้ตอนร่วงอย่างเดียว   ฟังก์ชัน = วาดเอง (market.view.js)
@@ -45,11 +45,13 @@ export class View {
     if (!k || this.told[k]) return; this.told[k] = 1; this.hint = SHOWN; this.say.textContent = HINT[k]; this.say.hidden = false;
   }
   /* ---------- กล้อง: เลื่อนซ้ายขวาอย่างเดียว ไม่ลอยตามใคร ไม่ซูม ---------- */
+  // จอสัมผัส: มุมขวาล่างเป็นปุ่ม นับว่ามองไม่เห็น จัดคนไว้ทางซ้ายของปุ่ม
   eye(w, seen, aspect, calm) {
+    const touch = document.body.classList.contains('touch'), RT = touch ? .42 : .84, LF = .84, rest = touch ? 1.6 : 0;
     const dist = EYE.dist[+!!calm], { y, z, tilt } = EYE, n = Math.hypot(1, tilt), half = (Z, Y) => (tilt * (tilt * dist + y - Y) + dist + z - Z) / n * TAN * aspect, me = w.f[0].out ? -1 : 0, late = w.time > DROP, end = late ? 0 : Math.max(0, HALF[0] + .6 - half(z, 1));
     const all = seen.map((p, i) => ({ p, i, half: half(p.z, (p.h || 0) + 1) })).filter(q => !w.f[q.i].out && w.f[q.i].st !== 'fall'), from = me === 0 ? seen[0].x : 0; all.sort((a, b) => (b.i === me) - (a.i === me) || Math.abs(a.p.x - from) - Math.abs(b.p.x - from)); const must = []; let lo = 99, hi = -99;
-    for (const q of all) { const a = Math.min(lo, q.p.x), b = Math.max(hi, q.p.x); if (must.length && b - a > q.half * 1.5) break; lo = a; hi = b; must.push(q); if (must.length > 1 && w.f.length > 2) break; }
-    const x = must.length ? Math.max(-end, Math.min(end, (lo + hi) / 2)) : 0, off = s => Math.max(late ? Math.abs(s.x) - .4 : -1, ...must.map(q => Math.abs(q.p.x - s.x) - q.half * .84)), move = s => off(s) > 0 && Math.abs(s.x - x) > .4; // เลื่อนได้น้อยกว่านี้ไม่คุ้มจะขยับ
+    for (const q of all) { const a = Math.min(lo, q.p.x), b = Math.max(hi, q.p.x); if (must.length && b - a > q.half * (RT + LF - .18)) break; lo = a; hi = b; must.push(q); if (must.length > 1 && w.f.length > 2) break; }
+    const mean = must.reduce((a, q) => a + q.half, 0) / (must.length || 1), x = late || !must.length ? rest : Math.max(-end, Math.min(end + (touch ? mean * .34 : 0), (lo + hi) / 2 + (LF - RT) / 2 * mean)), off = s => Math.max(late ? Math.abs(s.x - rest) - .4 : -1, ...must.map(q => Math.max(q.p.x - s.x - q.half * RT, s.x - q.p.x - q.half * LF))), move = s => off(s) > 0 && Math.abs(s.x - x) > .4; // เลื่อนได้น้อยกว่านี้ไม่คุ้มจะขยับ
     return { want: { at: { x, y, z }, dist }, short: s => dist + (move(s) ? 1 : 0), rush: s => must.length > 0 && Math.abs(must[0].p.x - s.x) > must[0].half * .95, tilt };
   }
   /* ---------- ยกทุกอย่างขึ้นตามความสูง ---------- */

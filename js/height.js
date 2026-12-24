@@ -88,7 +88,7 @@ export function steerHit(w, f, o, dx, dz) {
 export function aimed(w, f, o, m, dx, dz, push, up) {
   if (!isTall(w) || !up || m.leap || o.id === f.id) return [dx, dz, push]; o.by = f.id; const [x, z, i, d] = steerHit(w, f, o, dx, dz); o.aim = i; return [x, z, i < 0 ? push : Math.max(push, Math.min(push * 1.6 + 2, d / (up / GRAV * 2) * 1.15 + 1.5))];
 }
-export const CRACK = 1, BREAK = 6; // ชนแล้วเจ็บเพิ่ม: ร้าว พัง
+export const CRACK = 4, BREAK = 12; // ชนแล้วเจ็บเพิ่ม: ร้าว พัง
 function smash(S, w, f) {
   if (f.st !== 'air' || f.sm > w.time) return; const P = mapOf(w).tall.pieces || [], A = f.h + f.y;
   for (let i = 0; i < P.length; i++) {

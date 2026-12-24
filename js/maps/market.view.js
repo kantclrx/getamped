@@ -1,7 +1,7 @@
 // ตลาดนัดดาดฟ้า: รูปของฉากสนามสูง ทุกก้อนเป็นของที่ชี้แล้วเรียกชื่อได้   ชื่อร้านแต่งเองทั้งหมด
 //   ซ้าย = ร้านก๋วยเตี๋ยว  ขวา = ร้านพัดลมกับถังน้ำ  กลาง = ตึกบันไดมีประตูม้วน  บันได = ลังไม้  หลัง = ป้ายไฟใหญ่สามป้าย
 // ของที่พังได้มีสามหน้าตา: ปกติ / ร้าว (เอียง มีรอยแตก) / พัง (ร่วงลงไป เหลือโครง)   ขอบสว่างนิ่ง = ถ้าซัดตอนนี้โดนชิ้นนี้
-import * as T from '../../vendor/three.module.min.js'; import { INK, shared } from '../look.js'; import { PIECES, BLOCKS, HALF, MID, WING, high } from './tall.js'; import { steerHit } from '../height.js';
+import * as T from '../../vendor/three.module.min.js'; import { INK, shared } from '../look.js'; import { FLOOD, PIECES, BLOCKS, HALF, MID, WING, high } from './tall.js'; import { steerHit } from '../height.js';
 const BACK = MID - HALF[1], WALL = '#39406a', CREAM = '#fff0d2', WOOD = '#c98d55', WOOD2 = '#8f5a36';
 export const TOP = y => y > 3 ? '#f3c568' : '#dd8c9d';
 const NAMES = [['ก๋วยเตี๋ยวจรวด', '#ff5a4d', '#fff3d6'], ['ตลาดดาดฟ้า', '#ffc526', '#3a1838'], ['พัดลมใจดี', '#2fc6c0', '#fff3d6']];
@@ -34,6 +34,9 @@ export class Market {
       let sign = null; if (p.kind === 'sign') { const [text, bg, ink] = NAMES[k++]; sign = this.plane(g, w - .16, h - .4, face(text, bg, ink), .115, h / 2 + .13); }
       const crack = this.crackle(g, w, p.kind === 'stall' ? 1 : h, p.kind === 'tank' ? .9 : p.kind === 'stall' ? .53 : .14), edge = this.frame(g, w, p.kind === 'stall' ? 1.25 : p.kind === 'door' ? h - .5 : h, p.kind === 'tank' ? .92 : p.kind === 'stall' ? .55 : .17); return { p, g, part, body, sign, crack, edge, at: g.position.clone(), n: 0, t: 0, v: 0 };
     });
+    // น้ำจากถัง: แผ่นบนหลังคา กับม่านน้ำที่ขอบหน้า   uK = น้ำวิ่งไปถึงไหนแล้ว
+    this.wet = { ...shared, uK: { value: 0 } }; const wm = new T.ShaderMaterial({ uniforms: this.wet, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, vertexShader: 'attribute float run; varying vec2 vP; void main(){ vP = vec2(position.x, run); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk, uK; varying vec2 vP; ${INK} void main(){ if (abs(uInk) > .5) discard; float n = noise(vec2(vP.x * .9, 3.)) * 1.1 + noise(vec2(vP.x * 2.7, 8.)) * .4, a = uK * 17. - n - vP.y, b = vP.y - (uK - .55) * 19. + n; if (a < 0. || b < 0.) discard; float e = min(a, b); vec3 c = mix(vec3(.24, .60, .95), vec3(.42, .78, 1.), step(.56, noise(vec2(vP.x * 1.7, vP.y * .7 - uTime * 6.)))); c = mix(c, vec3(.93, .99, 1.), step(e, .5)); c = mix(c, vec3(.12, .10, .28), step(e, .1)); gl_FragColor = vec4(c, 1.); }` }), wg = new T.BufferGeometry(); // ขอบหมึก ฟองขาว ตัวน้ำสองสี
+    wg.setAttribute('position', new T.Float32BufferAttribute([5, 1.84, -9, 15, 1.84, -9, 15, 1.84, -2.94, 5, 1.84, -2.94, 5, 1.84, -2.6, 15, 1.84, -2.6, 15, .03, -2.5, 5, .03, -2.5, 5, .03, -2.5, 15, .03, -2.5, 15, .03, -.8, 5, .03, -.8], 3)); wg.setAttribute('run', new T.Float32BufferAttribute([0, 0, 6, 6, 6, 6, 8, 8, 8, 8, 9.7, 9.7], 1)); wg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11]); this.water = new T.Mesh(wg, wm); this.water.frustumCulled = false; this.water.visible = false; V.scene.add(this.water);
     // หลอดไฟราวพาดหน้าป้าย
     const N = 34, m = this.bulbs = new T.InstancedMesh(new T.SphereGeometry(.09, 8, 6), new T.ShaderMaterial({ uniforms: shared, vertexShader: 'varying float vI; void main(){ vI = instanceMatrix[3].x; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk; varying float vI; void main(){ if (abs(uInk) > .5) { gl_FragColor = vec4(1.); return; } gl_FragColor = vec4(mix(vec3(1., .82, .42), vec3(1., .95, .8), step(.5, fract(vI * .31))), 1.); }` }), N), M = new T.Matrix4(); for (let i = 0; i < N; i++) { const x = -16.5 + i, s = ((x + 17) % 5.6) / 5.6; m.setMatrixAt(i, M.makeTranslation(x, (Math.abs(x) < 6.6 ? 7.5 : 5.6) - Math.sin(s * Math.PI) * .5, BACK - .35)); } m.frustumCulled = false; V.scene.add(m);
   }
@@ -44,7 +47,7 @@ export class Market {
     for (const [s, m, dz] of [[.3, flat('.11, .07, .15'), 0], [.18, flat('1., .95, .25'), .02]]) for (const [a, b, x, y] of [[w + s, s, 0, h], [w + s, s, 0, .06], [s, h, -w / 2, h / 2], [s, h, w / 2, h / 2]]) { const q = new T.Mesh(new T.PlaneGeometry(a, b), m); q.position.set(x, y, z + dz); G.add(q); }
     G.visible = false; g.add(G); return G;
   }
-  show(on) { for (const q of this.items) q.g.visible = on; this.bulbs.visible = on; }
+  show(on) { for (const q of this.items) q.g.visible = on; this.bulbs.visible = on; this.water.visible = false; }
   // ใครชนชิ้นไหน
   on(e, w) {
     if (e.type !== 'smash') return; const { fx, snd } = this.V, p = PIECES[e.i], V3 = T.Vector3, at = new V3(e.x - e.nx * .3, e.y, e.z - e.nz * .3), C = c => new T.Color(c); snd.hit(e.n > 1 ? 3 : 2); snd.crack(); this.V.shake(e.n > 1 ? .7 : .4); this.V.hitAt.set(e.x, e.y + w.f[e.to].h, e.z);
@@ -58,6 +61,6 @@ export class Market {
     this.items.forEach((q, i) => {
       const n = s[i] || 0; if (n !== q.n) { q.n = n; q.t = 0; } q.t += dt; const k = Math.min(1, q.t / .16), wob = n === 1 ? Math.sin(q.t * 34) * .05 * Math.max(0, 1 - q.t / .4) : 0; q.crack.visible = n === 1; q.edge.visible = this.lit === i && n < 2; q.g.position.copy(q.at); q.g.rotation.set(0, 0, n === 1 && q.p.kind !== 'door' && q.p.kind !== 'stall' ? (i % 2 ? -.045 : .045) * k + wob : wob);
       const fall = n > 1 ? q.t : 0; if (n > 1) { if (q.p.kind === 'tank') { q.g.position.y -= Math.min(1.25, 9 * fall * fall); q.g.rotation.z = Math.min(1, fall * 3) * -.32; } else { q.g.position.y -= 9 * fall * fall; q.g.position.z += Math.min(.6, fall * 1.2); q.g.rotation.x = Math.min(1.3, fall * 2.4); } } q.g.visible = !(n > 1 && fall > .9 && q.p.kind !== 'tank'); if (q.part) q.g.position.y += y; if (y < -30 && q.part) q.g.visible = false;
-    }); this.bulbs.visible = true;
+    }); this.bulbs.visible = true; const t = w.mem?.t || 0; this.water.visible = t > 0; this.wet.uK.value = 1 - t / FLOOD;
   }
 }
