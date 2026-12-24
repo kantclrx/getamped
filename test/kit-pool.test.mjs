@@ -80,3 +80,10 @@ test('ฉากไม่กลม: เงาพ้นขอบต้องร่
     if (eyes.rad(w, o.x, o.z) > w.R - .1) continue; Object.assign(f.k, { x: px, z: pz, r: WIDE, t: 40, f: 0, c: 0, v: 0 }); const past = eyes.rad(w, ...mirror(f.k, o)) - w.R; if (Math.abs(past) < .05) continue;
     let fell = false; for (let t = 0; t < 130; t++) { step(w, [{ ...NONE, skill: t === 0 }, NONE]); if (['ledge', 'fall'].includes(w.f[1].st) || w.f[1].out) fell = true; } n++; assert.equal(fell, past > 0, `${map} บ่อ ${px},${pz} เงาพ้น ${past.toFixed(2)}`); } assert.ok(n > 8, map + n); }
 });
+test('เตะตามคนที่กำลังหนีออกจากน้ำ เขายังโดนพลิก   ไม่เตะ เขาหนีพ้น', () => {
+  const go = kick => { const w = lake(world(6), 0, 0, { f: 34 }); put(w, 0, -2, 0); put(w, 1, 1.6, 0); w.f[0].face = Math.PI / 2; return hits(run(w, 45, i => ({ x: kick && i < 12 ? 1 : 0, skill: kick && i === 0 }), () => ({ x: 1 })), 'pool_x').filter(e => e.to === 1).length; };
+  assert.equal(go(false), 0); assert.equal(go(true), 1);
+});
+test('บอตที่ยืนยกการ์ดอยู่ในบ่อปล่อยการ์ด   อยู่นอกบ่อหรือบ่อเพิ่งพลิกไป ยกต่อได้', () => {
+  for (const [x, c, keep] of [[1, 0, false], [4, 0, true], [1, 40, true]]) { const w = lake(world(8), 0, 0, { c }); put(w, 1, x, 0); const b = newBrain(), q = { ...NONE }, o = w.f[0]; b.held = 10; POOL.bot.fear({ w, me: w.f[1], o, q, b, L: { block: .5, see: 12 }, R: () => .99, go: () => {} }); assert.equal(b.held > 0, keep, `ห่างกลางบ่อ ${x} พัก ${c}`); }
+});

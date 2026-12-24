@@ -299,6 +299,7 @@ export const SCENES = [
   { item: 'pool', move: 'pool_k', far: -2.4, at: 3.4, text: 'น้ำหมุนอยู่ เขาเดินได้ เตะบ่อไปทางขอบให้เงาหลุด', set: pond(-.5, 30), play: kickOut },
   { item: 'pool', move: 'pool_k', far: -2.4, at: 3.4, text: 'น้ำหมุนอยู่ เขามึนขยับไม่ได้ เตะบ่อไปทางขอบ เทียบกับปล่อยให้พลิกเอง', vs: (i, f) => lost(f) || i > 40 ? null : {}, vsText: 'ปล่อยให้พลิกเอง', set: both2(pond(-.5, 30), stun(60)), play: kickOut },
   { item: 'pool', move: 'pool_k', far: -2.4, at: 3.4, text: 'น้ำหมุนอยู่ เตะบ่อไปทางขอบ เทียบกับปล่อยให้พลิกเอง', vs: (i, f) => lost(f) || i > 40 ? null : {}, vsText: 'ปล่อยให้พลิกเอง', set: pond(-.5, 30), play: kickOut },
+  { item: 'pool', move: 'pool_k', far: 3.2, at: 1, text: 'น้ำหมุนอยู่ เขากำลังพ้นขอบบ่อ เตะบ่อตามไป เทียบกับวิ่งตามไปตี', vs: (i, f, o) => lost(f) || i > 60 ? null : to(f, o), vsText: 'วิ่งตาม', set: pond(-2.2, 20), play: (i, f, o) => lost(f) || i > 60 ? null : i < 24 ? { ...to(f, o, false), skill: i < 3 } : to(f, o) },
   { item: 'pool', move: 'pool_d', far: 4.4, text: 'เขาเพิ่งพลาด วิ่งไถลเสย', set: stun(50), play: runTap('atk') },
   { item: 'pool', move: 'pool_d', far: 5.4, text: 'มีบ่อคั่นกลาง เขาเพิ่งพลาด ไถลทะลุบ่อไปเสย', set: both2(half, stun(60)), play: runTap('atk', {}, 9) },
   { item: 'pool', move: 'pool_r', far: 4.4, text: 'เขาเพิ่งพลาด วิ่งวนน้ำสามรอบ', set: stun(64), play: runTap('skill', {}, 2.6) },
