@@ -134,7 +134,7 @@ export default {
     F.paw(V, vec(V, e.x + Math.sin(f) * .75, .06, e.z + Math.cos(f) * .75), 2.05, .85, { mode: 'ground', s: .5, z: 8, rot: -f, w: 2.05, h: 2.05 }); F.ash(V, vec(V, e.x, .3, e.z), { x: 0, z: 0 }, 5); V.shake(.3);
   },
   tick(V, f, a) {
-    link(V, f, a, false); const k = f.k, w = V.w, q = seat(f.id), S = V.snd; q.calm = !V.opt.flash; if (!k) return;
+    link(V, f, a, false); const k = f.k, w = V.w, q = seat(f.id), S = V.snd; q.calm = V.calm || !V.opt.flash; if (!k) return;
     if (w.phase === 'ready' && !w.practice) { // เปิดตัว: ตาดวงยักษ์ลืมข้างหลัง เจ้าของยืนเป็นรูม่านตา
       if (q.rd !== w.round + w.seed * 9) { q.rd = w.round + w.seed * 9; q.skip = 0; } q.long = w.round === 1; if (Object.values(f.buf).some(v => v > 0)) q.skip = 1; const t = q.in = q.skip ? -1 : w.pt;
       if (q.long) { if (t === 4) snd.purr(S, .2, .6); if (t === HIT) { snd.open(S, .7); snd.mrow(S, .5, .3, .06); V.shake(.3); V.hitAt.set(f.x, 1.7, f.z); } if (t === SHUT) hum.draw(S, .2); if (t === LANDS) { snd.gong(S); q.puff = 1; } } else if (t === 12) { q.puff = 1; snd.mrow(S, .8, .16); }

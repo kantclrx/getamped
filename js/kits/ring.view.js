@@ -152,7 +152,7 @@ export default {
       const s = V.snd, c = paint(V); if (e.off) { V.tag({ x: e.x, y: 1.4, z: e.z }, e.id ? 'ลงผิดที่!' : 'เล็งเลยสนาม!', e.id ? 1 : 0); if (s.ready()) s.tone(900, 140, .7, .24, { type: 'triangle', at: .05, dirty: false }); return; }
       foomp(s, 3); baa(s, .4, 230, 16, .06); if (s.ready()) { s.tone(110, 30, .6, 1.1, {}); s.noise(1200, 90, .5, 1, { q: .4, wet: .4 }); } clop(s, .6); clop(s, .6, .09);
       V.hitAt.set(e.x, .6, e.z); V.lines(.55, 2.6); V.flash([[-1, 60], [1, 45]]); V.shake(1); if (!e.id) V.buzz([30, 30, 40]); for (const [S, l, t] of [[SLAM * 1.15, .5, 0], [SLAM * .8, .42, -.05], [SLAM * 1.5, .6, -.10]]) wave(V, e.x, .06, e.z, S, l, { t });
-      V.fx.add({ k: 'ring_horns', p: vec(V, e.x, .045, e.z), mode: 'ground', w: 1.2, h: 1.2, w1: 2.3, h1: 2.3, life: 1.5, ca: c.h, cb: c.b, z: .6, s: 3 }); V.fx.add({ k: 'ring_horns', p: vec(V, e.x, 1.75, e.z), w: 1, h: 1, w1: 2.5, h1: 2.5, life: .55, ca: c.h, cb: c.b, z: 0, pull: -1.2, s: 1 });
+      V.fx.add({ k: 'ring_horns', p: vec(V, e.x, .045, e.z), mode: 'ground', w: 1.2, h: 1.2, w1: 2.3, h1: 2.3, life: 1.5, ca: c.h, cb: c.b, z: .6, s: 3 }); V.fx.add({ k: 'ring_horns', p: vec(V, e.x, 1.75, e.z), w: 1, h: 1, w1: 2.5, h1: 2.5, life: V.fx.style ? .36 : .55, ca: c.h, cb: c.b, z: 0, pull: -1.2, s: 1 });
       for (let i = 0; i < 16 * V.fx.q; i++) { const a = (V.fx.style ? i * 7 % 16 : i) / 16 * TAU + rnd(-.1, .1), r = SLAM * rnd(.78, 1); lick(V, e.x + Math.sin(a) * r, .28, e.z + Math.cos(a) * r, rnd(.34, .60), { v: vec(V, Math.sin(a) * 2.4, rnd(1, 2.4), Math.cos(a) * 2.4), life: rnd(.35, .6) }); } V.fx.dust(e.x, e.z, 14, 8, .4); V.fx.crack(e.x, e.z, 2.2);
     },
   },
