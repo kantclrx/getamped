@@ -46,7 +46,7 @@ export class View {
   }
   /* ---------- กล้อง: เลื่อนซ้ายขวาอย่างเดียว ไม่ลอยตามใคร ไม่ซูม ---------- */
   // จอสัมผัส: มุมขวาล่างเป็นปุ่ม นับว่ามองไม่เห็น จัดคนไว้ทางซ้ายของปุ่ม
-  eye(w, seen, aspect, calm) {
+  lens(w, seen, aspect, calm) {
     const touch = document.body.classList.contains('touch'), RT = touch ? .42 : .84, LF = .84, rest = touch ? 1.6 : 0;
     const dist = EYE.dist[+!!calm], { y, z, tilt } = EYE, n = Math.hypot(1, tilt), half = (Z, Y) => (tilt * (tilt * dist + y - Y) + dist + z - Z) / n * TAN * aspect, me = w.f[0].out ? -1 : 0, late = w.time > DROP;
     const all = seen.map((p, i) => ({ p, i, half: half(p.z, (p.h || 0) + 1) })).filter(q => !w.f[q.i].out && w.f[q.i].st !== 'fall'), from = me === 0 ? seen[0].x : 0; all.sort((a, b) => (b.i === me) - (a.i === me) || Math.abs(a.p.x - from) - Math.abs(b.p.x - from)); const must = []; let lo = 99, hi = -99;
