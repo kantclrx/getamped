@@ -28,7 +28,7 @@ const ROOM = 'abcdefgh23';
 function player(N, who, item, o = {}) {
   const p = { who, brain: newBrain(), ends: [], seedB: 9 + who.charCodeAt(0) }; const T = p.T = new Table(N.api(who, o.tag, o.key), ROOM, { now: N.now, onpair: me => { const d = p.d = new Duel({ me, now: N.now }); p.logged = 0; d.ready(item); T.set({ m: d.message() }); }, onmessage: m => p.d?.receive(m) }); T.open();
   const read = () => { const v = p.d.view(); v.seed = p.seedB; const q = think(v, 0, p.brain, 'hard'); p.seedB = v.seed; return q; }; let acc = 0;
-  const frame = () => { if (p.dead) return; const d = p.d; if (d?.rb && T.state === 'play' && !p.froze) { if (d.done && p.logged !== d.n) { p.logged = d.n; p.ends.push([d.n, d.rb.cur, hashWorld(d.rb.w), d.resyncs]); if (p.ends.length < (o.rounds || 1)) d.ready(item); } acc += d.pace; while (acc >= 1) { acc--; d.tick(read); } T.set({ m: d.message() }); d.events(); } N.later(frame, 1000 / 60); }, poll = () => { if (p.dead) return; if (!p.froze) T.look(); N.later(poll, 100); }; frame(); poll(); return p;
+  const frame = () => { if (p.dead) return; const d = p.d; if (d && !d.rb && T.state === 'play' && !p.froze && N.now() - (p.said || 0) > 90) { p.said = N.now(); T.set({ m: d.message() }); } if (d?.rb && T.state === 'play' && !p.froze) { if (d.done && p.logged !== d.n) { p.logged = d.n; p.ends.push([d.n, d.rb.cur, hashWorld(d.rb.w), d.resyncs]); if (p.ends.length < (o.rounds || 1)) d.ready(item); } acc += d.pace; while (acc >= 1) { acc--; d.tick(read); } T.set({ m: d.message() }); d.events(); } N.later(frame, 1000 / 60); }, poll = () => { if (p.dead) return; if (!p.froze) T.look(); N.later(poll, 100); }; frame(); poll(); return p;
 }
 
 test('ที่อยู่ห้อง กุญแจ และที่มาของหน้าเว็บ', async () => {

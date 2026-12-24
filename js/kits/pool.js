@@ -28,6 +28,7 @@ function flip(S, w, f, id) {
 }
 
 const POOL = {
+  mana: { cost: { pool_k: 0 } }, // เตะบ่อที่สั่งพลิกไปแล้ว
   id: 'pool',
   item: { name: 'กระบวยจันทร์กลับด้าน', style: 'สายสลับฝั่ง', range: 'ผสม', quirk: 'เทจันทร์เป็นบ่อ แล้วสั่งพลิก ทุกคนในบ่อโผล่ฝั่งตรงข้ามตรงที่เงายืน เราก็ด้วย',
     slots: { atk: 'pool_1', skill: 'pool_s', hold: 'pool_b', dash: 'pool_d', rskill: 'pool_r', jatk: 'pool_j', jskill: 'pool_v', gatk: 'pool_g', gskill: 'pool_w', ult: 'pool_u' } },

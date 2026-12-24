@@ -83,6 +83,7 @@ function ride(S, w, f) {
 }
 
 const COMET = {
+  mana: { cost: { comet_c: 0, comet_y: 0 } }, // เรียกมังกรกลับและรับมัน
   id: 'comet',
   item: { name: 'มังกรดาวหาง', style: 'สายเลี้ยงมังกร', range: 'ใกล้', quirk: 'ปล่อยไปมันวิ่งไล่หางตัวเองเป็นวง ยิ่งวนยิ่งร้อน เรียกกลับแล้วต้องรับให้ทัน ไม่งั้นโดนลาก',
     slots: { atk: 'comet_1', skill: 'comet_t', hold: 'comet_h', dash: 'comet_d', rskill: 'comet_r', jatk: 'comet_j', jskill: 'comet_o', gatk: 'comet_g', gskill: 'comet_k', ult: 'comet_u' } },

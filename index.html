@@ -88,7 +88,20 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 .room{border:0;text-align:left;min-height:64px;padding:8px 16px;background:#33234a;color:var(--cream);border-left:8px solid #7a35f0}
 .room b{display:block;font-size:20px;font-weight:600;line-height:1.3}.room small{display:block;font-size:14px;color:#d9c6e6;min-height:21px}
 .room[aria-pressed=true]{background:#7a35f0;opacity:1}.room[aria-pressed=true] small{color:#fff}.room:disabled{opacity:.45;cursor:default}
-#r-link,#p-link{display:grid;gap:10px}#r-url,#p-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+/* หน้าห้อง: เลือกของก่อนสู้   แนวนอนสองช่อง (ของ | เพื่อน) แนวตั้งช่องเดียว ปุ่มพร้อมติดขอบล่างเสมอ */
+.room-step{gap:10px}.room-step .head{position:relative;flex-wrap:nowrap;align-items:center}.room-step .big{flex:1;min-width:0;font-size:clamp(22px,6vmin,44px);line-height:1.2;text-wrap:balance}.room-step .head>.line{flex:none;flex-wrap:nowrap;gap:6px}#r-back,#p-back,.box summary{min-height:44px;padding:0 14px;font-size:15px;background:#33234a}
+.box{position:relative}.box summary{display:grid;place-items:center;list-style:none;color:var(--cream);cursor:pointer;white-space:nowrap}.box summary::-webkit-details-marker{display:none}.box[open] summary{background:#5a2a86}.box>div{position:absolute;z-index:5;right:0;top:calc(100% + 6px);width:max-content;max-width:calc(100vw - 32px);display:grid;gap:10px;padding:12px;background:#2b1d3f;box-shadow:0 0 0 3px var(--ink)}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,170px),1fr));gap:2px 8px;font-size:15px}.people .who{margin:0;white-space:nowrap}.people[data-many="1"]{--w:104px;font-size:14px}.who-row{display:flex;flex-direction:column;gap:6px;min-width:0}.room-step .foot{position:sticky;bottom:calc(-1*var(--p) - var(--sb));margin:auto 0 calc(-1*var(--p) - var(--sb));padding:4px 0 calc(var(--p) + var(--sb));display:flex}.room-step .foot .main{flex:1}.main[aria-pressed=true]{background:#0b7a3d}
+#kit{display:flex;flex-direction:column;gap:8px;min-width:0}#k-now{display:grid;grid-template:auto auto 1fr/auto minmax(0,1fr);gap:0 12px;padding:6px 10px 6px 6px;background:#33234acc;border-left:6px solid var(--gold)}#k-pic{grid-row:1/4;align-self:center;width:clamp(84px,25vmin,150px);height:clamp(84px,25vmin,150px);object-fit:contain}#k-name{grid-column:2;font-size:20px;line-height:1.3;color:var(--gold)}#k-name small{font-size:.75em;font-weight:400;color:#d9c6e6}#k-now p{grid-column:2;font-size:15px;line-height:1.35}
+#k-act{grid-column:2;align-self:end;display:flex;gap:6px;margin-top:4px}#k-act .forms{margin:0;gap:3px}#k-act .forms{grid-auto-columns:auto;min-width:0}#k-act .forms label{min-width:0;flex:none}#k-act .forms span{min-width:0;min-height:44px;padding:0 9px;font-size:14px;white-space:nowrap}#k-moves{min-height:44px;padding:0 14px;font-size:15px;margin-left:auto;background:#5a2a86;white-space:nowrap}
+#r-link,#p-link{display:flex;flex-wrap:wrap;gap:6px}.ask{font-size:17px;min-height:48px;padding:4px 20px;background:#7a35f0}.ask:active{background:#5d20c4}[data-many="1"] .ask{background:#4a3560;clip-path:none;font-size:15px}[data-many="1"] input{display:none}
+body:not(.touch) #r-pick{max-height:max(130px,calc(100vh - 370px));overflow-y:auto}body:not(.touch) #r-pick .card{flex-basis:84px}body:not(.touch) #r-pick img{height:58px}body:not(.touch) #r-pick b{font-size:13px}
+@media(min-width:601px){.room-step:has(#kit:not([hidden])){display:grid;grid-template:auto auto auto/minmax(0,1fr) minmax(212px,30%);gap:8px 16px;align-content:start;align-content:safe center}.room-step[hidden]{display:none!important}.room-step:has(#kit:not([hidden]))::before{display:none}.room-step>.head,.room-step>.foot{grid-column:1/-1}#kit{grid-column:1;grid-row:2}.who-row{grid-column:2;grid-row:2}.room-step>.foot{grid-row:3;margin-top:0}}
+@media(max-width:600px){#k-pic{grid-row:1/3;width:104px;height:104px}#k-act{grid-column:1/-1;margin-top:6px}.box{position:static}.box>div{left:0;width:auto;max-width:none}#r-back,#p-back,.box summary{padding:0 10px;font-size:14px}}@media(max-height:720px){#r-url,#p-url{display:none}}
+@media(min-width:601px){.people[data-many="1"]{grid-template-columns:1fr 1fr}}@media(max-height:430px){.room-step{--p:8px}.room-step:has(#kit:not([hidden])){gap:5px 14px}#kit{gap:5px}.room-step .foot{padding-top:0}.room-step .foot .main{min-height:46px}#k-now{padding:4px 8px 4px 4px}#k-now p{font-size:14px;line-height:1.3}#k-name{font-size:17px;line-height:1.25}#k-pic{width:84px;height:84px}#kit .kit img{height:44px}#kit .kit b{font-size:13px;line-height:1.15}#kit .card span{padding:2px 4px 4px;border-bottom-width:4px}.ask{font-size:14px!important;min-height:44px;padding:4px 11px}#r-link .plain,#p-link .plain{min-height:44px;font-size:14px;padding:4px 9px}.people{font-size:14px;line-height:1.35}.who-row{gap:4px}.who-row p{line-height:1.35}.people[data-many="1"]{font-size:13px}#k-act{margin-top:2px}}
+@media(max-height:335px){.room-step{--p:5px}#kit .kit img{height:38px}}
+@media(max-width:600px) and (max-height:700px){.room-step{gap:7px;--p:10px}#k-pic{width:80px;height:80px}#kit .kit img{height:48px}#k-now p{font-size:14px;line-height:1.3}.ask,#r-link .plain,#p-link .plain{min-height:44px}}
+#r-url,#p-url,#v-in{width:100%;border:0;min-height:48px;padding:4px 14px;background:#33234a;color:var(--cream);font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
 #v-box{margin-top:14px}#v-box summary{min-height:44px;line-height:44px;cursor:pointer;color:#d9c6e6}
 #ping{position:absolute;left:50%;top:96px;translate:-50%;margin:0;font-size:13px;line-height:20px;color:var(--ink);background:#fff3dccc;padding:0 10px;white-space:nowrap}
 #ping[data-q="1"]{background:var(--gold)}#ping[data-q="2"]{background:var(--red);color:#fff}
@@ -302,19 +315,24 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
     <div class="line"><button class="main" id="c-go">ลองของเลย!</button><button class="plain" id="c-no">ข้ามยกซ้อม</button></div></div></div>
   </div>
   <canvas id="shards" hidden aria-hidden="true"></canvas>
-  <div id="rooms" class="sheet" hidden>
-    <div class="big">สู้กับเพื่อน</div>
-    <p id="r-say" aria-live="polite"></p>
+  <div id="rooms" class="sheet room-step" hidden>
+    <div class="head"><div class="big" id="r-title">สู้กับเพื่อน</div><div class="line"><details class="box" id="r-box" hidden><summary id="r-box-t">ตั้งค่าห้อง</summary><div>
+      <div class="seg" id="r-maps" role="radiogroup" aria-label="เลือกฉาก" hidden></div>
+      <div class="line"><button class="plain" id="r-many" hidden>เล่น 3-8 คน</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button></div></div></details><button class="plain" id="r-back">หน้าแรก</button></div></div>
+    <div class="who-row"><p id="r-who" class="people"></p><p id="r-say" aria-live="polite"></p>
+      <div id="r-link" hidden><button class="main ask" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-paste" hidden>วางลิงก์ของเพื่อน</button><input id="r-url" readonly aria-label="ลิงก์ห้อง"></div></div>
     <div id="r-list" class="cards"></div>
-    <div id="r-link" hidden><input id="r-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="r-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="r-copy">คัดลอก</button><button class="plain" id="r-new">เปลี่ยนลิงก์</button><button class="plain" id="r-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
-    <div class="line maps"><div class="seg" id="r-maps" role="radiogroup" aria-label="เลือกฉาก" hidden></div></div>
-    <div class="line"><button class="main" id="r-go" hidden>พร้อมสู้</button><button class="plain" id="r-many" hidden>เล่น 3-8 คน</button><button class="plain" id="r-back">หน้าแรก</button></div>
+    <div id="kit"><div id="k-now"><img id="k-pic" alt=""><b id="k-name"></b><p id="r-pick-i"></p><div id="k-act"><div id="k-form"></div><button class="plain" id="k-moves">ท่าทั้งหมด</button></div></div>
+      <div id="r-pick" class="cards kit" role="radiogroup" aria-label="เลือกของ"></div></div>
+    <div class="foot"><button class="main" id="r-go" hidden>พร้อมสู้</button></div>
   </div>
-  <div id="gang" class="sheet" hidden>
-    <div class="big">ตะลุมบอนกับเพื่อน</div>
-    <p id="p-say" aria-live="polite"></p><p id="p-list"></p>
-    <div id="p-link" hidden><input id="p-url" readonly aria-label="ลิงก์ห้อง"><div class="line"><button class="main" id="p-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="p-copy">คัดลอก</button><button class="plain" id="p-new">เปลี่ยนลิงก์</button><button class="plain" id="p-paste" hidden>วางลิงก์ของเพื่อน</button></div></div>
-    <div class="line"><button class="main" id="p-go" hidden>เริ่มเลย</button><select id="p-size" aria-label="สู้กันกี่คน"><option value="3">3 คน</option><option value="4">4 คน</option><option value="5">5 คน</option><option value="6">6 คน</option><option value="7">7 คน</option><option value="8">8 คน</option></select><div class="seg" id="p-maps" role="radiogroup" aria-label="เลือกฉาก" hidden></div><button class="plain" id="p-duo">สู้สองคน</button><button class="plain" id="p-back">หน้าแรก</button></div>
+  <div id="gang" class="sheet room-step" hidden>
+    <div class="head"><div class="big" id="p-title">ตะลุมบอนกับเพื่อน</div><div class="line"><details class="box" id="p-box" hidden><summary id="p-box-t">ตั้งค่าห้อง</summary><div>
+      <div class="line"><select id="p-size" aria-label="สู้กันกี่คน"><option value="3">3 คน</option><option value="4">4 คน</option><option value="5">5 คน</option><option value="6">6 คน</option><option value="7">7 คน</option><option value="8">8 คน</option></select><button class="plain" id="p-duo">สู้สองคน</button><button class="plain" id="p-new">เปลี่ยนลิงก์</button></div>
+      <div class="seg" id="p-maps" role="radiogroup" aria-label="เลือกฉาก" hidden></div></div></details><button class="plain" id="p-back">หน้าแรก</button></div></div>
+    <div class="who-row"><p id="p-list" class="people"></p><p id="p-say" aria-live="polite"></p>
+      <div id="p-link" hidden><button class="main ask" id="p-share">ส่งลิงก์ให้เพื่อน</button><button class="plain" id="p-copy">คัดลอก</button><button class="plain" id="p-paste" hidden>วางลิงก์ของเพื่อน</button><input id="p-url" readonly aria-label="ลิงก์ห้อง"></div></div>
+    <div class="foot"><button class="main" id="p-go" hidden>พร้อมสู้</button></div>
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
     <header><div id="tabs" class="seg"><button data-t="list" aria-pressed="true">ท่าทั้งหมด</button><button data-t="set" aria-pressed="false">ตั้งค่า</button></div><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>

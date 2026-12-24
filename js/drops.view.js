@@ -49,6 +49,7 @@ export class Loot {
   draw(w, D, acts, seen, time, cam, yaw, snd, fx) {
     const fresh = w.tick !== this.tick; this.tick = w.tick; const blink = (left, o) => { if (left < 100 && Math.floor(left / 6) % 2) o.visible = false; };
     for (const o of D.on) {
+      if (!GEO[o.k]) continue; // มีคนตกรอบพอดี tick ที่ของประกาศ = ของไม่มีชนิด (หายไปเองใน tick หน้า) ห้ามให้ภาพค้างทั้งเกม
       const big = o.k === 'bell' ? .92 : 1.1;
       if (o.st === 'warn') {
         const m = this.put('mark', o.x, .045, o.z), left = 1 - o.t / FALL; m.u.uA.value.set(left, 0, 1); const u = clamp(o.t / 14, 0, 1), r = this.put('rift', o.x, 2.45, o.z, 1, yaw); r.u.uK.value = u * (1 + .15 * Math.sin(time * 11));

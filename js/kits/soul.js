@@ -27,6 +27,7 @@ function sheath(S, w, f, id, len) { // จุดที่ฟันผ่าน �
 }
 
 const SOUL = {
+  mana: { cost: { soul_b: 0, soul_c: 0, soul_S: 0 } }, // เรียกดาบคืน และแมวที่จ่ายด้วยอารมณ์ดีแล้ว
   id: 'soul',
   item: { name: 'ดาบวิญญาณขี้งอน', style: 'สายพลิกแพลง', range: 'ใกล้', quirk: 'ตีโดนด้วยท่าไม่ซ้ำ แมวจะอารมณ์ดี แล้วกดสกิลค้างเรียกมันออกมา ใช้แต่ท่าเดิมมันจะงอนลอยหนี',
     slots: { atk: 'soul_1', skill: 'soul_s', hold: 'soul_c', dash: 'soul_d', rskill: 'soul_r', jatk: 'soul_j', jskill: 'soul_v', gatk: 'soul_p', gskill: 'soul_k', ult: 'soul_u' } },

@@ -16,6 +16,7 @@ const who = (w, id) => w.f.find(o => o.id === id && !o.out); // จำคนด�
 const still = u => { u.drag(.75); u.move(); u.clampEdge(); };
 
 const PAN = {
+  mana: { cost: { pan_h: 0 } }, // เร่งไฟแลกกับการยืนโดนตี ไข่คุมเองอยู่แล้ว
   id: 'pan',
   item: { name: 'กระทะเพลิง', style: 'สายโยนรับ', range: 'ใกล้', quirk: 'ไข่สุกเองไม่หยุด ดิบทำพื้นลื่น โดนไฟแล้วเด้ง สุกพอดีโยนเขาแล้ววิ่งไปรับ ไหม้แรงสุดแต่ลวกมือเรา',
     slots: { atk: 'pan_1', skill: 'pan_e', hold: 'pan_h', dash: 'pan_d', rskill: 'pan_r', jatk: 'pan_j', jskill: 'pan_v', gatk: 'pan_g', gskill: 'pan_k', ult: 'pan_u' } },

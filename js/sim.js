@@ -5,6 +5,7 @@ export { MOVES, ITEMS };
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
 import { open, at as inSolid, pelt } from './solid.js'; // กำแพงกับเสาของฉากที่มี ฉากอื่นตอบทันทีว่าไม่มีอะไรขวาง
+import { fill, rest, earn, give, pips, price, know, PIP } from './mana.js'; know(KITS); // แรงท่า: ทำงานเฉพาะโลกที่มี w.mana
 import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
@@ -23,10 +24,11 @@ const mk = (id, item) => ({
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
 
-export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
+export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false, mana = false } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
   const w = { tick: 0, seed, map: isMap(map) ? map : HOME, salt, mem: null, events: [], practice, R: ARENA, time: 0, phase: 'ready', pt: 0, round: 1, wins: items.map(() => 0), winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], shotN: 0, f: items.map((it, i) => mk(i, it)) };
   if (law) Object.assign(w, { law, gust: null, rocks: [], sly: 0 }); // มีเฉพาะห้องล่า
   if (drops && !practice && !law) w.drop = DROP.freshDrop(salt || seed);
+  if (mana) w.mana = 1;
   place(w); return w;
 }
 function place(w) {
@@ -36,10 +38,12 @@ function place(w) {
   fresh(w);
 }
 const settleIn = (w, f, i, n) => { const p = spawn({ ...w, time: 0, practice: false, mem: memory(w) }, i, n); if (p) [f.x, f.z] = p; f.face = Math.atan2(-f.x, -f.z); }; // ฉากอื่นมีจุดเกิดของตัวเอง
-const fresh = w => { Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) }); if (w.drop) DROP.stock(S, w); return w; };
+const fresh = w => { if (w.mana) w.f.forEach(fill); Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) }); if (w.drop) DROP.stock(S, w); return w; };
 export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
 
 const KIT = f => KITS[f.item];
+// ร่างที่ไม่ใช่คน: ชิ้นที่แปลงร่างได้ให้ body(f) คืนตัวเลขของร่าง ช่องที่ไม่ใส่ใช้ของคน   r ตัวหนาครึ่งหนึ่ง  run walk เร็ว  grip ออกตัวไว  turn หันไว  guard: '' ยกการ์ดไม่ได้ หรือชื่อท่าที่ออกแทน   shrug(...) จริง = เจ็บแต่ไม่ชะงัก
+const MAN = { r: BODY, run: 7, walk: 1, grip: 1, turn: .3 }, frame = f => { const b = KIT(f)?.body?.(f); return b ? { ...MAN, ...b } : MAN; }, size = f => frame(f).r;
 const set = (f, st) => { f.st = st; f.t = 0; f.serial++; };
 const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gr' && f.t >= 12 && f.t <= 22) || (MOVES[f.move].inv && f.t >= MOVES[f.move].inv[0] && f.t <= MOVES[f.move].inv[1])));
 export const busy = f => !['idle', 'walk', 'run', 'guard', 'jump'].includes(f.st);
@@ -180,10 +184,26 @@ function start(w, f, id, q) {
   if (m.air && m.drop) { f.vy = Math.max(f.vy, 3.2); }
   emit(w, 'swing', { id: f.id, move: id, lv: m.lv });
 }
+// จ่ายขีดก่อนออกท่า ไม่พอ = ท่าไม่ออก ไม่เสียจังหวะ และล้างปุ่มที่จำไว้ ท่าจะได้ไม่โผล่มาทีหลัง   how = 0 คือไม่คิด 'atk' คือท่าจากปุ่มตี
+function pay(w, f, id, how) {
+  if (!w.mana) return true; if (!how || how === 'atk') { f.pl = how ? 1 : 0; return true; }
+  const n = price(f, id, how, slotsOf(f)) * PIP; if (f.mp < n) { if (how !== 'more') f.buf.skill = 0; emit(w, 'dry', { id: f.id, how }); return false; }
+  f.mp -= n; f.pl = 0; return true;
+}
+// ถาม pick ของชิ้นนั้นโดยไม่ให้มันจดอะไรลง f.k จริง
+const guess = (w, f, id, q) => { const k = f.k; if (k) f.k = { ...k }; const v = KIT(f)?.pick?.(S, w, f, id, q) || id; f.k = k; return v; };
+// ตอนนี้ถ้ากดสกิล จะเป็นท่าไหน กี่ขีด (บอตกับหน้าจอถาม ไม่แตะโลก)   ต้องเรียงเหมือน choose
+export function bill(w, f, q = NONE) {
+  const s = slotsOf(f), air = f.st === 'jump', G = f.guardT < 9 || q.guard || f.st === 'lower', ran = f.st === 'run' || f.ran > 0, low = ['air', 'fall', 'ledge'].includes(f.st);
+  if (f.item === 'glove' && myBall(w, f) || f.fake && !f.fake.used || (air || low) && f.snap || low) return { id: '', n: 0 };
+  let how = air ? 'jskill' : G ? 'gskill' : ran && s.rskill ? 'rskill' : 'skill', id = air ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : s[how]; if (!id) return { id: '', n: 0 };
+  if (!air && !G) { if (f.item === 'cam' && !f.film) id = 'cl'; else if (how === 'skill' && id === 'us' && f.charge >= 3) id = 'uS'; } if (how === 'gskill' && f.ctr > 0 && MOVES[id].parry) id = MOVES[id].parry.to;
+  id = guess(w, f, id, q); return { id, how, n: price(f, id, how, s) };
+}
 const begin = start, ONCE = { gj: 1, cj: 1 }; // ทิ้งร่างลวงและเซลฟี่ได้ครั้งเดียวต่อการลอยหนึ่งครั้ง
 function choose(w, f, q, air) {
-  const K = KIT(f), begin = (w, f, id, q) => start(w, f, K?.pick?.(S, w, f, id, q) || id, q), s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
-  const D = w.drop && b.atk > 0 && !G && DROP.verb(S, w, f, air); if (D && !(air && f.t < 0)) { start(w, f, D.id, q); return true; } // มือถือของอยู่: ปุ่มตีเป็นของชิ้นนั้น ปุ่มอื่นยังเป็นของเรา
+  const K = KIT(f), begin = (w, f, id, q, how) => { if (!pay(w, f, w.mana && how ? guess(w, f, id, q) : id, how)) return false; start(w, f, K?.pick?.(S, w, f, id, q) || id, q); return true; }, s = slotsOf(f), b = f.buf, G = f.guardT < 9 && s.gatk !== s.atk, ran = f.st === 'run' || f.ran > 0;
+  const D = w.drop && b.atk > 0 && !G && DROP.verb(S, w, f, air); if (D && !(air && f.t < 0)) { pay(w, f, D.id, 0); start(w, f, D.id, q); return true; } // มือถือของอยู่: ปุ่มตีเป็นของชิ้นนั้น ปุ่มอื่นยังเป็นของเรา
   if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
   const s0 = b.skill > 0 && f.item === 'glove' ? myBall(w, f) : null;
   if (s0) { if (s0.t < 10) return false; b.skill = 0; if (air) ballSwap(w, f, s0); else begin(w, f, 'gx', q); return !air; }
@@ -191,23 +211,22 @@ function choose(w, f, q, air) {
   if (air && b.skill > 0 && f.snap) { if (f.snap.t < 10) return false; begin(w, f, 'cb', q); return true; }
   if (air && f.t < 0) return false; // เพิ่งโผล่จากการสลับร่าง ยังตั้งตัวไม่ทัน
   if (air && b.skill > 0 && ONCE[s.jskill] && (f.once || f.fake)) { b.skill = 0; return false; } // ใช้ไปแล้ว หรือร่างเก่ายังไม่หาย: ไม่มีอะไรเกิด
-  if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; if (id) begin(w, f, id, q); return !!id; }
+  if (air) { const id = b.skill > 0 ? (f.item === 'cam' && !f.film ? s.jatk : s.jskill) : b.atk > 0 ? s.jatk : 0; return !!id && begin(w, f, id, q, b.skill > 0 ? 'jskill' : 'atk'); }
   // กันแล้วสวน: ถ้าเพิ่งกันสำเร็จ ออกหมัดสวนได้ทันที
-  if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; begin(w, f, f.ctr > 0 && MOVES[id].parry ? MOVES[id].parry.to : id, q); f.ctr = 0; return true; }
+  if (G && (b.atk > 0 || b.skill > 0)) { const id = b.skill > 0 ? s.gskill : s.gatk; if (!begin(w, f, f.ctr > 0 && MOVES[id].parry ? MOVES[id].parry.to : id, q, b.skill > 0 ? 'gskill' : 0)) return false; f.ctr = 0; return true; }
   if (b.skill > 0) {
-    if (f.item === 'cam' && !f.film) { begin(w, f, 'cl', q); return true; }
-    if (ran && s.rskill) begin(w, f, s.rskill, q);
-    else if (s.skill === 'us' && f.charge >= 3) { f.charge = 0; begin(w, f, 'uS', q); }
-    else begin(w, f, s.skill, q);
-    return true;
+    if (f.item === 'cam' && !f.film) return begin(w, f, 'cl', q, 'skill');
+    if (ran && s.rskill) return begin(w, f, s.rskill, q, 'rskill');
+    if (s.skill === 'us' && f.charge >= 3) { f.charge = 0; return begin(w, f, 'uS', q, 'skill'); }
+    return begin(w, f, s.skill, q, 'skill');
   }
-  if (b.atk > 0) { begin(w, f, ran ? s.dash : s.atk, q); return true; }
+  if (b.atk > 0) return begin(w, f, ran ? s.dash : s.atk, q, 'atk');
   return false;
 }
 
 /* ---------- หนึ่งตัวละคร หนึ่ง tick ---------- */
 function stepFighter(w, f, q) {
-  f.t++;
+  f.t++; if (w.mana && w.phase === 'fight') rest(f);
   for (const b of BUTTONS) if (f.buf[b] > 0) f.buf[b]--;
   for (const k of ['ctr', 'inv', 'port', 'stormT', 'ran']) if (f[k] > 0) f[k]--;
   if (f.mark > 0 && --f.mark === 0) f.markBy = -1;
@@ -219,9 +238,9 @@ function stepFighter(w, f, q) {
   switch (f.st) {
     case 'idle': case 'walk': case 'run': {
       f.combo = 0; f.comboDmg = 0; f.once = 0;
-      const top = mag < .12 ? 0 : q.run ? 7 : 1.6 + 2.2 * mag, k = ice ? (top ? .05 : .022) : top ? .24 : .3;
+      const B = frame(f), top = mag < .12 ? 0 : q.run ? B.run : (1.6 + 2.2 * mag) * B.walk, k = (ice ? (top ? .05 : .022) : top ? .24 : .3) * B.grip;
       f.vx += (ix * top - f.vx) * k; f.vz += (iz * top - f.vz) * k;
-      if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * .3);
+      if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * B.turn);
       const sp = hyp(f.vx, f.vz), st = sp < .4 ? 'idle' : sp > 4.7 ? 'run' : 'walk';
       if (st !== f.st) set(f, st); if (st === 'run') f.ran = 8; // ผ่อนจอยตอนเอื้อมไปกดปุ่ม ยังนับเป็นวิ่งอีกนิด
       const old = f.gait; f.gait += sp / HZ * (st === 'run' ? 2.35 : 3.3);
@@ -229,11 +248,12 @@ function stepFighter(w, f, q) {
       move(); if (st !== 'run' && !edge()) f.wasIn = true; if (st !== 'run') clampEdge();
       if (choose(w, f, q, false)) break;
       if (f.buf.jump > 0) { f.buf.jump = 0; set(f, 'jump'); f.vy = 8.4; emit(w, 'jump', { id: f.id, x: f.x, z: f.z }); }
+      else if (q.guard && B.guard !== undefined) { if (B.guard) start(w, f, B.guard, q); }
       else if (q.guard) { set(f, 'guard'); f.didBlock = false; const o = many(w) ? danger(w, f, q) : nearest(w, f); if (o && hyp(o.x - f.x, o.z - f.z) < 6) f.face = dirTo(f, o); }
       break;
     }
     case 'jump': {
-      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); if (s > 7) { f.vx *= 7 / s; f.vz *= 7 / s; }
+      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); const top = frame(f).run; if (s > top) { f.vx *= top / s; f.vz *= top / s; }
       f.vy -= g / HZ; f.y += f.vy / HZ; move();
       if (choose(w, f, q, true)) break;
       if (f.y <= 0 && f.vy < 0 && !edge()) { f.y = 0; f.vy = 0; set(f, 'idle'); emit(w, 'land', { x: f.x, z: f.z, f: 4 }); }
@@ -247,7 +267,7 @@ function stepFighter(w, f, q) {
       break;
     }
     // แตะกันแล้วย้ายนิ้วไปปุ่มถัดไปไม่ทัน ยังนับเป็นกัน+ปุ่มนั้น
-    case 'lower': drag(.7); move(); if (f.t <= 9 && (f.buf.atk > 0 || f.buf.skill > 0)) { begin(w, f, slotsOf(f)[f.buf.skill > 0 ? 'gskill' : 'gatk'], q); break; } if (f.t >= 11) set(f, 'idle'); break; // กันแล้วไม่มีใครตี = เสียจังหวะ
+    case 'lower': drag(.7); move(); if (f.t <= 9 && (f.buf.atk > 0 || f.buf.skill > 0)) { const h = f.buf.skill > 0 ? 'gskill' : 'gatk', id = slotsOf(f)[h]; if (pay(w, f, id, h === 'gskill' ? h : 0)) begin(w, f, id, q); break; } if (f.t >= 11) set(f, 'idle'); break; // กันแล้วไม่มีใครตี = เสียจังหวะ
     case 'atk': stepAttack(w, f, q, MOVES[f.move], { ix, iz, mag, move, drag, clampEdge, edge }); break;
     case 'hurt': case 'stun': drag(.88); move(); clampEdge(); // หมัดที่ไม่ได้ซัดให้ลอย ดันตกฉากไม่ได้
       if (f.t >= f.stun) set(f, 'idle'); break;
@@ -281,10 +301,10 @@ function stepFighter(w, f, q) {
 function stepAttack(w, f, q, m, u) {
   const fx = Math.sin(f.face), fz = Math.cos(f.face);
   // กดตีกับกันแทบพร้อมกัน แต่ตีไปถึงก่อน ก็ยังนับเป็นกัน+ตี
-  if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to) { begin(w, f, to, q); return; } }
+  if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to && to !== f.move && pay(w, f, to, to === s.gatk ? 0 : 'more')) { begin(w, f, to, q); return; } }
   // นวมกดค้าง: มีคนติดตราอยู่สลับที่ทันที ไม่มีก็ปล่อยลูกวาร์ป
-  if (f.move === 'gs' && f.t === 12 && f.held) { begin(w, f, w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out) ? 'gh' : 'gb', q); f.t = 4; return; }
-  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true))) { begin(w, f, m.hold, q); f.t = 4; return; }
+  if (f.move === 'gs' && f.t === 12 && f.held && pay(w, f, 'gb', 'more')) { begin(w, f, w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out) ? 'gh' : 'gb', q); f.t = 4; return; }
+  if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true)) && pay(w, f, m.hold, 'more')) { begin(w, f, m.hold, q); f.t = 4; return; }
   if (f.landed) { u.drag(.7); u.move(); u.clampEdge(); if (f.t >= m.len) { f.landed = false; set(f, 'idle'); } return; }
   if (m.kit && KIT(f)?.act?.(S, w, f, q, m, u)) return; if (m.thing && w.drop && DROP.act(S, w, f, m)) return;
   if (m.air) {
@@ -382,8 +402,8 @@ function tryHit(w, f, m) {
   for (const o of w.f) {
     if (o === f || safe(o) || f.hits.includes(o.id) || Math.abs(o.y - f.y) > (m.drop || m.float ? 3 : 1.5)) continue;
     for (const [px, pz, face] of from) {
-      const fx = Math.sin(face), fz = Math.cos(face), dx = o.x - px, dz = o.z - pz, d = hyp(dx, dz), ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      const ok = m.shape === 'round' ? d < m.reach + BODY : m.shape === 'cone' ? d < m.reach + BODY && (d < .9 || Math.abs(wrap(Math.atan2(dx, dz) - face)) < m.ang) : ahead > -.1 && ahead < m.reach + BODY && side < m.side;
+      const fx = Math.sin(face), fz = Math.cos(face), B = size(o), dx = o.x - px, dz = o.z - pz, d = hyp(dx, dz), ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      const ok = m.shape === 'round' ? d < m.reach + B : m.shape === 'cone' ? d < m.reach + B && (d < .9 || Math.abs(wrap(Math.atan2(dx, dz) - face)) < m.ang) : ahead > -.1 && ahead < m.reach + B && side < m.side + (B - BODY);
       if (!ok || !open(w, px, pz, o.x, o.z)) continue;
       f.hits.push(o.id); const r = d || 1; land(w, f, o, m, m.shape ? dx / r : fx, m.shape ? dz / r : fz); break;
     }
@@ -395,14 +415,14 @@ function land(w, f, o, m, dx, dz, far) {
   const front = Math.abs(wrap(Math.atan2(-dx, -dz) - o.face)) < 1.75, P = o.st === 'atk' && MOVES[o.move].parry;
   const at = { x: o.x - dx * .28, y: Math.max(.5, o.y + m.y), z: o.z - dz * .28, dx, dz, id: f.id, to: o.id, move: m.id };
   if (!far && P && o.t <= P.win && front && (m.kind === 'light' || P.heavy)) {
-    emit(w, 'parry', { ...at, by: o.move }); gain(o, 14); f.mark = 0; look(w, o, f);
+    emit(w, 'parry', { ...at, by: o.move }); gain(o, 14); if (w.mana) { earn(o, 'parry'); o.pl = 0; } f.mark = 0; look(w, o, f);
     if (P.swap) swap(w, o, f); KIT(o)?.parried?.(S, w, o, f, m);
     f.vx = f.vz = 0; if (f.y > 0) { f.y = 0; f.vy = 0; } f.landed = false; set(f, 'hurt'); f.stun = 34; f.react = 'headL'; f.combo = 0;
     o.face = dirTo(o, f); begin(w, o, P.to, NONE); f.stop = o.stop = 7; return;
   }
   if (o.st === 'guard' && o.t >= 2 && front) {
     if (m.kind === 'light') {
-      o.didBlock = true; o.ctr = 26; if (!far) f.blocked = 9; gain(o, 6); KIT(o)?.block?.(S, w, o, f, m); if (o.item === 'umb') { o.charge = Math.min(3, o.charge + 1); if (o.charge === 3) emit(w, 'charged', { id: o.id }); }
+      o.didBlock = true; o.ctr = 26; if (!far) f.blocked = 9; gain(o, 6); if (w.mana) earn(o, 'block'); KIT(o)?.block?.(S, w, o, f, m); if (o.item === 'umb') { o.charge = Math.min(3, o.charge + 1); if (o.charge === 3) emit(w, 'charged', { id: o.id }); }
       o.vx = dx * 3; o.vz = dz * 3; o.stop = 4; if (!far) { f.vx = -dx * 3; f.vz = -dz * 3; f.stop = 4; } emit(w, 'block', at); return;
     }
     emit(w, 'break', at);
@@ -415,6 +435,7 @@ function land(w, f, o, m, dx, dz, far) {
   if (!w.practice && !has(w, 'sumo')) o.hp = Math.max(0, o.hp - dmg * bite(w)); o.comboDmg += dmg; f.dealt += dmg;
   gain(f, dmg * 1.7 * bite(w)); gain(o, dmg * 1.2 * bite(w)); // อัลติเต็มตามหลอดที่หายไป
   const ko = o.hp <= 0, lv = ko ? 4 : m.lv, stop = ticks(STOP_MS[lv]); if (!far) f.stop = Math.max(f.stop, stop); o.stop = stop; o.landed = false;
+  if (!ko && !m.thing && KIT(o)?.shrug?.(S, w, f, o, m, dmg)) { o.combo = 0; emit(w, 'hit', { ...at, lv: 1, ko, dmg, combo: 1, react: m.react, up: 0, stop, broke, tough: 1 }); if (m.kit) KITS[m.kit].hit?.(S, w, f, o, m, { ko, lv, dmg, far: !!far, broke }); KIT(o)?.hurt?.(S, w, o, f, m, { ko, lv, dmg }); return; }
   const air = o.y > .1 || o.st === 'air';
   // ยิ่งเจ็บยิ่งปลิวไกล: ต้นยกจึงไม่ตกฉากง่าย ปลายยกโดนทีเดียวอาจร่วง
   let up = m.up || 0, push = m.push * (m.up ? fly(w, 1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
@@ -423,6 +444,7 @@ function land(w, f, o, m, dx, dz, far) {
   if (up) { set(o, 'air'); o.vy = up; o.y = Math.max(o.y, .05); o.bounce = 0; }
   else if (broke) { set(o, 'stun'); o.stun = 46; }
   else { set(o, 'hurt'); o.stun = m.stun; }
+  if (w.mana && f.pl && !far && !m.thing) earn(f, 'hit');
   if (m.film) f.film = Math.min(FILM, f.film + 1);
   if (m.shade && !ko && !o.shade?.hot) stamp(w, f, o, m.shade);
   if (m.mark && !ko) { o.mark = m.mark; o.markBy = f.id; }
@@ -640,7 +662,7 @@ export const matchOver = w => w.wins.some(n => n >= 2);
 function separate(w) {
   for (let i = 0; i < w.f.length; i++) for (let j = i + 1; j < w.f.length; j++) {
     const a = w.f[i], b = w.f[j]; if (safe(a) || safe(b) || Math.abs(a.y - b.y) > 1.1) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, r = hyp(dx, dz) || .001, min = BODY * 2; if (r >= min) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, r = hyp(dx, dz) || .001, min = size(a) + size(b); if (r >= min) continue;
     const k = (min - r) / r * .5; if (!a.stop) { a.x -= dx * k; a.z -= dz * k; } if (!b.stop) { b.x += dx * k; b.z += dz * k; }
   }
 }
@@ -656,4 +678,5 @@ function touchHit(w, f, o, m, x, z, dx, dz) {
 const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.(S, w, o, x, z)), flying = (w, f) => KIT(f)?.flying?.(f) || [];
 // ใครเพิ่งตีโดนของในฉากที่ x z รัศมี r   ให้ผลครั้งเดียวต่อท่า   ใช้กับ strikes ที่ tick ของฉากได้มา
 const struck = (strikes, x, z, r = .5) => strikes.find(f => { const m = MOVES[f.move]; if (f.st !== 'atk' || !m.reach || f.t !== m.from) return false; const dx = x - f.x, dz = z - f.z, s = Math.sin(f.face), c = Math.cos(f.face), a = dx * s + dz * c; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || a > -.1 && Math.abs(dx * c - dz * s) < m.side + r * .4); }) || null;
-const S = { bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }, S_ = S; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
+// ให้ของแต่ละชิ้นใช้: S.pip(w, f, n) ให้หรือเอาขีด (n ลบ = เอา) คืนจำนวนที่ขยับจริง   S.pips(w, f) มีกี่ขีดเต็ม -1 = ปิดระบบอยู่
+const pip = (w, f, n) => { const v = give(w, f, n); if (v) emit(w, 'pip', { id: f.id, n: v, x: f.x, y: f.y, z: f.z }); return v; }, S = { frame, size, pip, pips: (w, f) => w.mana ? pips(f) : -1, bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }, S_ = S; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
