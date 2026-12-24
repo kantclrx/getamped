@@ -36,7 +36,6 @@ export const STYLE = {
   mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, trail: '#7f8ea6', wide: .47 }, // เกือกม้าสองขั้ว
   // ร่างใหม่ของของ มีรูปของตัวเอง ไม่ใช้ร่วมกับร่างเดิม
   flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8', wide: .44 }, // เสี้ยวชมพูคาบดาวสี่แฉก
-  glove_frog: { main: 'cel_web', a: '#fff3c0', b: '#1690e0', g: '#ff8a1c', up: 1, raw: 1 }, // รอยตีนกบ
   scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, trail: '' }, // วงกลมแยกสองซีก
 };
 const painted = new Map(), paint = y => { if (!y) return; let p = painted.get(y); if (!p) painted.set(y, p = { ...y, a: col(y.a), b: col(y.b), g: col(y.g) }); return p; };
