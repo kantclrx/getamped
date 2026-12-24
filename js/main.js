@@ -4,7 +4,7 @@ import { shared } from './look.js'; import { LOOK } from './style.js';
 import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, verbOf, PULSE, ROCK, ROCK_R, FRAME } from './sim.js';
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js'; import { brawl, newCrowd } from './crowd.js'; import { Crew, WHO, chip, TILT } from './crew.js';
-import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF } from './rig.js';
+import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF, AIDE } from './rig.js';
 import { createWorldView } from './world.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
 import { Zones } from './zones.js'; import { Hung } from './hung.view.js';
 import { Loot } from './drops.view.js'; import { THINGS, WAVE } from './drops.js';
@@ -62,7 +62,7 @@ let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = sn
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V() };
 const ink = { q: [], at: [] }, hitAt = new V(0, 1, 0), KV = (m, id) => moveView(MOVES[m], id), TH = (m, id) => MOVES[m]?.kit || formBy(id) ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
 const ffa = () => w.f.length > 2; // กำลังตะลุมบอน
-const dress = () => { grow(w.f.length); looks[0] = opt.look; for (let i = 1; i < SEATS; i++) looks[i] = mode === 'net' && w.f[i] ? net.look(LOOKS.length, opt.look, i) : i === 1 && mode === 'hunt' && room?.boss ? THIEF : -i; if (watching()) looks[0] = net.look(LOOKS.length, opt.look, 0); zones.lift = opt.look ? .34 : LOOKS[0].lift; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], w.f.length > 4 ? .008 : .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], w.f.length > 4 ? .035 : .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); hung.wear(i, g, f.item, skins[i], s); }); };
+const dress = () => { grow(w.f.length); looks[0] = opt.look; for (let i = 1; i < SEATS; i++) looks[i] = mode === 'net' && w.f[i] ? net.look(LOOKS.length, opt.look, i) : i === 1 && mode === 'hunt' ? room?.boss ? THIEF : AIDE : -i; if (watching()) looks[0] = net.look(LOOKS.length, opt.look, 0); zones.lift = opt.look ? .34 : LOOKS[0].lift; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], w.f.length > 4 ? .008 : .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], w.f.length > 4 ? .035 : .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); hung.wear(i, g, f.item, skins[i], s); }); };
 let forms = [opt.form]; // ร่างที่แต่ละที่นั่งเลือกไว้ ที่นั่งไหนไม่มีก็ร่างเดิม   โดนขโมยของ ร่างติดของไปด้วย
 
 // จำกัดแสงวาบทั้งจอไม่เกิน 3 ครั้งในทุกช่วง 1 วินาที
