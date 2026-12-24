@@ -1,10 +1,10 @@
 // ประกอบทุกอย่างเข้าด้วยกัน: เดินกติกา -> วาดภาพ -> ใส่แรงกระแทก
 import * as T from '../vendor/three.module.min.js';
-import { shared } from './look.js';
+import { shared } from './look.js'; import { LOOK } from './style.js';
 import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, verbOf, PULSE, ROCK, ROCK_R, FRAME } from './sim.js';
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js'; import { brawl, newCrowd } from './crowd.js'; import { Crew, WHO, chip, TILT } from './crew.js';
-import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF } from './rig.js';
+import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF, AIDE } from './rig.js';
 import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, PITCH, LAW, CALM } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
 import { Zones } from './zones.js'; import { Hung } from './hung.view.js';
 import { Loot } from './drops.view.js'; import { THINGS, WAVE } from './drops.js';
@@ -63,7 +63,7 @@ let prev = snap(), acc = 0, time = 0, playing = false, paused = false, seen = sn
 const slow = { wait: 0, hold: 0, k: 1 }, C = { yaw: 0, at: new V(.1, 1, 0), dist: 6, trauma: 0, kick: new V(), kickV: new V(), fov: 0, roll: 0, zoom: 0, focus: new V(), tilt: PITCH }, rig = new Steady();
 const ink = { q: [], beat: new Blink() }, hitAt = new V(0, 1, 0), KV = (m, id) => moveView(MOVES[m], id), TH = (m, id) => MOVES[m]?.kit || formBy(id) ? 9 : ({ g: 1, u: 2, s: 3, c: 4 })[m[0]] || 0;
 const ffa = () => w.f.length > 2; // กำลังตะลุมบอน
-const dress = () => { grow(w.f.length); looks[0] = opt.look; for (let i = 1; i < SEATS; i++) looks[i] = mode === 'net' && w.f[i] ? net.look(LOOKS.length, opt.look, i) : i === 1 && mode === 'hunt' && room?.boss ? THIEF : -i; if (watching()) looks[0] = net.look(LOOKS.length, opt.look, 0); zones.lift = opt.look ? .34 : LOOKS[0].lift; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], w.f.length > 4 ? .008 : .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], w.f.length > 4 ? .035 : .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); hung.wear(i, g, f.item, skins[i], s); }); };
+const dress = () => { grow(w.f.length); looks[0] = opt.look; for (let i = 1; i < SEATS; i++) looks[i] = mode === 'net' && w.f[i] ? net.look(LOOKS.length, opt.look, i) : i === 1 && mode === 'hunt' ? room?.boss ? THIEF : AIDE : -i; if (watching()) looks[0] = net.look(LOOKS.length, opt.look, 0); zones.lift = opt.look ? .34 : LOOKS[0].lift; const skins = w.f.map((f, i) => skinFor(f.item, forms[i]?.[f.item])); setCast(w.f.map((f, i) => ({ item: f.item, skin: skins[i] }))); w.f.forEach((f, i) => { const many = ffa(), g = many && i ? lite(i, skins[i], w.f.length > 4 ? .008 : .003) : geo(i, skins[i]), s = many ? lite(i, skins[i], w.f.length > 4 ? .035 : .02) : g; for (const a of [acts[i], ghosts[i], cuts[i]]) a.wear(g, f.item, skins[i], s); hung.wear(i, g, f.item, skins[i], s); }); };
 let forms = [opt.form]; // ร่างที่แต่ละที่นั่งเลือกไว้ ที่นั่งไหนไม่มีก็ร่างเดิม   โดนขโมยของ ร่างติดของไปด้วย
 
 // แสงวาบทั้งจอ: หนึ่งจังหวะต่อครั้ง ไม่มีขาวสลับดำ   ถี่แค่ไหนดู Blink ใน steady.js   big = น็อกหรืออัลติ
@@ -445,7 +445,7 @@ function fullSay() {
 document.addEventListener('fullscreenchange', fullSay); addEventListener('resize', fullSay);
 document.addEventListener('click', async e => { if (!e.target.closest?.('.main,#full,#full-2')) return; await full(); if (refused && e.target.id === 'full') $('pick-i').textContent = $('full-say').textContent; });
 // สีของฉากตามห้องที่ล่า [มืด กลาง สว่าง]
-const MOOD = { boss: ['#12082b', '#5a2a86', '#ffcf70'], ice: ['#0a1c3f', '#2f86b8', '#e9fbff'], moon: ['#0b0a2e', '#4a3fa8', '#e6d6ff'], wind: ['#06302e', '#2f9a78', '#f4ffcf'], rain: ['#240a14', '#a83230', '#ffc06a'], sumo: ['#35103c', '#d4508c', '#ffe0d0'], glass: ['#0b2b35', '#5bbcae', '#fbfff2'] };
+const MOOD = { boss: LOOK ? ['#06202c', '#1f6672', '#f0dca0'] : ['#12082b', '#5a2a86', '#ffcf70'], ice: ['#0a1c3f', '#2f86b8', '#e9fbff'], moon: ['#0b0a2e', '#4a3fa8', '#e6d6ff'], wind: ['#06302e', '#2f9a78', '#f4ffcf'], rain: ['#240a14', '#a83230', '#ffc06a'], sumo: ['#35103c', '#d4508c', '#ffe0d0'], glass: ['#0b2b35', '#5bbcae', '#fbfff2'] };
 function mood() { const on = mode === 'hunt', m = on && MOOD[room.boss ? 'boss' : room.laws[0]]; shared.uMood.value = on ? 1 : 0; shared.uIce.value = on && room.laws.includes('ice') ? 1 : 0; if (m) [shared.uLo, shared.uMi, shared.uHi].forEach((u, i) => u.value.set(m[i])); $('hud').dataset.hunt = on ? 1 : ''; if (!on) delete $('hud').dataset.hunt; $('hunt-law').innerHTML = on ? room.laws.map(l => `<i class="law" style="--l:${LAWS[l].color}">${LAWS[l].name}</i>`).join('') : ''; }
 function show(practice) {
   $('intro').hidden = true; $('between').hidden = true; $('hud').hidden = false; $('hud').dataset.mode = practice ? 'practice' : 'fight'; $('hud').dataset.n = w.f.length; $('hud').dataset.big = w.f.length > 4 ? 1 : 0; $('hud').dataset.out = 0; $('watch').hidden = true; perf.bad = 0; if (ffa()) { crew.build(w, $('foes'), ITEMS); survey(); if (ease.k || w.f.length > 4) slim(Math.max(ease.k, w.f.length > 4 ? 1 : 0)); } else { plump(); $('edges').innerHTML = ''; } last_ = {}; playing = true; paused = false; input.on = true; last = performance.now(); snd.unlock(); $('stage').focus({ preventScroll: true });
