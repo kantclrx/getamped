@@ -19,3 +19,13 @@ test('ทุกชิ้นและทุกร่างมีรูปหล�
   const l = Object.entries(SKINS).map(([k, v]) => [k, STYLE[k] || v.cel]).concat(['glove', 'umb', 'amp', 'cam'].map(k => [k, STYLE[k]])); for (const [k, y] of l) { assert.ok(y, k); assert.ok(SHAPES[y.main], k); for (const c of 'abg') assert.match(y[c], /^#[0-9a-f]{6}$/, k); }
   assert.equal(new Set(l.map(([, y]) => y.main)).size, l.length); assert.equal(new Set(l.map(([, y]) => y.b)).size, l.length); assert.equal(new Set(Object.values(SHAPES)).size, Object.keys(SHAPES).length);
 });
+test('วงที่บอกระยะจริงเท่าเดิม ของแถมน้อยลง และไม่มีอะไรกะพริบ', () => {
+  const r = run(`const T = await import(url + '../vendor/three.module.min.js'); const { FX } = await import(url + 'fx.js'); const { setCast } = await import(url + 'kits/forms.js'); const out = {};
+    const calls = { pulse: ['amp', f => f.pulse(0, 0, 2.4, true)], pulseS: ['amp', f => f.pulse(0, 0, 1.8)], burst: ['cam', f => f.burst(0, 0, 2.2)], stamp: ['cam', f => f.stamp(1, 1)], gust: ['umb', f => f.gust(0, 1, 0, 0, false)], gustR: ['umb', f => f.gust(0, 1, 0, 0, true)], muzzle: ['amp', f => f.muzzle(0, 1, 0, 1, 0, true)], howl: ['amp', f => f.howl(0, 0)], flash: ['cam', f => f.flash(0, 1, 0, 1, 0, 6.6)], pull: ['cam', f => f.pull(new T.Vector3(3, 1, 0), new T.Vector3(0, 1, 0))] };
+    for (const n in calls) { const [skin, go] = calls[n], one = who => { const cam = new T.PerspectiveCamera(); cam.position.set(0, 2, 6); const fx = new FX(new T.Scene(), cam); setCast([{ item: skin, skin: who }]); fx.from = { type: 'x', id: 0 }; go(fx); const g = fx.list.filter(o => o.mode === 'ground' && o.k !== 'cel_shade').map(o => Math.max(o.w, o.w1 || 0)); return { n: fx.list.length, reach: Math.max(0, ...g) }; }; out[n] = [one('nobody'), one(skin)]; }
+    const cam = new T.PerspectiveCamera(); cam.position.set(0, 2, 6); const fx = new FX(new T.Scene(), cam); setCast([{ item: 'umb', skin: 'umb' }]); let most = 0; for (let i = 0; i < 120; i++) { fx.from = { id: 0, st: 'air' }; if (i % 6 === 0) fx.swirl(0, .1, 0, 1.6, .4); fx.from = null; fx.update(1 / 60); most = Math.max(most, fx.list.length); if (i === 60) out.gap = fx.list.length; } out.most = most;
+    fx.from = { id: 0, type: 'hit', lv: 3 }; fx.lines.v = 1.4; fx.lines.fall = 2; out.lines = fx.lines.v / fx.lines.fall; console.log(JSON.stringify(out));`);
+  for (const k of ['pulse', 'pulseS', 'burst', 'stamp']) assert.ok(Math.abs(r[k][0].reach - r[k][1].reach) < .01, k + JSON.stringify(r[k]));
+  for (const k of ['pulse', 'pulseS', 'burst', 'gust', 'gustR', 'muzzle', 'howl', 'flash', 'pull']) assert.ok(r[k][1].n <= Math.max(5, r[k][0].n * .5), k + JSON.stringify(r[k]));
+  assert.ok(r.most <= 2 && r.gap >= 1); assert.ok(r.lines <= .2);
+});
