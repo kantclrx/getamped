@@ -170,7 +170,7 @@ function plan(w, id, b, level) {
   // กดท่าเดิมซ้ำๆ เป็นจังหวะเดิม: จับทางได้เหมือนคน
   if (habit({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
   // ของรุ่นใหม่ของคู่ต่อสู้: ไฟล์ของชิ้นนั้นบอกเองว่าคนถูกโจมตีควรหลบยังไง คืน true = ตัดสินใจแล้ว
-  const kit = { S: { HZ: 60 }, w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go, mad, rush: b.careful > w.tick ? .08 : KITS[me.item]?.bot?.rush }; if (mapOf(w).bot?.(kit)) return q; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
+  const kit = { S: { HZ: 60, MOVES }, w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go, mad, rush: b.careful > w.tick ? .08 : KITS[me.item]?.bot?.rush }; if (mapOf(w).bot?.(kit)) return q; if (KITS[o.item]?.bot?.fear?.(kit)) return q;
 
   if (wary({ w, me, o, q, b, L, s, d, R, go })) return q;
 
