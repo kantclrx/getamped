@@ -6,7 +6,7 @@ export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { na
   { name: 'บอตเขียว', color: '#17b26a', shape: 'cross' }, { name: 'บอตม่วง', color: '#9b5cff', shape: 'star' }, { name: 'บอตเทา', color: '#4a4358', shape: 'slab' }, { name: 'บอตชมพู', color: '#ff8ac6', shape: 'half' }];
 export const chip = (i, text = '') => `<span class="who" style="--c:${WHO[i].color}"><i class="sh ${WHO[i].shape}"></i>${text}</span>`;
 
-const SHAPE = `float shape(vec2 p, float s){ if (s < .5) return length(p); if (s < 1.5) return max(abs(p.x), abs(p.y)) * 1.12; if (s < 2.5) return max(abs(p.x) * .866 + p.y * .5, -p.y) * 1.62 - .02; if (s < 3.5) return (abs(p.x) + abs(p.y)) * .86;
+export const SHAPE = `float shape(vec2 p, float s){ if (s < .5) return length(p); if (s < 1.5) return max(abs(p.x), abs(p.y)) * 1.12; if (s < 2.5) return max(abs(p.x) * .866 + p.y * .5, -p.y) * 1.62 - .02; if (s < 3.5) return (abs(p.x) + abs(p.y)) * .86;
   if (s < 4.5) return min(max(abs(p.x) * 2.6, abs(p.y)), max(abs(p.y) * 2.6, abs(p.x))) * .95; if (s < 5.5) { float k = 6.28318 / 5., a = abs(mod(atan(p.x, p.y) + 3.14159, k) - k * .5); return length(p) * mix(1.9, .92, a / (k * .5)); } if (s < 6.5) return max(abs(p.x) * .92, abs(p.y) * 2.2); return max(length(p), -p.y * 3. + .1); }`;
 const FLOOR = `varying vec2 vU; uniform vec3 uA; ${SHAPE} void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = shape(p, uA.x), e = fwidth(r) * 1.2, w = uA.y;
   float dark = smoothstep(w + .07 + e, w + .07, abs(r - .74)), on = smoothstep(w + e, w, abs(r - .74)), fill = step(r, .74) * uA.z; float k = max(dark * .8, fill); if (k < .02) discard; gl_FragColor = vec4(mix(mix(uC, vec3(.11, .07, .15), step(fill, dark * .8)), uC, on), max(k, on)); }`;
