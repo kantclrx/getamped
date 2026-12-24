@@ -85,8 +85,8 @@ const BUS = {
     say: [[(f, o, d) => !f.k.s && d > 1.5 && d < 4, ['bus_s', 'bus_h'], 'ป้ายเก่าขนาดนี้ กดสกิลปักไปรถก็ไม่มาหรอก'], [(f, o, d) => f.k.s > 0 && f.k.c > 40 && f.k.c < 100 && d < 2.4, ['bus_p'], 'ฉันยืนตรงนี้ปลอดภัยดี คุณไม่กล้ากดสกิลดันฉันหรอก']] },
   moves: {
     bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 9, to: 11, next: 16, len: 33, dmg: 3, reach: 1.65, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
-    bus_2: light({ name: 'ฟาดกลับ', from: 9, to: 11, next: 20, len: 34, dmg: 3, reach: 1.65, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
-    bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 5, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 9, stun: 30, react: 'gut' }),
+    bus_2: light({ name: 'ฟาดกลับ', from: 9, to: 11, next: 20, len: 34, dmg: 4, reach: 1.65, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
+    bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 5, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 5, stun: 30, react: 'gut' }),
     // ---------- ป้ายกับรถ ----------
     bus_s: { skill: 1, name: 'ปักป้าย', lv: 1, from: 19, to: 21, next: 99, len: 38, dmg: 6, reach: 1.7, side: .7, push: 3, stun: 22, react: 'gut', hold: 'bus_h', quiet: 1 },
     bus_h: heavy({ name: 'ปาป้ายเลือกเลน', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
@@ -96,7 +96,7 @@ const BUS = {
     bus_end: heavy({ name: 'สุดสายแล้ว', lv: 3, dmg: 17, push: 3, up: 6, react: 'launch' }),
     bus_b: light({ name: 'รถชน', lv: 2, dmg: 16, push: 6, up: 5, react: 'blast' }),
     // ---------- ท่าอื่น ----------
-    bus_d: { light: 1, name: 'วิ่งไล่รถไม่ทัน', from: 10, to: 19, next: 99, len: 45, dmg: 6, lv: 2, reach: 1.4, step: 10.8, push: 4.5, up: 4.4, react: 'launch' },
+    bus_d: { light: 1, name: 'วิ่งไล่รถไม่ทัน', from: 10, to: 19, next: 99, len: 45, dmg: 8, lv: 2, reach: 1.4, step: 10.8, push: 4.5, up: 4.4, react: 'launch' },
     bus_r: { skill: 1, name: 'ย้ายป้าย', from: 18, to: 32, next: 99, len: 60, dmg: 8, lv: 2, shape: 'round', reach: .9, push: 5, up: 4.6, react: 'spin' },
     bus_j: { light: 1, name: 'ทุ่มเสาลงหัว', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 8, shape: 'round', reach: 1.4, push: 5, up: 4.8, react: 'launch', drop: 1, land: 24 },
     bus_o: { light: 1, name: 'โหนราว', air: 1, from: 199, to: 199, next: 199, len: 200, dmg: 0, land: 20, quiet: 1, notrail: 1 },
