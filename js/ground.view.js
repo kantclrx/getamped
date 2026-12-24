@@ -33,7 +33,7 @@ ${top ? `      c = skin(top, L, vP, d, M, e);
       if (top == 0) { ${C('float r = length(L), star = r * (1. + .30 * cos(atan(L.y, L.x) * 5. + 1.5708)); c = mix(c, vec3(.87, .24, .23), smoothstep(1.18 + e, 1.18, r) * .92); c = mix(c, vec3(1., .91, .72), smoothstep(.74 + e, .74, star)); c = mix(c, vec3(.87, .24, .23), smoothstep(.045 + e, .045, abs(r - 1.38)));', 'c = compass(c, length(L), atan(L.y, L.x), e);')} }
 `}      // สายพาน: ลูกศรไหลไปทางที่พื้นพาไป
       float v = length(M.zw); if (v > .01) { vec2 n = M.zw / v; float s = dot(vP, n), t = abs(dot(vP, vec2(-n.y, n.x)) - floor(dot(vP, vec2(-n.y, n.x)) / 1.2 + .5) * 1.2), q = fract((s - uTime * v) / 1.6 + t * .55); c = mix(c, vec3(.17, .13, .21), step(q, .30) * step(t, .46) * .85); }
-${top ? '' : `      if (M.y > .01) c = mix(c, vec3(1., .22, .16), ${C('step(.5, fract((vP.x + vP.y) * 1.3 - uTime * 2.)) * M.y * (.55 + .35 * step(.5, fract(uTime * (2. + M.y * 5.))))', '(.35 + .65 * step(.5, fract((vP.x + vP.y) * .65))) * M.y * .85')}); // กำลังจะหาย
+${top ? '' : `      if (M.y > .01) c = mix(c, vec3(1., .22, .16), ${C('step(.5, fract((vP.x + vP.y) * 1.3 - uTime * .5)) * M.y * .85', '(.35 + .65 * step(.5, fract((vP.x + vP.y) * .65))) * M.y * .85')}); // กำลังจะหาย
       c = mix(c, vec3(.17, .13, .21), smoothstep(.045 + e, .045, seam) * .9);
       // แถบเตือนใกล้ขอบ เหมือนลานกลม
       float inb = smoothstep(-.62 - e, -.62, d), st = step(.5, fract((vP.x + vP.y) * .95)); c = mix(c, ${C('mix(vec3(.17, .13, .21), vec3(1., .74, .16), st)', 'mix(vec3(.17, .20, .34), vec3(.93, .70, .28), st)')}, inb);
