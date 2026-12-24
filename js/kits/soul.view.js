@@ -21,8 +21,8 @@ const snd = {
 
 /* ---------- เอฟเฟกต์ ---------- */
 const X = {
-  arc(fx, p, R, f, dir, life = .24, A = C.paper, B = C.ink, w = 1) { fx.add({ k: 'soul_arc', p, mode: 'ground', rot: Math.PI / 2 - f, s: dir * .31, w: R, h: R, life, ca: A, cb: B, al: w, z: 7 }); },
-  wall(fx, p, R, f, s, life = .26, A = C.paper, B = C.ink) { fx.add({ k: 'soul_arc', p, n: new V3(Math.cos(f), 0, -Math.sin(f)), mode: 'wall', s, w: R, h: R, life, ca: A, cb: B, z: 7 }); },
+  arc(fx, p, R, f, dir, life = .24, A = C.paper, B = C.ink, w = 1) { if (fx.style) return fx.slash(p, R, f, dir, life); fx.add({ k: 'soul_arc', p, mode: 'ground', rot: Math.PI / 2 - f, s: dir * .31, w: R, h: R, life, ca: A, cb: B, al: w, z: 7 }); },
+  wall(fx, p, R, f, s, life = .26, A = C.paper, B = C.ink) { if (fx.style) return fx.wall(p, R, f, s, life); fx.add({ k: 'soul_arc', p, n: new V3(Math.cos(f), 0, -Math.sin(f)), mode: 'wall', s, w: R, h: R, life, ca: A, cb: B, z: 7 }); },
   eye(fx, p, a, b, life, o = {}) { fx.add({ k: o.mode === 'ground' ? 'soul_paw' : 'soul_eye', p, w: a, h: a, w1: b, h1: b, life, ca: C.eye, cb: C.ink, z: 7, pull: .3, rot: rnd(-.25, .25), ...o }); },
   behind(fx, p, a, b, life, up = 0) { const q = look.cam ? look.cam.position : p, d = new V3(p.x - q.x, 0, p.z - q.z).normalize(); fx.add({ k: 'soul_eye', p: new V3(p.x + d.x * 1.5, p.y + up, p.z + d.z * 1.5), w: a, h: a, w1: b, h1: b, life, ca: C.eye, cb: C.ink, z: -2, pull: 0 }); },
   bits(fx, p, d, n, sp = 1) { for (let i = 0; i < n * fx.q; i++) { const s = rnd(.07, .17); fx.add({ k: 'soul_bit', p, v: new V3(d.x * rnd(1, 5) + rnd(-3, 3), rnd(1.5, 6), d.z * rnd(1, 5) + rnd(-3, 3)).multiplyScalar(sp), g: 10, drag: 1.4, w: s, h: s, rot: rnd(0, 6), dr: rnd(-14, 14), life: rnd(.4, .8), ca: i % 4 === 0 ? C.eye : i % 2 ? C.paper : C.ink, cb: i % 2 ? C.ink : C.paper, z: 7.6 }); } },
