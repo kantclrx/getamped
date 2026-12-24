@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { N, poseFor, attackPose, trailSide } from './pose.js';
 import { LIGHT, SHADE, shared } from './look.js'; import { SKINS, skinOf } from './kits/forms.js'; import { MOVES } from './moves.js';
+import { LOOK } from './style.js'; import { heroNew, rivalNew, moodOf, express, VERT_NEW, FRAG_NEW, LINE_NEW } from './anime.js';
 
 export const BONES = 17; // 0 สะโพก 1 อก 2 หัว 3-5 แขนขวา 6-8 แขนซ้าย 9-11 ขาขวา 12-14 ขาซ้าย 15 ด้ามร่ม 16 ผ้าร่ม
 const UA = .27, FA = .27, TH = .34, SH = .34;
@@ -31,8 +32,8 @@ function thin(g, scale) {
 
 /* ---------- รวมรูปทรง ---------- */
 export class Build {
-  constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.s = []; this.i = []; }
-  add(geo, color, { at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], bone = 0 } = {}) {
+  constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.s = []; this.i = []; this.m = LOOK ? [] : null; }
+  add(geo, color, { at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1], bone = 0, mat = 0, sway, line = 1 } = {}) {
     if (TOL) geo = slim(geo, scale);
     const g = geo.clone().applyMatrix4(new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...rot)), new T.Vector3(...scale)));
     const pos = g.attributes.position, nor = g.attributes.normal, col = new T.Color(color), o = this.p.length / 3;
@@ -42,7 +43,8 @@ export class Build {
     for (const v of sum.values()) v.normalize();
     for (let i = 0; i < pos.count; i++) {
       this.p.push(pos.getX(i), pos.getY(i), pos.getZ(i)); this.n.push(nor.getX(i), nor.getY(i), nor.getZ(i));
-      this.c.push(col.r, col.g, col.b); this.b.push(bone); const v = sum.get(key(i)); this.s.push(v.x, v.y, v.z);
+      this.c.push(col.r, col.g, col.b); this.b.push(bone); const v = sum.get(key(i)); this.s.push(v.x * line, v.y * line, v.z * line);
+      if (this.m) this.m.push(mat, sway ? sway(pos.getX(i), pos.getY(i), pos.getZ(i)) : 0);
     }
     const flip = scale[0] * scale[1] * scale[2] < 0, ix = g.index ? g.index.array : [...Array(pos.count).keys()];
     for (let i = 0; i < ix.length; i += 3) this.i.push(o + ix[i], o + ix[i + (flip ? 2 : 1)], o + ix[i + (flip ? 1 : 2)]);
@@ -50,7 +52,7 @@ export class Build {
   }
   done() {
     const g = new T.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new T.Float32BufferAttribute(a, k));
-    f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('bone', this.b, 1); f('sn', this.s, 3);
+    f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('bone', this.b, 1); f('sn', this.s, 3); if (this.m) f('mat', this.m, 2);
     g.setIndex(this.i); return g;
   }
 }
@@ -110,7 +112,9 @@ function gear(b, item) {
       const h = g.clone(); h.setIndex(I.slice().reverse()); h.computeVertexNormals(); b.add(h, inn, { bone: 16, at: [0, -.02, 0], scale: [.985, 1, .985] }); }
   }
 }
+const kit = item => { const b = new Build(); return { b, ball, tube, sweep, sheet, lod: TOL > 0, gear: () => gear(b, item) }; }, worn = item => item === 'glove' ? GLOVE : SKINS[item]?.limbs;
 export function heroGeometry(item, look = 0) {
+  if (LOOK && !look) return heroNew(item, kit(item), worn(item));
   if (look) return OUTFIT[look](item);
   const red = '#e3243b', dark = '#2a2438', white = '#fff6e6', skin = '#ffc79a', hair = '#23202f', b = new Build();
   limbs(b, { sleeve: red, shoulder: red, fore: skin, elbow: skin, thigh: dark, shin: dark, knee: dark, fist: white, fist2: '#ffe2c0', cuff: red, shoe: red, sole: white, shoe2: white, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
@@ -167,14 +171,14 @@ function sweep(pts, rad, { seg = 14, n = 8, up = [0, 1, 0] } = {}) {
   return solid(P, I);
 }
 // แผ่นบางสองด้าน (ผ้า เกราะ ปีกหมวก) f(u, v) = จุดบนแผ่น ขอบแผ่นบางลงจนชิดกัน เส้นขอบจึงไม่ขาด
-function sheet(b, f, [nu, nv], out, inn, { th = .012, bone = 0, at, rot, pick } = {}) {
+function sheet(b, f, [nu, nv], out, inn, { th = .012, bone = 0, at, rot, pick, sway, line } = {}) {
   const P = [], I = [], m = (nu + 1) * (nv + 1), A = new T.Vector3(), B = new T.Vector3(), e_ = .01, F = (u, v) => new T.Vector3(...f(u, v));
   for (const s of [1, -1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const u = i / nu, v = j / nv, p = F(u, v), u0 = Math.max(0, u - e_), u1 = Math.min(1, u + e_), v0 = Math.max(0, v - e_), v1_ = Math.min(1, v + e_);
     A.subVectors(F(u1, v), F(u0, v)); B.subVectors(F(u, v1_), F(u, v0)); B.cross(A).normalize(); const k = i && j && i < nu && j < nv ? th * s : 0; P.push(p.x + B.x * k, p.y + B.y * k, p.z + B.z * k);
     if (i < nu && j < nv) { const o = (s > 0 ? 0 : m) + j * (nu + 1) + i, q = [o, o + 1, o + nu + 1, o + 1, o + nu + 2, o + nu + 1]; I.push(...(s > 0 ? q : q.reverse())); }
   }
-  const o = b.b.length, ci = new T.Color(inn), g = solid(P, I); b.add(g, out, { bone, at, rot });
+  const o = b.b.length, ci = new T.Color(inn), g = solid(P, I); b.add(g, out, { bone, at, rot, sway, line });
   for (let i = o + m; i < o + 2 * m; i++) { b.c[i * 3] = ci.r; b.c[i * 3 + 1] = ci.g; b.c[i * 3 + 2] = ci.b; }
   if (pick) bind(b, o, pick); return b;
 }
@@ -326,6 +330,7 @@ const OUTFIT = {
 };
 
 export function dummyGeometry(item, y = '#ffb81c') {
+  if (LOOK) return rivalNew(item, y, kit(item), worn(item));
   const k = '#2b2a33', w = '#fff3d6', b = new Build();
   limbs(b, { sleeve: y, shoulder: k, fore: y, elbow: k, thigh: y, shin: y, knee: k, fist: y, fist2: y, cuff: k, shoe: k, sole: w, shoe2: y, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
   b.add(ball, k, { scale: [.20, .16, .17] });
@@ -348,13 +353,14 @@ export function dummyGeometry(item, y = '#ffb81c') {
 const VERT = `
 attribute float bone; attribute vec3 color; attribute vec3 sn;
 uniform mat4 B[${BONES}]; uniform float uOut; uniform vec2 uRes;
-varying vec3 vN, vC, vW;
+varying vec3 vN, vC, vW; ${LOOK ? VERT_NEW.head : ''}
 void main(){
   int i = int(bone + .5);
   mat4 m = B[i];
   vec4 w = m * vec4(position, 1.);
   // ร่มยืดหดไม่เท่ากันทุกแกน ต้องแก้ทิศผิวให้ถูกก่อนลงแสง
   vec3 s2 = vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz)) + 1e-6;
+  ${LOOK ? VERT_NEW.move : ''}
   vN = normalize(mat3(m) * (normal / s2)); vC = color; vW = w.xyz;
   #ifdef SHADOW
     w.xyz -= ${LIGHT} * (max(w.y, 0.) / ${LIGHT}.y); w.y = .02;
@@ -364,13 +370,13 @@ void main(){
     vec3 n = normalize(mat3(m) * (sn / s2) + 1e-6);
     vec2 d = (projectionMatrix * viewMatrix * vec4(n, 0.)).xy;
     // ความหนาคงที่บนจอ แต่บางลงเมื่ออยู่ไกล
-    gl_Position.xy += normalize(d + 1e-5) * uOut / uRes * 2. * min(gl_Position.w, 7.5);
+    gl_Position.xy += normalize(d + 1e-5) * uOut / uRes * 2. * min(gl_Position.w, 7.5)${LOOK ? ' * ' + LINE_NEW(LIGHT) : ''};
   #endif
 }`;
 const FRAG = `
 precision highp float;
 uniform float uFlash, uInk, uGhost, uFade, uTime; uniform vec2 uRes; uniform vec3 uFlashC, uGlow; varying vec3 vN, vC, vW;
-${SHADE}
+${SHADE}${LOOK ? FRAG_NEW : ''}
 float cell(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
   #ifndef SHADOW
@@ -387,12 +393,12 @@ void main(){
     gl_FragColor = vec4(.30, .13, .27, .42); return;
   #endif
   #ifdef OUTLINE
-    gl_FragColor = vec4(uInk > .5 ? vec3(1.) : uInk < -.5 ? vec3(0.) : vec3(.11, .07, .14), 1.); return;
+    gl_FragColor = vec4(uInk > .5 ? vec3(1.) : uInk < -.5 ? vec3(0.) : ${LOOK ? 'mix(vec3(.10, .06, .15), vC * vec3(.34, .22, .36), .62)' : 'vec3(.11, .07, .14)'}, 1.); return;
   #endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
   float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.);
   if (abs(uInk) > .5) { gl_FragColor = vec4(inkBody(vC, d, rim), 1.); return; }
-  vec3 c = toon(vC, d, rim, vW.y);
+  vec3 c = ${LOOK ? 'paint(vC, N, V, d, rim)' : 'toon(vC, d, rim, vW.y)'};
   c = mix(c, uFlashC, uFlash) + uGlow * smoothstep(.35, 1., rim);
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -409,6 +415,7 @@ export class Actor {
     this.root = new T.Matrix4(); this.hip = new T.Matrix4(); this.chest = new T.Matrix4(); this.head = new T.Matrix4();
     this.pose = new Float32Array(N); this.from = new Float32Array(N); this.scratch = new Float32Array(N);
     this.u = { B: { value: this.m }, uFlash: { value: 0 }, uFlashC: { value: new T.Color('#ffffff') }, uGlow: { value: new T.Color(0, 0, 0) }, uGhost: { value: 0 }, uFade: { value: 1 }, ...shared };
+    if (LOOK) { this.u.uE = { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }; this.u.uSway = { value: new T.Vector3() }; this.swayV = new T.Vector3(); this.was = new T.Vector3(); this.eye = null; this.gaze = 0; express(this.u.uE.value, 'calm', 0, .2); }
     this.kind = this.skin = ''; this.box = null; this.thump = 0; this.serial = -1; this.wob = new T.Vector2(); this.wobV = new T.Vector2(); this.shake = 0; this.flash = 0; this.squash = 0;
     const mat = (defines, o = {}) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines, ...o });
     const S = { stencilWrite: true, stencilRef: 0, stencilFunc: T.EqualStencilFunc, stencilZPass: T.IncrementStencilOp };
@@ -419,6 +426,7 @@ export class Actor {
     ];
     this.parts[0].renderOrder = 2;
     for (const p of this.parts) { p.frustumCulled = false; scene.add(p); }
+    if (LOOK) this.parts[2].onBeforeRender = (g, s, cam) => { (this.eye ||= new T.Vector3()).setFromMatrixPosition(cam.matrixWorld); };
     this.shown = true;
     this.at = new T.Vector3(); this.face = 0;
   }
@@ -443,8 +451,19 @@ export class Actor {
     this.wob.x += this.wobV.x * s; this.wob.y += this.wobV.y * s;
     this.flash = Math.max(0, this.flash - dt * 9); this.squash *= 1 - damp(14, dt);
     this.u.uFlash.value = this.flash > .45 ? 1 : this.flash > .15 ? .45 : 0;
-    this.at.copy(pos); this.face = face;
+    if (LOOK) this.alive(f, pos, face, t, time, s);
+    this.at.copy(pos); this.face = face + (this.turn || 0);
     this.solve(P);
+  }
+  // หน้าตาใหม่: สีหน้าตามสถานะ หันหน้าหากล้องนิดหนึ่ง ผมกับชายผ้าลู่ตามแรง
+  alive(f, pos, face, t, time, s) {
+    express(this.u.uE.value, moodOf(f, t, MOVES), time, f.id || 0);
+    const w = this.u.uSway.value, v = this.swayV, far = v1.subVectors(pos, this.was); this.was.copy(pos); if (far.lengthSq() > 1 || !s) far.set(0, 0, 0); else far.multiplyScalar(-.055 / s).clampLength(0, .42);
+    v.addScaledVector(far.sub(w), 210 * s).multiplyScalar(Math.exp(-11 * s)); w.addScaledVector(v, s).clampLength(0, .5);
+    let to = 0; const k = { atk: .7, hurt: .9, stun: .9, win: 0, guard: .7, air: 0, down: 0, fall: 0, spawn: 0, climb: 0, ledge: 0 }[f.st] ?? 1;
+    if (this.eye && k) { const P = this.pose, d = Math.atan2(this.eye.x - pos.x, this.eye.z - pos.z) - face - P[4] - P[7] - P[10] - P[29], a = Math.atan2(Math.sin(d), Math.cos(d)); to = Math.sign(a) * Math.min(.85, Math.abs(a) * .62) * k * Math.min(1, Math.max(0, (2.9 - Math.abs(a)) / .7)); }
+    this.gaze += (to - this.gaze) * damp(14, s);
+    const back = f.st === 'win' && this.eye ? Math.atan2(this.eye.x - pos.x, this.eye.z - pos.z) - face : 0; this.turn = back ? (this.turn || 0) + Math.atan2(Math.sin(back - (this.turn || 0)), Math.cos(back - (this.turn || 0))) * damp(9, s) : 0; // ชนะแล้วหันมาหากล้อง (เฉพาะภาพ)
   }
 
   rootAt(P, out = this.root) {
@@ -459,7 +478,7 @@ export class Actor {
     const rel = (out, parent, x, y, z, rx, ry, rz) => out.compose(v1.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one).premultiply(parent);
     rel(this.hip, R, P[0], P[1], P[2], P[3], P[4], P[5]);
     rel(this.chest, this.hip, 0, .10, 0, P[6] + w.x * .5, P[7] + w.y * .4, P[8]);
-    rel(this.head, this.chest, 0, .42, 0, P[9] + w.x, P[10] + w.y, P[11] + w.y * .4);
+    rel(this.head, this.chest, 0, .42, 0, P[9] + w.x, P[10] + w.y + (this.gaze || 0), P[11] + w.y * .4);
     this.weapon(P, R, M);
     M[0].copy(this.hip); M[1].copy(this.chest); M[2].copy(this.head);
     for (const s of [-1, 1]) {
@@ -503,6 +522,7 @@ export class Actor {
   }
   // เงาค้างหรือป้ายหลอก: ท่าแข็งค้างไว้ คำนวณครั้งเดียว   kind 2 = แบนเป็นป้ายตั้งหันหากล้อง
   freeze(src, x, z, face, kind, yaw = 0) {
+    if (LOOK) { this.gaze = src.gaze; this.u.uE.value.forEach((q, i) => q.copy(src.u.uE.value[i])); }
     this.pose.set(src.pose); this.kind = src.kind; this.skin = src.skin; this.box = null; this.thump = 0; this.wob.set(0, 0); this.squash = 0; this.at.set(x, 0, z); this.face = face; this.u.uGhost.value = kind; this.solve(this.pose);
     if (kind < 2) return; const S = new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeScale(1, 1, .10)).multiply(new T.Matrix4().makeRotationY(-yaw)); S.premultiply(new T.Matrix4().makeTranslation(x, 0, z)).multiply(new T.Matrix4().makeTranslation(-x, 0, -z)); for (const m of this.m) m.premultiply(S);
   }
