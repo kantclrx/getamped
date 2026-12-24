@@ -81,4 +81,30 @@ export const CAST = {
     for (const [p, w, c] of [[[[.03, .43, -.17], [-.02, .47, -.36], [-.05, .39, -.58], [-.12, .42, -.82], [-.18, .50, -1.04]], .105, white], [[[.03, .42, -.17], [.08, .36, -.34], [.12, .23, -.52], [.20, .20, -.74]], .085, '#cfd6e8']]) b.add(K.sweep(p, [[w * .4, .024], [w * .8, .018], [w, .018], [w * 1.1, .016], [w * .3, .006]], { seg: lod(K, 12, 7), n: lod(K, 8, 6), up: [.88, .47, 0] }), c, { bone: 1, sway: flow(-.18, .8) });
     return b.done();
   },
+  // จอมโจร: หมวกทรงสูงเอียง หน้ากากครึ่งหน้า ผมยาวรวบ เสื้อหางยาว ผ้าคลุมหางนกนางแอ่น
+  4(item, K, over) {
+    const plum = '#5a2182', deep = '#2b1246', gold = '#ffc93c', white = '#fff6e6', wine = '#d41f63', skin = '#f6d9cd', hair = '#3b1f5e', b = K.b;
+    body(b, { sleeve: plum, fore: plum, thigh: deep, shin: deep, fist: white, fist2: '#dccfe8', cuff: white, shoe: deep, sole: gold, shoe2: gold, ...over }, K, { fist: white, long: true }); K.gear();
+    hips(b, deep, .94); chest(b, wine, .94); neck(b, skin); b.add(K.tube, gold, { at: [0, .090, 0], scale: [.150, .030, .122], line: .6 });
+    for (const y of [.08, .16, .24]) b.add(K.ball, gold, { bone: 1, at: [0, y, .118 + y * .13], scale: [.015, .015, .012], line: .4 });
+    coat(b, K, [.200, .236, .222, .186, .166, .180], .52, plum, wine, { top: .395, low: .02, sway: .12 });
+    // หางเสื้อสองแฉก
+    for (const s of [-1, 1]) K.sheet(b, (u, v) => { const a = s * mix(1.45, 3.05, u), r = .160 + v * .13; return [Math.sin(a) * r, .115 - v * (.20 + .30 * u), Math.cos(a) * r * .9]; }, [lod(K, 6, 4), lod(K, 5, 3)], plum, wine, { th: .012, sway: (x, y) => Math.max(0, .05 - y) * 1.2 });
+    // ผ้าผูกคอจีบ
+    b.add(K.ball, white, { bone: 1, at: [0, .372, .112], scale: [.050, .036, .036], line: .7 }); for (const s of [-1, 0, 1]) b.add(K.sweep([[0, .37, .125], [s * .025, .31, .165], [s * .050, .235, .170]], [[.012, .012], [.032, .016], [.036, .008]], { seg: 4, n: 6, up: [0, 0, 1] }), white, { bone: 1, line: .6 }); b.add(gem, gold, { bone: 1, at: [0, .368, .152], scale: [.026, .032, .018], line: .5 });
+    // ผ้าคลุม
+    const on = (x, y) => y > .02 ? 1 : 0, cape = (u, v, k = 0) => { const a = mix(1.35, FULL - 1.35, u), r = mix(.150, .50, v ** .9) + Math.cos(u * 31) * .018 * v + k, tail = Math.abs(Math.sin(u * FULL)) ** .6; return [Math.sin(a) * r * 1.02, .54 - v * (.48 + .44 * tail), Math.cos(a) * r - .02 - v * v * .12]; }, sw = (x, y) => Math.max(0, .35 - y) * .75;
+    K.sheet(b, cape, [lod(K, 22, 14), lod(K, 7, 4)], deep, wine, { pick: on, th: .014, sway: sw }); K.sheet(b, (u, v) => cape(u, .90 + v * .11, .012), [lod(K, 22, 14), 2], gold, gold, { pick: on, line: .6, sway: sw });
+    for (const s of [-1, 1]) K.sheet(b, (u, v) => { const a = s * mix(.75, 2.7, u), r = .150 + v * .085; return [Math.sin(a) * r, .385 + v * .150 * Math.sin(u * 2.4 + .5), Math.cos(a) * r - .012]; }, [lod(K, 9, 6), 2], deep, wine, { bone: 1, th: .012 });
+    head(b, K, 5, skin, .93, .92);
+    b.add(K.ball, hair, { ...HAIR, at: [0, .315, -.040], scale: [.214, .172, .206] }).add(K.ball, hair, { ...HAIR, at: [0, .20, -.080], scale: [.186, .15, .145] });
+    lock(b, K, [[-.05, .44, .08], [-.09, .425, .165], [-.140, .335, .196], [-.176, .205, .150]], [.05, .062, .046, .003], [.03, .032, .024, .003], hair, { up: [-.5, 0, .85] }); lock(b, K, [[.05, .44, .09], [.10, .425, .155], [.160, .34, .170], [.190, .185, .120]], [.05, .066, .048, .003], [.03, .032, .024, .003], hair, { up: [.5, 0, .85] });
+    lock(b, K, [[0, .22, -.17], [.0, .13, -.27], [.03, -.04, -.315], [.05, -.26, -.36], [.03, -.44, -.44]], [.05, .066, .070, .050, .003], [.045, .056, .056, .04, .003], hair, { seg: 11, mat: { sway: (x, y) => Math.max(0, .14 - y) * 1.5 } }); b.add(hoop(.052, .016, 10), gold, { bone: 2, at: [0, .13, -.262], rot: [1.0, 0, 0], line: .5 });
+    // หมวก ปีกหน้างอน โบทอง ขนนก
+    const H = { bone: 2, at: [.018, .395, -.030], rot: [-.20, 0, -.17] }, rim = K.base === 'amp' ? .28 : .315;
+    K.sheet(b, (u, v) => { const a = u * FULL, r = mix(.14, rim - .05 * Math.max(0, Math.cos(a)), v); return [Math.sin(a) * r, .01 + v * v * (.065 * Math.abs(Math.sin(a)) + .030 * Math.max(0, Math.cos(a))), Math.cos(a) * r]; }, [lod(K, 22, 13), 2], deep, plum, { ...H, th: .013 });
+    b.add(prof([[.001, .0], [.190, .0], [.180, .10], [.196, .28], [.216, .36], [.198, .38], [.001, .375]], 18), deep, H).add(prof([[.186, -.030], [.198, -.028], [.196, .032], [.184, .034]], 18), gold, { ...H, at: [.030, .455, -.042], line: .6 });
+    b.add(K.sweep([[.18, .46, .0], [.29, .57, -.06], [.34, .72, -.15], [.30, .84, -.27]], [[.012, .012], [.052, .012], [.060, .012], [.004, .004]], { seg: lod(K, 9, 6), n: 6, up: [.6, 0, .8] }), wine, { bone: 2, line: .7, sway: (x, y) => Math.max(0, y - .55) * .5 });
+    return b.done();
+  },
 };
