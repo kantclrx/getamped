@@ -7,6 +7,7 @@ const $ = id => document.getElementById(id), CSS = `
 #skill .mp{position:absolute;inset:-4px;display:block;pointer-events:none}#skill .mp u{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;transform:rotate(calc(180deg + (var(--i) - 2)*23deg)) translateX(53px)rotate(calc(-180deg + (var(--i) - 2)*-23deg));background:linear-gradient(0deg,#ffe14a calc(var(--p,0)*1%),#1d1226 0)}
 #skill[data-poor="1"]{background:#54486a;color:#ffffffb0}#skill.dry,.mp.dry{animation:mpno .22s}@keyframes mpno{25%{translate:-5px 0}75%{translate:5px 0}}
 body.touch #b0-mp{display:none}
+body:not(.touch) .under .mp{gap:4px;margin:0 8px}body:not(.touch) .under .mp u{width:18px;height:14px}
 .foe .mp{position:absolute;right:0;bottom:0;gap:2px}.foe{position:relative}.foe .mp u{width:9px;height:9px;border-width:1.5px}
 [data-big="1"] .foe .mp{bottom:-4px;gap:1px}[data-big="1"] .foe .mp u{width:7px;height:6px;border-width:1px}.foe[data-out="1"] .mp{display:none}
 @media(max-width:600px){.foe .mp{bottom:-8px}.foe{margin-bottom:5px}}
