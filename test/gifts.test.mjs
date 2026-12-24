@@ -15,12 +15,12 @@ test('ที่วาง: ทุกคนไกลเท่ากัน ไม�
   for (let s = 1; s <= 150; s++) { const w = make(map, n, s * 7919), items = kit(n); let gap = false; assert.deepEqual(make(map, n, s * 7919).drop, w.drop);
     for (let r = 1; r < 4; r++) { const D = w.drop.on; assert.ok(D.length <= LOT(n)); if (!D.length) { assert.ok(!gap, 'ว่างสองยกติด'); gap = true; none++; } else { gap = false; some++;
       const d = w.f.map(f => Math.min(...D.map(o => Math.hypot(o.x - f.x, o.z - f.z)))); assert.ok(Math.min(...d) >= FAR - 1e-9, `${map} ${n} ใกล้ ${Math.min(...d)}`); assert.ok(Math.max(...d) - Math.min(...d) <= (n < 3 ? 1e-6 : n < 5 ? EVEN : LOOSE) + 1e-9, `${map} ${n} ไม่เท่ากัน`);
-      for (const o of D) { spots.add(o.x.toFixed(1) + o.z.toFixed(1)); kinds.add(o.k); assert.equal(o.st, 'lie'); assert.ok(n >= (THINGS[o.k].min || 2)); assert.ok(eyes.rad(w, o.x, o.z) < w.R - 1); } } nextRound(w, items); } }
+      for (const o of D) { assert.ok(o.z < (n < 3 ? 0 : 3.61), 'หลุดจอด้านใกล้'); spots.add(o.x.toFixed(1) + o.z.toFixed(1)); kinds.add(o.k); assert.equal(o.st, 'lie'); assert.ok(n >= (THINGS[o.k].min || 2)); assert.ok(eyes.rad(w, o.x, o.z) < w.R - 1); } } nextRound(w, items); } }
   assert.ok(some > none && none > 60, `${map} ${n} มี ${some} ไม่มี ${none}`); assert.ok(spots.size > 20, `${map} ${n} ที่ ${spots.size}`); assert.equal(kinds.size, n < 3 ? 2 : 3);
 }));
 test('เห็นตั้งแต่ก่อนเริ่มสู้ ไม่มีใครเก็บก็นอนอยู่จนพื้นหาย แล้วหายไปพร้อมพื้น', () => {
-  const w = make('wide', 2, seed('wide', 2)), o = w.drop.on[0]; while (w.phase === 'ready') { assert.equal(w.drop.on[0].n, OLD); step(w, []); } w.drop.on = [{ ...o, x: 0, z: 5.1 }]; let gone = 0;
-  for (let t = 0; t < 4200 && !gone; t++) { for (const f of w.f) Object.assign(f, { x: f.id ? 1 : -1, z: 0, st: 'idle', hp: 100 }); const under = eyes.rad(w, 0, 5.1) <= w.R; step(w, []); if (!w.drop.on.some(x => x.n === OLD)) { gone = w.time; assert.ok(!under || eyes.rad(w, 0, 5.1) > w.R, 'หายก่อนพื้น'); } }
+  const w = make('wide', 2, seed('wide', 2)), o = w.drop.on[0]; while (w.phase === 'ready') { assert.equal(w.drop.on[0].n, OLD); step(w, []); } w.drop.on = [{ ...o, x: 0, z: -5.1 }]; let gone = 0;
+  for (let t = 0; t < 4200 && !gone; t++) { for (const f of w.f) Object.assign(f, { x: f.id ? 1 : -1, z: 0, st: 'idle', hp: 100 }); const under = eyes.rad(w, 0, -5.1) <= w.R; step(w, []); if (!w.drop.on.some(x => x.n === OLD)) { gone = w.time; assert.ok(!under || eyes.rad(w, 0, -5.1) > w.R, 'หายก่อนพื้น'); } }
   assert.ok(gone > LIE * 3, String(gone));
 });
 test('เก็บแล้วกลับไปใช้อายุปกติ: ถือได้ไม่เกิน 5 วินาที', () => {

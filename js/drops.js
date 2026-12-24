@@ -42,15 +42,15 @@ export const floor = (S, w, x, z, pad = 0) => S.rad(w, x, z) <= w.R - pad, near 
 const calm = (S, w, x, z) => floor(S, w, x, z, 1.1) && !S.hot?.(w, x, z); // hot = ฉากกำลังเล็งจุดนี้อยู่ ไม่เตือนสองอย่างซ้อนกัน
 /* ---------- ของที่วางอยู่ตั้งแต่เริ่มยก: เฉพาะฉากกว้างที่มีช่อง gifts ใน maps.js ---------- */
 // ไม่ใช่ทุกยก แต่ไม่ว่างสองยกติด   ทุกคนห่างชิ้นใกล้สุดของตัวเองเท่ากัน (ต่างได้ไม่เกิน EVEN เมตร ห้าคนขึ้นไป LOOSE) และไม่ใกล้กว่า FAR   นอนอยู่จนมีคนเก็บหรือพื้นหาย
-export const OLD = 900, FAR = 3, EVEN = .6, LOOSE = .9, LOT = n => n < 3 ? 1 : n < 5 ? 2 : 3; const TRY = 60, ODDS = .5, APART = 2.6; // OLD = เลขของชิ้นที่วางไว้ก่อน เก็บครั้งแรกแล้วเลขลด 100 กลับไปใช้อายุปกติ
+export const OLD = 900, FAR = 3, EVEN = .6, LOOSE = .9, LOT = n => n < 3 ? 1 : n < 5 ? 2 : 3; const TRY = 60, ODDS = .5, APART = 2.6, SEEN = 3.6; // SEEN = ฝั่งใกล้กล้องวางได้ลึกแค่นี้ เกินนี้หลุดจอมือถือแนวนอน   OLD = เลขของชิ้นที่วางไว้ก่อน เก็บครั้งแรกแล้วเลขลด 100 กลับไปใช้อายุปกติ
 const most = w => mapOf(w).gifts ? LOT(alive(w).length) : alive(w).length > 5 ? 2 : 1; // บนพื้นพร้อมกันได้กี่ชิ้น
 const roll = (w, i) => { const v = (dice(w, i) + .37) * (dice(w, i + 5000) + .61) * 997; return v - Math.floor(v); }; // dice สองเลขติดกันสัมพันธ์กันเป็นเส้นตรง มุมกับระยะต้องไม่ผูกกัน
 const luck = (w, round) => roll({ ...w, round }, 8000) < ODDS || round > 1 && roll({ ...w, round: round - 1 }, 8000) >= ODDS;
 function pile(S, w, k) {
-  const two = w.f.length < 3, [p, q] = w.f, side = two ? Math.atan2(p.z - q.z, q.x - p.x) : 0; // สองคน: บนเส้นแบ่งครึ่ง ใกล้ไกลแล้วแต่ยก
+  const two = w.f.length < 3; // สองคน: บนเส้นแบ่งครึ่งฝั่งไกลกล้องเสมอ (ฝั่งใกล้หลุดจอมือถือแนวนอน) ใกล้ไกลแล้วแต่ยก
   for (let i = 0; i < TRY; i++) {
-    const a = two ? side + (roll(w, 8100 + i * 2) < .5 ? 0 : 1) * 3.141592654 : Math.floor(roll(w, 8100 + i * 2) * 32) * .19634954, r = (two ? 5.2 : k < 2 ? .4 : w.R * .75) * roll(w, 8101 + i * 2), at = Array.from({ length: k }, (_, j) => { const b = a + j / k * 6.283185307; return [Math.sin(b) * r, Math.cos(b) * r]; });
-    if (at.some(([x, z], j) => !calm(S, w, x, z) || at.some(([X, Z], l) => l < j && hyp(X - x, Z - z) < APART))) continue;
+    const a = two ? 3.141592654 : Math.floor(roll(w, 8100 + i * 2) * 32) * .19634954, r = (two ? 5.2 : k < 2 ? .4 : w.R * .75) * roll(w, 8101 + i * 2), at = Array.from({ length: k }, (_, j) => { const b = a + j / k * 6.283185307; return [Math.sin(b) * r, Math.cos(b) * r]; });
+    if (at.some(([x, z], j) => z > SEEN || !calm(S, w, x, z) || at.some(([X, Z], l) => l < j && hyp(X - x, Z - z) < APART))) continue;
     const d = w.f.map(f => Math.min(...at.map(([x, z]) => hyp(f.x - x, f.z - z)))), lo = Math.min(...d); if (lo >= FAR && Math.max(...d) - lo <= (w.f.length < 5 ? EVEN : LOOSE)) return at;
   }
   return null;
@@ -176,4 +176,4 @@ export const fitsDrop = (d, n) => d === undefined || keys(d, 5) && int(d.s, 0, 2
   d.fx.every(e => keys(e, 5) && ['bun', 'bell', 'spare'].includes(e.k) && int(e.by, 0, n - 1) && int(e.t, 0, { bun: PUFF, bell: COVER, spare: SPARE }[e.k]) && int(e.s, -60, SHAKE) && list(e.hits, n) && e.hits.every(h => int(h, 0, n - 1))) && once(d.fx.map(e => e.k + e.by)) &&
   (d.song === null || keys(d.song, 3) && int(d.song.by, 0, n - 1) && int(d.song.t, 1, SONG) && list(d.song.c, 7) && d.song.c.length > 0 && d.song.c.every(c => keys(c, 3) && num(c.x) && num(c.z) && int(c.by, -1, n - 1)));
 // ลายนิ้วมือของกติกาในไฟล์นี้: เครื่องคนละรุ่นจะได้ไม่จับคู่กัน
-export const dropsKey = () => [THINGS, FALL, LIE, HOLD, REST, REACH, FIST, PUFF, LEAK, FAT, COVER, SHAKE, SPARE, WAVE, SONG, SEAT, FIRST, EVERY, JIT, SLIM, OLD, FAR, EVEN, LOOSE, TRY, ODDS, APART].map(v => JSON.stringify(v)).join() + [floor, near, calm, dice, kindOf, spot, lay, spill, unbell, rocket, verb, steer, act, meet, carry, tickDrops, LOT, most, roll, luck, pile, stock].map(String).join('');
+export const dropsKey = () => [THINGS, FALL, LIE, HOLD, REST, REACH, FIST, PUFF, LEAK, FAT, COVER, SHAKE, SPARE, WAVE, SONG, SEAT, FIRST, EVERY, JIT, SLIM, OLD, FAR, EVEN, LOOSE, TRY, ODDS, APART, SEEN].map(v => JSON.stringify(v)).join() + [floor, near, calm, dice, kindOf, spot, lay, spill, unbell, rocket, verb, steer, act, meet, carry, tickDrops, LOT, most, roll, luck, pile, stock].map(String).join('');
