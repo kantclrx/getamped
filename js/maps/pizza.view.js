@@ -1,40 +1,41 @@
 // ภาพพิซซ่ายักษ์: หน้าพิซซ่า รอยกัดที่ขอบ มือยักษ์ที่มาหยิบ และชีสยืด
 // มืออ่านท่าจากความจำของฉากโดยตรง (เหงากี่ส่วน ดึงไปแล้วกี่ tick) ย้อนเวลาออนไลน์แล้วมือจึงไม่เพี้ยน   ท่าชูชิ้นขึ้นไปกินเป็นภาพอย่างเดียว ชิ้นนั้นไม่มีใครเหยียบได้แล้ว
-import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js'; import { SLICES, BIG, MID, PULL, GRIP, FAR, pulled, need, sliceAt } from './pizza.js';
+import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js'; import { SLICES, BIG, MID, PULL, GRIP, FAR, pulled, need, sliceAt } from './pizza.js'; import { LOOK } from '../style.js';
+const C = (was, now) => LOOK ? now : was; // สีเดิม กับสีในหน้าตาแบบใหม่ (?look=new)
 const PI = Math.PI, HALF = PI / SLICES, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => u * u * (3 - 2 * u), damp = (k, dt) => 1 - Math.exp(-k * dt), mid = i => (i + .5) * 2 * HALF;
-const SKIN = '#57b9b4', SKIN2 = '#7fd6cd', NAIL = '#fff1c4', CLOTH = '#f0415c', TRIM = '#fff6e4', SAUCE = '#d9402c', CHEESE = '#ffd257', CRUST = '#e39a4a', PEP = '#c8402f';
+const SKIN = C('#57b9b4', '#a394e6'), SKIN2 = C('#7fd6cd', '#c2b5f5'), NAIL = '#fff1c4', CLOTH = C('#f0415c', '#d8475f'), TRIM = '#fff6e4', SAUCE = C('#d9402c', '#7f9a55'), CHEESE = C('#ffd257', '#7f9a62'), CRUST = C('#e39a4a', '#b88a62'), PEP = C('#c8402f', '#8a4652'), DOUGH = C('#fbe0a4', '#d9cba6'), HAIRS = C('#23605f', '#4b3f86');
 // ชิ้นที่ตีกรอบ: x = ชิ้นที่เรายืน y = ชิ้นที่มือกำลังไปจริงๆ   ที่เหลือมีแค่รอยกัด
 shared.uAim = { value: new T.Vector2(-1, -1) };
 SKINS.pizza = {
   deep: .75, lip: 'mix(.33, .02, -y / .75)',
-  side: 'vec3 wall(vec2 p, float y, float along){ float drip = -.16 - .34 * pow(.5 + .5 * sin(along * 2.3 + sin(along * .9) * 2.), 3.); return y > drip ? vec3(1., .82, .32) : y > -.46 ? vec3(.99, .86, .62) : vec3(.86, .55, .27); }',
+  side: `vec3 wall(vec2 p, float y, float along){ float drip = -.16 - .34 * pow(.5 + .5 * sin(along * 2.3 + sin(along * .9) * 2.), 3.); return ${C('y > drip ? vec3(1., .82, .32) : y > -.46 ? vec3(.99, .86, .62) : vec3(.86, .55, .27)', 'y > drip ? vec3(.80, .82, .66) : y > -.46 ? vec3(.78, .70, .55) : vec3(.60, .44, .33)')}; }`,
   top: `uniform vec2 uAim;
   float disc_(vec2 q, vec2 c, float r){ return length(q - c) - r; }
   vec3 skin(int top, vec2 L, vec2 P, float d, vec4 M, float e){
     const float H = ${HALF.toFixed(6)}; vec4 B = top < 0 ? vec4(0.) : uG[top * 3 + 1]; bool pie = top >= 0 && mod(B.w, 2.) > .5; float a = pie ? atan(B.y, B.z) : atan(P.x, P.y), id = mod(floor(mod(a + 6.28318, 6.28318) / (2. * H)), ${SLICES}.), r = pie ? length(L) : length(P), th = pie ? atan(L.x, L.y) : mod(atan(P.x, P.y) + 6.28318, 2. * H) - H;
     vec3 ink = vec3(.17, .13, .21), c; vec2 q = vec2(sin(th), cos(th)) * r, s = q + id * 7.3; float n = noise(s * 1.1), hot = M.y;
-    // ชีส: ฟองไหม้ๆ กับมันเยิ้ม
-    c = mix(vec3(1., .80, .33), vec3(1., .88, .50), smoothstep(.45, .55, noise(s * .7 + 9.))); c = mix(c, vec3(.95, .62, .22), smoothstep(.76, .80, n) * .75);
+    // ชีส: ฟองไหม้ๆ กับมันเยิ้ม   แบบใหม่เป็นหน้าเพสโต้เขียวหม่น ชีสละลายเป็นดวงใหญ่ คนเสื้อแดงเสื้อเหลืองจึงเด่น
+    ${C('c = mix(vec3(1., .80, .33), vec3(1., .88, .50), smoothstep(.45, .55, noise(s * .7 + 9.))); c = mix(c, vec3(.95, .62, .22), smoothstep(.76, .80, n) * .75);', 'c = mix(vec3(.440, .585, .400), vec3(.545, .665, .480), smoothstep(.56 - e, .56 + e, noise(s * .55 + 9.)));')}
     if (M.x > 2.5) { // กลางชีส ไม่มีวันโดนกิน: ตราหมัดเขียนด้วยซอส
-      float R = length(L), star = R * (1. + .30 * cos(atan(L.y, L.x) * 5. + 1.5708)); c = mix(vec3(1., .93, .66), vec3(1., .86, .46), smoothstep(-.05, .05, sin(R * 5. + atan(L.y, L.x) * 2.))); c = mix(c, vec3(.86, .22, .16), smoothstep(.07 + e, .07, abs(R - 1.75))); c = mix(c, vec3(.86, .22, .16), smoothstep(1.05 + e, 1.05, star)); return mix(c, ink, smoothstep(.05 + e, .05, ${MID} - R)); }
+      float R = length(L), star = R * (1. + .30 * cos(atan(L.y, L.x) * 5. + 1.5708)); ${C('c = mix(vec3(1., .93, .66), vec3(1., .86, .46), smoothstep(-.05, .05, sin(R * 5. + atan(L.y, L.x) * 2.)));', 'c = vec3(.330, .480, .400);')} ${C('c = mix(c, vec3(.86, .22, .16), smoothstep(.07 + e, .07, abs(R - 1.75))); c = mix(c, vec3(.86, .22, .16), smoothstep(1.05 + e, 1.05, star));', 'c = mix(c, vec3(.80, .85, .68), max(smoothstep(.05 + e, .05, abs(R - 1.75)), smoothstep(1.05 + e, 1.05, star)));')} return mix(c, ink, smoothstep(.05 + e, .05, ${MID} - R)); }
     // เปปเปอโรนี มะกอก ใบโหระพา สลับด้านทีละชิ้น
     float f = mod(id, 2.) < .5 ? 1. : -1.; vec2 g = vec2(q.x * f, q.y); float p1 = min(min(disc_(g, vec2(-1.75, 8.7), .92), disc_(g, vec2(1.55, 7.1), .86)), min(disc_(g, vec2(-.35, 5.3), .80), disc_(g, vec2(2.35, 9.6), .62)));
-    vec3 pep = mix(vec3(.93, .50, .32), vec3(.85, .38, .26), smoothstep(-.16, -.10, p1)); pep = mix(pep, vec3(.98, .62, .42), step(.72, noise(s * 3.1)) * step(p1, -.2)); c = mix(c, pep, smoothstep(e, 0., p1)); c = mix(c, vec3(.62, .24, .22), smoothstep(.03 + e, .03, abs(p1)) * .8);
-    float ol = min(disc_(g, vec2(.25, 9.3), .27), min(disc_(g, vec2(-1.0, 6.75), .25), disc_(g, vec2(.75, 3.9), .22))); c = mix(c, vec3(.45, .32, .34), smoothstep(.09 + e, .10, abs(ol)));
-    vec2 l = g - vec2(-.2, 7.75), l2 = g - vec2(1.0, 8.75); l = vec2(l.x * .8 - l.y * .6, l.x * .6 + l.y * .8); l2 = vec2(l2.x * .6 + l2.y * .8, -l2.x * .8 + l2.y * .6); float lf = min(max(abs(l.x) - .20 + l.y * l.y * .55, abs(l.y) - .6), max(abs(l2.x) - .18 + l2.y * l2.y * .6, abs(l2.y) - .55)); c = mix(c, vec3(.58, .74, .34), smoothstep(e, 0., lf)); c = mix(c, vec3(.36, .52, .28), smoothstep(.02 + e, .02, abs(lf)));
+    vec3 ${C('pep = mix(vec3(.93, .50, .32), vec3(.85, .38, .26), smoothstep(-.16, -.10, p1)); pep = mix(pep, vec3(.98, .62, .42), step(.72, noise(s * 3.1)) * step(p1, -.2));', 'pep = mix(vec3(.560, .345, .375), vec3(.480, .280, .330), smoothstep(-.16, -.13, p1));')} c = mix(c, pep, smoothstep(e, 0., p1)); c = mix(c, ${C('vec3(.62, .24, .22), smoothstep(.03 + e, .03, abs(p1)) * .8', 'vec3(.300, .180, .260), smoothstep(.02 + e, .02, abs(p1)) * .7')});
+    float ol = min(disc_(g, vec2(.25, 9.3), .27), min(disc_(g, vec2(-1.0, 6.75), .25), disc_(g, vec2(.75, 3.9), .22))); c = mix(c, ${C('vec3(.45, .32, .34)', 'vec3(.270, .300, .380)')}, smoothstep(.09 + e, .10, abs(ol)));
+    vec2 l = g - vec2(-.2, 7.75), l2 = g - vec2(1.0, 8.75); l = vec2(l.x * .8 - l.y * .6, l.x * .6 + l.y * .8); l2 = vec2(l2.x * .6 + l2.y * .8, -l2.x * .8 + l2.y * .6); float lf = min(max(abs(l.x) - .20 + l.y * l.y * .55, abs(l.y) - .6), max(abs(l2.x) - .18 + l2.y * l2.y * .6, abs(l2.y) - .55)); c = mix(c, ${C('vec3(.58, .74, .34)', 'vec3(.310, .470, .330)')}, smoothstep(e, 0., lf)); c = mix(c, ${C('vec3(.36, .52, .28)', 'vec3(.250, .390, .290)')}, smoothstep(.02 + e, .02, abs(lf)));
     // ซอสเยิ้มก่อนถึงขอบ แล้วเป็นขอบแป้งนูน
-    float w = r + .16 * sin(th * 26. + id * 2.) + .10 * sin(th * 61.); c = mix(c, vec3(.88, .27, .17), smoothstep(10.55 - e, 10.55, w)); float k = smoothstep(10.95 - e, 10.95, w), u = clamp((r - 10.95) / 1.05, 0., 1.); vec3 cr = mix(vec3(.78, .45, .20), vec3(.97, .70, .36), smoothstep(.12, .20, u)); cr = mix(cr, vec3(1., .86, .56), smoothstep(.30, .36, u) * smoothstep(.62, .56, u)); cr = mix(cr, vec3(.70, .38, .18), smoothstep(.84, .90, u)); cr = mix(cr, vec3(.62, .32, .16), smoothstep(.74, .79, noise(vec2(th * 24. + id * 5., r * 2.))) * .7);
+    float w = r + .16 * sin(th * 26. + id * 2.) + .10 * sin(th * 61.); ${C('c = mix(c, vec3(.88, .27, .17), smoothstep(10.55 - e, 10.55, w));', 'c = mix(c, vec3(.480, .270, .300), smoothstep(10.55 - e, 10.55, w));')} float k = smoothstep(10.95 - e, 10.95, w), u = clamp((r - 10.95) / 1.05, 0., 1.); vec3 ${C('cr = mix(vec3(.78, .45, .20), vec3(.97, .70, .36), smoothstep(.12, .20, u)); cr = mix(cr, vec3(1., .86, .56), smoothstep(.30, .36, u) * smoothstep(.62, .56, u)); cr = mix(cr, vec3(.70, .38, .18), smoothstep(.84, .90, u)); cr = mix(cr, vec3(.62, .32, .16), smoothstep(.74, .79, noise(vec2(th * 24. + id * 5., r * 2.))) * .7);', 'cr = mix(vec3(.540, .390, .320), vec3(.710, .550, .420), smoothstep(.14, .18, u)); cr = mix(cr, vec3(.810, .680, .530), smoothstep(.32, .35, u) * smoothstep(.60, .57, u)); cr = mix(cr, vec3(.500, .350, .300), smoothstep(.86, .89, u));')}
     c = mix(c, cr, k); c = mix(c, ink, smoothstep(.045 + e, .045, abs(w - 10.95)) * .9);
     // รอยกัด 1-2-3-4 ที่ขอบ = อยู่คนเดียวมานานแค่ไหน
     float t = hot > .5 ? 1. : hot / .34; for (int i = 0; i < 4; i++) { float on = clamp(t * 4. - float(i), 0., 1.); if (on <= 0.) break; float R = 1.30 * (.55 + .45 * min(1., on * 4.)); vec2 b = vec2(sin((float(i) - 1.5) * H * .49), cos((float(i) - 1.5) * H * .49)) * 12.15; vec2 m = q - b; float bd = length(m) - R + .13 * abs(sin(atan(m.x, m.y) * 7.));
-      vec3 bite = mix(vec3(1., .95, .80), vec3(.80, .20, .15), smoothstep(-.24, -.16, bd)); bite = mix(bite, vec3(.45, .16, .22), smoothstep(-.86, -.94, bd)); c = mix(c, bite, smoothstep(e, 0., bd)); c = mix(c, ink, smoothstep(.06 + e, .06, abs(bd))); }
+      vec3 ${C('bite = mix(vec3(1., .95, .80), vec3(.80, .20, .15), smoothstep(-.24, -.16, bd));', 'bite = mix(vec3(.96, .93, .82), vec3(.800, .270, .260), smoothstep(-.22, -.18, bd));')} bite = mix(bite, vec3(.45, .16, .22), smoothstep(-.86, -.94, bd)); c = mix(c, bite, smoothstep(e, 0., bd)); c = mix(c, ink, smoothstep(.06 + e, .06, abs(bd))); }
     // ชิ้นที่กำลังถูกเล็ง: กรอบประวิ่งรอบชิ้น หนาขึ้นตามเวลา
-    if (t > .04 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float ed = min((H - abs(th)) * r, min(r - 2.55, 10.8 - r)), wd = .12 + .26 * t, run = step(.42, fract((abs(th) * r > (H * r - .6) ? r : th * r) * .55 - uTime * (.4 + t * 1.6))); c = mix(c, mix(vec3(1., .16, .20), vec3(1., .96, .86), run), smoothstep(wd + e, wd, abs(ed - .12 - wd)) * step(0., ed)); }
-    // ใกล้โดนหยิบ: ทั้งชิ้นกะพริบ
-    if (hot > .5 || t > .5 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float str = step(.5, fract(r * .55 - uTime * 2.4)); c = mix(c, vec3(1., .20, .16), str * (hot > .5 ? .62 : (t - .5) * .9) * (.6 + .4 * step(.5, fract(uTime * (hot > .5 ? 8. : 3.))))); }
+    if (t > .04 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float ed = min((H - abs(th)) * r, min(r - 2.55, 10.8 - r)), wd = .12 + .26 * t, ${C('run = step(.42, fract((abs(th) * r > (H * r - .6) ? r : th * r) * .55 - uTime * (.4 + t * 1.6)))', 'run = step(.42, fract((abs(th) * r > (H * r - .6) ? r : th * r) * .55 - uTime * .35))')}; c = mix(c, mix(vec3(1., .16, .20), vec3(1., .96, .86), run), smoothstep(wd + e, wd, abs(ed - .12 - wd)) * step(0., ed)); }
+    // ใกล้โดนหยิบ: ทั้งชิ้นกะพริบ   แบบใหม่ไม่กะพริบ แดงทึบขึ้นเรื่อยๆ ไล่จากขอบเข้ากลาง (คนเล่นมึนหัว)
+    if (hot > .5 || t > .5 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { ${C('float str = step(.5, fract(r * .55 - uTime * .6)); c = mix(c, vec3(1., .20, .16), str * (hot > .5 ? .62 : (t - .5) * .9));', 'float str = .55 + .45 * step(.5, fract(r * .55)); c = mix(c, vec3(.93, .20, .20), str * step(hot > .5 ? 0. : 12. - (t - .5) * 18., r) * (hot > .5 ? .80 : .55));')} }
     // รอยมีดระหว่างชิ้น และขอบที่ชิ้นข้างๆ หายไปแล้ว
-    float cutd = (H - abs(th)) * r; c = mix(c, c * vec3(1.12, 1.06, .9), smoothstep(.22, .18, cutd)); c = mix(c, ink, smoothstep(.04 + e, .04, cutd) * .7);
-    if (r < 11.6) { float g2 = -d; c = mix(c, vec3(.88, .27, .17), smoothstep(.55 + e, .55, g2)); c = mix(c, vec3(1., .95, .78), smoothstep(.30 + e, .30, g2)); c = mix(c, ink, smoothstep(.05 + e, .05, abs(g2 - .55))); }
+    float cutd = (H - abs(th)) * r; ${C('c = mix(c, c * vec3(1.12, 1.06, .9), smoothstep(.22, .18, cutd));', 'c = mix(c, c * vec3(1.10, 1.08, 1.02), smoothstep(.20, .18, cutd));')} c = mix(c, ink, smoothstep(.04 + e, .04, cutd) * .7);
+    if (r < 11.6) { float g2 = -d; ${C('c = mix(c, vec3(.88, .27, .17), smoothstep(.55 + e, .55, g2)); c = mix(c, vec3(1., .95, .78), smoothstep(.30 + e, .30, g2));', 'c = mix(c, vec3(.480, .270, .300), smoothstep(.55 + e, .55, g2)); c = mix(c, vec3(.860, .820, .660), smoothstep(.30 + e, .30, g2));')} c = mix(c, ink, smoothstep(.05 + e, .05, abs(g2 - .55))); }
     return c; }`,
 };
 
@@ -46,7 +47,7 @@ function hands() {
     const s = h ? -1 : 1, o = h * 4, add = (p, g, c, at, scale, rot) => b.add(g, c, { bone: o + p, at, scale, rot });
     add(ARM, ball, SKIN, [0, 0, .2], [2.0, .80, 1.75]); add(ARM, ball, SKIN2, [0, .42, .35], [1.45, .48, 1.2]);
     add(ARM, new T.CylinderGeometry(1.0, 1.35, 7, 16).rotateX(PI / 2), SKIN, [0, 0, 4.4]);
-    for (const [x, z, r] of [[.5, 3.2, .4], [-.4, 3.6, -.3], [.1, 4.2, .1], [-.7, 2.9, -.6], [.75, 4.1, .6]]) add(ARM, new T.ConeGeometry(.09, .75, 5), '#23605f', [x, .98, z], [1, 1, 1], [.7, 0, r]); // ขนแขน
+    for (const [x, z, r] of [[.5, 3.2, .4], [-.4, 3.6, -.3], [.1, 4.2, .1], [-.7, 2.9, -.6], [.75, 4.1, .6]]) add(ARM, new T.ConeGeometry(.09, .75, 5), HAIRS, [x, .98, z], [1, 1, 1], [.7, 0, r]); // ขนแขน
     add(ARM, new T.CylinderGeometry(1.75, 1.75, .9, 18).rotateX(PI / 2), TRIM, [0, 0, 5.4]); add(ARM, new T.CylinderGeometry(1.6, 2.3, 9, 18).rotateX(PI / 2), CLOTH, [0, 0, 10.2]);
     for (let i = 0; i < 9; i++) add(ARM, ball, TRIM, [Math.sin(i * 2.4) * 1.75, Math.cos(i * 2.4) * 1.75, 6.9 + i * .55], [.34, .34, .34]);
     for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.02, l = [1.0, 1.3, 1.25, .85][h ? 3 - i : i]; add(ARM, ball, SKIN2, [x, .34, -1.05], [.52, .46, .5]); add(ROOT, cap(.47, l), SKIN, [x, 0, 0]); add(TIP, cap(.43, l * .7), SKIN, [x, 0, .15 + 1.15 - l]); const z = .15 + 1.15 - l - l * .7; add(TIP, ball, NAIL, [x, .30, z - .12], [.28, .16, .34]); add(TIP, ball, SAUCE, [x, -.22, z - .12], [.36, .26, .38]); }
@@ -57,7 +58,7 @@ function hands() {
 // ชิ้นที่มือชูขึ้นไปกิน ชี้ปลายไปทาง -z ขอบอยู่ที่ 0
 function piece() {
   const b = new Build(), N = 10, tri = (r0, r1, y0, y1) => { const s = new T.Shape(); s.moveTo(Math.sin(-HALF) * r0, Math.cos(HALF) * r0); for (let i = 0; i <= N; i++) { const a = -HALF + i * 2 * HALF / N; s.lineTo(Math.sin(a) * r1, Math.cos(a) * r1); } for (let i = N; i >= 0; i--) { const a = -HALF + i * 2 * HALF / N; s.lineTo(Math.sin(a) * r0, Math.cos(a) * r0); } return new T.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false }).rotateX(PI / 2).scale(1, 1, 1).translate(0, y1, 0); };
-  const put = (g, c) => b.add(g, c, { at: [0, 0, -BIG] }); put(tri(.01, 11, -.5, 0), CHEESE); put(tri(.01, 11, -.72, -.5), '#fbe0a4'); put(tri(11, 12, -.72, .22), CRUST);
+  const put = (g, c) => b.add(g, c, { at: [0, 0, -BIG] }); put(tri(.01, 11, -.5, 0), CHEESE); put(tri(.01, 11, -.72, -.5), DOUGH); put(tri(11, 12, -.72, .22), CRUST);
   const c = new T.CylinderGeometry(1, 1, .16, 18); for (const [x, z, r] of [[-1.75, 8.7, .92], [1.55, 7.1, .86], [-.35, 5.3, .8], [2.35, 9.6, .62]]) b.add(c, PEP, { at: [x, .06, z - BIG], scale: [r, 1, r] });
   return b.done();
 }
@@ -79,14 +80,14 @@ export class View {
     this.hand = body(hands(), 1); this.food = body(piece(), 0);
     const g = strings(), u = this.str = { uS: { value: new T.Vector4(0, 1, 0, 1) } }, vs = fat => `attribute vec2 aA; attribute vec3 aR; uniform vec4 uS; varying vec3 vN, vW; varying float vU; void main(){ vec2 f = uS.xy, n = vec2(f.y, -f.x), a0 = n * aA.x + f * aA.y; float d = uS.z, side = step(2.6, length(aA)); vec2 a = a0 * (1. + side * d * .72 / length(aA)); float u = aR.x, m = 4. * u * (1. - u), thin = mix(1., .40 + .6 * pow(abs(u * 2. - 1.), 3.), clamp(d * .9, 0., 1.)) * aR.z * .32 * uS.w * smoothstep(.12, .6, d), sag = (.05 + .16 * d) * m;
       vec2 g = mix(a, a0 + f * d, u); vec3 c = vec3(g.x, .05 - sag, g.y), N = vec3(n.x, 0., n.y) * cos(aR.y) + vec3(0., 1., 0.) * sin(aR.y); vN = N; vU = u; vec4 q = vec4(c + N * (thin + ${fat}), 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`;
-    this.cheese = [mesh(g, vs('0.'), `varying vec3 vN, vW; varying float vU; void main(){ float d = dot(normalize(vN), ${LIGHT}), rim = 0.; vec3 c = vec3(1., .84, .36); ${COLOR} }`, u), mesh(g, vs('(.026 * step(.001, thin))'), OUT, u, { side: T.BackSide })];
+    this.cheese = [mesh(g, vs('0.'), `varying vec3 vN, vW; varying float vU; void main(){ float d = dot(normalize(vN), ${LIGHT}), rim = 0.; ${C('vec3 c = vec3(1., .84, .36);', 'vec3 c = vec3(.90, .88, .70);')} ${COLOR} }`, u), mesh(g, vs('(.026 * step(.001, thin))'), OUT, u, { side: T.BackSide })];
     this.all = [...this.hand.m, ...this.food.m, ...this.cheese]; this.show(true);
   }
   show(on) { for (const m of this.all) m.visible = false; for (const m of this.badge) m.visible = false; this.live = on; this.was = null; this.eat = null; for (const h of this.H) h.on = 0; }
   // ป้ายเหนือหัวคนที่อยู่คนเดียว: มือยักษ์ในวงที่เต็มขึ้นเรื่อยๆ
   sign(i) {
     return this.badge[i] ||= this.V.zones.add(new T.PlaneGeometry(1, 1), this.V.zones.PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 1.1; float r = length(p), e = fwidth(r) * 1.3, a = atan(p.x, p.y) / 6.28318; if (a < 0.) a += 1.; if (r > 1.04) discard; float t = uA.x;
-      vec3 k = vec3(.12, .06, .17), c = k; if (r < .94) c = a < t ? mix(vec3(1., .16, .22), vec3(.16, .66, .86), uA.z) : vec3(1., .93, .84); if (r < .72) c = mix(vec3(1., .88, .46), vec3(1., .62, .3), step(.75, t) * step(.5, fract(uTime * 5.)));
+      vec3 k = vec3(.12, .06, .17), c = k; if (r < .94) c = a < t ? mix(vec3(1., .16, .22), vec3(.16, .66, .86), uA.z) : vec3(1., .93, .84); if (r < .72) c = mix(vec3(1., .88, .46), vec3(1., .62, .3), step(.75, t));
       vec2 q = p * vec2(1., 1.) + vec2(0., .06); float h = length(max(abs(q - vec2(0., -.16)) - vec2(.17, .10), 0.)) - .14; for (int i = 0; i < 4; i++) { float x = (float(i) - 1.5) * .165, y = .36 - abs(float(i) - 1.3) * .06 - uA.y * .16 * step(.5, fract(uTime * 3. + float(i) * .25)); vec2 m = q - vec2(x, 0.); h = min(h, length(vec2(m.x, m.y - clamp(m.y, -.1, y))) - .075); } vec2 m = q - vec2(-.30, -.12); h = min(h, length(m - vec2(-.62, .78) * clamp(dot(m, vec2(-.62, .78)), 0., .22)) - .085);
       c = mix(c, k, smoothstep(e, 0., h - .06)); c = mix(c, vec3(.34, .73, .70), smoothstep(e, 0., h)); gl_FragColor = vec4(c, smoothstep(1.04, 1.04 - e, r)); }`);
   }

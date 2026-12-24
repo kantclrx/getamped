@@ -209,6 +209,7 @@ const HOOK_KIT = {
   holds: f => f.k.sp || f.k.big === 2 ? f.k.by : -1, // กำลังหิ้วใครลอยอยู่
   drill(f) { if (f.k) { free(f.k); f.k.d = 0; f.k.q = null; } },
   bot: {
+    close: 1,
     // ตะลุมบอน: ล่ามใครแล้วสู้กับคนนั้นให้จบ
     pal: me => held(me.k) ? me.k.by : -1,
     rest: me => me.k.on !== 1 && !(me.k.d > 0), // ล่ามติดแล้วไม่หนี

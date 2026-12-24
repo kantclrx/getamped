@@ -19,10 +19,10 @@ const V = T.Vector3, t0 = new V(), col = h => new T.Color(h), rnd = (a, b) => a 
 export const STYLE = {
   glove: { main: 'cel_burst', a: '#f3e2ff', b: '#8a2cff', g: '#ffe14a', trail: '#a55bff' }, // พัดหนามม่วง
   soul: { main: 'cel_cut', a: '#fffdf2', b: '#ffd84a', g: '#fff0a6', trail: '', size: 1.07, off: -.55 }, // เสี้ยวจันทร์ทองผ่าตัว
-  umb: { main: 'cel_gale', a: '#e6fffb', b: '#12bfc9', g: '#ffffff', up: 1, trail: '#12bfc9' }, // ลมหมุนสามริ้ว
-  amp: { main: 'cel_blast', a: '#ffd9a8', b: '#ff2f7e', g: '#ff9a4e', trail: '#ff2f7e' }, // แท่งเสียงหัวทู่กางเป็นพัด
+  umb: { main: 'cel_gale', a: '#e6fffb', b: '#12bfc9', g: '#ffffff', up: 1, trail: '#12bfc9', wide: .6 }, // ลมหมุนสามริ้ว
+  amp: { main: 'cel_blast', a: '#ffd9a8', b: '#ff2f7e', g: '#ff9a4e', trail: '#ff2f7e', wide: .6 }, // แท่งเสียงหัวทู่กางเป็นพัด
   cam: { main: 'cel_snap', a: '#f4ffe0', b: '#6fce12', g: '#c8ff4a', up: 1, trail: '#7ed321', wide: .42 }, // ภาพถ่ายโดนตัดขาดกลาง
-  kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', trail: '#ffcf00' }, // สายฟ้าแตกแขนง
+  kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', trail: '#ffcf00', wide: .3 }, // สายฟ้าแตกแขนง
   clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, trail: '#f2c14a' }, // เฟืองน้ำเงินกับเข็มทอง
   seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, trail: '#e8300f', wide: .67 }, // รอยตราสี่เหลี่ยมแดง
   ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e', wide: .42 }, // วงไฟลิ้นเลื่อย
@@ -30,9 +30,9 @@ export const STYLE = {
   hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, trail: '#f0782a', wide: .57 }, // ตราแสงส้มใจเขียว
   hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', trail: '#3d9cf0', wide: .47 }, // ห่วงโซ่สองข้อกระชาก
   pan: { main: 'cel_gong', a: '#ffc928', b: '#e8372c', g: '#ffc928', up: 1, trail: '' }, // แผ่นแดงขอบหยักใจเหลือง
-  comet: { main: 'cel_star', a: '#fff07a', b: '#ff5fa8', g: '#b9a0ff', trail: '#ff5fa8' }, // ดาวหางห้าแฉก
-  pool: { main: 'cel_splash', a: '#d6fff0', b: '#0f9a78', g: '#ff7a55', up: 1, trail: '#0f9a78' }, // น้ำแตกเป็นมงกุฎ
-  bus: { main: 'cel_front', a: '#ffd47a', b: '#176d78', g: '#9af5dc', up: 1, trail: '#1f8088' }, // หน้ารถไฟหน้าสองดวง
+  comet: { main: 'cel_star', a: '#fff07a', b: '#ff5fa8', g: '#b9a0ff', trail: '#ff5fa8', wide: .42 }, // ดาวหางห้าแฉก
+  pool: { main: 'cel_splash', a: '#d6fff0', b: '#0f9a78', g: '#ff7a55', up: 1, trail: '#0f9a78', wide: .24 }, // น้ำแตกเป็นมงกุฎ
+  bus: { main: 'cel_front', a: '#ffd47a', b: '#176d78', g: '#9af5dc', up: 1, trail: '#1f8088', wide: .42 }, // หน้ารถไฟหน้าสองดวง
   mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, trail: '#7f8ea6', wide: .47 }, // เกือกม้าสองขั้ว
   // ร่างใหม่ของของ มีรูปของตัวเอง ไม่ใช้ร่วมกับร่างเดิม
   flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8', wide: .44 }, // เสี้ยวชมพูคาบดาวสี่แฉก
@@ -126,10 +126,10 @@ export const cel = Base => class extends Base {
     const y = e.move?.startsWith('dr_') ? null : this.styleAt(e.id); this.hush = false; this.pale = 1; if (!y) { const s = this.style; this.style = null; delete this.struck[e.to]; super.hit(e); this.style = s; return; }
     const lv = e.lv, up = e.react === 'launch', p = new V(e.x, e.y, e.z), d = up ? new V(e.dx * .6, .8, e.dz * .6).normalize() : new V(e.dx, .10, e.dz).normalize(), S = [0, .60, 1.22, 1.75, 2.2][lv], q = this.q;
     this.struck[e.to] = { at: this.now, style: y }; this.shapes = 1; this.hush = lv < 3; this.pale = [1, .6, .5, 1, 1][lv];
-    if (lv > 1) for (const o of this.list) if (o.sw) o.t = Math.max(o.t, o.life * .72); // เส้นฟันส่งไม้ต่อให้รูปตอนโดน ไม่ซ้อนกันสองรูป
+    if (lv > 1) for (const o of this.list) if (o.sw || o.k.endsWith('_arc')) o.t = Math.max(o.t, o.life * .72); // เส้นฟันส่งไม้ต่อให้รูปตอนโดน ไม่ซ้อนกันสองรูป
     this.put({ k: 'cel_tick', p: p.clone().addScaledVector(d, -.10), dir: d, mode: 'cone', w: lv > 1 ? .50 : S, h: lv > 1 ? .50 : S, life: lv > 1 ? .12 : .16, ca: y.a, cb: y.b, z: 10, pull: .75, fps: 30 }); if (lv < 2) return;
     this.put({ k: 'cel_shade', p: new V(e.x + e.dx * .2, .035, e.z + e.dz * .2), mode: 'ground', w: S * 1.05, h: S * 1.05, life: [0, 0, .16, .24, .30][lv], ca: PLUM, cb: PLUM, z: .5 });
-    const cut = y.main === 'cel_cut', tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, at = this.back(p, .62), z = S * (y.size || 1), R = t0.setFromMatrixColumn(this.cam.matrixWorld, 0), sx = R.dot(d) < 0 ? -1 : 1;
+    const cut = y.main === 'cel_cut', tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, c = this.cam.position, away = Math.max(0, (e.dx * (p.x - c.x) + e.dz * (p.z - c.z)) / (Math.hypot(p.x - c.x, p.z - c.z) || 1)), at = this.back(p, .62 + away * [0, 0, .5, 1.3, 1.6][lv]), z = S * (y.size || 1), R = t0.setFromMatrixColumn(this.cam.matrixWorld, 0), sx = R.dot(d) < 0 ? -1 : 1;
     if (y.draw) { this.free = true; y.draw(this, e, p, new V(e.dx, 0, e.dz), S, lv, y.a); this.free = false; }
     else if (y.up) this.put({ k: y.main, p: at.addScaledVector(d, S * (y.off ?? .34)).setY(Math.max(at.y + S * .16, S * .62)), w: z * .84 * sx, h: z * .84, rot: rnd(-.10, .10) - .10 * sx, life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
     else this.put({ k: y.main, p: at.addScaledVector(tilt, S * (y.off ?? .46)), dir: tilt, mode: 'cone', w: S * 1.05, h: z * (cut ? 1.05 : .92), life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
@@ -137,7 +137,7 @@ export const cel = Base => class extends Base {
     const n = Math.round([0, 0, 3, 8, 12][lv] * q); for (let i = 0; i < n; i++) { const v = d.clone().add(new V(rnd(-.6, .6), rnd(-.3, .7), rnd(-.6, .6))).normalize().multiplyScalar(rnd(7, 12) * (1 + lv * .12)); this.put({ k: lv < 3 || i % 2 ? 'cel_bit' : 'streak', p: at.clone(), v, drag: 6, w: lv < 3 || i % 2 ? rnd(.12, .20) : rnd(.22, .38), h: lv < 3 || i % 2 ? rnd(.06, .10) : .035, life: rnd(.16, .26) + lv * .02, mode: 'along', ca: i % 2 ? y.a : y.g, cb: y.b, z: 5 }); }
     if (lv > 2) this.put({ k: 'ring', p: new V(e.x, .045, e.z), mode: 'ground', w: .6, h: .6, w1: lv > 3 ? 4.6 : 3.4, h1: lv > 3 ? 4.6 : 3.4, life: .34, ca: W, cb: y.b, z: 1 });
     moveView(MOVES[e.move], e.id)?.note?.(this, e, p);
-    this.puffs(e.x + e.dx * .4, e.z + e.dz * .4, [0, 0, 2, 4, 6][lv], [0, 0, .30, .42, .52][lv], Math.atan2(e.dx, e.dz));
+    this.puffs(e.x + e.dx * (lv > 2 ? 1 : .4), e.z + e.dz * (lv > 2 ? 1 : .4), [0, 0, 2, 3, 5][lv], [0, 0, .30, .34, .44][lv], Math.atan2(e.dx, e.dz));
   }
   puffs(x, z, n, size, dir) { for (let i = 0; i < n; i++) { const a = dir === undefined ? i / n * 6.28 + rnd(0, .6) : dir + (i / Math.max(1, n - 1) - .5) * 1.7, k = rnd(.8, 1.2), s = Math.sin(a), c = Math.cos(a); this.put({ k: 'cel_puff', p: new V(x + s * .25, size * .50 * k, z + c * .25), v: new V(s * 3.2 * k, 0, c * 3.2 * k), drag: 7, w: size * .75 * k, h: size * .62 * k, w1: size * 1.15 * k, h1: size * .80 * k, life: rnd(.16, .25), ca: CREAM, cb: CLAY, z: 2, fps: 24 }); } }
   dust(x, z, n, sp, size, dir) { if (!this.style) return super.dust(x, z, n, sp, size, dir); this.puffs(x, z, Math.min(4, Math.max(1, Math.round(n * .35))), Math.min(.40, size * 1.3), dir); }

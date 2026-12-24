@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { N, poseFor, attackPose, trailSide } from './pose.js';
 import { LIGHT, SHADE, shared } from './look.js'; import { SKINS, skinOf } from './kits/forms.js'; import { MOVES } from './moves.js';
-import { LOOK } from './style.js'; import { heroNew, rivalNew, moodOf, express, VERT_NEW, FRAG_NEW, LINE_NEW } from './anime.js';
+import { LOOK } from './style.js'; import { heroNew, rivalNew, moodOf, express, VERT_NEW, FRAG_NEW, LINE_NEW } from './anime.js'; import { CAST } from './cast.js';
 
 export const BONES = 17; // 0 สะโพก 1 อก 2 หัว 3-5 แขนขวา 6-8 แขนซ้าย 9-11 ขาขวา 12-14 ขาซ้าย 15 ด้ามร่ม 16 ผ้าร่ม
 const UA = .27, FA = .27, TH = .34, SH = .34;
@@ -112,9 +112,9 @@ function gear(b, item) {
       const h = g.clone(); h.setIndex(I.slice().reverse()); h.computeVertexNormals(); b.add(h, inn, { bone: 16, at: [0, -.02, 0], scale: [.985, 1, .985] }); }
   }
 }
-const kit = item => { const b = new Build(); return { b, ball, tube, sweep, sheet, lod: TOL > 0, gear: () => gear(b, item) }; }, worn = item => item === 'glove' ? GLOVE : SKINS[item]?.limbs;
+const kit = item => { const b = new Build(); return { b, ball, tube, sweep, sheet, lod: TOL > 0, base: SKINS[item]?.of || item, gear: () => gear(b, item) }; }, worn = item => item === 'glove' ? GLOVE : SKINS[item]?.limbs;
 export function heroGeometry(item, look = 0) {
-  if (LOOK && !look) return heroNew(item, kit(item), worn(item));
+  if (LOOK) return (CAST[look] || heroNew)(item, kit(item), worn(item));
   if (look) return OUTFIT[look](item);
   const red = '#e3243b', dark = '#2a2438', white = '#fff6e6', skin = '#ffc79a', hair = '#23202f', b = new Build();
   limbs(b, { sleeve: red, shoulder: red, fore: skin, elbow: skin, thigh: dark, shin: dark, knee: dark, fist: white, fist2: '#ffe2c0', cuff: red, shoe: red, sole: white, shoe2: white, ...(item === 'glove' ? GLOVE : SKINS[item]?.limbs) }); gear(b, item);
@@ -145,7 +145,7 @@ export function heroGeometry(item, look = 0) {
 }
 
 /* ---------- หน้าตาผู้เล่นอีกสามแบบ: กระดูกและขนาดตัวเดิม ต่างกันแค่หน้าตา ---------- */
-export const THIEF = 4;
+export const THIEF = 4, AIDE = LOOK ? 5 : -1; // ลูกน้องของจอมโจร: หน้าตาเดิมคือหุ่นเหลือง
 export const LOOKS = [
   { id: 'red', name: 'หมัดแดง', color: '#e3243b', lift: LOOK ? .20 : 0 },
   { id: 'knight', name: 'อัศวิน', color: '#2f5cf0' },
@@ -435,10 +435,10 @@ export class Actor {
   wear(geo, item, skin = item, shade = geo) { this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
   // เห็นตัวเองทะลุของที่บังอยู่ (ตะลุมบอน): ลายเส้นสีเดียว วาดเฉพาะจุดที่มีอย่างอื่นบัง   บิต 128 ของ stencil = จุดที่เห็นตัวเองอยู่แล้ว
-  xray(on, color) {
+  xray(on, color, rim = 0) { // rim = 1 เหลือแค่เส้นขอบตัว ไม่ลายทับคนหน้า
     if (!this.ray) { if (!on) return; const S = { stencilRef: 128, stencilFuncMask: 128, stencilWriteMask: 128 }; this.parts.slice(1).forEach(p => Object.assign(p.material, S, { stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }));
-      const m = this.ray = new T.Mesh(this.parts[2].geometry, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: `precision highp float; uniform float uInk; uniform vec2 uRes; uniform vec3 uTint; varying vec3 vN, vC, vW; void main(){ if (abs(uInk) > .5 || abs(vW.y) < .06) discard; if (fract((gl_FragCoord.x + gl_FragCoord.y) / uRes.y * 46.) < .42) discard; gl_FragColor = vec4(uTint, .85); }`, uniforms: { ...this.u, uTint: { value: new T.Color(color) } }, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, stencilWrite: true, ...S, stencilFunc: T.NotEqualStencilFunc })); m.frustumCulled = false; m.renderOrder = 7; this.parts[0].parent.add(m); }
-    this.ray.visible = on; this.ray.geometry = this.parts[0].geometry; this.parts[1].material.stencilWrite = this.parts[2].material.stencilWrite = on; this.parts[1].renderOrder = this.parts[2].renderOrder = on ? 1 : 0; // ต้องวาดทีหลังคนที่มาบัง ไม่งั้นนับว่าเห็นอยู่
+      const m = this.ray = new T.Mesh(this.parts[2].geometry, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: `precision highp float; uniform float uInk; uniform vec2 uRes; uniform vec3 uTint; uniform float uRim; varying vec3 vN, vC, vW; void main(){ if (abs(uInk) > .5 || abs(vW.y) < .06) discard; if (uRim > .5) { if (abs(dot(normalize(vN), normalize(cameraPosition - vW))) > .5) discard; } else if (fract((gl_FragCoord.x + gl_FragCoord.y) / uRes.y * 46.) < .42) discard; gl_FragColor = vec4(uTint, .85); }`, uniforms: { ...this.u, uTint: { value: new T.Color(color) }, uRim: { value: 0 } }, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, stencilWrite: true, ...S, stencilFunc: T.NotEqualStencilFunc })); m.frustumCulled = false; m.renderOrder = 7; this.parts[0].parent.add(m); }
+    this.ray.visible = on; this.ray.material.uniforms.uRim.value = rim; this.ray.geometry = this.parts[0].geometry; this.parts[1].material.stencilWrite = this.parts[2].material.stencilWrite = on; this.parts[1].renderOrder = this.parts[2].renderOrder = on ? 1 : 0; // ต้องวาดทีหลังคนที่มาบัง ไม่งั้นนับว่าเห็นอยู่
   }
   // แรงสะบัดของหัวและตัวหลังโดนตี
   jolt(x, y) { this.wobV.x += x; this.wobV.y += y; }
