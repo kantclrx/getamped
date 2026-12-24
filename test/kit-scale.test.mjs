@@ -31,6 +31,13 @@ test('คนที่โดนดีดได้ยืนตั้งตัว�
   const w = link(world(4)), ev = run(w, ROPE + 60, i => ({ jump: i % 3 === 0 })); assert.ok(of(ev, 'scale.hop').length + of(ev, 'scale.flip').length <= 5); assert.equal(w.f[0].k.by, -1);
   const g = link(world(4)), e2 = run(g, ROPE, i => ({ jump: i % 3 === 0 }), () => ({ guard: true })); assert.equal(of(e2, 'scale.hop').length + of(e2, 'scale.flip').length, 0);
 });
+// โยงติดแล้วกระทืบต่อทันทีเร็วสุด คนโดนต้องยังโดดหนีทันหลังเห็นเท้ายก 0.3 วินาที
+test('โยงแล้วกระทืบต่อทันที เห็นแล้วกดโดดช้า 18 tick ยังหนีทัน ไม่กดเลยโดนเต็ม', () => {
+  for (const gap of [1.6, 2.2, 3, 4]) for (const see of [15, 18, 0]) { const w = world(gap), ev = []; let up = -1, tied = 0;
+    for (let i = 0; i < 160; i++) { const f = w.f[0]; if (up < 0 && f.st === 'atk' && f.move === 'scale_t') up = i; if (up < 0 && f.k.t) tied = 1;
+      ev.push(...step(w, [{ ...NONE, skill: i === 0 || tied && up < 0 }, { ...NONE, jump: see > 0 && up >= 0 && i === up + see }])); if (up >= 0 && i > up + 40) break; }
+    assert.ok(up > 0, 'ต้องได้กระทืบ'); assert.equal(hits(ev, 'scale_t2').length, see ? 0 : 1, `ห่าง ${gap} เห็นช้า ${see}`); }
+});
 const wear = (w, i, k, s = 0) => { w.drop = { s: 1, n: 0, on: [], fx: [{ k, by: i, t: 200, s, hits: [] }], song: null }; return w; };
 test('ระฆังกับซาลาเปา: หนักเกินคาน ไม่ลอย   คนพองลงพื้นแล้วอีกข้างโดนเต็มแรง   ท่าหนักจบฤทธิ์', () => {
   for (const k of ['bell', 'bun']) { const w = wear(link(world(4)), 1, k), ev = run(w, 60, tap('jump')); assert.equal(of(ev, 'scale.brace').length, 1, k); assert.equal(of(ev, 'scale.hop').length, 0); assert.ok(w.f[1].y < .05); }
@@ -86,9 +93,9 @@ test('สี่คน: ฝ่ามือยกทุกคนในวง   ก
 });
 test('สี่คนเล่นจริงหลายตา: ไม่ค้าง ค่าไม่เพี้ยน เริ่มใหม่ได้ผลเดิม', () => {
   let ko = 0; for (const items of [['scale', 'scale', 'scale', 'scale'], ['scale', 'hook', 'bus', 'scale'], ['soul', 'scale', 'umb', 'seal']]) for (let s = 1; s <= 3; s++) {
-    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 4500 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'scale') assert.ok(f.k.by !== f.id && f.k.g.hits.length <= 3 && f.k.t >= 0); } } return w; };
+    const go = () => { const w = createWorld({ items, seed: s * 31 }), b = items.map(newBrain); for (let t = 0; t < 6000 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => think(w, i, b[i], 'hard'))); for (const f of w.f) { assert.ok([f.x, f.y, f.z, f.hp].every(Number.isFinite)); if (f.item === 'scale') assert.ok(f.k.by !== f.id && f.k.g.hits.length <= 3 && f.k.t >= 0); } } return w; };
     const a = go(); assert.deepEqual(structuredClone(go().f), structuredClone(a.f)); if (a.phase === 'over') ko++;
-  } assert.ok(ko >= 7, 'จบยกได้จริง ' + ko);
+  } assert.ok(ko === 9, 'จบยกได้จริง ' + ko);
 });
 // ---------- เล่นกับเพื่อน ----------
 const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < .05 : typeof a !== 'object' || !a || !b ? a === b : Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k]));
