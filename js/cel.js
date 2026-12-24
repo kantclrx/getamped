@@ -8,39 +8,40 @@
 // 2. raw: 1 = ยังไม่ได้ตัดของแถม: ตอนโดน ฝุ่น ลงพื้น กัน สวน เป็นลุคใหม่แล้ว แต่ fx.add ที่ไฟล์ภาพของชิ้นนั้นสั่งเองยังวาดเหมือนเดิมทุกชิ้น
 // 3. ลบ raw แล้วทุก fx.add ในไฟล์ภาพจะผ่านงบ (ต่อหนึ่งเหตุการณ์หรือหนึ่ง tick ของหนึ่งคน): รูปนิ่งได้ 1 (หนัก/อัลติ 3)  เศษที่มี v หรือ g ได้ 3 (9)  ของบนพื้นอยู่ไม่เกิน .34 วิ
 //    ของที่เป็นคำเตือนหรือบอกระยะ ใส่ keep: 1 ใน fx.add ของมัน จะไม่โดนตัด ไม่โดนย่ออายุ   ลุคเดิมไม่สนใจค่านี้
-// 4. trail: สีเส้นตามอาวุธแบบใหม่   '' = ไม่วาด   ไม่ใส่ = เส้นเดิม
+// 4. trail: สีเส้นตามอาวุธแบบใหม่ (wide = คูณความกว้าง)   '' = ไม่วาด   ไม่ใส่ = เส้นเดิม
 // 5. hitFx ของชิ้นนั้นไม่ถูกเรียกแล้ว ถ้ามันบอกข้อมูลจริง (เช่น ขั้ว) ให้ใส่ note(fx, e, p) ในไฟล์ภาพ วาดชิ้นเล็กๆ ได้ไม่เกินหนึ่งชิ้น
 // 6. วัดก่อนหลัง: node tools/clutter.cjs <ของ> <0|1> <โฟลเดอร์>   ผ่าน = คนโดนเห็นตัวอย่างน้อย 70% ใน 6 เฟรม (อัลติ 50% ตั้งแต่เฟรมแรก) อนุภาคสูงสุดตอนโดนกลางเหลือไม่เกินครึ่ง
 import * as T from '../vendor/three.module.min.js';
-import { wears, SKINS, moveView } from './kits/forms.js'; import { ITEMS, MOVES } from './moves.js';
+import { wears, FORMS, SKINS, moveView } from './kits/forms.js'; import { ITEMS, MOVES } from './moves.js';
 const V = T.Vector3, t0 = new V(), col = h => new T.Color(h), rnd = (a, b) => a + Math.random() * (b - a);
 // main = รูปหลักตอนโดน  a = สีสว่าง  b = สีหลัก  g = สีเศษ
 // up: 1 = รูปตั้งตรงหันหาจอ (ตรา ของกลม)  ไม่ใส่ = หันไปทางที่ต่อย    size = คูณขนาด   off = เลื่อนไปทางที่ต่อยกี่ส่วนของขนาด
 export const STYLE = {
   glove: { main: 'cel_burst', a: '#f3e2ff', b: '#8a2cff', g: '#ffe14a', trail: '#a55bff' }, // พัดหนามม่วง
   soul: { main: 'cel_cut', a: '#fffdf2', b: '#ffd84a', g: '#fff0a6', trail: '', size: 1.07, off: -.55 }, // เสี้ยวจันทร์ทองผ่าตัว
-  umb: { main: 'cel_gale', a: '#e6fffb', b: '#12bfc9', g: '#ffffff', up: 1, raw: 1 }, // ลมหมุนสามริ้ว
-  amp: { main: 'cel_blast', a: '#ffd9a8', b: '#ff2f7e', g: '#ff9a4e', raw: 1 }, // แท่งเสียงหัวทู่กางเป็นพัด
-  cam: { main: 'cel_snap', a: '#f4ffe0', b: '#6fce12', g: '#c8ff4a', up: 1, raw: 1 }, // ภาพถ่ายโดนตัดขาดกลาง
-  kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', raw: 1 }, // สายฟ้าแตกแขนง
-  clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, raw: 1 }, // เฟืองน้ำเงินกับเข็มทอง
-  seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, trail: '#e8300f' }, // รอยตราสี่เหลี่ยมแดง
-  ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e' }, // วงไฟลิ้นเลื่อย
-  flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, trail: '#4f63ff' }, // พื้นรองเท้าตบ
-  hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, trail: '#f0782a' }, // ตราแสงส้มใจเขียว
-  hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', trail: '#3d9cf0' }, // ห่วงโซ่สองข้อกระชาก
+  umb: { main: 'cel_gale', a: '#e6fffb', b: '#12bfc9', g: '#ffffff', up: 1, trail: '#12bfc9' }, // ลมหมุนสามริ้ว
+  amp: { main: 'cel_blast', a: '#ffd9a8', b: '#ff2f7e', g: '#ff9a4e', trail: '#ff2f7e' }, // แท่งเสียงหัวทู่กางเป็นพัด
+  cam: { main: 'cel_snap', a: '#f4ffe0', b: '#6fce12', g: '#c8ff4a', up: 1, trail: '#7ed321', wide: .42 }, // ภาพถ่ายโดนตัดขาดกลาง
+  kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', trail: '#ffcf00' }, // สายฟ้าแตกแขนง
+  clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, trail: '#f2c14a' }, // เฟืองน้ำเงินกับเข็มทอง
+  seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, trail: '#e8300f', wide: .67 }, // รอยตราสี่เหลี่ยมแดง
+  ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e', wide: .42 }, // วงไฟลิ้นเลื่อย
+  flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, trail: '#4f63ff', wide: .43 }, // พื้นรองเท้าตบ
+  hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, trail: '#f0782a', wide: .57 }, // ตราแสงส้มใจเขียว
+  hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', trail: '#3d9cf0', wide: .47 }, // ห่วงโซ่สองข้อกระชาก
   pan: { main: 'cel_gong', a: '#ffc928', b: '#e8372c', g: '#ffc928', up: 1, trail: '' }, // แผ่นแดงขอบหยักใจเหลือง
-  comet: { main: 'cel_star', a: '#fff07a', b: '#ff5fa8', g: '#b9a0ff', raw: 1 }, // ดาวหางห้าแฉก
-  pool: { main: 'cel_splash', a: '#d6fff0', b: '#0f9a78', g: '#ff7a55', up: 1, raw: 1 }, // น้ำแตกเป็นมงกุฎ
-  bus: { main: 'cel_front', a: '#ffd47a', b: '#176d78', g: '#9af5dc', up: 1, raw: 1 }, // หน้ารถไฟหน้าสองดวง
-  mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, trail: '#7f8ea6' }, // เกือกม้าสองขั้ว
+  comet: { main: 'cel_star', a: '#fff07a', b: '#ff5fa8', g: '#b9a0ff', trail: '#ff5fa8' }, // ดาวหางห้าแฉก
+  pool: { main: 'cel_splash', a: '#d6fff0', b: '#0f9a78', g: '#ff7a55', up: 1, trail: '#0f9a78' }, // น้ำแตกเป็นมงกุฎ
+  bus: { main: 'cel_front', a: '#ffd47a', b: '#176d78', g: '#9af5dc', up: 1, trail: '#1f8088' }, // หน้ารถไฟหน้าสองดวง
+  mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, trail: '#7f8ea6', wide: .47 }, // เกือกม้าสองขั้ว
   // ร่างใหม่ของของ มีรูปของตัวเอง ไม่ใช้ร่วมกับร่างเดิม
-  flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8' }, // เสี้ยวชมพูคาบดาวสี่แฉก
+  flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8', wide: .44 }, // เสี้ยวชมพูคาบดาวสี่แฉก
   glove_frog: { main: 'cel_web', a: '#fff3c0', b: '#1690e0', g: '#ff8a1c', up: 1, raw: 1 }, // รอยตีนกบ
-  kite_wake: { main: 'cel_storm', a: '#d8fcff', b: '#19c3e6', g: '#ffe92e', up: 1, raw: 1 }, // ฟ้าผ่ารอบทิศ
   scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, trail: '' }, // วงกลมแยกสองซีก
 };
 const painted = new Map(), paint = y => { if (!y) return; let p = painted.get(y); if (!p) painted.set(y, p = { ...y, a: col(y.a), b: col(y.b), g: col(y.g) }); return p; };
+// ร่างใหม่พกสไตล์มาเอง (ช่อง cel ในไฟล์ภาพของมัน) มี draw = วาดรูปหลักเอง ที่เหลือใช้งบเดียวกัน
+const own = id => paint(FORMS[id]?.cel || SKINS[id]?.cel);
 const W = col('#ffffff'), CREAM = col('#fff4e0'), CLAY = col('#c08a7c'), PLUM = col('#1c0b2a');
 
 // ทุกรูป: p = -1..1  t = 0..1  s = เลขสุ่ม  vA สว่าง  vB หลัก  ink เข้ม   a = ทึบ  c = สี
@@ -76,7 +77,6 @@ export const SHAPES = {
   cel_pair: `float k2 = max(0., (t - .36) / .64), sd = p.y - p.x * .35 > 0. ? 1. : -1., h = hash(sd + s) * .4; vec2 q = p - vec2(.20, .02) * sd - vec2(.1, .28) * sd * k2; float l = length(q), hf = (q.y - q.x * .35) * sd - .045, e = max(l - .78, -hf), in_ = max(l - .50, -(hf - .10)); a = sm(e) * step(k2, .7 + h); vec3 m = sd > 0. ? vA : vB, m2 = sd > 0. ? vB : vA; c = mix(ink, m, sm(e + .04)); c = mix(c, vec3(1., .97, .90), sm(abs(in_) - .028));`,
   cel_moon: `${BREAK(6)} float cr = max(l - .92, .74 - length(q - vec2(.34, .10))); vec2 z = q - vec2(.36, .10); float st = pow(abs(z.x), .55) + pow(abs(z.y), .55) - .74, e = min(cr, st * .5); ${TONE('st * .5', '.045')} c = mix(c, vec3(1.), sm(pow(abs(z.x), .55) + pow(abs(z.y), .55) - .46));`,
   cel_web: `${BREAK(6)} vec2 o = q + vec2(0., .58); float lo = length(o), ao = atan(o.x, o.y), n = .62, i = clamp(floor(ao / n + .5), -1., 1.), da = clamp(ao - i * n, -1.3, 1.3), R = i == 0. ? 1.30 : 1.12, e = max(lo - R * (.62 + .30 * pow(abs(cos(da * 5.)), 3.)), abs(ao) - .78); e = min(e, length(vec2(sin(da) * lo, lo * cos(da) - R)) - .20); e = min(e, lo - .30); ${TONE('min(length(vec2(sin(da) * lo, lo * cos(da) - R)) - .10, length(q + vec2(0., .10)) - .22)', '.045')}`,
-  cel_storm: `${BREAK(7)} float n = 1.0472, i = floor(aq / n + .5), j = (abs(fract(l * 2.6) - .5) * 2. - .5) * .36, da = aq - i * n - j * smoothstep(.1, .4, l), m = mod(i, 2.) < .5 ? .98 : .74, e = min(max(abs(da) * l - .20 * (1. - l / m), l - m), l - .26); ${TONE('l - .15', '.045')} c = mix(c, vec3(1., .93, .25), sm(max(e + .09, .15 - l)));`,
   // ---- ของคล้องกัน ----
   cel_link: `float k2 = max(0., (t - .36) / .64), h = 0., pl = .10 + k2 * .34; float e = 9., li = 9.; for (int i = 0; i < 2; i++) { float z = float(i) * 2. - 1.; vec2 q = p - vec2(z * (.32 + pl * .4), z * .09); q = vec2(q.x * .985 + q.y * .17 * z, q.y * .985 - q.x * .17 * z); float d = length(vec2(max(abs(q.x) - .20, 0.), q.y)) - .32, b = abs(d) - .145; if (i == 1 && p.y < .0 && b > -.0 && b < .05) e = max(e, .0); e = (i == 1 && p.y < 0. && e < 0.) ? e : min(e, b); } float sp = max(abs(p.x) * 3.2 + abs(p.y) - .98, .50 - abs(p.y)); e = min(e, sp); ${TONE('min(sp, e + .10)', '.035')}`,
   cel_pole: `float k2 = max(0., (t - .36) / .64), h = hash(floor(p.y * 2.) + s); vec2 q = p - vec2(0., p.y > 0. ? 1. : -1.) * k2 * .24; float x = q.x - .10, d = (x < 0. ? length(vec2(x, q.y)) : abs(q.y)) - .56, e = max(abs(d) - .21, x - .66), tip = .42 - x; a = sm(e) * step(k2, .7 + .3 * h); vec3 m = q.y > 0. ? vA : vB; c = mix(ink, m, sm(e + .04)); c = mix(c, vec3(1., 1., .97), sm(max(e + .04, tip))); c = mix(c, ink, sm(abs(tip) - .02) * sm(e)); float fl = max(abs(abs(q.y) - .20 - .0) - .035, abs(x - .56) - .24); a = max(a, sm(fl) * step(t, .5)); if (fl < 0.) c = vec3(1.);`,
@@ -96,16 +96,17 @@ export const TRAIL = `if (uK > 4.5) { float x = vU.x, yy = abs(vU.y - .5) * 2., 
 
 const MOVED = { smoke: 'cel_puff', shard: 'cel_bit' };
 export const cel = Base => class extends Base {
-  constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (x < v) v = x; else if (!F.hush && (F.full || !F.style)) v = F.style ? Math.min(x, .9) : x; } }); }
+  constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.steady = true; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (x < v) v = x; else if (!F.hush && (F.full || !F.style)) v = F.style ? Math.min(x, .62) : x; } }); let fall = this.lines.fall; Object.defineProperty(this.lines, 'fall', { get: () => fall, set(x) { fall = F.style ? Math.max(x, 3.4) : x; } }); } // ลุคใหม่ เส้นความเร็วอยู่แค่ขอบจอ ไม่เกิน .2 วิ
   // เรื่องที่กำลังวาดเป็นของใคร (main.js บอกก่อนทุกเหตุการณ์และทุกท่า) งบเริ่มนับใหม่ทุกครั้ง
   set from(e) { this.src = e; this.full = !!e && this.grand(e); this.shapes = 0; this.bits = 0; this.style = this.styleFor(e); }
-  styleAt(id) { const k = wears(id); return k && paint(STYLE[k] || SKINS[k]?.cel); }
+  styleAt(id) { const s = wears(id); return paint(STYLE[s]) || own(s); }
   // จังหวะใหญ่: โดนหนัก หรืออัลติ   เส้นความเร็วกับงบเต็มใช้ได้แค่ตอนนี้
   grand(e) { if (e.lv > 2 || ['gates', 'storm', 'concert', 'pose'].includes(e.type)) return true; const f = e.st ? e : this.crowd?.()[e.id], m = f && f.st === 'atk' && f.move; return !!m && (!!MOVES[m]?.ult || ITEMS[f.item]?.slots.ult === m); }
+  worn(k) { return [0, 1, 2, 3, 4, 5, 6, 7].some(i => wears(i) === k) ? paint(STYLE[k]) : null; }
   styleFor(e) {
-    if (!e || e.type === 'storm') return null;
+    if (!e) return null; if (e.type === 'storm') return this.worn('umb'); // เหตุการณ์พายุไม่บอกว่าใคร
     if (e.type === 'land' && e.id === undefined) { const f = this.crowd?.().find(q => Math.hypot(q.x - e.x, q.z - e.z) < .05); if (f) return this.styleFor({ ...e, id: f.id }); } // กระโดดลงพื้นเอง เหตุการณ์ไม่บอกว่าใคร
-    if (e.type === 'rift' || e.type === 'fizz' || e.type === 'ballswap' || e.type === 'swap' || e.type === 'gates') return this.styleAt(e.id ?? e.a) || [0, 1, 2, 3, 4, 5, 6, 7].map(i => wears(i)).includes('glove') && paint(STYLE.glove);
+    if (e.type === 'rift' || e.type === 'fizz' || e.type === 'ballswap' || e.type === 'swap' || e.type === 'gates') return this.styleAt(e.id ?? e.a) || this.worn('glove');
     const own = this.styleAt(e.id); if (own) return own; const s = this.struck[e.id]; return s && this.now - s.at < 1.6 && (e.type === 'land' || e.st === 'air') ? s.style : null; // คนที่เพิ่งโดนลุคใหม่ซัดปลิว ฝุ่นตอนตกพื้นก็ลุคใหม่
   }
   // ของที่โค้ดเดิมสั่งวาดเอง: ผ่านงบก่อน รูปใหญ่ได้รูปเดียว ของพื้นได้หนึ่ง เศษได้ไม่กี่ชิ้น
@@ -129,7 +130,8 @@ export const cel = Base => class extends Base {
     this.put({ k: 'cel_tick', p: p.clone().addScaledVector(d, -.10), dir: d, mode: 'cone', w: lv > 1 ? .50 : S, h: lv > 1 ? .50 : S, life: lv > 1 ? .12 : .16, ca: y.a, cb: y.b, z: 10, pull: .75, fps: 30 }); if (lv < 2) return;
     this.put({ k: 'cel_shade', p: new V(e.x + e.dx * .2, .035, e.z + e.dz * .2), mode: 'ground', w: S * 1.05, h: S * 1.05, life: [0, 0, .16, .24, .30][lv], ca: PLUM, cb: PLUM, z: .5 });
     const cut = y.main === 'cel_cut', tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, at = this.back(p, .62), z = S * (y.size || 1), R = t0.setFromMatrixColumn(this.cam.matrixWorld, 0), sx = R.dot(d) < 0 ? -1 : 1;
-    if (y.up) this.put({ k: y.main, p: at.addScaledVector(d, S * (y.off ?? .34)).setY(Math.max(at.y + S * .16, S * .62)), w: z * .84 * sx, h: z * .84, rot: rnd(-.10, .10) - .10 * sx, life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
+    if (y.draw) { this.free = true; y.draw(this, e, p, new V(e.dx, 0, e.dz), S, lv, y.a); this.free = false; }
+    else if (y.up) this.put({ k: y.main, p: at.addScaledVector(d, S * (y.off ?? .34)).setY(Math.max(at.y + S * .16, S * .62)), w: z * .84 * sx, h: z * .84, rot: rnd(-.10, .10) - .10 * sx, life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
     else this.put({ k: y.main, p: at.addScaledVector(tilt, S * (y.off ?? .46)), dir: tilt, mode: 'cone', w: S * 1.05, h: z * (cut ? 1.05 : .92), life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
     if (cut && lv > 2) this.put({ k: 'soul_line', p, dir: new V(-d.z * .8, .7, d.x * .8).normalize(), w: S * .85, h: .035, life: .09, mode: 'along', ca: W, cb: PLUM, z: 9 });
     const n = Math.round([0, 0, 3, 8, 12][lv] * q); for (let i = 0; i < n; i++) { const v = d.clone().add(new V(rnd(-.6, .6), rnd(-.3, .7), rnd(-.6, .6))).normalize().multiplyScalar(rnd(7, 12) * (1 + lv * .12)); this.put({ k: lv < 3 || i % 2 ? 'cel_bit' : 'streak', p: at.clone(), v, drag: 6, w: lv < 3 || i % 2 ? rnd(.12, .20) : rnd(.22, .38), h: lv < 3 || i % 2 ? rnd(.06, .10) : .035, life: rnd(.16, .26) + lv * .02, mode: 'along', ca: i % 2 ? y.a : y.g, cb: y.b, z: 5 }); }
@@ -159,7 +161,40 @@ export const cel = Base => class extends Base {
     this.put({ k: 'glass', p, v, w: R * 1.35, h: R * 1.35, life: .034, rot: s.t * .11, ca: q.a, cb: q.b, z: 7 }); if (s.t % 4 === 0) this.put({ k: 'ring', p: new V(s.x, .05, s.z), v, mode: 'ground', w: r * 2.2, h: r * 2.2, life: .08, ca: W, cb: q.b, z: 1 });
     if (s.t % 5 === 0) this.put({ k: 'cel_bit', p, v: new V(-s.dx * 3, rnd(.5, 1.6), -s.dz * 3), w: .2, h: .09, life: .22, mode: 'along', ca: q.a, cb: q.b, z: 4 });
   }
-  drawTrail(i, pts, width, alpha, color, kind = 0) { const y = this.styleAt(i); if (y && pts) { if (y.trail === '') return super.drawTrail(i, null); if (y.trail) return super.drawTrail(i, pts, width * 1.15, alpha, y.trail, 5); } super.drawTrail(i, pts, width, alpha, color, kind); }
+  // เส้นเร็วสั้นๆ ไม่กี่เส้น
+  dashes(p, d, n, sp, spread = .4) { const y = this.style; for (let i = 0; i < n; i++) { const v = d.clone().add(new V(rnd(-spread, spread), rnd(-.1, .3), rnd(-spread, spread))).normalize(); this.put({ k: 'streak', p: p.clone().addScaledVector(v, rnd(.3, .8)), v: v.multiplyScalar(rnd(9, 14)), drag: 5, w: rnd(.28, .44), h: .045, life: rnd(.12, .18), mode: 'along', ca: W, cb: y.b, z: 5 }); } }
+  // ลม: กังหันสามริ้วแผ่นเดียว พัดไปข้างหน้า หรือกางบนพื้นรอบตัว
+  gust(x, y, z, face, round) {
+    const q = this.style; if (!q) return super.gust(x, y, z, face, round); const f = new V(Math.sin(face), 0, Math.cos(face)), k = q.main === 'cel_gale' ? 'cel_gale' : 'cel_ring';
+    if (round) { this.put({ k, p: new V(x, .07, z), mode: 'ground', rot: rnd(6), dr: 5, w: 1.3, h: 1.3, w1: 2.7, h1: 2.7, life: .32, ca: q.a, cb: q.b, z: 1.4 }); this.puffs(x, z, 4, .28); return; }
+    this.put({ k, p: new V(x, y, z).addScaledVector(f, .75), v: f.clone().multiplyScalar(7), drag: 5, n: f, mode: 'wall', rot: rnd(6), dr: 9, w: .45, h: .45, w1: .95, h1: .95, life: .22, ca: q.a, cb: q.b, z: 5 }); this.dashes(new V(x, y - .3, z), f, 4); this.puffs(x + f.x, z + f.z, 2, .24, face);
+  }
+  // ลมหมุนใต้ตัว: มีทีละแผ่น แผ่นใหม่มาตอนแผ่นเก่าใกล้หมด จะได้ไม่กะพริบ
+  swirl(x, y, z, r, life) { const q = this.style; if (!q) return super.swirl(x, y, z, r, life); if (this.now < (this.spun || 0)) return; this.spun = this.now + .24; this.put({ k: 'cel_gale', p: new V(x, y, z), mode: 'ground', rot: rnd(6), dr: 7, w: r * .8, h: r * .8, w1: r, h1: r, life: .34, ca: q.a, cb: q.b, z: 1.4 }); }
+  // คลื่นเสียง: วงหนาวงเดียวเลื่อนไปต่อเนื่อง ขนาดเท่าที่โดนจริง
+  wave(s, r, big) {
+    const q = this.styleAt(s.by); if (!q || q.raw) return super.wave(s, r, big); const d = new V(s.dx, 0, s.dz), p = new V(s.x, big ? 1.0 : .85, s.z), c = this.cam.position.clone().sub(p).setY(0).normalize(), n = d.clone().multiplyScalar(c.dot(d) < 0 ? -1 : 1).addScaledVector(c, .62).normalize(), R = r * (big ? 1.12 : 1.05), v = d.clone().multiplyScalar(6.5);
+    const one = (k, w, z) => this.put({ k, p, v, n, mode: 'wall', w, h: w, rot: s.t * .05, life: .034, ca: q.a, cb: q.b, z }); one('eq', R * 1.1, 7);
+    if (s.t % 4 === 0) this.put({ k: 'ring', p: new V(s.x, .05, s.z), v, mode: 'ground', w: R, h: R, life: .08, ca: W, cb: q.b, z: 1 }); if (big && s.t % 6 === 0) this.puffs(s.x, s.z, 1, .3);
+  }
+  muzzle(x, y, z, dx, dz, big) { const q = this.style; if (!q) return super.muzzle(x, y, z, dx, dz, big); const d = new V(dx, 0, dz), p = new V(x, y, z), S = big ? 1.0 : .62; this.put({ k: 'cel_blast', p: this.back(p, .3).addScaledVector(d, S * .4), dir: d, mode: 'cone', w: S, h: S * .9, life: .17, ca: q.a, cb: q.b, z: 6, fps: 24 }); this.dashes(p, d, big ? 5 : 2, .5); this.puffs(x - dx, z - dz, big ? 3 : 1, .3, Math.atan2(-dx, -dz)); }
+  // วงบนพื้นบอกระยะจริง: ขนาดเท่าเดิมทุกวง เหลือวงเสียงกับขอบ
+  pulse(x, z, R, big) {
+    const q = this.style; if (!q) return super.pulse(x, z, R, big); const g = (k, w1, life, zi) => this.put({ k, p: new V(x, .05, z), mode: 'ground', rot: rnd(6), w: w1 * .2, h: w1 * .2, w1, h1: w1, life, ca: k === 'ring' ? W : q.a, cb: q.b, z: zi }); g('eq', R * 1.08, .40, 1.6); g('ring', R * 1.05, .36, 1.5);
+    for (let i = 0; i < (big ? 6 : 3); i++) { const a = i / (big ? 6 : 3) * 6.28 + rnd(0, .8), l = Math.min(R, 3.2) * rnd(.45, .9); this.put({ k: 'cel_bit', p: new V(x + Math.sin(a) * l, .1, z + Math.cos(a) * l), v: new V(0, rnd(4, 7), 0), drag: 5, w: .16, h: .10, life: .2, mode: 'along', ca: q.a, cb: q.b, z: 4 }); } this.puffs(x, z, big ? 4 : 2, .24);
+  }
+  howl(x, z) { const q = this.style; if (!q) return super.howl(x, z); this.put({ k: 'cel_ring', p: this.back(new V(x, 1.1, z), .5), w: .8, h: .8, w1: 1.7, h1: 1.7, life: .26, rot: rnd(0, 6), ca: q.a, cb: q.b, z: 4, fps: 24 }); this.pulse(x, z, 2.2); }
+  // แฟลช: ลำแสงผอมสองขอบบอกทาง ไม่มีกากบาทกลางจอ
+  flash(x, y, z, dx, dz, len) {
+    const q = this.style; if (!q) return super.flash(x, y, z, dx, dz, len); const d = new V(dx, 0, dz), p = new V(x, y, z).addScaledVector(d, .55); this.put({ k: 'cross', p, w: 1.0, h: .7, life: .12, rot: .4, ca: W, cb: q.b, z: 9, pull: .4 }); this.put({ k: 'iris', p: this.back(p, .4), w: .5, h: .5, w1: .8, h1: .8, life: .18, rot: rnd(0, 6), ca: q.a, cb: q.b, z: 5 });
+    for (const s of [-1, 1]) { const v = new V(dx - dz * .10 * s, .04 * s, dz + dx * .10 * s).normalize(); this.put({ k: 'streak', p: p.clone().addScaledVector(v, len * .24), dir: v, w: len * .24, h: .07, life: .14, mode: 'along', ca: W, cb: q.b, z: 5 }); }
+    this.put({ k: 'streak', p: new V(x, .08, z).addScaledVector(d, .55 + len * .5), dir: d, w: len * .5, h: .30, life: .18, mode: 'along', ca: q.a, cb: q.b, z: 1.5 });
+  }
+  burst(x, z, R) { const q = this.style; if (!q) return super.burst(x, z, R); const g = (k, w, w1, life) => this.put({ k, p: new V(x, .05, z), mode: 'ground', rot: rnd(6), w, h: w, w1, h1: w1, life, ca: k === 'ring' ? W : q.a, cb: q.b, z: 1.6 }); g('iris', R, R * 1.05, .30); g('ring', R * .4, R * 1.1, .30); const p = new V(x, 1, z); for (let i = 0; i < 3; i++) this.photo(p, new V(rnd(-1, 1), 0, rnd(-1, 1)), 1.1); }
+  // กรอบบอกว่าเงาอยู่ไหน ต้องเห็นครบเสมอ
+  stamp(x, z, out) { const f = this.free; this.free = !out || f; super.stamp(x, z, out); this.free = f; }
+  pull(a, b) { const q = this.style; if (!q) return super.pull(a, b); const d = b.clone().sub(a), l = d.length(); if (l < .1) return; d.divideScalar(l); for (let i = 0; i < 3; i++) this.put({ k: 'frame', p: a.clone().addScaledVector(d, l * (i + .5) / 3), w: .45, h: .68, life: .10 + i * .06, ca: q.a, cb: q.b, z: 5 }); this.put({ k: 'streak', p: a.clone().addScaledVector(d, l * .5), dir: d, w: l * .5, h: .12, life: .16, mode: 'along', ca: W, cb: q.b, z: 5 }); }
+  drawTrail(i, pts, width, alpha, color, kind = 0) { const y = this.styleAt(i); if (y && pts) { if (y.trail === '') return super.drawTrail(i, null); if (y.trail) return super.drawTrail(i, pts, width * (y.wide || 1.15), alpha, y.trail, 5); } super.drawTrail(i, pts, width, alpha, color, kind); }
   // เส้นฟันของชิ้นที่มีรูปฟันเอง
   slash(p, R, face, dir, life = .24) { if (this.shapes++) return; const y = this.style || paint(STYLE.soul); this.put({ k: 'cel_arc', p, mode: 'ground', rot: Math.PI / 2 - face, s: dir * .31, w: R, h: R, life, ca: y.a, cb: y.b, z: 6, sw: 1 }); }
   wall(p, R, face, s, life = .26) { if (this.shapes++) return; const y = this.style || paint(STYLE.soul); this.put({ k: 'cel_arc', p: this.back(p, .3), n: new V(Math.cos(face), 0, -Math.sin(face)), mode: 'wall', s, w: R, h: R, life, ca: y.a, cb: y.b, z: 6, sw: 1 }); }

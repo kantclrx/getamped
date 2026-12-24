@@ -158,7 +158,7 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 h2{margin:0;font-size:26px;line-height:1.2;font-weight:600}h3{margin:0 0 6px;font-size:18px;font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 44px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:50px}
-.row small,.note{display:block;font-size:14px;line-height:1.4;color:#d9c6e6;margin:0}
+#still{max-width:430px;margin-bottom:8px;padding:0 12px;background:#4a35604d}.row:has(input:disabled){opacity:.45}.row small,.note{display:block;font-size:14px;line-height:1.4;color:#d9c6e6;margin:0}
 fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}fieldset .seg{display:grid}
 .forms.seg{display:grid;width:max-content;margin-top:6px}
@@ -171,6 +171,7 @@ body:not(.touch) .t-only{display:none}
 @media(max-width:600px){#d-two{grid-template-columns:1fr}#d-two img{width:30vw;height:36vw}#d-two #d-wake{width:42vw;height:50vw}#d-yes{order:1}#claim{background:radial-gradient(circle at 50% 36%,#1d122600 0 12%,#1d1226f2 62%),repeating-conic-gradient(from 3deg at 50% 36%,#5a2a86 0 5deg,#2b1640 5deg 11deg)}#c-top{flex-direction:column;gap:6px;align-items:stretch}#c-pic{align-self:center;width:74vw}#f-shades{grid-template-columns:1fr}#heckle{top:128px;max-width:78%}#hunt-law{bottom:auto!important;top:96px}#map-say{bottom:auto!important;top:184px}#h-list{grid-template-columns:1fr}.offer{flex-direction:row}.offer img{width:110px;height:110px;flex:none}#g-top,#f-top{gap:12px}#looks{flex:1 0 100%}#looks span{padding:0 6px;gap:5px;font-size:14px}#looks i{width:10px;height:10px}#ult{right:128px;bottom:194px}.cards:not(.kit){grid-template-columns:1fr;gap:6px}.card span{padding:6px 12px 8px}.card b{font-size:17px}.card small{font-size:13px}#prac{right:14px;top:112px}#say{left:14px;top:164px;text-align:left}#open{margin-top:0}[data-mode=practice] #mid{top:58px}#hint{top:100px}#call{font-size:64px}#keys{font-size:12px;padding:4px 8px}#keys b{margin-left:5px}.side{font-size:13px}}
 @media(max-width:600px){#foes{flex-direction:column;gap:5px;top:8px;right:10px}.foe{flex:none;max-width:none;width:100%}.foe p{font-size:12px;line-height:15px;margin:0 0 1px;padding-right:30px}.foe .bar{height:12px}.foe .bar i{inset:2px}.foe .gauge{height:5px;padding:1px}.foe{position:relative}.foe .wins{position:absolute;right:0;top:1px;margin:0;gap:3px}.foe .wins::before,.foe .wins::after{width:11px}}
 @media(max-height:430px){.card small{font-size:13px;line-height:1.3}.sheet{gap:8px}h1,.big{font-size:36px}.main{min-height:48px;padding:6px 22px}.line{gap:8px 8px}#intro .seg span{padding:0 11px}.plain{padding:4px 12px}#g-foe{width:88px;height:88px}#g-road li{line-height:22px}}
+.calm #c-pic,.calm #heckle,.calm #ult[data-ready="1"]{animation:none}.calm :is(#combo,#call,#tag).pop{animation-name:fade}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#c-pic,#heckle{animation:none}#combo.pop,#call.pop,#tag.pop{animation-name:fade}#ult[data-ready="1"]{animation:none}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 [data-flee="1"] #clock{color:#ff4a55;-webkit-text-stroke:4px var(--ink);font-size:21px;line-height:17px}[data-flee="1"] #clock::after{content:"เข้าไปสู้!";display:block;font:600 13px/18px Kanit,sans-serif}
 #gate>.line:last-child{position:sticky;bottom:calc(-1*(var(--p) + var(--sb)));margin:0 0 calc(-1*(var(--p) + var(--sb)));padding:6px 0 calc(var(--p) + var(--sb));background:linear-gradient(#1d122600,#1d1226 12px)}
@@ -316,6 +317,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
   </div>
   <div id="menu" hidden role="dialog" aria-label="ท่าและตั้งค่า">
     <header><div id="tabs" class="seg"><button data-t="list" aria-pressed="true">ท่าทั้งหมด</button><button data-t="set" aria-pressed="false">ตั้งค่า</button></div><button class="plain" id="swap">เปลี่ยนของ</button><button class="plain" id="quit">หน้าแรก</button><button class="main" id="close">เล่นต่อ</button></header>
+    <label class="row" id="still"><span>โหมดภาพนิ่ง<small>เล่นแล้วมึนหัว ให้เปิดอันนี้</small></span><input type="checkbox" id="o-calm"><span></span></label>
     <div id="t-list">
       <h2 id="l-name"></h2><p id="l-quirk"></p><p class="note"><span id="l-live"></span> · "ทะลุกัน" คือเขายกกันไว้ก็ยังโดน</p>
       <div id="list"></div>
@@ -329,7 +331,7 @@ claude-share,claude-comment{--claude-background:#4a3560;--claude-color:#fff3dc;-
         <div class="row t-only"><span>เต็มจอ<small id="full-say"></small></span><button class="plain" id="full-2">เปิด</button></div>
         <button class="plain t-only" id="move" style="margin:10px 0 4px">จัดตำแหน่งปุ่ม</button>
         <label class="row"><span>ภาพแวบขาวดำ<small>ปิดได้ถ้าไวต่อแสงกะพริบ</small></span><input type="checkbox" id="o-flash"><span></span></label>
-        <label class="row"><span>จอสั่นและซูม</span><input type="checkbox" id="o-shake"><span></span></label>
+        <label class="row"><span>จอสั่นตอนโดนหนัก</span><input type="checkbox" id="o-shake"><span></span></label>
         <label class="row"><span>เสียง</span><input type="checkbox" id="o-sound"><span></span></label>
         <label class="row"><span>ของตกในสนาม<small>มีผลตั้งแต่ตาหน้า ห้องเพื่อนใช้ค่าของเจ้าห้อง</small></span><input type="checkbox" id="o-drops"><span></span></label>
         <label class="row"><span>เครื่องสั่น<small>ใช้ได้เฉพาะเครื่องและแอปที่รองรับ</small></span><input type="checkbox" id="o-buzz"><span></span></label>

@@ -1,5 +1,5 @@
 // ภาพของมีดตราวาร์ป: กระดาษยันต์ ตราประทับสีชาดหน้าทะเล้น เหล็กดำ และเส้นตัดบางเฉียบ
-import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { STEP, HOLD_POSE, POSE, KNIVES } from './seal.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { STEP, HOLD_POSE, POSE, KNIVES } from './seal.js'; import { MOVES } from '../moves.js';
 const RED = '#ef3818', PAPER = '#fff3dc', INK = '#1a171e', STEEL = '#34313c', TAU = 6.283;
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const OOPS = [], SIGN = [], LINES = Array.from({ length: 8 }, () => []); // เพิ่งวาร์ปออกไปกลางอากาศ / โผล่มาแล้วพลาด
@@ -98,7 +98,7 @@ const slit = (V, a, b, h, life, o = {}) => { const c = paint(V), d = b.clone().s
 const poof = (V, x, y, z) => { const c = paint(V); V.fx.add({ k: 'seal_swirl', p: vec(V, x, y + .95, z), w: .35, h: .45, w1: .95, h1: 1.15, life: .30, rot: rnd(0, 6), ca: c.r, cb: c.p, z: 7.4 }); papers(V, x, y + 1, z, 5, 2.6, 2); };
 
 export default {
-  id: 'seal', colors: [RED, '#b81f0c', PAPER], dark: '#7c1a0d', portrait: .55, poses, particles, reach: .52, trail: { width: NEW ? .05 : .075, kind: 0 },
+  id: 'seal', colors: [RED, '#b81f0c', PAPER], dark: '#7c1a0d', portrait: .55, poses, particles, reach: .52, trail: { width: .075, kind: 0 },
   gear(b, G) { knife(b, G, 15); knife(b, G, 16, false); },
   weapon(a, { T, P, R, M, k }) {
     const n = k ? KNIVES - k.m.length - (k.tag > 0 ? 1 : 0) : 3, gone = i => M[i].makeScale(0, 0, 0).setPosition(a.at.x, -9, a.at.z); if (n < 1) gone(15); if (n < 2 || P[35] > 2.4) { gone(16); return; }

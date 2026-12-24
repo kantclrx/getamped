@@ -1,6 +1,6 @@
 // ภาพของแหวนเพลิงดื้อ: ไฟแพะหน้าบึ้งสีมิ้นต์ขอบเบอร์รี เขาม้วนสีครีม รอยกีบ และเสียงแบ๊ะ
 import { eyes } from '../maps.js';
-import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { loud, slide, UP, DOWN, SLAM, LOCK, FARS, WIDE } from './ring.js'; import { MOVES } from '../moves.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { loud, slide, UP, DOWN, SLAM, LOCK, FARS, WIDE } from './ring.js'; import { MOVES } from '../moves.js';
 const BERRY = '#a8124f', MINT = '#8affc8', MILK = '#effff4', HORN = '#f6e3bd', COCOA = '#6b3a2c', INK = '#2a1220', TAU = 6.283;
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const first = (w, i) => !w.f.slice(0, i).some(o => o.item === 'ring'); // แหวนสองวงในสนาม ให้วงแรกวาดไฟที่พุ่งทั้งหมด
@@ -109,7 +109,7 @@ const hoof = (V, x, z, a, s = .2, life = 1.2) => { const c = paint(V); V.fx.add(
 const wave = (V, x, y, z, S, life, o = {}) => { const c = paint(V); V.fx.add({ k: 'ring_wave', p: vec(V, x, y, z), mode: 'ground', w: S * .25, h: S * .25, w1: S, h1: S, life, rot: rnd(0, 6), s: rnd(0, 1), ca: c.m, cb: c.b, z: 1, ...o }); };
 
 export default {
-  id: 'ring', colors: [MINT, BERRY, HORN], dark: '#7a1040', portrait: .9, poses, particles, reach: .34, trail: { width: NEW ? .055 : .13, kind: 1 },
+  id: 'ring', colors: [MINT, BERRY, HORN], dark: '#7a1040', portrait: .9, poses, particles, reach: .34, trail: { width: .13, kind: 1 },
   gear(b, { T }) {
     // แหวนเขาแพะวงโตสวมทับหมัด เป็นปล้องสลับสี ไม่ครบวง ปลายเชิดออก
     const ball = new T.SphereGeometry(1, 10, 8); for (let i = 0; i < 13; i++) { const a = -2.75 + i * .46, th = .064 - Math.abs(i - 6) * .0025; b.add(ball, i % 2 ? COCOA : HORN, { bone: 15, at: [Math.sin(a) * .155, .045 + (i === 0 || i === 12 ? .03 : 0), Math.cos(a) * .155], scale: [th, th * 1.15, th], rot: [0, a, 0] }); }

@@ -182,9 +182,9 @@ export default {
     TIP[f.id] = a.tip; const c = paint(V), k = f.k;
     if (f.st === 'idle' && k.st === 'hand' && f.t % 260 > 236 && f.t % 5 === 0) { crack(V, a.tip.clone(), 2, .3, 7); if (f.t % 260 < 242) crackle(V.snd, 3, .12); }
     if (f.st === 'win' && f.t % 24 === 0) flap(V.snd, 2, .14);
-    // โครงกระดูกกะพริบตามตัวคนโดนช็อต ทั้งคู่ต่อสู้และเจ้าของที่ช็อตตัวเอง
+    // โครงกระดูกกะพริบตามตัวคนโดนช็อต ทั้งคู่ต่อสู้และเจ้าของที่ช็อตตัวเอง   ลุคใหม่ (steady) โผล่นิ่งๆ ครั้งเดียว ไม่กะพริบ
     if (V.w.f.find(o => o.item === 'kite').id === f.id) V.acts.forEach((b, i) => {
-      if (!(b.zap > 0)) return; b.zap--; const o = V.w.f[i]; if (o.out) { b.zap = 0; return; } if (Math.floor(b.zap / 3) % 2 === 0) V.fx.add({ k: 'kite_bone', p: vec(V, o.x, o.y + .98, o.z), w: .84, h: .99, life: .020, s: b.zap * .013, ca: c.y, cb: c.k, z: 9.4, pull: .55 }); if (b.zap % 3 === 0) crack(V, vec(V, o.x, o.y + rnd(.5, 1.5), o.z), 1, .42, 9.5);
+      if (!(b.zap > 0)) return; b.zap--; const o = V.w.f[i]; if (o.out) { b.zap = 0; return; } b.zap0 = b.zap === 0 ? 0 : Math.max(b.zap0 || 0, b.zap + 1); const n = b.zap0 - b.zap; if (V.fx.steady ? n > 6 && n < 13 : Math.floor(b.zap / 3) % 2 === 0) V.fx.add({ k: 'kite_bone', p: vec(V, o.x, o.y + .98, o.z), w: .84, h: .99, life: .020, s: b.zap * .013, ca: c.y, cb: c.k, z: 9.4, pull: .55 }); if (b.zap % 3 === 0) crack(V, vec(V, o.x, o.y + rnd(.5, 1.5), o.z), 1, .42, 9.5);
     });
     if (k.st === 'dive' && k.t % 2 === 0) { const p = vec(V, k.x, .95, k.z); V.fx.add({ k: 'ring', p, n: vec(V, k.dx, .15, k.dz).normalize(), mode: 'wall', w: .35, h: .35, w1: .85, h1: .85, life: .2, ca: c.w, cb: c.y, z: 5 }); crack(V, p, 1, .4, 6); V.fx.dust(k.x, k.z, 1, 2, .18); }
     if (k.st === 'lost' && k.t < 60 && k.t % 14 === 0) flap(V.snd, 1, .16);

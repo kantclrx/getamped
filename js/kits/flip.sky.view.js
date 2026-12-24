@@ -3,7 +3,7 @@
 // ภาษาภาพ: ฉีกฟ้ากลางวันให้เห็นฟ้ากลางคืนข้างหลัง ขอบมุก   ทางบินเป็นริบบิ้นคู่จากปลายปีก   รอยส้นสูง = เครื่องหมายตกใจ
 // กติกาอยู่ใน flip.js เหมือนเดิมทุกอย่าง ไฟล์นี้มีแต่ภาพ ท่าทาง และเสียง จังหวะของทุกท่าต้องตรงกับร่างเดิม
 import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
-import { SHADE, LIGHT, shared } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
+import { SHADE, LIGHT, shared } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
 const NIGHT = '#241a5e', PEARL = '#fff3e6', ROSE = '#ff6fa8', GOLD = '#ffd37a', DEEP = '#150e3a', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const SEAT = [], seat = i => SEAT[i] ||= { up: 0, want: 0, hold: 0, flick: 0, hot: {}, night: 0 }; // ท่านแม่ของแต่ละที่นั่ง: โผล่แค่ไหน อยากโผล่แค่ไหน กำลังดีดนิ้ว
@@ -129,7 +129,7 @@ const good = (e, yes) => (e.id ? !yes : yes) ? 1 : 0; // สีป้าย: ด
 const HEAD = (V, e, y = 1.9) => ({ x: V.w.f[e.id].x, y, z: V.w.f[e.id].z });
 
 export default {
-  id: 'flip_sky', of: 'flip', name: 'ส้นดาวท่านแม่', colors: [PEARL, ROSE, GOLD], dark: '#4a2fa8', portrait: -.42, poses, particles, reach: .5, trail: { width: NEW ? .075 : .17, kind: 3 },
+  id: 'flip_sky', of: 'flip', name: 'ส้นดาวท่านแม่', colors: [PEARL, ROSE, GOLD], dark: '#4a2fa8', portrait: -.42, poses, particles, reach: .5, trail: { width: .17, kind: 3 },
   gear(b, { T }) {
     const ball = new T.SphereGeometry(1, 14, 10), tube = new T.CylinderGeometry(1, 1, 1, 14), put = (g, bone, c, at, scale, rot) => b.add(g, c, { bone, at, scale, rot });
     // ขวาเท้าเปล่าทาเล็บใส่กำไล ซ้ายใส่ส้นสูงอยู่ข้างเดียว

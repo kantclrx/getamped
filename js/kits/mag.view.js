@@ -1,6 +1,6 @@
 // ภาพของแม่เหล็กยักษ์: จานสองหน้า (บวก = กากบาทยิ้มโลภ ลบ = ขีดแก้มป่องงอน) กับห่านเศษเหล็กหัวกาน้ำมัน   ขั้วดูจากรูปทรงได้ ไม่ต้องดูสี
 import { eyes } from '../maps.js';
-import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { ARM, NEAR, STICK, poleOf, stuckTo } from './mag.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { ARM, NEAR, STICK, poleOf, stuckTo } from './mag.js';
 const RED = '#e23b3f', BLUE = '#2f6fe0', GUN = '#454c5a', STEEL = '#aeb8c6', PALE = '#e9eef4', RUST = '#b4623c', BRASS = '#d9992c', INK = '#15171c', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), mix = (a, b, u) => a + (b - a) * u;
 const NO = { toArray() {} }, MOODS = []; let VV = null;
@@ -124,7 +124,7 @@ const head = (b, G) => { b.add(G.ball, STEEL, { scale: [.17, .165, .20] }).add(G
 const jaw = (b, G) => { b.add(G.cone, BRASS, { at: [0, 0, .12], rot: [Math.PI / 2, 0, 0], scale: [.095, .25, .035] }); };
 
 export default {
-  id: 'mag', colors: [STEEL, RED, BLUE], dark: GUN, portrait: .35, poses, particles, reach: .5, trail: { width: NEW ? .075 : .16, kind: 1 },
+  id: 'mag', colors: [STEEL, RED, BLUE], dark: GUN, portrait: .35, poses, particles, reach: .5, trail: { width: .16, kind: 1 },
   gear(b, { T }) {
     const G = mk(T); plate(b, T, 15, 1); b.add(G.cyl, GUN, { bone: 5, at: [0, -.06, 0], scale: [.13, .10, .13] }).add(G.tor, RED, { bone: 5, at: [0, -.03, 0], rot: [Math.PI / 2, 0, 0], scale: [.125, .125, .10] });
     b.add(G.cyl, GUN, { bone: 8, at: [0, -.06, 0], scale: [.135, .12, .135] }).add(G.tor, BLUE, { bone: 8, at: [0, -.02, 0], rot: [Math.PI / 2, 0, 0], scale: [.13, .13, .10] }).add(G.hex, STEEL, { bone: 8, at: [0, -.10, 0], scale: [.10, .05, .10] });

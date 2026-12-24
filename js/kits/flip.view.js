@@ -1,6 +1,6 @@
 // ภาพของรองเท้าแตะแม่: แตะบ้านลายจุดสีฟ้าคราม หูแดงมะเขือเทศ ติดดอกเดซี่ รอยแตะประทับ และเงาแม่ยืนเท้าเอวหลังสนาม
 import { eyes } from '../maps.js';
-import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BLUE = '#6d83ff', CREAM = '#fff1cf', RED = '#ff5442', COCOA = '#5b3226', YOLK = '#ffb52e', INK = '#2a1722', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const MUM = [0, 1, 2, 3, 4, 5, 6, 7].map(() => ({ up: 0, want: 0, arm: 0 })); // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
@@ -97,7 +97,7 @@ const mum = (id, v) => { MUM[id].want = Math.max(MUM[id].want, v); };
 export const prey = (w, f) => { const o = w.f.length > 2 && w.f[f.pr]; return o && !o.out ? o : nearest(w, f); };
 export const keeper = (w, s) => { const o = w.f[s.by]; return o?.item === 'flip' && !o.out ? s.by : w.f.find(q => q.item === 'flip' && !q.out)?.id; };
 export default {
-  id: 'flip', colors: [CREAM, BLUE, RED], dark: '#3f51c4', portrait: -.3, poses, particles, reach: .5, trail: { width: NEW ? .06 : .14, kind: 1 },
+  id: 'flip', colors: [CREAM, BLUE, RED], dark: '#3f51c4', portrait: -.3, poses, particles, reach: .5, trail: { width: .14, kind: 1 },
   gear(b, { T }) {
     const ball = new T.SphereGeometry(1, 14, 10), tube = new T.CylinderGeometry(1, 1, 1, 14), put = (g, bone, c, at, scale) => b.add(g, c, { bone, at, scale });
     for (const n of [11, 14]) { // ถอดรองเท้าเดิมออก เห็นเท้าเปล่าอ้วนๆ ห้านิ้ว

@@ -1,5 +1,5 @@
 // ภาพของโซ่ล่ามคู่: ป้ากุญแจหัวดัดลอน รูกุญแจคือปาก โซ่ฟ้าสลับช็อกโกแลต หย่อนแล้วห้อยพื้น ตึงแล้วสั่น
-import { eyes as floor } from '../maps.js'; import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { SHINE, HANG, LEN, hanging } from './hook.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
+import { eyes as floor } from '../maps.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { SHINE, HANG, LEN, hanging } from './hook.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const SKY = '#86ccff', DEEP = '#4b93dc', CHOC = '#63351f', DARK = '#3c1e12', CORAL = '#ff6a5e', PEARL = '#fff6ea', INK = '#1d1512', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u), mix = (a, b, u) => a + (b - a) * u;
 const NO = { toArray() {} }, ACT = [], FACE = [0, 1, 2, 3, 4, 5, 6, 7].map(() => ({ talk: 0, mad: 0 })), mate = (w, f) => w.f.length > 2 ? f.k && (f.k.on === 1 || f.k.sp || f.k.big === 2) && w.f[f.k.by] || nearest(w, f) : w.f.find(q => q !== f); let VV = null;
@@ -98,7 +98,7 @@ const eyes = (b, T, k = 1, bone = 0, dz = 0, lid = 0) => { const ball = new T.Sp
 const mouth = (b, T, k = 1, bone = 0) => { const ball = new T.SphereGeometry(1, 12, 9), put = (g, c, at, scale) => b.add(g, c, { bone, at: at.map(v => v * k), scale: scale.map(v => v * k) }); put(ball, CORAL, [0, -.072, .112], [.074, .060, .026]); put(ball, INK, [0, -.064, .128], [.036, .036, .018]); put(ball, INK, [0, -.098, .126], [.022, .034, .016]); };
 
 export default {
-  id: 'hook', colors: [PEARL, SKY, CHOC], dark: DARK, portrait: .35, poses, particles, reach: .5, trail: { width: NEW ? .075 : .16, kind: 1 },
+  id: 'hook', colors: [PEARL, SKY, CHOC], dark: DARK, portrait: .35, poses, particles, reach: .5, trail: { width: .16, kind: 1 },
   gear(b, { T }) {
     const tor = new T.TorusGeometry(1, .30, 7, 12); auntie(b, T, 15, .92); eyes(b, T, .92, 15); mouth(b, T, .92, 15);
     for (let i = 0; i < 3; i++) b.add(tor, i % 2 ? CHOC : SKY, { bone: 5, at: [0, -.055 - i * .038, 0], rot: [Math.PI / 2, 0, 0], scale: [.108, .108, .070] }); // โซ่พันข้อมือ
