@@ -131,10 +131,10 @@ function weapon(a, { P, R, M, g, d, k, dt }) {
 /* ---------- หน้าแมว (อารมณ์) วิญญาณร่างใหญ่ และเส้นรอยฟัน ---------- */
 const BILL = 'varying vec2 vU; uniform vec3 uA; void main(){ vU = position.xy; vec4 q = viewMatrix * modelMatrix * vec4(0., 0., 0., 1.); float s = length(modelMatrix[0].xyz), c = cos(uA.z), n = sin(uA.z); q.xy += mat2(c, n, -n, c) * position.xy * s; q.z += s * .35; gl_Position = projectionMatrix * q; }';
 // uK = วงอารมณ์เต็มแค่ไหน  uA.x = สีหน้า 0 เฉย 1 ยิ้ม 2 ขู่ 3 หันหลัง 4 เบื่อ 5 ตกใจ   uB.x = 1 คือร่างยักษ์ (ไม่มีวง ไม่มีหาง)
-const CATFS = `varying vec2 vU; uniform vec3 uA, uB; float sm(float d){ float a = fwidth(d) * .9 + 1e-4; return smoothstep(a, -a, d); }
+export const cats = (eye, ring) => `varying vec2 vU; uniform vec3 uA, uB; float sm(float d){ float a = fwidth(d) * .9 + 1e-4; return smoothstep(a, -a, d); }
 float seg(vec2 p, vec2 a, vec2 b){ vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }
 float tri(vec2 p, vec2 a, vec2 b, vec2 c){ vec2 e0 = b - a, e1 = c - b, e2 = a - c, v0 = p - a, v1 = p - b, v2 = p - c; vec2 q0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0., 1.), q1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0., 1.), q2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0., 1.); float s = sign(e0.x * e2.y - e0.y * e2.x); vec2 d = min(min(vec2(dot(q0, q0), s * (v0.x * e0.y - v0.y * e0.x)), vec2(dot(q1, q1), s * (v1.x * e1.y - v1.y * e1.x))), vec2(dot(q2, q2), s * (v2.x * e2.y - v2.y * e2.x))); return -sqrt(d.x) * sign(d.y); }
-void main(){ vec2 p = vU * 1.55; float ex = uA.x, a = 0., big = uB.x; vec3 K = vec3(.05, .04, .07), W = vec3(.985, .98, .955), Y = vec3(1., .94, .65), c = K; vec2 q = vec2(abs(p.x), p.y);
+void main(){ vec2 p = vU * 1.55; float ex = uA.x, a = 0., big = uB.x; vec3 K = vec3(.05, .04, .07), W = vec3(.985, .98, .955), Y = ${eye}, c = K; vec2 q = vec2(abs(p.x), p.y);
   // หูตั้ง = อารมณ์ดี  หูลู่ = งอน
   float flat_ = ex > 1.5 && ex < 4.5 ? 1. : 0., tw = step(.93, fract(uTime * .41 + uB.y)) * .06; vec2 tip = mix(vec2(.62, .98 + tw), vec2(1.02, .52), flat_);
   float head = length(p * vec2(.88, 1.06)) - .66, ear = tri(q, vec2(.10, .48), vec2(.64, .16), tip) - .05, d = min(head, ear);
@@ -153,8 +153,9 @@ void main(){ vec2 p = vU * 1.55; float ex = uA.x, a = 0., big = uB.x; vec3 K = v
     for (int i = 0; i < 2; i++) { float s = i < 1 ? .02 : -.10; c = mix(c, W, sm(seg(q, vec2(.44, -.16 + s), vec2(.70, -.14 + s * 2.2)) - .016) * sm(head)); } }
   else { float v = 1e3; for (int i = 0; i < 3; i++) { float x = float(i - 1) * .20; v = min(v, seg(p, vec2(x, .22 - abs(x) * .3), vec2(x, .44 - abs(x) * .4)) - .035); } c = mix(c, W, sm(v)); }
   // วงอารมณ์: เต็มวง = เรียกชื่อได้
-  if (big < .5) { float r = length(p), an = atan(p.x, p.y) / 6.28318 + .5; float o = sm(abs(r - 1.32) - .19); vec3 rc = mix(K, mix(vec3(.40, .37, .47), Y, step(fract(an + .5), uK)), sm(abs(r - 1.32) - .115)); c = mix(rc, c, a); a = max(a, o); }
+  ${ring}
   if (a < .02) discard; if (uInk > .5) c = vec3(dot(c, vec3(.33)) > .5 ? 0. : 1.); if (uInk < -.5) c = c.b < .7 && c.r > .9 ? Y : vec3(dot(c, vec3(.33)) > .5 ? 1. : .05); gl_FragColor = vec4(c, a * (1. - uB.z)); }`; // uB.z = จางตอนบังคนอื่น (ตะลุมบอน)
+const RING = `if (big < .5) { float r = length(p), an = atan(p.x, p.y) / 6.28318 + .5; float o = sm(abs(r - 1.32) - .19); vec3 rc = mix(K, mix(vec3(.40, .37, .47), Y, step(fract(an + .5), uK)), sm(abs(r - 1.32) - .115)); c = mix(rc, c, a); a = max(a, o); }`;
 // วิญญาณร่างใหญ่: เงาดำขอบขาว ช่วงล่างละลายเป็นควัน
 const SPIRIT = `precision highp float; uniform float uInk, uFade, uTime; uniform vec2 uRes; varying vec3 vN, vC, vW; float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }
 void main(){ vec2 g = gl_FragCoord.xy / uRes.y; float low = smoothstep(1.35, .15, vW.y), n = ns(vec2(g.x * 26., g.y * 26. - uTime * 3.)); if (n < low * 1.1 + (1. - uFade)) discard;
@@ -162,10 +163,10 @@ void main(){ vec2 g = gl_FragCoord.xy / uRes.y; float low = smoothstep(1.35, .15
     gl_FragColor = vec4(uInk > .5 ? vec3(0.) : vec3(.985, .98, .955), 1.); return;
   #endif
   vec2 q = floor(gl_FragCoord.xy / max(1., uRes.y / 360.)); if (mod(q.x + q.y, 2.) > .5 && low > .25) discard; vec3 V = normalize(cameraPosition - vW); float rim = 1. - max(dot(normalize(vN), V), 0.), lum = dot(vC, vec3(.33)); vec3 c = mix(vec3(.05, .04, .08), vec3(.17, .15, .22), step(.55, rim)); c = mix(c, vec3(.985, .98, .955), step(.80, rim)); if (vC.r > .95 && vC.g > .9 && vC.b < .75) c = vec3(1., .94, .62); else if (lum > .93) c = vec3(.985, .98, .955); gl_FragColor = vec4(uInk > .5 ? 1. - c : c, 1.); }`;
-function mould(scene, src) { const G = new src.constructor(scene, src.parts[2].geometry); for (const p of G.parts) { const m = p.material; p.material = new T.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: SPIRIT, uniforms: G.u, defines: m.defines, side: m.side }); } G.kind = 'soul'; G.idx = -1; return G; }
+function mould(scene, src, frag = SPIRIT, skin = '') { const G = new src.constructor(scene, src.parts[2].geometry); for (const p of G.parts) { const m = p.material; p.material = new T.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: frag, uniforms: G.u, defines: m.defines, side: m.side }); } G.kind = 'soul'; G.skin = skin; G.idx = -1; return G; }
 
 function field({ i, scene, add, PLAIN }) {
-  const cat = add(new T.PlaneGeometry(2, 2), BILL, CATFS), at = new V3(), to = new V3(), sc = new T.Matrix4(), hist = []; cat.renderOrder = 6; let first = true, k0 = 0, G = null, fade = 0, roll = 0, see = 0;
+  const cat = add(new T.PlaneGeometry(2, 2), BILL, cats('vec3(1., .94, .65)', RING)), at = new V3(), to = new V3(), sc = new T.Matrix4(), hist = []; cat.renderOrder = 6; let first = true, k0 = 0, G = null, fade = 0, roll = 0, see = 0;
   // ที่ลอยงอนอยู่: วงประบนพื้น หดลงเรื่อยๆ = อีกนานแค่ไหนมันจะหายงอนเอง
   const spot = add(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), PLAIN, 'varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float r = length(p), a = atan(p.x, p.y) / 6.28318 + .5, e = fwidth(r) * 1.4; float o = smoothstep(.10 + e, .10, abs(r - .82)), i = smoothstep(.055 + e, .055, abs(r - .82)) * step(a, uK) * step(.28, fract(a * 14. + uTime * .6)); float k = max(o, step(r, .75) * .20); if (k < .02) discard; gl_FragColor = vec4(mix(vec3(.05, .04, .08), vec3(1., .94, .62), i), k * .92); }'); spot.renderOrder = 1;
   // แนวที่กำลังจะฟันผ่าน (ก่อนฟัน) และเส้นขาวค้างกลางอากาศ (หลังฟัน)
@@ -209,6 +210,10 @@ function field({ i, scene, add, PLAIN }) {
   };
 }
 
+// ใช้ร่วมกับร่างตื่น (soul.wake.view.js): ผูกตัวละครกับดาบ และดาบอยู่ในฝักตอนไหน
+const link = (V, f, a, orbit = true) => { look.cam = V.cam; look.acts = V.acts; look.w = V.w; a.idx = f.id; a.mv = f.st === 'atk' ? f.move : ''; a.win = f.st === 'win' && orbit ? f.t : -1; if (f.st !== 'atk') a.sheath = false; };
+const tuck = (a, id, t) => { a.sheath = (id === 'soul_S' || id === 'soul_u') && (t < MV[id].from || t > (id === 'soul_u' ? 70 : 46)) || id === 'soul_p'; };
+export { look, face, mood, mould, aim, link, tuck, BILL, snd as hum };
 const POINT = (f, y = 1.15, k = .3) => new V3(f.x + Math.sin(f.face) * k, f.y + y, f.z + Math.cos(f.face) * k);
 export default {
   id: 'soul', colors: [PAPER, INK, EYE], dark: '#17141f', portrait: 1.0, trail: { width: .12, kind: 0 }, reach: 1.1, poses, gear, weapon, field,
@@ -252,7 +257,7 @@ export default {
     if (id === 'soul_l' && t === 8) { X.arc(fx, at(1.25, .4), 1.6, f.face, -1, .26, C.eye, C.ink); if (V.snd.ready()) { V.snd.noise(1500, 600, .07, .9, { q: .6 }); } }
     if ((id === 'soul_A' && t === 7) || (id === 'soul_B' && t === 8)) { const d = id === 'soul_A' ? 1 : -1; X.arc(fx, at(1.1), 2.6, f.face, d, .28); X.arc(fx, at(1.14), 2.1, f.face, d, .24, C.eye, C.ink); snd.cut(V.snd, .5); fx.dust(f.x + s * 1.6, f.z + c * 1.6, 3, 2.4, .18); }
     if (id === 'soul_C') { if (t === 13 || t === 17) { X.arc(fx, at(1.1, 0), 2.6, f.face + (t === 13 ? 0 : 3.14), -1, .32); X.arc(fx, at(1.14, 0), 2.1, f.face + (t === 13 ? .4 : 3.5), -1, .28, C.eye, C.ink); snd.cut(V.snd, .5); } if (t === 15) fx.dust(f.x, f.z, 10, 5, .26); }
-    a.sheath = (id === 'soul_S' || id === 'soul_u') && (t < MV[id].from || t > (id === 'soul_u' ? 70 : 46)) || id === 'soul_p';
+    tuck(a, id, t);
   },
   slam(V, e) { // ป้าบ! รอยอุ้งเท้าประทับพื้น กับรอยเล็บสามเส้นลากไปข้างหน้า
     const f = V.w.f[e.id]?.face || 0, s = Math.sin(f), c = Math.cos(f); if (V.snd.ready()) { V.snd.tone(190, 70, .14, .8, { type: 'triangle', dirty: false }); V.snd.noise(700, 260, .09, .8, { q: .5 }); } for (const at of [.03, .07, .11]) if (V.snd.ready()) V.snd.noise(6800, 2400, .05, .34, { at, q: 1.6 });
@@ -260,7 +265,7 @@ export default {
     X.bits(V.fx, new V3(e.x, .3, e.z), { x: 0, z: 0 }, 8); V.shake(.3);
   },
   tick(V, f, a) {
-    look.cam = V.cam; look.acts = V.acts; look.w = V.w; a.idx = f.id; a.mv = f.st === 'atk' ? f.move : ''; a.win = f.st === 'win' ? f.t : -1; if (f.st !== 'atk') a.sheath = false; const k = f.k; if (!k) return;
+    link(V, f, a); const k = f.k; if (!k) return;
     if (k.rel > 0 && V.w.tick % 5 === 0) X.smoke(V.fx, f.x - Math.sin(f.face) * .8, .1, f.z - Math.cos(f.face) * .8, 2, .5); if (k.off > 0 && !k.fly && V.w.tick % 50 === 0) { V.fx.add({ k: 'soul_vein', p: new V3(k.x + .3, 2.35, k.z), v: new V3(0, .6, 0), w: .12, h: .12, w1: .22, h1: .22, life: .5, ca: C.paper, cb: C.ink, z: 9 }); snd.say(V.snd, 330, 250, .12, .07); }
     if (k.off === 0 && !k.rel && k.m < 25 && f.st !== 'atk' && V.w.tick % 34 === 0) snd.say(V.snd, 300, 240, .07, .06);
   },
