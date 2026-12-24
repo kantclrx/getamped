@@ -122,7 +122,7 @@ export default {
   ev: {
     scene(V, e) { brass(V.snd, e.n); mouth(V.snd, [[210 + e.n * 40, .10], [260 + e.n * 50, .14]], .10); say(V, e.id, 1.9, ['', 'ฉากหนึ่ง!', 'ฉากสอง!', 'ฉากสาม เปิดม่าน!!'][e.n], 1); bits(V, e.x, 1.6, e.z, 4); },
     boom(V, e) { bang(V.snd, e.big ? .9 : .45); boom(V, e.x, e.z, e.r * (e.big ? 1.45 : 1.7), e.big); V.shake(e.big ? .7 : .25); if (e.big) V.lines(.6, 2); },
-    change(V, e) { V.hitAt.set(e.x, 1.1, e.z); V.flash([[-1, 55], [1, 45]]); V.lines(1.1, 2); brass(V.snd, 3, .2); mouth(V.snd, [[196, .12], [262, .12], [392, .4]], .16); bits(V, e.x, 1.2, e.z, 16, 1.2); ring(V, e.x, .05, e.z, 3.4, .55); V.buzz([0, 40, 40, 90]); V.acts[e.id].flash = 1; V.acts[e.id].talk = 1; },
+    change(V, e) { V.hitAt.set(e.x, 1.1, e.z); V.fx.style || V.flash([[-1, 55], [1, 45]]); V.lines(1.1, 2); brass(V.snd, 3, .2); mouth(V.snd, [[196, .12], [262, .12], [392, .4]], .16); bits(V, e.x, 1.2, e.z, 16, 1.2); ring(V, e.x, .05, e.z, 3.4, .55); V.buzz([0, 40, 40, 90]); V.acts[e.id].flash = 1; V.acts[e.id].talk = 1; },
     over(V, e) { mouth(V.snd, [[262, .14], [220, .14], [165, .3]], .12); say(V, e.id, 1.8, 'หมดเวลาถ่าย', 0); V.fx.dust(e.x, e.z, 8, 3, .24); bits(V, e.x, 1, e.z, 6, .6); },
     cut(V, e) { const s = V.snd; mouth(s, [[330, .08], [150, .34]], .2); if (s.ready()) { s.noise(3000, 1500, .03, .7); s.tone(900, 180, .35, .16, { type: 'triangle', dirty: false, at: .08 }); } say(V, e.id, 1.9, 'คัต! ถ่ายใหม่หมด!', 0); bits(V, e.x, 1, e.z, 8); V.shake(.3); },
     up(V, e) { const s = V.snd; if (s.ready()) s.tone(300, 900, .12, .18, { dirty: false }); V.acts[e.id].talk = .5; },
