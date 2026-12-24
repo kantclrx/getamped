@@ -72,8 +72,6 @@ function flashFrames(list, big = ulting()) {
   if (far || opt.calm || !opt.flash || !ink.beat.ask(performance.now(), big)) return false;
   ink.q = [{ v: list[0][0], ms: list[0][1] }]; shared.uSeed.value = Math.random() * 50; return true;
 }
-// สองคนยืนซ้อนกัน: คนหลังเห็นเป็นเส้นขอบทะลุคนหน้า   วาดเพิ่มหนึ่งชิ้นเฉพาะตอนใกล้จะซ้อน กล้องไม่ต้องหมุนหลบ
-let back = 0; function duo_() { const [a, b] = seen, gone = w.f.some(f => f.out) || !b, z = gone ? 0 : a.z - b.z; if (Math.abs(z) > .12) back = z > 0 ? 1 : 0; const on = !gone && Math.abs(a.x - b.x) < 1.5 + Math.abs(z) * .2; for (const i of [0, 1]) acts[i].xray(on && i === back && acts[i].shown !== false && acts[i].parts[1].visible, WHO[i].color, 1); }
 const buzz = p => { if (!far && opt.buzz && mode !== 'demo' && mode !== 'show' && navigator.vibrate) try { navigator.vibrate(p); } catch { /* บางเครื่องไม่ให้สั่น */ } };
 // เรื่องเบาๆ จอไม่สั่นเลย   หนักแค่ไหนก็สั่นสั้นๆ ไม่เอียง
 const moving = () => opt.shake && !opt.calm, shake = v => { if (moving() && !far && v >= .35) C.trauma = Math.max(C.trauma, v - .1); };
@@ -407,7 +405,7 @@ function advance(dt, real = dt) {
     ghosts[i].show(!!g, false); if (g) ghosts[i].u.uFade.value = g.hot ? 1 : clamp((g.len - g.t) / 50, .15, 1); cuts[i].show(!!c, !!c); if (c) cuts[i].u.uFade.value = clamp((210 - c.t) / 30, .15, 1);
     return at;
   });
-  camera(dt, seen[0], seen[1]); loot.update(w, acts, seen, time, cam, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), snd, fx); hung.update(w, time, dt, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), cam, seen); streaks(); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); setStage(); view.set(w, prev.land, a); stage.v?.update?.(w, prev, a, time, dt, seen, C); zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing && !ffa(); zones.me.scale.setScalar(ffa() ? 1.45 : 1); crew.update(w, seen, cam, playing); if (ffa()) { crew.edges(w, seen, cam, crew.edge, playing); acts[0].xray(!w.f[0].out, WHO[0].color); } else duo_();
+  camera(dt, seen[0], seen[1]); loot.update(w, acts, seen, time, cam, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), snd, fx); hung.update(w, time, dt, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), cam, seen); streaks(); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); setStage(); view.set(w, prev.land, a); stage.v?.update?.(w, prev, a, time, dt, seen, C); zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing && !ffa(); zones.me.scale.setScalar(ffa() ? 1.45 : 1); crew.update(w, seen, cam, playing); if (ffa()) { crew.edges(w, seen, cam, crew.edge, playing); acts[0].xray(!w.f[0].out, WHO[0].color); } else acts[0].xray(false);
   // impact frame: เปลี่ยนสีทั้งโลกแวบเดียว โดยไม่ต้องวาดภาพซ้ำ
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
@@ -609,7 +607,6 @@ addEventListener('resize', layout); layout();
 // วาดล่วงหน้าทุกชนิดก่อนเริ่ม หมัดแรกจะได้ไม่สะดุด
 sync(); dress(); for (const m of ['jab', 'g3', 'u3', 's2', 'c2']) fx.hit({ x: 0, y: 1, z: 0, dx: 1, dz: 0, lv: 4, react: 'launch', move: m }); w.gates = { t: 20, len: 480, by: 0, a: [-2, 0], b: [2, 0] }; w.storm = { t: 30, len: 300, by: 1, x: 0, z: 0 }; w.beat = { t: 20, n: 4, by: 0 }; w.f[1].shade = { x: 0, z: 0, face: 0, t: 0, len: 240, by: 0 }; w.f[0].cut = { x: 1, z: 0, face: 0, t: 0 }; ghosts[1].freeze(acts[1], 0, 0, 0, 1); cuts[0].freeze(acts[0], 1, 0, 0, 2); w.f[1].mark = 100; w.f[1].markBy = 0; advance(1 / 60);
 for (const m of [fx.lines.mesh, ...fx.trails.map(t => t.m)]) m.visible = true; for (const m of [...zones.aim, ...zones.spot, ...zones.reel]) m.visible = true; for (const [i, k] of [0, 1].flatMap(i => Object.keys(ITEMS).map(k => [i, k]))) { acts[i].wear(geo(i, k), k); draw(); }
-for (const i of [0, 1]) acts[i].xray(true, WHO[i].color); draw(); for (const i of [0, 1]) acts[i].xray(false); // อุ่นลายเส้นทะลุไว้ก่อน
 gl.compile(scene, cam); home(); C.trauma = 0;
 document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop); if (!gang.boot()) duo.boot();
 // ช่องทางทดสอบอัตโนมัติ
