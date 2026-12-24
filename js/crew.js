@@ -157,5 +157,5 @@ export class Crew {
     put('wn' + i, wins, v => { q('.wins').dataset.n = v; q('.wins').setAttribute('aria-label', `ชนะ ${v} ยก`); });
   }
 }
-const TALL = 17.5, SIDE = 22; // แนวตั้ง: กล้องถอยได้ไกลสุดเท่านี้ก่อนจะเริ่มเลือกคน
+const TALL = 18.5, SIDE = 22; // แนวตั้ง: กล้องถอยได้ไกลสุดเท่านี้ก่อนจะเริ่มเลือกคน
 export const TILT = .56; // กล้องก้มกว่าตอนสู้สองคน คนยืนหน้าหลังกันจึงไม่บังกัน
