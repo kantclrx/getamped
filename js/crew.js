@@ -1,6 +1,6 @@
 // ตะลุมบอน 3-8 คน ฝั่งภาพ: ใครเป็นใคร (สี + รูปทรง) ใครกำลังเล็งเรา กล้องที่เห็นครบทุกคน และป้ายพลัง
 import * as T from '../vendor/three.module.min.js';
-import { MOVES } from './sim.js'; import { eyes, HOME } from './maps.js'; import { skinOf } from './kits/forms.js'; import { OLD } from './drops.js';
+import { MOVES } from './sim.js'; import { eyes, HOME } from './maps.js'; import { skinOf, viewOf } from './kits/forms.js'; import { OLD } from './drops.js';
 // ลำดับตรงกับหมายเลขผู้เล่น   รูปทรงใช้คู่กับสีทุกที่ คนตาบอดสีจึงแยกออก
 export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { name: 'บอตเหลือง', color: '#ffb81c', shape: 'square' }, { name: 'บอตฟ้า', color: '#2f8dff', shape: 'tri' }, { name: 'บอตขาว', color: '#f3f0ff', shape: 'gem' },
   { name: 'บอตเขียว', color: '#17b26a', shape: 'cross' }, { name: 'บอตม่วง', color: '#9b5cff', shape: 'star' }, { name: 'บอตเทา', color: '#4a4358', shape: 'slab' }, { name: 'บอตชมพู', color: '#ff8ac6', shape: 'half' }];
@@ -48,7 +48,7 @@ export class Crew {
       if (f.out) return; const p = seen[i], g = this.rings[i], h = this.heads[i], v = this.warn[i];
       g.visible = !['fall', 'ledge'].includes(f.st) && eyes.rad(w, f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
       const k_ = f.fake; if (k_ && i) { const G = this.rings2[i], H = this.heads2[i]; G.visible = eyes.rad(w, k_.x, k_.z) < w.R + .4 && k_.y > -.1; G.position.set(k_.x, .030 + i * .002, k_.z); H.visible = true; H.position.set(k_.x, k_.y + 2.12, k_.z); H.quaternion.copy(cam.quaternion); }
-      if (!i) return; h.visible = true; h.position.set(p.x, p.y + (['down', 'rise'].includes(f.st) ? 1.1 : 2.12), p.z); h.quaternion.copy(cam.quaternion);
+      if (!i) return; h.visible = true; h.position.set(p.x, p.y + (['down', 'rise'].includes(f.st) ? 1.1 : viewOf(f.item, i)?.tall?.(f) ?? 2.12), p.z); h.quaternion.copy(cam.quaternion);
       if (w.f[0].out || !playing || w.phase !== 'fight') return; const k = this.threat(w, f); if (k < 0 && (f.tg !== 0 || f.fake)) return; // มีร่างลวงค้างอยู่ ลูกศรแค่จับตาต้องไม่ชี้เฉลยว่าใครตัวจริง
       v.visible = true; v.u.uA.value.x = k < 0 ? 0 : 1; v.u.uK.value = Math.max(0, k); v.position.set(seen[0].x, .05 + i * .003, seen[0].z); v.rotation.y = Math.atan2(p.x - seen[0].x, p.z - seen[0].z);
     });

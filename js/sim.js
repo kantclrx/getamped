@@ -42,6 +42,8 @@ const fresh = w => { if (w.mana) w.f.forEach(fill); Object.assign(w, { mem: memo
 export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
 
 const KIT = f => KITS[f.item];
+// ร่างที่ไม่ใช่คน: ชิ้นที่แปลงร่างได้ให้ body(f) คืนตัวเลขของร่าง ช่องที่ไม่ใส่ใช้ของคน   r ตัวหนาครึ่งหนึ่ง  run walk เร็ว  grip ออกตัวไว  turn หันไว  guard: '' ยกการ์ดไม่ได้ หรือชื่อท่าที่ออกแทน   shrug(...) จริง = เจ็บแต่ไม่ชะงัก
+const MAN = { r: BODY, run: 7, walk: 1, grip: 1, turn: .3 }, frame = f => { const b = KIT(f)?.body?.(f); return b ? { ...MAN, ...b } : MAN; }, size = f => frame(f).r;
 const set = (f, st) => { f.st = st; f.t = 0; f.serial++; };
 const safe = f => f.out || f.inv > 0 || f.hp <= 0 || (f.st === 'air' && f.combo >= MAX_COMBO) || ['down', 'rise', 'ledge', 'climb', 'fall', 'spawn', 'win'].includes(f.st) || (f.st === 'atk' && ((f.move === 'gr' && f.t >= 12 && f.t <= 22) || (MOVES[f.move].inv && f.t >= MOVES[f.move].inv[0] && f.t <= MOVES[f.move].inv[1])));
 export const busy = f => !['idle', 'walk', 'run', 'guard', 'jump'].includes(f.st);
@@ -200,7 +202,7 @@ export function bill(w, f, q = NONE) {
 }
 const begin = start, ONCE = { gj: 1, cj: 1 }; // ทิ้งร่างลวงและเซลฟี่ได้ครั้งเดียวต่อการลอยหนึ่งครั้ง
 function choose(w, f, q, air) {
-  const K = KIT(f), begin = (w, f, id, q, how) => { if (!pay(w, f, w.mana && how ? guess(w, f, id, q) : id, how)) return false; start(w, f, K?.pick?.(S, w, f, id, q) || id, q); return true; }, s = slotsOf(f), b = f.buf, G = f.guardT < 9, ran = f.st === 'run' || f.ran > 0;
+  const K = KIT(f), begin = (w, f, id, q, how) => { if (!pay(w, f, w.mana && how ? guess(w, f, id, q) : id, how)) return false; start(w, f, K?.pick?.(S, w, f, id, q) || id, q); return true; }, s = slotsOf(f), b = f.buf, G = f.guardT < 9 && s.gatk !== s.atk, ran = f.st === 'run' || f.ran > 0;
   const D = w.drop && b.atk > 0 && !G && DROP.verb(S, w, f, air); if (D && !(air && f.t < 0)) { pay(w, f, D.id, 0); start(w, f, D.id, q); return true; } // มือถือของอยู่: ปุ่มตีเป็นของชิ้นนั้น ปุ่มอื่นยังเป็นของเรา
   if (b.ult > 0 && f.ult >= 100 && !air) { b.ult = 0; begin(w, f, s.ult, q); return true; }
   const s0 = b.skill > 0 && f.item === 'glove' ? myBall(w, f) : null;
@@ -236,9 +238,9 @@ function stepFighter(w, f, q) {
   switch (f.st) {
     case 'idle': case 'walk': case 'run': {
       f.combo = 0; f.comboDmg = 0; f.once = 0;
-      const top = mag < .12 ? 0 : q.run ? 7 : 1.6 + 2.2 * mag, k = ice ? (top ? .05 : .022) : top ? .24 : .3;
+      const B = frame(f), top = mag < .12 ? 0 : q.run ? B.run : (1.6 + 2.2 * mag) * B.walk, k = (ice ? (top ? .05 : .022) : top ? .24 : .3) * B.grip;
       f.vx += (ix * top - f.vx) * k; f.vz += (iz * top - f.vz) * k;
-      if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * .3);
+      if (top) f.face = wrap(f.face + wrap(Math.atan2(ix, iz) - f.face) * B.turn);
       const sp = hyp(f.vx, f.vz), st = sp < .4 ? 'idle' : sp > 4.7 ? 'run' : 'walk';
       if (st !== f.st) set(f, st); if (st === 'run') f.ran = 8; // ผ่อนจอยตอนเอื้อมไปกดปุ่ม ยังนับเป็นวิ่งอีกนิด
       const old = f.gait; f.gait += sp / HZ * (st === 'run' ? 2.35 : 3.3);
@@ -246,11 +248,12 @@ function stepFighter(w, f, q) {
       move(); if (st !== 'run' && !edge()) f.wasIn = true; if (st !== 'run') clampEdge();
       if (choose(w, f, q, false)) break;
       if (f.buf.jump > 0) { f.buf.jump = 0; set(f, 'jump'); f.vy = 8.4; emit(w, 'jump', { id: f.id, x: f.x, z: f.z }); }
+      else if (q.guard && B.guard !== undefined) { if (B.guard) start(w, f, B.guard, q); }
       else if (q.guard) { set(f, 'guard'); f.didBlock = false; const o = many(w) ? danger(w, f, q) : nearest(w, f); if (o && hyp(o.x - f.x, o.z - f.z) < 6) f.face = dirTo(f, o); }
       break;
     }
     case 'jump': {
-      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); if (s > 7) { f.vx *= 7 / s; f.vz *= 7 / s; }
+      f.vx += ix * mag * .42; f.vz += iz * mag * .42; const s = hyp(f.vx, f.vz); const top = frame(f).run; if (s > top) { f.vx *= top / s; f.vz *= top / s; }
       f.vy -= g / HZ; f.y += f.vy / HZ; move();
       if (choose(w, f, q, true)) break;
       if (f.y <= 0 && f.vy < 0 && !edge()) { f.y = 0; f.vy = 0; set(f, 'idle'); emit(w, 'land', { x: f.x, z: f.z, f: 4 }); }
@@ -298,7 +301,7 @@ function stepFighter(w, f, q) {
 function stepAttack(w, f, q, m, u) {
   const fx = Math.sin(f.face), fz = Math.cos(f.face);
   // กดตีกับกันแทบพร้อมกัน แต่ตีไปถึงก่อน ก็ยังนับเป็นกัน+ตี
-  if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to && pay(w, f, to, to === s.gatk ? 0 : 'more')) { begin(w, f, to, q); return; } }
+  if (q.guard && f.t <= 6 && !f.hits.length) { const s = slotsOf(f), to = f.move === s.atk ? s.gatk : f.move === s.skill ? s.gskill : 0; if (to && to !== f.move && pay(w, f, to, to === s.gatk ? 0 : 'more')) { begin(w, f, to, q); return; } }
   // นวมกดค้าง: มีคนติดตราอยู่สลับที่ทันที ไม่มีก็ปล่อยลูกวาร์ป
   if (f.move === 'gs' && f.t === 12 && f.held && pay(w, f, 'gb', 'more')) { begin(w, f, w.f.some(o => o.mark > 0 && o.markBy === f.id && !o.out) ? 'gh' : 'gb', q); f.t = 4; return; }
   if (m.hold && f.t === 12 && f.held && (!MOVES[m.hold].pull || shaded(w, f)) && (!m.kit || (KIT(f).hold?.(S, w, f, m) ?? true)) && pay(w, f, m.hold, 'more')) { begin(w, f, m.hold, q); f.t = 4; return; }
@@ -399,8 +402,8 @@ function tryHit(w, f, m) {
   for (const o of w.f) {
     if (o === f || safe(o) || f.hits.includes(o.id) || Math.abs(o.y - f.y) > (m.drop || m.float ? 3 : 1.5)) continue;
     for (const [px, pz, face] of from) {
-      const fx = Math.sin(face), fz = Math.cos(face), dx = o.x - px, dz = o.z - pz, d = hyp(dx, dz), ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      const ok = m.shape === 'round' ? d < m.reach + BODY : m.shape === 'cone' ? d < m.reach + BODY && (d < .9 || Math.abs(wrap(Math.atan2(dx, dz) - face)) < m.ang) : ahead > -.1 && ahead < m.reach + BODY && side < m.side;
+      const fx = Math.sin(face), fz = Math.cos(face), B = size(o), dx = o.x - px, dz = o.z - pz, d = hyp(dx, dz), ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      const ok = m.shape === 'round' ? d < m.reach + B : m.shape === 'cone' ? d < m.reach + B && (d < .9 || Math.abs(wrap(Math.atan2(dx, dz) - face)) < m.ang) : ahead > -.1 && ahead < m.reach + B && side < m.side + (B - BODY);
       if (!ok || !open(w, px, pz, o.x, o.z)) continue;
       f.hits.push(o.id); const r = d || 1; land(w, f, o, m, m.shape ? dx / r : fx, m.shape ? dz / r : fz); break;
     }
@@ -432,6 +435,7 @@ function land(w, f, o, m, dx, dz, far) {
   if (!w.practice && !has(w, 'sumo')) o.hp = Math.max(0, o.hp - dmg * bite(w)); o.comboDmg += dmg; f.dealt += dmg;
   gain(f, dmg * 1.7 * bite(w)); gain(o, dmg * 1.2 * bite(w)); // อัลติเต็มตามหลอดที่หายไป
   const ko = o.hp <= 0, lv = ko ? 4 : m.lv, stop = ticks(STOP_MS[lv]); if (!far) f.stop = Math.max(f.stop, stop); o.stop = stop; o.landed = false;
+  if (!ko && !m.thing && KIT(o)?.shrug?.(S, w, f, o, m, dmg)) { o.combo = 0; emit(w, 'hit', { ...at, lv: 1, ko, dmg, combo: 1, react: m.react, up: 0, stop, broke, tough: 1 }); if (m.kit) KITS[m.kit].hit?.(S, w, f, o, m, { ko, lv, dmg, far: !!far, broke }); KIT(o)?.hurt?.(S, w, o, f, m, { ko, lv, dmg }); return; }
   const air = o.y > .1 || o.st === 'air';
   // ยิ่งเจ็บยิ่งปลิวไกล: ต้นยกจึงไม่ตกฉากง่าย ปลายยกโดนทีเดียวอาจร่วง
   let up = m.up || 0, push = m.push * (m.up ? fly(w, 1 - o.hp / HP) : 1); if (air) up = Math.max(up, 5.6); if (cap) { up = Math.max(up, 5); push = Math.max(push, 4.5); } if (ko) { up = Math.max(up, 7.5); push = Math.max(push, 11); }
@@ -658,7 +662,7 @@ export const matchOver = w => w.wins.some(n => n >= 2);
 function separate(w) {
   for (let i = 0; i < w.f.length; i++) for (let j = i + 1; j < w.f.length; j++) {
     const a = w.f[i], b = w.f[j]; if (safe(a) || safe(b) || Math.abs(a.y - b.y) > 1.1) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, r = hyp(dx, dz) || .001, min = BODY * 2; if (r >= min) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, r = hyp(dx, dz) || .001, min = size(a) + size(b); if (r >= min) continue;
     const k = (min - r) / r * .5; if (!a.stop) { a.x -= dx * k; a.z -= dz * k; } if (!b.stop) { b.x += dx * k; b.z += dz * k; }
   }
 }
@@ -675,4 +679,4 @@ const still = (w, f, x, z) => w.f.some(o => o !== f && !o.out && KIT(o)?.still?.
 // ใครเพิ่งตีโดนของในฉากที่ x z รัศมี r   ให้ผลครั้งเดียวต่อท่า   ใช้กับ strikes ที่ tick ของฉากได้มา
 const struck = (strikes, x, z, r = .5) => strikes.find(f => { const m = MOVES[f.move]; if (f.st !== 'atk' || !m.reach || f.t !== m.from) return false; const dx = x - f.x, dz = z - f.z, s = Math.sin(f.face), c = Math.cos(f.face), a = dx * s + dz * c; return hyp(dx, dz) < m.reach + r && (m.shape === 'round' || a > -.1 && Math.abs(dx * c - dz * s) < m.side + r * .4); }) || null;
 // ให้ของแต่ละชิ้นใช้: S.pip(w, f, n) ให้หรือเอาขีด (n ลบ = เอา) คืนจำนวนที่ขยับจริง   S.pips(w, f) มีกี่ขีดเต็ม -1 = ปิดระบบอยู่
-const pip = (w, f, n) => { const v = give(w, f, n); if (v) emit(w, 'pip', { id: f.id, n: v, x: f.x, y: f.y, z: f.z }); return v; }, S = { pip, pips: (w, f) => w.mana ? pips(f) : -1, bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }, S_ = S; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js
+const pip = (w, f, n) => { const v = give(w, f, n); if (v) emit(w, 'pip', { id: f.id, n: v, x: f.x, y: f.y, z: f.z }); return v; }, S = { frame, size, pip, pips: (w, f) => w.mana ? pips(f) : -1, bite, cost, spare, struck, zap, still, flying, many, look, prey, Math, HZ, GRAV, BODY, HP, NONE, MOVES, STOP_MS, set, start, land, touchHit, swap, gain, emit, foes, nearest, dirTo, wrap, hyp, safe, busy, grounded, inside, rad, out, home, rim, hot, inward, ticks }, S_ = S; // rad out home rim inside = คำถามเรื่องพื้น ดู maps.js

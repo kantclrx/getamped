@@ -80,7 +80,7 @@ function limbs(b, c) {
 // ของที่ถือ: เปลี่ยนรูปทรงจริง ไม่ใช่แค่เปลี่ยนสี
 const GLOVE = { fist: '#8a45ff', fist2: '#6a2be0', cuff: '#1d1528' };
 function gear(b, item) {
-  if (SKINS[item]) SKINS[item].gear(b, { T, ball, cone, tube, cap, torso });
+  if (SKINS[item]) SKINS[item].gear(b, { T, ball, cone, tube, cap, torso, sweep, sheet });
   else if (item === 'glove') for (const a of [5, 8]) {
     for (const [x, z, l] of [[-.07, .05, .13], [0, .08, .17], [.07, .05, .13], [0, -.05, .12]]) b.add(cone, '#d9b8ff', { bone: a, at: [x, .21, z], rot: [z * 2, 0, -x * 3], scale: [.042, l, .042] });
     b.add(tube, '#d9b8ff', { bone: a, at: [0, -.02, 0], scale: [.115, .022, .115] });
@@ -432,7 +432,13 @@ export class Actor {
   }
   // ร่างที่ใช้จริง: ไฟล์ของชิ้นอื่นอาจก๊อปตัวละครมาแค่ kind ถ้าร่างไม่ตรงกับของ ใช้ร่างเดิม
   get dressed() { return this.skin === this.kind || SKINS[this.skin]?.of === this.kind ? this.skin : this.kind; }
-  wear(geo, item, skin = item, shade = geo) { this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
+  // ร่างที่ไม่ใช่คน: ไฟล์ภาพมี beast(f) คืน { geo(K, f, lod), solve(actor, f, t, time, s) } หรือ null   ถามใหม่ทุกภาพ ย้อนเวลาตอนออนไลน์แล้วจึงถูกเสมอ
+  become(f) {
+    const B = f.k && SKINS[this.dressed]?.beast?.(f) || null; if (B === this.wild) return;
+    this.own ||= this.parts.map(p => p.geometry); this.wild = B; if (!B) { this.parts.forEach((p, i) => { p.geometry = this.own[i]; }); this.own = null; return; }
+    const K = kit(this.dressed), g = this.own[0] !== this.own[2] ? light(.01, () => B.geo(K, f, 1)) : B.geo(K, f, 0); for (const p of this.parts) p.geometry = g;
+  }
+  wear(geo, item, skin = item, shade = geo) { this.wild = this.own = null; this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
   // เห็นตัวเองทะลุของที่บังอยู่ (ตะลุมบอน): ลายเส้นสีเดียว วาดเฉพาะจุดที่มีอย่างอื่นบัง   บิต 128 ของ stencil = จุดที่เห็นตัวเองอยู่แล้ว
   xray(on, color, rim = 0) { // rim = 1 เหลือแค่เส้นขอบตัว ไม่ลายทับคนหน้า
@@ -445,7 +451,7 @@ export class Actor {
 
   update(f, pos, face, t, time, dt) {
     if (f.serial !== this.serial) { this.from.set(this.pose); this.serial = f.serial; }
-    const P = poseFor(this.pose, f, t, time, this.from, f.item === this.kind ? this.dressed : f.item);
+    this.become(f); const P = this.wild ? this.pose : poseFor(this.pose, f, t, time, this.from, f.item === this.kind ? this.dressed : f.item);
     const s = Math.min(dt, .033); this.dt = s; this.k = f.k; this.time = time;
     this.wobV.x += (-190 * this.wob.x - 13 * this.wobV.x) * s; this.wobV.y += (-190 * this.wob.y - 13 * this.wobV.y) * s;
     this.wob.x += this.wobV.x * s; this.wob.y += this.wobV.y * s;
@@ -453,7 +459,7 @@ export class Actor {
     this.u.uFlash.value = this.flash > .45 ? 1 : this.flash > .15 ? .45 : 0;
     if (LOOK) this.alive(f, pos, face, t, time, s);
     this.at.copy(pos); this.face = face + (this.turn || 0);
-    this.solve(P);
+    if (this.wild) this.wild.solve(this, f, t, time, s); else this.solve(P);
   }
   // หน้าตาใหม่: สีหน้าตามสถานะ หันหน้าหากล้องนิดหนึ่ง ผมกับชายผ้าลู่ตามแรง
   alive(f, pos, face, t, time, s) {
