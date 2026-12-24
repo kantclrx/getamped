@@ -160,6 +160,7 @@ const POOL = {
       if (b.pk !== key) { b.pk = key; b.care = R() < L.block + .15; b.hop = R() < L.block * .55; b.when = 11 + R() * 18; }
       if (k.big) { if (b.care && l < CORE + 1 && k.big < 62) { go(x / l, z / l, true); return true; } return false; }
       const [gx, gz] = mirror(k, me), out = eyes.rad(w, gx, gz) > w.R - .4, rim = eyes.rad(w, me.x, me.z) > w.R - 1.5; if (l > k.r + .1) return false;
+      if (b.held > 0 && !k.c) b.held = 0; // การ์ดกันการพลิกไม่ได้ ยืนกันอยู่ในบ่อมีแต่เสีย
       if (k.f > 0 && k.f < WARN - L.see * .6) { if (b.hop && k.f < b.when) { q.jump = true; return true; } if (b.care || out) { const e = l < .9 || rim ? -1 : 1; go(x / l * e, z / l * e, l > 1); return true; } }
       if (out && b.care && !k.f && !k.c) { const e = rim ? -1 : 1; go(x / l * e, z / l * e, true); return true; }
       return false;
