@@ -110,3 +110,7 @@ test('บอตที่ติดขั้วกระโดดข้ามแ�
   let hop = 0, n = 0; for (let s = 0; s < 80; s++) { const w = createWorld({ items: ['mag', 'glove'], seed: s * 77 + 1 }), b = newBrain(), at = 8 + s % 12; w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * 3.4, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); Object.assign(w.f[0].k, { dr: 9999, a: [], s: [], m: [{ by: 1, p: w.f[0].k.p, t: 400 }] });
     for (let i = 0; i < at + 50; i++) for (const e of step(w, [{ ...NONE, skill: i === at, skillHeld: true }, think(w, 1, b, 'hard')])) if (e.type === 'mag.hop') hop++; else if (e.type === 'mag.pulse') n++; } assert.ok(n >= 40 && hop >= n * .1, `พ้น ${hop} จาก ${n}`);
 });
+test('สำลักแล้วพักก่อนกินใหม่: ยืนทับกองเศษก็ไม่สำลักวน', () => {
+  const w = world(9), pile = () => { w.f[0].k.s = Array.from({ length: 6 }, (_, i) => ({ ...junk(w.f[0].x + .1 * i, -w.f[0].k.p), z: w.f[0].z })); }; w.f[0].k.a = [1, 1, 1]; const ev = []; for (let i = 0; i < 30; i++) { pile(); ev.push(...run(w, 10)); }
+  assert.ok(of(ev, 'choke').length >= 1 && of(ev, 'choke').length <= 2, of(ev, 'choke').length + ' ครั้งใน 5 วินาที');
+});

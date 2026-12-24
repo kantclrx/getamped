@@ -4,8 +4,8 @@
 // - ขั้วต่างแตะกัน: แปะ! ติดกันครู่หนึ่ง ไฟไหลถึงกันจนขั้วเหมือนกัน แล้วเด้ง! ปลิวทั้งคู่ ใครกันไว้คนนั้นอยู่กับที่
 // - แตะสกิล = พลิกขั้วแล้วปล่อยแรง   กดค้าง = ปล่อยแรงขั้วเดิม   จึงเลือกได้ทุกครั้งว่าจะดูดหรือผลัก
 // - กระโดดแล้วเหยียบหน้าคู่กัด: หน้านั้นหลุดไปลอยงอนกลางอากาศ เป็นแป้นเด้งที่ใครเหยียบก็ได้ แล้วได้ขั้วของมันไป
-// - เศษที่คอหนึ่งชิ้นแลกงับของที่ยิงมาได้หนึ่งลูก   ครบสามชิ้นเป็นคอห่าน ฟาดไกล   ชิ้นที่สี่ห่านสำลัก
-export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 3, BIG = 10, GUARD = 45, PULSE = [6.4, 8], PAD = { life: 170, wait: 200, n: 3, up: 7.6 }; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนอย่างน้อยกี่แต้ม / หมัดแรงเท่าไรถึงนับว่าหนัก (ต่ำกว่านี้ไม่รับแทน ไม่งั้นไม่มีใครล้มจนสนามแคบ) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
+// - เศษที่คอหนึ่งชิ้นแลกงับของที่ยิงมาได้หนึ่งลูก   ครบสามชิ้นเป็นคอห่าน ฟาดไกล   ชิ้นที่สี่ห่านสำลัก แล้วไม่กินอะไรอีกสองวินาทีครึ่ง (กันสำลักวนไม่จบตอนสองห่านเบียดกันในลานแคบ)
+export const NEAR = 3.4, STICK = 26, REST = 70, STAMP = 420, MAXS = 5, ARM = 3, DROP = 170, FLY = 12.5, CHEW = 400, LOAD = 105, SOAK = 3, GAG = 150, BIG = 10, GUARD = 45, PULSE = [6.4, 8], PAD = { life: 170, wait: 200, n: 3, up: 7.6 }; // แรงประจำตัวถึงแค่ไหน / แปะนาน / พักก่อนแปะใหม่ / ขั้วติดตัวเขานาน / เศษในสนาม / เศษเต็มคอ / เศษหล่นทุกกี่ tick / ความเร็วเศษ / เคี้ยวนานก่อนงับลูกใหม่ / จานชาร์จไฟนาน / เศษรับหมัดหนักแทนอย่างน้อยกี่แต้ม / หมัดแรงเท่าไรถึงนับว่าหนัก (ต่ำกว่านี้ไม่รับแทน ไม่งั้นไม่มีใครล้มจนสนามแคบ) / พักกี่ tick ก่อนรับแทนได้อีก / แรงแตะกับแรงค้างไปไกลเท่าไร
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FULL = { atk: 'mag_b1', skill: 'mag_x', dash: 'mag_d', rskill: 'mag_r', jatk: 'mag_j', jskill: 'mag_v', gatk: 'mag_g', gskill: 'mag_k', ult: 'mag_u' };
 const OWN = { dmg: 1, stun: 10, push: 1 }; // เศษตัวเองโขกหัวเจ้าของ เจ็บน้อยกว่าคนอื่น
@@ -89,7 +89,7 @@ const MAG = {
   },
   // p = ขั้วเรา  m = ขั้วที่ติดตัวคนอื่น (ใคร ขั้ว เวลาที่เหลือ)  l = คู่ที่แปะหรือดึงกันอยู่  s = เศษในสนาม (st 0 นอน 1 พุ่งหาเจ้าของ 2 พุ่งออก 3 กลิ้งช้าๆ 4 กำลังหล่นจากฟ้า)  a = เศษที่คอ (ชนิดกับขั้ว)  c dr = นับเศษหล่น
   // fp fd fr = แรงที่เพิ่งปล่อย (อายุ ทิศ รัศมี)  ut ux uz uh = ห่านยักษ์  by = คนที่ห่านเล็ง   v vc = หน้าที่หลุดไปลอยเป็นแป้นเด้ง (ที่ อายุ ขั้ว เหยียบไปกี่ที) กับเวลาพัก
-  state: () => ({ p: 1, m: [], l: [], s: [], a: [1, 4], c: 0, dr: 60, by: -1, fp: 99, fd: 1, fr: 5, fx: 0, fz: 0, ut: -1, ux: 0, uz: 0, uh: 0, uo: 0, ch: 0, ew: 0, hz: 0, uf: 0, rd: 0, aw: 0, v: null, vc: 0 }),
+  state: () => ({ p: 1, m: [], l: [], s: [], a: [1, 4], c: 0, dr: 60, by: -1, fp: 99, fd: 1, fr: 5, fx: 0, fz: 0, ut: -1, ux: 0, uz: 0, uh: 0, uo: 0, ch: 0, ew: 0, hz: 0, gag: 0, uf: 0, rd: 0, aw: 0, v: null, vc: 0 }),
   slots: f => f.k?.a.length >= ARM ? FULL : null,
   act(S, w, f, q, m, u) {
     const k = f.k, M = S.Math, id = f.move, t = f.t, o = S.nearest(w, f), still = () => { u.drag(.75); u.move(); u.clampEdge(); }, end = () => { if (t >= m.len) S.set(f, 'idle'); return true; }, aim = () => { if (o) f.face = S.dirTo(f, o); };
@@ -128,7 +128,7 @@ const MAG = {
   bait(S, w, o, f) { if (S.hyp(o.x - f.x, o.z - f.z) < 3.2) return null; let b = null, bd = 1.6; // เจ้าของอยู่ใกล้ เล็งเจ้าของก่อนเสมอ เศษไม่แย่งเป้า
     for (const s of o.k.s) if (s.st === 0) { const d = S.hyp(s.x - f.x, s.z - f.z); if (d < bd) { bd = d; b = { x: s.x, z: s.z }; } } return b; },
   tick(S, w, f) {
-    const k = f.k, M = S.Math, o = S.nearest(w, f); if (k.fp < 99) k.fp++; if (k.hz > 0) k.hz--; if (k.rd > 0) k.rd--; if (k.aw > 0) k.aw--; if (k.ch > 0) k.ch--;
+    const k = f.k, M = S.Math, o = S.nearest(w, f); if (k.fp < 99) k.fp++; if (k.hz > 0) k.hz--; if (k.gag > 0) k.gag--; if (k.rd > 0) k.rd--; if (k.aw > 0) k.aw--; if (k.ch > 0) k.ch--;
     k.m = k.m.filter(q => { const o = w.f.find(v => v.id === q.by); if (!alive(o) || o.item === 'mag') return false; if (--q.t > 0) return true; ev(S, w, 'fade', f, o); return false; }); // หมดเวลา ตกรอบ หรือได้แม่เหล็กเอง ขั้วที่ติดตัวหายไป
     // เศษหล่นจากฟ้าใกล้เจ้าของเรื่อยๆ ห่านเรียกมาเอง   ตำแหน่งวนตามลำดับ ไม่ใช้ค่าสุ่ม
     if (w.phase === 'fight' && --k.dr <= 0) { k.dr = DROP; if (k.s.length < MAXS) { const n = k.c++, a = n * 2.4 + 1, r = 1.5 + n % 3 * .5, [x, z] = S.inside(w, f.x + M.sin(a) * r, f.z + M.cos(a) * r, 1); put(k, { x, z, y: 9, p: n % 2 ? -1 : 1, n: n % 5, st: 4 }); ev(S, w, 'junk', { id: f.id, x, z }); } }
@@ -248,7 +248,7 @@ function scraps(S, w, f) {
       for (const o of [f, ...others]) if (o.id !== s.by) { const p = poleOf(f, o), d = gap(s, o); if (!p || d > 2.6) continue; const g = (p === s.p ? -1 : 1) * 1.5 / d; s.vx += (o.x - s.x) * g; s.vz += (o.z - s.z) * g; }
       const v = S.hyp(s.vx, s.vz) || 1; s.vx *= FLY / v; s.vz *= FLY / v; if (s.t > 32) s.st = 3;
       if (s.by !== f.id && s.p === k.p && fd < 1.25) { s.by = f.id; s.vx = -fx / fd * FLY; s.vz = -fz / fd * FLY; s.t = 0; ev(S, w, 'deny', f, null, { x: s.x, z: s.z }); } // ขั้วเดียวกับเจ้าของ เข้าไม่ถึง เด้งกลับไป
-    } else { s.y = M.max(0, s.y - .06); s.vx *= .90; s.vz *= .90; if (s.st === 3 && s.t > 8 && S.hyp(s.vx, s.vz) < .5 && s.y <= 0) { s.st = 0; s.t = 0; } if (fd < 2.8 && s.st === 0 && f.y < .6 && !LOW.includes(f.st)) { const g = opp ? 3.4 : -2.2; s.vx += fx / fd * g * .2; s.vz += fz / fd * g * .2; } } // นอนอยู่: ขั้วต่างไหลเข้าหา ขั้วเหมือนวิ่งหนี
+    } else { s.y = M.max(0, s.y - .06); s.vx *= .90; s.vz *= .90; if (s.st === 3 && s.t > 8 && S.hyp(s.vx, s.vz) < .5 && s.y <= 0) { s.st = 0; s.t = 0; } if (fd < 2.8 && s.st === 0 && f.y < .6 && !k.gag && !LOW.includes(f.st)) { const g = opp ? 3.4 : -2.2; s.vx += fx / fd * g * .2; s.vz += fz / fd * g * .2; } } // นอนอยู่: ขั้วต่างไหลเข้าหา ขั้วเหมือนวิ่งหนี
     s.x += s.vx / S.HZ; s.z += s.vz / S.HZ; if (S.rad(w, s.x, s.z) > w.R + .3) { if (s.st < 2) { [s.x, s.z] = S.inside(w, s.x, s.z, .3); } else { ev(S, w, 'gone', { id: f.id, x: s.x, z: s.z }); continue; } }
     if (s.st === 1 || s.st === 2) { // คนแรกที่ขวางโดน ไม่ว่าใครเป็นคนส่งมา   คนส่งตกรอบไปแล้วก็ยังโดนได้
       const can = v => v.id !== s.by && v.y < 1.6 && !S.safe(v) && !v.stop, v = close(s, .72, can) || (fd < .72 && can(f) ? f : null), by = w.f.find(p => p.id === s.by); if (v && by) {
@@ -256,10 +256,10 @@ function scraps(S, w, f) {
       }
     }
     if (s.st === 0) for (const o of others) if (gap(s, o) < .6 && o.y < .3 && loose(o) && o.item !== 'mag' && poleOf(f, o) !== s.p) { paint(w, o, s.p); ev(S, w, 'pickup', f, o, { p: s.p }); } // เดินผ่านเศษ: ได้ขั้วของเศษไป
-    if ((s.st === 1 || s.st === 0 && opp) && fd < .62 && f.y < 1.5 && !LOW.includes(f.st)) { if (k.a.length < ARM) { k.a.push(s.n * 2 + (s.p > 0 ? 1 : 0)); ev(S, w, k.a.length === ARM ? 'goose' : 'grab', f, null, { n: k.a.length }); } else { choke = 1; s.st = 3; keep.push(s); } continue; }
+    if ((s.st === 1 || s.st === 0 && opp) && fd < .62 && f.y < 1.5 && !k.gag && !LOW.includes(f.st)) { if (k.a.length < ARM) { k.a.push(s.n * 2 + (s.p > 0 ? 1 : 0)); ev(S, w, k.a.length === ARM ? 'goose' : 'grab', f, null, { n: k.a.length }); } else { choke = 1; s.st = 3; keep.push(s); } continue; }
     keep.push(s);
   }
-  k.s = keep; if (choke) { lose(S, f, ARM); ev(S, w, 'choke', f); if (f.y < .1 && !['hurt', 'stun', 'air', 'down', 'rise'].includes(f.st) && !(f.st === 'atk' && S.MOVES[f.move].ult)) stagger(S, f, 34); }
+  k.s = keep; if (choke) { k.gag = GAG; lose(S, f, ARM); ev(S, w, 'choke', f); if (f.y < .1 && !['hurt', 'stun', 'air', 'down', 'rise'].includes(f.st) && !(f.st === 'atk' && S.MOVES[f.move].ult)) stagger(S, f, 34); }
 }
 /* ---------- ห่านยักษ์ ---------- */
 // ห่านมีขั้วเดียวกับเรา: เขาขั้วต่าง จิกแม่น / ไม่มีขั้ว จิกที่ที่เขาเพิ่งยืน / ขั้วเหมือน จิกเบี้ยว และทีสุดท้ายหันมาจิกเรา
