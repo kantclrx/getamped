@@ -5,7 +5,10 @@ import { INK, shared } from './look.js'; import { SKINS, moveView } from './kits
 const MAX = 560, K = { star: 0, streak: 1, smoke: 2, ring: 3, crack: 4, shard: 5, cross: 6, glass: 7, brush: 8, rift: 9, eq: 10, frame: 11, iris: 12, photo: 13 };
 // ของรุ่นใหม่เพิ่มรูปอนุภาคของตัวเองได้ เขียนเป็น GLSL ที่ตั้งค่า a (ทึบ) กับ c (สี)
 for (const id in SKINS) SKINS[id].tint = SKINS[id].colors.map(c => new T.Color(c));
-let EXTRA = ''; for (const id in SKINS) for (const [n, src] of Object.entries(SKINS[id].particles || {})) { K[n] = Object.keys(K).length; EXTRA += `if (abs(k - ${K[n]}.) < .5) { ${src} } else `; }
+// แตกครึ่งไปเรื่อยๆ ห้ามต่อ else if ยาว: เบราว์เซอร์จำกัดความซ้อน ของเยอะแล้วเอฟเฟกต์ทั้งเกมหาย ("Expression too complex")
+const OWN = []; for (const id in SKINS) for (const [n, src] of Object.entries(SKINS[id].particles || {})) { K[n] = Object.keys(K).length; OWN.push([K[n], src]); }
+export const halve = l => { if (l.length < 2) return l[0]?.[1] || ''; const m = l.length >> 1; return `if (k < ${l[m][0] - 1}.5) { ${halve(l.slice(0, m))} } else { ${halve(l.slice(m))} }`; };
+const EXTRA = OWN.length ? `if (k > ${OWN[0][0] - 1}.5) { ${halve(OWN)} } else ` : '';
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const V = T.Vector3, t1 = new V(), t2 = new V(), t3 = new V(), UP = new V(0, 1, 0);
 const outQ = u => 1 - (1 - u) ** 4;
@@ -13,7 +16,7 @@ const outQ = u => 1 - (1 - u) ** 4;
 const VS = `
 attribute vec3 aP, aR, aU, aA, aB; attribute vec4 aT; varying vec2 vQ; flat varying vec3 vA, vB; flat varying vec4 vT;
 void main(){ vQ = position.xy; vA = aA; vB = aB; vT = aT; gl_Position = projectionMatrix * viewMatrix * vec4(aP + aR * position.x + aU * position.y, 1.); }`;
-const FS = `
+export const FS = `
 precision highp float; uniform float uInk; ${INK}
 varying vec2 vQ; flat varying vec3 vA, vB; flat varying vec4 vT;
 float sm(float d){ float a = fwidth(d) * .9; return smoothstep(a, -a, d); }

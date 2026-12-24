@@ -1,4 +1,5 @@
 // ภาพ ท่าทาง เสียง และเอฟเฟกต์ของของรุ่นใหม่ หนึ่งชิ้นหนึ่งไฟล์
+import { TRY } from './trial.js';
 import kite from './kite.view.js';
 import clock from './clock.view.js';
 import seal from './seal.view.js';
@@ -13,6 +14,7 @@ import pool from './pool.view.js';
 import bus from './bus.view.js';
 import mag from './mag.view.js';
 import scale from './scale.view.js';
+import claw from './claw.view.js';
 const list = [
   kite,
   clock,
@@ -29,4 +31,7 @@ const list = [
   mag,
   scale,
 ];
-export const VIEWS = Object.fromEntries(list.map(v => [v.id, v]));
+const trial = [
+  claw,
+]; // ของที่ยังไม่ปล่อย ดู trial.js
+export const VIEWS = Object.fromEntries([...list, ...trial.filter(v => v.id === TRY)].map(v => [v.id, v]));
