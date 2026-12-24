@@ -90,7 +90,7 @@ const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }
 let dropTold = 0;
 const EV = {
   // ของที่ตกจากรอยแยก
-  dropsoon(e) { fx.rift(e.x, 2.45, e.z, 1.3); snd.tear(); if (dropTold++ < 3) tag({ x: e.x, y: 1.6, z: e.z }, THINGS[e.what].name + 'จะตกตรงนี้', 1); },
+  dropsoon(e) { if (!THINGS[e.what]) return; fx.rift(e.x, 2.45, e.z, 1.3); snd.tear(); if (dropTold++ < 3) tag({ x: e.x, y: 1.6, z: e.z }, THINGS[e.what].name + 'จะตกตรงนี้', 1); },
   dropland(e) { fx.land({ x: e.x, z: e.z, f: 12 }); snd.land(10); if (e.what === 'bell') snd.bong(.5); shake(.2); },
   dropget(e) { snd.grab(); fx.add({ k: 'ring', p: new V(e.x, 1, e.z), w: .4, h: .4, w1: 1.3, h1: 1.3, life: .2, ca: fxC.white, cb: fxC.orange, z: 6 }); if (!e.id) tag({ x: e.x, y: 1.7, z: e.z }, 'กดตี = ' + THINGS[e.what].word, 1); },
   droplost(e) { snd.pop(); fx.dust(e.x, e.z, 5, 3, .2); if (!w.f.some(f => f.out)) tag({ x: e.x, y: 1.4, z: e.z }, 'หลุดมือ!', 0); },
