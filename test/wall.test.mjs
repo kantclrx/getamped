@@ -35,6 +35,7 @@ test('ตีหนักสามครั้งพัง ตีเบาไม�
 test('เสา: หนักครั้งที่สามเริ่มล้ม เตือนอย่างน้อย 0.8 วินาที ล้มไปทางแรง โดนทุกคนรวมคนตี และทับกำแพงพัง', () => {
   assert.ok(SOLID.warn / 60 >= .8); const w = mk(['umb', 'glove']), p = D[P]; w.mem.s[P].n = 2; put(w.f[0], p.x + 1.3, p.z, { face: -Math.PI / 2 }); put(w.f[1], 0, 5); const ev = run(w, 60, i => [i === 0 ? { skill: true, x: -.4 } : {}]), tip = has(ev, 'tip')[0]; assert.ok(tip); assert.ok(tip.dx < -.9);
   const s = w.mem.s[P]; assert.equal(s.n, 3); put(w.f[0], p.x + s.x * 2, p.z + s.z * 2); put(w.f[1], p.x + s.x * 3.4, p.z + s.z * 3.4 + .3); const ev2 = run(w, 60), fall = has(ev2, 'fall')[0]; assert.ok(fall); assert.equal(fall.hit, 2); assert.equal(ev2.filter(e => e.type === 'hit' && e.id === -1).length, 2); assert.equal(w.mem.s[P].n, 4);
+  const c = mk(); Object.assign(c.mem.s[P], { n: 3, t: SOLID.warn - 2, x: 1, z: 0 }); put(c.f[0], -5, 3); put(c.f[1], p.x + 2, p.z, { combo: 3 }); run(c, 5); assert.ok(c.f[1].combo >= 3, 'เสาล้มใส่ต้องไม่ล้างตัวนับ ไม่งั้นโดนต่อได้อีกชุด');
   const v = mk(); Object.assign(v.mem.s[P], { n: 3, t: SOLID.warn - 2, x: (d.x - p.x) / Math.hypot(d.x - p.x, d.z - p.z), z: (d.z - p.z) / Math.hypot(d.x - p.x, d.z - p.z) }); put(v.f[0], -5, 3); put(v.f[1], -5, -1); run(v, 5); assert.equal(v.mem.s[W].n, 3);
 });
 test('ย้อนเวลาข้ามตอนกำแพงพังและเสาล้ม ได้โลกเดิมทุกบิต   ส่งผ่านเน็ตและพลิกมุมก็เหมือนเดิม', () => {

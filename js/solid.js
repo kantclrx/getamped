@@ -57,7 +57,7 @@ function bodies(S, w, s) {
 export const under = (d, p, x, z, pad = 0) => { const X = x - d.x, Z = z - d.z, a = X * p.x + Z * p.z; return a > -.3 - pad && a < SOLID.len + pad && abs(X * p.z - Z * p.x) < SOLID.wide + pad; };
 function topple(S, w, s, i) {
   const D = defsOf(w), d = D[i], p = s[i]; p.n = 4; p.t = 0; let hit = 0;
-  for (const f of w.f) if (!f.out && f.y < SOLID.over && !S.safe(f) && under(d, p, f.x, f.z, .2)) { const side = (f.x - d.x) * p.z - (f.z - d.z) * p.x < 0 ? -1 : 1; f.combo = 0; hit++; S.zap(w, f, SOLID.dmg, p.z * side, -p.x * side); } // ปลิวออกด้านข้างของเสา
+  for (const f of w.f) if (!f.out && f.y < SOLID.over && !S.safe(f) && under(d, p, f.x, f.z, .2)) { const side = (f.x - d.x) * p.z - (f.z - d.z) * p.x < 0 ? -1 : 1; hit++; S.zap(w, f, SOLID.dmg, p.z * side, -p.x * side); } // ปลิวออกด้านข้างของเสา
   D.forEach((o, j) => { if (j !== i && up(s[j]) && crosses(o, d.x, d.z, d.x + p.x * SOLID.len, d.z + p.z * SOLID.len, .5)) { s[j].c = 0; Object.assign(s[j], { n: 2 }); knock(S, w, s, j, p.x, p.z, 8); } }); // ทับกำแพงไหน กำแพงนั้นพัง
   S.emit(w, 'wall.fall', { i, hit, x: d.x, z: d.z, dx: p.x, dz: p.z });
 }
