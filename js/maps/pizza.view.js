@@ -31,7 +31,7 @@ SKINS.pizza = {
     // ชิ้นที่กำลังถูกเล็ง: กรอบประวิ่งรอบชิ้น หนาขึ้นตามเวลา
     if (t > .04 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float ed = min((H - abs(th)) * r, min(r - 2.55, 10.8 - r)), wd = .12 + .26 * t, run = step(.42, fract((abs(th) * r > (H * r - .6) ? r : th * r) * .55 - uTime * (.4 + t * 1.6))); c = mix(c, mix(vec3(1., .16, .20), vec3(1., .96, .86), run), smoothstep(wd + e, wd, abs(ed - .12 - wd)) * step(0., ed)); }
     // ใกล้โดนหยิบ: ทั้งชิ้นกะพริบ
-    if (hot > .5 || t > .5 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float str = step(.5, fract(r * .55 - uTime * 2.4)); c = mix(c, vec3(1., .20, .16), str * (hot > .5 ? .62 : (t - .5) * .9) * (.6 + .4 * step(.5, fract(uTime * (hot > .5 ? 8. : 3.))))); }
+    if (hot > .5 || t > .5 && (abs(id - uAim.x) < .5 || abs(id - uAim.y) < .5)) { float str = step(.5, fract(r * .55 - uTime * .6)); c = mix(c, vec3(1., .20, .16), str * (hot > .5 ? .62 : (t - .5) * .9)); }
     // รอยมีดระหว่างชิ้น และขอบที่ชิ้นข้างๆ หายไปแล้ว
     float cutd = (H - abs(th)) * r; c = mix(c, c * vec3(1.12, 1.06, .9), smoothstep(.22, .18, cutd)); c = mix(c, ink, smoothstep(.04 + e, .04, cutd) * .7);
     if (r < 11.6) { float g2 = -d; c = mix(c, vec3(.88, .27, .17), smoothstep(.55 + e, .55, g2)); c = mix(c, vec3(1., .95, .78), smoothstep(.30 + e, .30, g2)); c = mix(c, ink, smoothstep(.05 + e, .05, abs(g2 - .55))); }
@@ -86,7 +86,7 @@ export class View {
   // ป้ายเหนือหัวคนที่อยู่คนเดียว: มือยักษ์ในวงที่เต็มขึ้นเรื่อยๆ
   sign(i) {
     return this.badge[i] ||= this.V.zones.add(new T.PlaneGeometry(1, 1), this.V.zones.PLAIN, `varying vec2 vU; uniform vec3 uA; void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 1.1; float r = length(p), e = fwidth(r) * 1.3, a = atan(p.x, p.y) / 6.28318; if (a < 0.) a += 1.; if (r > 1.04) discard; float t = uA.x;
-      vec3 k = vec3(.12, .06, .17), c = k; if (r < .94) c = a < t ? mix(vec3(1., .16, .22), vec3(.16, .66, .86), uA.z) : vec3(1., .93, .84); if (r < .72) c = mix(vec3(1., .88, .46), vec3(1., .62, .3), step(.75, t) * step(.5, fract(uTime * 5.)));
+      vec3 k = vec3(.12, .06, .17), c = k; if (r < .94) c = a < t ? mix(vec3(1., .16, .22), vec3(.16, .66, .86), uA.z) : vec3(1., .93, .84); if (r < .72) c = mix(vec3(1., .88, .46), vec3(1., .62, .3), step(.75, t));
       vec2 q = p * vec2(1., 1.) + vec2(0., .06); float h = length(max(abs(q - vec2(0., -.16)) - vec2(.17, .10), 0.)) - .14; for (int i = 0; i < 4; i++) { float x = (float(i) - 1.5) * .165, y = .36 - abs(float(i) - 1.3) * .06 - uA.y * .16 * step(.5, fract(uTime * 3. + float(i) * .25)); vec2 m = q - vec2(x, 0.); h = min(h, length(vec2(m.x, m.y - clamp(m.y, -.1, y))) - .075); } vec2 m = q - vec2(-.30, -.12); h = min(h, length(m - vec2(-.62, .78) * clamp(dot(m, vec2(-.62, .78)), 0., .22)) - .085);
       c = mix(c, k, smoothstep(e, 0., h - .06)); c = mix(c, vec3(.34, .73, .70), smoothstep(e, 0., h)); gl_FragColor = vec4(c, smoothstep(1.04, 1.04 - e, r)); }`);
   }
