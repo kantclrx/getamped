@@ -367,12 +367,13 @@ function react(ev, by) {
   if (w.f.some(f => f.item === 'amp' && !f.box) && w.tick % BEAT === 0) w.f.forEach((f, i) => { if (f.item === 'amp' && !f.box) acts[i].thump = Math.max(acts[i].thump, .45); });
   const [from, long] = closing(w); if (w.time > from && w.time < from + long && w.phase === 'fight' && w.tick % 5 === 0) fx.crumble(...crumb(w));
 }
-function advance(dt) {
+// real = เวลาจริงที่ผ่านไป   ภาพขยับไม่เกิน 0.1 วินาทีต่อครั้ง แต่ห้องหลายคนต้องเดินให้ทันเวลาจริงแม้วาดช้า ไม่งั้นบอตจะเล่นแทน (net.burst = เดินได้กี่ tick ต่อภาพ)
+function advance(dt, real = dt) {
   time += dt; shared.uTime.value = time;
   // สโลว์ตอนน็อก เริ่มหลังภาพหยุดจบ
   if (slow.wait > 0) slow.wait -= dt; else if (slow.hold > 0) { slow.hold -= dt; slow.k = .16; } else slow.k = Math.min(1, slow.k + dt * 2.6);
   const k = net.on ? 1 : slow.k * (demo ? demo.slow ? .3 : 1 : opt.slow ? .25 : 1), gdt = dt * k; // ออนไลน์ห้ามยืดเวลา อีกเครื่องเดินอยู่
-  acc = Math.min(acc + gdt * (net.on ? net.pace : 1), 6 / HZ);
+  const burst = net.on && net.burst; if (burst) net.pulse(real * 1000); acc = Math.min(acc + (burst ? real : gdt) * (net.on ? net.pace : 1), (burst || 6) / HZ);
   while (acc >= 1 / HZ - 1e-9) { acc -= 1 / HZ; tickWorld(); }
   const a = clamp(acc * HZ, 0, 1);
   seen = w.f.map((f, i) => {
@@ -412,7 +413,7 @@ let manual = false;
 function loop(now) {
   requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now;
   if (manual || paused || dt <= 0) return; if (playing) measure(dt);
-  advance(Math.min(dt, .1)); draw();
+  advance(Math.min(dt, .1), Math.min(dt, .25)); draw();
 }
 
 /* ---------- ลำดับของตา ---------- */
