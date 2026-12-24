@@ -39,7 +39,7 @@ export function duskWorld(add, Build, U, land) {
     c = mix(c, mix(vec3(.36, .58, .80), vec3(.12, .27, .55), smoothstep(-.07, -.36, h)), smoothstep(-.03, -.075, h));
     c = mix(c, mix(mix(vec3(.42, .64, .82), vec3(.66, .84, .91), cut(F.w, .55)), vec3(.36, .58, .80), smoothstep(-.03, -.10, h)), cut(F.z, .5));
     vec3 near = mix(vec3(.40, .61, .82), vec3(.62, .80, .91), cut(S.y, .50)); near = mix(near, vec3(.90, .95, .96), cut(S.y, .67)); near = mix(near, mix(vec3(.22, .42, .70), vec3(.12, .28, .56), smoothstep(-.12, -.40, h)), smoothstep(.03, -.17, h)); c = mix(c, near, cut(S.x, .5));
-    if (uMood > .01) { vec2 g = vec2(az * 22., h * 26.), i_ = floor(g); float tw = step(.93, hash2(i_)) * smoothstep(.16, .05, length(fract(g) - .3 - .4 * vec2(hash2(i_ + 3.), hash2(i_ + 7.)))) * (.6 + .4 * hash2(i_ + 11.)); c = mood(c * (1. - .30 * uMood * smoothstep(.02, .5, h)), 1.); c = mix(c, uHi, tw * smoothstep(.12, .35, h) * uMood); }
+    if (uMood > .01) { vec2 g = vec2(az * 22., h * 26.), i_ = floor(g); float tw = step(.93, hash2(i_)) * smoothstep(.16, .05, length(fract(g) - .3 - .4 * vec2(hash2(i_ + 3.), hash2(i_ + 7.)))) * (.6 + .4 * hash2(i_ + 11.)); c = mood(mix(vec3(.30), c, .66) * (1. - .30 * uMood * smoothstep(.02, .5, h)), 1.); c = mix(c, uHi, tw * smoothstep(.12, .35, h) * uMood); }
     gl_FragColor = vec4(c, 1.);
   }`, { side: T.BackSide, depthWrite: false }, { uSky: tx }); sky.renderOrder = -10; parts.push(sky);
   sky.onBeforeRender = gl => { if (stale) bake(gl); }; globalThis.addEventListener?.('webglcontextrestored', () => stale = true, true);
