@@ -36,7 +36,7 @@ function place(w) {
   fresh(w);
 }
 const settleIn = (w, f, i, n) => { const p = spawn({ ...w, time: 0, practice: false, mem: memory(w) }, i, n); if (p) [f.x, f.z] = p; f.face = Math.atan2(-f.x, -f.z); }; // ฉากอื่นมีจุดเกิดของตัวเอง
-const fresh = w => Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) });
+const fresh = w => { Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) }); if (w.drop) DROP.stock(S, w); return w; };
 export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
 
 const KIT = f => KITS[f.item];

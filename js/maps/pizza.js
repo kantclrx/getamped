@@ -16,7 +16,7 @@ export const pizza = ({ disc, wedge, cut, M }) => {
   // รูของชิ้นที่หายไป: ถ้าชิ้นข้างๆ หายด้วย รูกินเลยเข้าไปในรูข้างๆ ไม่อย่างนั้นรอยต่อระหว่างสองรูจะเหลือเป็นเส้นพื้นบางๆ ให้เกาะ
   const hole = (s, i) => { const l = s[(i + SLICES - 1) % SLICES].up ? HALF * .9 : 0, r = s[(i + 1) % SLICES].up ? HALF * .9 : 0; return { ...cut(wedge(0, 0, BIG * 4, mid(i) + (r - l) / 2, HALF + (l + r) / 2)), ...(s[i].up ? {} : { m: 0 }) }; };
   return {
-    name: 'พิซซ่ายักษ์', seats: [3, 8], open: 1, close: CLOSE, say: 'อยู่คนเดียวนาน มือยักษ์จะหยิบชิ้นนั้นไปกิน วิ่งเข้าหาคนอื่นไว้', key: () => JSON.stringify([3, KNOB, FREE, PULL, GRIP, FAR, EACH, EARLY, String(tick), String(closest), PAL, String(need), String(pulled)]),
+    name: 'พิซซ่ายักษ์', seats: [3, 8], open: 1, gifts: 1, close: CLOSE, say: 'อยู่คนเดียวนาน มือยักษ์จะหยิบชิ้นนั้นไปกิน วิ่งเข้าหาคนอื่นไว้', key: () => JSON.stringify([3, KNOB, FREE, PULL, GRIP, FAR, EACH, EARLY, String(tick), String(closest), PAL, String(need), String(pulled)]),
     // เลขตัวแรกใน key: เพิ่มเมื่อกติกาขอบหรือการตกของฉากที่ไม่กลมใน sim.js / maps.js เปลี่ยน
     R: () => BIG,
     land: q => [disc(0, 0, BIG), ...q.mem.s.map((s, i) => hole(q.mem.s, i)),
