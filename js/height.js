@@ -5,6 +5,7 @@
 import { DMath as Math } from './dmath.js'; import { mapOf } from './maps.js';
 const hyp = Math.hypot, HZ = 60, GRAV = 24, WIDE = .3, REACH = 1.3, HANG = 1.18, STAND = ['idle', 'walk', 'run', 'guard', 'lower'], ALOFT = ['jump', 'air', 'fall', 'spawn', 'ledge', 'climb'];
 export const CHASE = 52, LEAP = 17, KICKS = 3; // ตีใครลอยแล้วกดโดดตามได้อีกกี่ tick   พุ่งตามเร็วเท่าไร   ถีบกำแพงได้กี่ครั้งก่อนเท้าแตะพื้น
+export const POP = 6.5; // พุ่งตามเมื่อไร เขาลอยขึ้นอีกหน่อย จะได้ขึ้นไปตีกันกลางอากาศจริงๆ และกดช้าก็ยังทัน
 export const LEAP_MOVE = { id: 'lp', kind: 'skill', lv: 2, y: 1.15, side: .85, name: 'พุ่งตามไปตีซ้ำ', air: 1, from: 4, to: 30, next: 99, len: 34, dmg: 8, reach: 0, push: 8, up: 5, react: 'blast', land: 8, leap: 1 };
 export const isTall = w => !!mapOf(w).tall;
 export const base = (w, x, z) => { const T = mapOf(w).tall; return T ? T.high(x, z, w.time) : 0; };
@@ -34,7 +35,7 @@ export function pre(S, w, f, q) {
 export function air(S, w, f, ix, iz, mag) {
   if (!isTall(w) || f.t < 0) return false; const into = mag > .3 ? -(ix * f.wx + iz * f.wz) : 0;
   // เกาะขอบยกพื้น: แตะข้างอยู่ ดันก้านเข้าหา และขอบบนอยู่ในระยะเอื้อม
-  if (f.wt > 6 && f.wy > 0 && into > .3 && f.vy < 4) { const top = f.wy - f.h - f.y; if (top > 0 && top < REACH) { f.hold = [f.x, f.z, f.wx, f.wz, f.wy]; f.vx = f.vy = f.vz = 0; f.y = Math.max(0, f.wy - HANG - f.h); f.face = Math.atan2(-f.wx, -f.wz); f.buf.jump = 0; S.set(f, 'ledge'); show(f, 'grab'); S.emit(w, 'grab', { id: f.id, x: f.x, z: f.z, up: 1 }); return true; } }
+  if (f.wt > 6 && f.wy > 0 && into > .3 && f.vy < 4) { const top = f.wy - f.h - f.y; const s = top > 0 && top < REACH ? [0, .35, -.35].find(d => base(w, f.x + d * f.wz - f.wx * (WIDE + .3), f.z + d * f.wx - f.wz * (WIDE + .3)) >= f.wy - .1) : undefined; if (s !== undefined) { f.x += s * f.wz; f.z += s * f.wx; f.hold = [f.x, f.z, f.wx, f.wz, f.wy]; f.vx = f.vy = f.vz = 0; f.y = Math.max(0, f.wy - HANG - f.h); f.face = Math.atan2(-f.wx, -f.wz); f.buf.jump = 0; S.set(f, 'ledge'); show(f, 'grab'); S.emit(w, 'grab', { id: f.id, x: f.x, z: f.z, up: 1 }); return true; } }
   if (f.buf.jump > 0 && f.t > 3) {
     if (f.wt > 0 && f.kicks < KICKS) { // ดันเข้ากำแพง = ถีบขึ้นตรงๆ แล้วเอนกลับไปหาขอบ   ไม่ดันหรือดันออก = ดีดออกไกล
       const near = into > .3; f.buf.jump = 0; f.kicks++; f.dj = 0; f.vy = near ? 8.8 : 8; f.vx = f.wx * (near ? 2.4 : 7) + (near ? 0 : ix * mag * 2.5); f.vz = f.wz * (near ? 2.4 : 7) + (near ? 0 : iz * mag * 2.5); f.bt = near ? 0 : 12; f.wt = 0; f.t = 0; f.serial++; if (!near) f.face = Math.atan2(f.vx, f.vz);
@@ -62,7 +63,7 @@ const open = (S, w, f) => { const o = w.f[f.lc]; return o && !o.out && o.st === 
 export const canChase = (S, w, f) => isTall(w) && f.lt > 0 && !!open(S, w, f);
 function chase(S, w, f, q) {
   const o = open(S, w, f); if (!o || hyp(o.x - f.x, o.z - f.z) > 9) return false; const a = S.dirTo(f, o); if (hyp(q.x, q.z) > .3 && Math.abs(S.wrap(Math.atan2(q.x, q.z) - a)) > 1.9) return false; // ดันก้านหนีจากเขาชัดๆ เท่านั้นที่ไม่นับว่าจะตาม
-  f.buf.jump = 0; f.lt = 0; f.landed = false; S.start(w, f, 'lp', S.NONE); f.face = a; f.vx = f.vz = f.vy = 0; if (f.y <= 0) f.y = .06; show(f, 'leap', 30); S.emit(w, 'leap', { id: f.id, to: o.id, x: f.x, y: f.y, z: f.z, dx: Math.sin(a), dz: Math.cos(a) }); return true;
+  f.buf.jump = 0; f.lt = 0; f.landed = false; o.vy = Math.max(o.vy, POP); S.start(w, f, 'lp', S.NONE); f.face = a; f.vx = f.vz = f.vy = 0; if (f.y <= 0) f.y = .06; show(f, 'leap', 30); S.emit(w, 'leap', { id: f.id, to: o.id, x: f.x, y: f.y, z: f.z, dx: Math.sin(a), dz: Math.cos(a) }); return true;
 }
 function leap(S, w, f) {
   if (f.t < 4) return; const o = w.f[f.lc], m = S.MOVES.lp, done = v => { S.set(f, 'jump'); f.vy = v; f.vx *= .3; f.vz *= .3; f.dj = 0; f.mt = 0; };
@@ -87,11 +88,12 @@ export function steerHit(w, f, o, dx, dz) {
 export function aimed(w, f, o, m, dx, dz, push, up) {
   if (!isTall(w) || !up || m.leap || o.id === f.id) return [dx, dz, push]; o.by = f.id; const [x, z, i, d] = steerHit(w, f, o, dx, dz); o.aim = i; return [x, z, i < 0 ? push : Math.max(push, Math.min(push * 1.6 + 2, d / (up / GRAV * 2) * 1.15 + 1.5))];
 }
+export const CRACK = 3, BREAK = 7; // ชนแล้วเจ็บเพิ่ม: ร้าว พัง
 function smash(S, w, f) {
   if (f.st !== 'air' || f.sm > w.time) return; const P = mapOf(w).tall.pieces || [], A = f.h + f.y;
   for (let i = 0; i < P.length; i++) {
     const p = P[i]; if (!part(w, i) || A > p.y1 || A + 1.5 < p.y0) continue; const v = -(f.vx * p.nx + f.vz * p.nz); if (v < FAST || f.x < p.x0 - .3 || f.x > p.x1 + .3 || f.z < p.z0 - .3 || f.z > p.z1 + WIDE + .14) continue;
-    const s = [...w.mem.s], n = ++s[i], by = w.f[f.by] && f.by !== f.id ? w.f[f.by] : null, dmg = n > 1 ? 9 : 5, own = f.aim === i ? 1 : 0; w.mem = { ...w.mem, s, t: n > 1 && p.kind === 'tank' ? 75 : w.mem.t };
+    const s = [...w.mem.s], n = ++s[i], by = w.f[f.by] && f.by !== f.id ? w.f[f.by] : null, dmg = n > 1 ? BREAK : CRACK, own = f.aim === i ? 1 : 0; w.mem = { ...w.mem, s, t: n > 1 && p.kind === 'tank' ? 75 : w.mem.t };
     if (!w.practice) f.hp = Math.max(0, f.hp - dmg * S.bite(w)); if (by) { by.dealt += dmg; by.lc = f.id; by.lt = CHASE + 14; } const ko = f.hp <= 0; f.sm = w.time + 24; f.aim = -1; f.combo = Math.min(f.combo, 2); f.bounce = 0; f.vx = p.nx * 1.6; f.vz = p.nz * 1.6; f.vy = 8; f.y = Math.max(f.y, .05); f.stop = n > 1 ? 8 : 5; if (by) by.stop = Math.max(by.stop, n > 1 ? 6 : 3); // ชนแล้วเด้งขึ้นตรงๆ คนซัดมีเวลาพุ่งตาม
     S.emit(w, 'smash', { i, n, id: by ? by.id : -1, to: f.id, x: f.x, y: f.y + .9, z: f.z, nx: p.nx, nz: p.nz, dmg, ko, own }); return;
   }

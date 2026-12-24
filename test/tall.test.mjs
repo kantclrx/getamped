@@ -45,7 +45,7 @@ test('ปุ่มมั่วสี่คน: ไม่มีใครค้า
     }
   }
 });
-const { PIECES, FLOOD } = await import('../js/maps/tall.js'), { steerHit, ahead, AIM } = await import('../js/height.js'), { MAPS, fitsMem } = await import('../js/maps.js');
+const { PIECES, FLOOD } = await import('../js/maps/tall.js'), { steerHit, ahead, AIM, base } = await import('../js/height.js'), { MAPS, fitsMem } = await import('../js/maps.js');
 const fly = (w, i, x, z, vx, vz, more) => at(w, i, x, z, { st: 'air', y: .6, vx, vz, vy: 3, by: 1 - i, combo: 1, ...more });
 test('ของพังได้: ชนแรกร้าว ชนสองพัง เจ็บเพิ่ม เด้งขึ้น และคนซัดพุ่งตามได้', () => {
   const w = make(), o = fly(w, 1, -6.4, -2.1, 0, -7), i = PIECES.findIndex(p => p.kind === 'stall'); at(w, 0, -6.4, .5); const a = run(w, 12, ON); assert.ok(a.includes('smash')); assert.equal(w.mem.s[i], 1); assert.ok(o.hp < 100 && o.st === 'air'); assert.ok(w.f[0].lt > 0);

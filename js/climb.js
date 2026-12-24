@@ -14,7 +14,7 @@ export function climb(w, me, q) {
   if (me.lt > 0 && me.lt < 44) { const o = w.f[me.lc]; if (o && !o.out && o.st === 'air' && o.combo < 4 && Math.hypot(o.x - me.x, o.z - me.z) < 7.5 && dice(w.salt, o.seq, me.seq, me.id) < .7) { q.jump = true; q.atk = q.skill = false; return go(o.x - me.x, o.z - me.z); } }
   // ท่าที่ซัดลอยกำลังจะออก: ดันก้านไปทางของที่พังได้ที่อยู่ใกล้ทางที่เขาจะปลิว
   if (me.st === 'atk') {
-    const m = MOVES[me.move]; if (!m.up || me.t > (m.to || m.from) + 1) return null; if (!AIMS[me.id]) { q.x = q.z = 0; return q; } const a = Math.atan2(foe.x - me.x, foe.z - me.z); let best = 9, turn = null; for (let k = -6; k <= 6; k++) { const u = k * AIM / 6, [i, d] = ahead(w, foe.x, foe.z, foe.h + foe.y, Math.sin(a + u), Math.cos(a + u)); if (i >= 0 && d + Math.abs(u) < best) { best = d + Math.abs(u); turn = a + u; } }
+    const m = MOVES[me.move]; if (!m.up || me.t > (m.to || m.from) + 1) return null; if (!AIMS[me.id]) return null; const a = Math.atan2(foe.x - me.x, foe.z - me.z); let best = 9, turn = null; for (let k = -6; k <= 6; k++) { const u = k * AIM / 6, [i, d] = ahead(w, foe.x, foe.z, foe.h + foe.y, Math.sin(a + u), Math.cos(a + u)); if (i >= 0 && d + Math.abs(u) < best) { best = d + Math.abs(u); turn = a + u; } }
     if (turn !== null) { q.x = Math.sin(turn); q.z = Math.cos(turn); return q; } return null;
   }
   if (!['idle', 'walk', 'run', 'guard', 'jump'].includes(me.st)) return null;
