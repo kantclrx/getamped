@@ -35,7 +35,7 @@ test('เล่นจริงแบบสุ่ม ไม่มีท่าท�
   assert.deepEqual([...bad], []);
 });
 // ท่าที่เกิดผลกับตัวเราเองหรือของของเรา ไม่ต้องโดนหุ่นก็ถือว่าเห็นผลแล้ว
-const CALM = new Set(['gh', 'cl', 'kite_up', 'kite_w', 'soul_b', 'ring_v', 'hero_p']);
+const CALM = new Set(['gh', 'cl', 'kite_up', 'kite_w', 'soul_b', 'ring_v', 'hero_p', 'fur_u', 'fur_ps']);
 test('ฉากสาธิตทุกฉากออกท่าที่บอกไว้ เห็นผลกับหุ่น และจบเองทุกครั้งเหมือนเดิม', () => {
   const bad = []; for (const it of K) for (const r of rows(it)) {
     const play = () => { const s = new Show(it, r); let did = false, hit = false, n = 0; while (!s.done && n++ < 900) { for (const e of s.tick()) if (e.type === 'hit' && e.to === 1) hit = true; if (s.w.f[0].st === 'atk' && s.w.f[0].move === r.id) did = true; if (s.w.f[0].st === 'fall') bad.push(`${it} ${r.id} เราตกฉาก`); } return [did, hit, s.t].join(); };
