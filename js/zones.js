@@ -64,6 +64,6 @@ export class Zones {
       b.visible = r.visible = !!s; if (!s) continue; const k = s.hot ? 1 - (w.photo?.t || 0) / 144 : 1 - s.t / s.len; b.position.set(s.x, .04 + i * .004, s.z); b.scale.setScalar(.85); b.u.uK.value = r.u.uK.value = k; b.u.uA.value.x = s.hot; r.u.uA.value.set(s.x, .055, s.z); r.u.uB.value.set(seen[i].x, .055, seen[i].z);
     }
     const m = seen[0], on = !w.f[0].out && w.f[0].st !== 'fall'; this.me.visible = on; this.ring.visible = on && w.f[0].st !== 'ledge';
-    this.me.position.set(m.x, m.y + 1.92 + (this.lift || 0) + (w.f[0].mark > 0 ? .55 : 0), m.z); this.me.quaternion.copy(q); this.ring.position.set(m.x, .035, m.z);
+    this.me.position.set(m.x, m.y + (SKINS[skinOf(w.f[0].item, 0)]?.tall?.(w.f[0]) ?? 2.12) - .2 + (this.lift || 0) + (w.f[0].mark > 0 ? .55 : 0), m.z); this.me.quaternion.copy(q); this.ring.position.set(m.x, .035, m.z);
   }
 }
