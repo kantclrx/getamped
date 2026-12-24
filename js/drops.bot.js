@@ -1,5 +1,6 @@
 // บอตกับของตกในสนาม: แย่งไหม ใช้ตอนไหน หลบยังไง   เห็นช้าเท่าที่บอตเห็นทุกอย่าง   คืน true = ตัดสินใจแล้ว
-import { MOVES } from './sim.js'; import { held, puffed, belled, FALL, REACH, LEAK, SEAT, SONG, PUFF, COVER } from './drops.js'; import { slotsOf } from './moves.js'; import { eyes } from './maps.js';
+import { MOVES } from './sim.js'; import { held, puffed, belled, FALL, REACH, LEAK, SEAT, SONG, PUFF, COVER, OLD } from './drops.js'; import { slotsOf } from './moves.js'; import { eyes } from './maps.js';
+const RACE = 420; // tick แรกๆ ที่บอตยอมวิ่งแย่งของที่วางไว้
 const ROOM = 4; // เมตร เขาห่างเท่านี้ค่อยไปเก็บของ
 export function dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, hx: cx, hz: cz, ux, uz, R, go }) {
   const D = w.drop; if (!D || w.phase !== 'fight') return false; const free = !['down', 'rise', 'air', 'fall', 'ledge'].includes(s.st), or = eyes.rad(w, o.x, o.z);
@@ -27,9 +28,15 @@ export function dropBot({ w, me, o, q, b, L, s, d, r, nx, nz, hx: cx, hz: cz, ux
     if (k !== 'bell' && d < 3.4 && r < w.R - 2.4 && mine.t < 200) { go(-nx, -nz, true); return true; } // ต้องถอยออกมาก่อน
     return false;
   }
+  // ของที่วางไว้ตั้งแต่เริ่ม: ต้นยกเลือกครั้งเดียว วิ่งไปแย่ง หรือดักตีคนที่วิ่งไป   เขาถึงก่อนแน่หรือประชิดแล้ว = ดักตี
+  const far = g => Math.hypot(g.x - me.x, g.z - me.z), old = D.on.filter(g => g.st === 'lie' && g.n >= OLD).sort((a, c) => far(a) - far(c))[0];
+  if (old && w.time > L.see && w.time < RACE && free && d > 1.7 && once('race', old.n + w.round * 1000, .4 + L.spice * .3)) {
+    const x = old.x - me.x, z = old.z - me.z, l = far(old) || .01; if (l < REACH - .15) { if (R() < .3 + L.block * .4) q.atk = true; return true; }
+    if (Math.hypot(old.x - o.x, old.z - o.z) > l - .8) { go(x / l, z / l, l > 1.4); return true; }
+  }
   // เขาอยู่ใกล้และพร้อมสู้ = สู้ก่อน ของเก็บทีหลัง   เดิมเดินไปหาของทั้งที่เขายืนตีอยู่ ชนะคนที่ไม่สนของแค่ 34% แบบนี้ได้ราว 45%
   if (free && d < ROOM || s.st === 'atk' && d < ROOM + 1) return false;
-  const g = D.on.find(x => x.st === 'lie' && x.t > L.see * .5 || x.st === 'warn' && x.t > FALL * .45); if (!g || !once('want', g.n, .55 + L.spice * .4)) return false;
+  const g = D.on.filter(x => x.st === 'lie' && x.t > L.see * .5 || x.st === 'warn' && x.t > FALL * .45).sort((a, c) => far(a) - far(c))[0]; if (!g || !once('want', g.n, .55 + L.spice * .4)) return false;
   const x = g.x - me.x, z = g.z - me.z, l = Math.hypot(x, z) || .01, od = Math.hypot(g.x - o.x, g.z - o.z);
   if (g.st === 'warn' && l < 1) { go(nz * b.strafe * .4 - x * .3, -nx * b.strafe * .4 - z * .3); return true; }
   if (g.st === 'lie' && l < REACH - .15) { if (g.rest < 1 && R() < .2 + L.block * .3) q.atk = true; return true; }

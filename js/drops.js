@@ -3,7 +3,7 @@
 // ปุ่มตีปุ่มเดียว: ใกล้ของ = เก็บ / ถืออยู่ = กิน ใช้ หรือปา ตามคำบนปุ่ม / โดดแล้วตี = ปาทิ้งได้ทุกชิ้น   สกิล กัน กระโดด ท่าไม้ตาย ยังเป็นของเรา
 // กฎข้อเดียวกับของทุกชิ้น: นอนอยู่ = ไม่มีท่าไหนแตะได้ / ถืออยู่หรือออกฤทธิ์อยู่ = ไปกับตัวคน โดนตีแล้วหลุดมือ / ปาแล้ว = ลูกยิงธรรมดาใน w.shots ใครปัด หลบ หยุดเวลาลูกยิงได้ ก็ทำกับของนี้ได้
 // กฎข้อเดียวของคนที่ออกฤทธิ์อยู่: ท่าเบาเด้งออก ท่าหนักจบฤทธิ์ทันที
-import { DMath as Math } from './dmath.js'; const hyp = Math.hypot, HZ = 60;
+import { DMath as Math } from './dmath.js'; import { mapOf } from './maps.js'; const hyp = Math.hypot, HZ = 60;
 const H = { kind: 'skill', lv: 2, y: 1.15, side: .85, thing: 1, notrail: 1 }, L = { ...H, kind: 'light' }, UP = { air: 1, len: 60, land: 8 };
 /* ---------- ท่าของคนที่ถือของ และผลของของแต่ละชิ้น ---------- */
 const THROW = { ...L, name: 'ปาของ', from: 13, to: 13, next: 99, len: 32, dmg: 0, act: 'throw', aim: 1 };
@@ -40,6 +40,26 @@ const FIRST = 540, EVERY = 840, JIT = 120, SLIM = 5.4; // ชิ้นแรก 
 /* ---------- พื้น: ถามจาก maps.js ผ่าน S ที่เดียว ---------- */
 export const floor = (S, w, x, z, pad = 0) => S.rad(w, x, z) <= w.R - pad, near = (S, w, x, z, pad) => floor(S, w, x, z, pad) ? [x, z] : floor(S, w, 0, 0, pad) ? [0, 0] : S.inside(w, x, z, pad); // ไม่มีพื้นแล้ว = ลงกลางแทน กลางก็ไม่มี = ที่ใกล้สุด
 const calm = (S, w, x, z) => floor(S, w, x, z, 1.1) && !S.hot?.(w, x, z); // hot = ฉากกำลังเล็งจุดนี้อยู่ ไม่เตือนสองอย่างซ้อนกัน
+/* ---------- ของที่วางอยู่ตั้งแต่เริ่มยก: เฉพาะฉากกว้างที่มีช่อง gifts ใน maps.js ---------- */
+// ไม่ใช่ทุกยก แต่ไม่ว่างสองยกติด   ทุกคนห่างชิ้นใกล้สุดของตัวเองเท่ากัน (ต่างได้ไม่เกิน EVEN เมตร ห้าคนขึ้นไป LOOSE) และไม่ใกล้กว่า FAR   นอนอยู่จนมีคนเก็บหรือพื้นหาย
+export const OLD = 900, FAR = 3, EVEN = .6, LOOSE = .9, LOT = n => n < 3 ? 1 : n < 5 ? 2 : 3; const TRY = 60, ODDS = .5, APART = 2.6, SEEN = 3.6; // SEEN = ฝั่งใกล้กล้องวางได้ลึกแค่นี้ เกินนี้หลุดจอมือถือแนวนอน   OLD = เลขของชิ้นที่วางไว้ก่อน เก็บครั้งแรกแล้วเลขลด 100 กลับไปใช้อายุปกติ
+const most = w => mapOf(w).gifts ? LOT(alive(w).length) : alive(w).length > 5 ? 2 : 1; // บนพื้นพร้อมกันได้กี่ชิ้น
+const roll = (w, i) => { const v = (dice(w, i) + .37) * (dice(w, i + 5000) + .61) * 997; return v - Math.floor(v); }; // dice สองเลขติดกันสัมพันธ์กันเป็นเส้นตรง มุมกับระยะต้องไม่ผูกกัน
+const luck = (w, round) => roll({ ...w, round }, 8000) < ODDS || round > 1 && roll({ ...w, round: round - 1 }, 8000) >= ODDS;
+function pile(S, w, k) {
+  const two = w.f.length < 3; // สองคน: บนเส้นแบ่งครึ่งฝั่งไกลกล้องเสมอ (ฝั่งใกล้หลุดจอมือถือแนวนอน) ใกล้ไกลแล้วแต่ยก
+  for (let i = 0; i < TRY; i++) {
+    const a = two ? 3.141592654 : Math.floor(roll(w, 8100 + i * 2) * 32) * .19634954, r = (two ? 5.2 : k < 2 ? .4 : w.R * .75) * roll(w, 8101 + i * 2), at = Array.from({ length: k }, (_, j) => { const b = a + j / k * 6.283185307; return [Math.sin(b) * r, Math.cos(b) * r]; });
+    if (at.some(([x, z], j) => z > SEEN || !calm(S, w, x, z) || at.some(([X, Z], l) => l < j && hyp(X - x, Z - z) < APART))) continue;
+    const d = w.f.map(f => Math.min(...at.map(([x, z]) => hyp(f.x - x, f.z - z)))), lo = Math.min(...d); if (lo >= FAR && Math.max(...d) - lo <= (w.f.length < 5 ? EVEN : LOOSE)) return at;
+  }
+  return null;
+}
+export function stock(S, w) {
+  if (!mapOf(w).gifts || !luck(w, w.round)) return; const n = w.f.length; let at = null;
+  for (let k = Math.min(LOT(n), 1 + Math.floor(roll(w, 8001) * LOT(n))); k > 0 && !at; k--) at = pile(S, w, k);
+  const T = KEYS.filter(k => (THINGS[k].min || 2) <= n), a = Math.floor(roll(w, 8002) * T.length); (at || []).forEach(([x, z], i) => w.drop.on.push({ n: OLD + i, k: T[(a + i) % T.length], st: 'lie', x, z, t: 0, by: -1, rest: 0, u: 0, sh: 0 }));
+}
 // เลขสุ่มที่ทุกเครื่องได้ตรงกัน มาจากเลขประจำตา ยก และลำดับชิ้นเท่านั้น
 const dice = (w, i) => { let h = (w.drop.s * 31 + w.round * 977 + i * 7919) % 2147483647; for (let k = 0; k < 4; k++) h = (h * 48271 + 11) % 2147483647; return h / 2147483647; };
 export const freshDrop = s => ({ s: s % 2147483647, n: 0, on: [], fx: [], song: null });
@@ -112,9 +132,9 @@ export function meet(S, w, f, o, m, dx, dz, far) {
 }
 export const carry = (w, move) => { for (const o of w.drop.on) if (o.st === 'warn' || o.st === 'lie') move(o); for (const c of w.drop.song?.c || []) move(c); }; // พื้นขยับ ของที่อยู่บนพื้นไปด้วย
 export function tickDrops(S, w) {
-  const D = w.drop; if (w.phase !== 'fight') { D.on = []; D.fx = []; D.song = null; return; }
+  const D = w.drop; if (w.phase === 'ready') return; if (w.phase !== 'fight') { D.on = []; D.fx = []; D.song = null; return; }
   // ประกาศชิ้นใหม่   สนามแคบแล้วไม่มีของใหม่ ช่วงตัดสินจึงไม่มีดวง
-  if (w.time === when(w, D.n)) { const n = D.n++, p = w.R > SLIM && D.on.length < (alive(w).length > 5 ? 2 : 1) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
+  if (w.time === when(w, D.n)) { const n = D.n++, p = w.R > SLIM && D.on.length < most(w) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
   for (const o of D.on) {
     o.t++; if (o.rest > 0) o.rest--; const bye = (x, z, y = .3) => { o.st = 'gone'; S.emit(w, 'dropgone', { x, y, z, what: o.k, n: o.n }); };
     if (o.st === 'warn' && !floor(S, w, o.x, o.z)) [o.x, o.z] = near(S, w, o.x, o.z, .3); // พื้นตรงนั้นหายไปแล้ว = ย้ายวงเตือนไปกลางทันที ไม่ให้วงลอยอยู่บนอากาศ
@@ -123,10 +143,11 @@ export function tickDrops(S, w) {
     else if (o.st === 'held') { const f = w.f[o.by]; o.x = f.x; o.z = f.z; if (f.out || o.t > HOLD) bye(f.x, f.z, f.y + 1); else if (LOSE.includes(f.st)) { S.emit(w, 'droplost', { x: f.x, y: f.y + 1, z: f.z, what: o.k, n: o.n }); spill(S, w, o, f); } }
     else if (o.st === 'fly') { const s = w.shots.find(s => s.n === o.sh); if (s) { o.x = s.x; o.z = s.z; } else if (o.u < (THINGS[o.k].keep || 0) && floor(S, w, o.x, o.z, .1)) { lay(S, w, o, o.x, o.z); S.emit(w, 'dropland', { x: o.x, z: o.z, what: o.k, n: o.n }); } else bye(o.x, o.z); }
     else if (o.st === 'lie') {
+      if (o.n >= OLD && o.t > LIE - 120) o.t = LIE - 120; // ชิ้นที่วางไว้ก่อนไม่หมดอายุ
       if (o.t > LIE || !floor(S, w, o.x, o.z)) { bye(o.x, o.z); continue; }
       let b = null, bd = REACH + .4, tie = false; // เอื้อมถึงพร้อมกัน คนใกล้กว่าได้ ใกล้เท่ากันเป๊ะ = คว้าลมทั้งคู่
       for (const f of w.f) if (!f.out && f.st === 'atk' && f.move === 'dr_g' && f.t === DROP_MOVES.dr_g.from && f.stop === 0 && !held(w, f)) { const d = hyp(f.x - o.x, f.z - o.z); if (b && Math.abs(d - bd) < 1e-6) tie = true; else if (d < bd) { bd = d; b = f; tie = false; } }
-      if (b && !tie) { o.st = 'held'; o.by = b.id; o.t = 0; S.emit(w, 'dropget', { id: b.id, x: b.x, y: 1, z: b.z, what: o.k, n: o.n }); }
+      if (b && !tie) { if (o.n >= OLD) o.n -= 100; o.st = 'held'; o.by = b.id; o.t = 0; S.emit(w, 'dropget', { id: b.id, x: b.x, y: 1, z: b.z, what: o.k, n: o.n }); }
     }
   }
   D.on = D.on.filter(o => o.st !== 'gone');
@@ -155,4 +176,4 @@ export const fitsDrop = (d, n) => d === undefined || keys(d, 5) && int(d.s, 0, 2
   d.fx.every(e => keys(e, 5) && ['bun', 'bell', 'spare'].includes(e.k) && int(e.by, 0, n - 1) && int(e.t, 0, { bun: PUFF, bell: COVER, spare: SPARE }[e.k]) && int(e.s, -60, SHAKE) && list(e.hits, n) && e.hits.every(h => int(h, 0, n - 1))) && once(d.fx.map(e => e.k + e.by)) &&
   (d.song === null || keys(d.song, 3) && int(d.song.by, 0, n - 1) && int(d.song.t, 1, SONG) && list(d.song.c, 7) && d.song.c.length > 0 && d.song.c.every(c => keys(c, 3) && num(c.x) && num(c.z) && int(c.by, -1, n - 1)));
 // ลายนิ้วมือของกติกาในไฟล์นี้: เครื่องคนละรุ่นจะได้ไม่จับคู่กัน
-export const dropsKey = () => [THINGS, FALL, LIE, HOLD, REST, REACH, FIST, PUFF, LEAK, FAT, COVER, SHAKE, SPARE, WAVE, SONG, SEAT, FIRST, EVERY, JIT, SLIM].map(v => JSON.stringify(v)).join() + [floor, near, calm, dice, kindOf, spot, lay, spill, unbell, rocket, verb, steer, act, meet, carry, tickDrops].map(String).join('');
+export const dropsKey = () => [THINGS, FALL, LIE, HOLD, REST, REACH, FIST, PUFF, LEAK, FAT, COVER, SHAKE, SPARE, WAVE, SONG, SEAT, FIRST, EVERY, JIT, SLIM, OLD, FAR, EVEN, LOOSE, TRY, ODDS, APART, SEEN].map(v => JSON.stringify(v)).join() + [floor, near, calm, dice, kindOf, spot, lay, spill, unbell, rocket, verb, steer, act, meet, carry, tickDrops, LOT, most, roll, luck, pile, stock].map(String).join('');
