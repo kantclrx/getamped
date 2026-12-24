@@ -127,7 +127,7 @@ class Base {
   /* ---- เส้นความเร็วขอบจอ ---- */
   initLines(scene) {
     const u = { uL: { value: 0 }, uS: { value: 0 }, uC: { value: new T.Color('#fff8e8') } };
-    const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; uniform float uInk, uL, uS; uniform vec3 uC; ${INK} void main(){ if (abs(uInk) > .5) discard; vec2 p = fromHit(); float k = wedge(p, 110., 1.25 - uL * .62, 1.1, uS); if (k < .01) discard; gl_FragColor = vec4(uC, k * min(1., uL * 1.3) * .85); }`, transparent: true, depthTest: false, depthWrite: false }));
+    const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; uniform float uInk, uL, uS; uniform vec3 uC; ${INK} void main(){ if (abs(uInk) > .5) discard; vec2 p = fromHit(); float k = wedge(p, 110., 1.25 - uL * .62, 1.1, uS); ${LOOK ? 'vec2 e = abs(gl_FragCoord.xy / uRes * 2. - 1.); k *= smoothstep(.55, 1., max(e.x, e.y));' : ''}if (k < .01) discard; gl_FragColor = vec4(uC, k * min(1., uL * 1.3) * .85); }`, transparent: true, depthTest: false, depthWrite: false }));
     m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m); this.lines = { mesh: m, u, v: 0, fall: 4, f: 0 };
   }
 
