@@ -12,6 +12,7 @@ import comet from './comet.view.js';
 import pool from './pool.view.js';
 import bus from './bus.view.js';
 import mag from './mag.view.js';
+import scale from './scale.view.js';
 const list = [
   kite,
   clock,
@@ -26,5 +27,6 @@ const list = [
   pool,
   bus,
   mag,
+  scale,
 ];
 export const VIEWS = Object.fromEntries(list.map(v => [v.id, v]));

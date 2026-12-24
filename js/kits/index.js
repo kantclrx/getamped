@@ -13,6 +13,7 @@ import comet from './comet.js';
 import pool from './pool.js';
 import bus from './bus.js';
 import mag from './mag.js';
+import scale from './scale.js';
 const list = [
   kite,
   clock,
@@ -27,5 +28,6 @@ const list = [
   pool,
   bus,
   mag,
+  scale,
 ];
 export const KITS = Object.fromEntries(list.map(k => [k.id, k]));
