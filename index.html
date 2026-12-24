@@ -162,6 +162,7 @@ h2{margin:0;font-size:26px;line-height:1.2;font-weight:600}h3{margin:0 0 6px;fon
 fieldset{border:0;margin:0 0 8px;padding:0}legend{padding:0;margin-bottom:6px}
 .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}fieldset .seg{display:grid}
 .forms.seg{display:grid;width:max-content;margin-top:6px}
+@media(max-width:600px){:is(#maps,#r-maps,#p-maps):has(label:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr}}
 .seg input,.row input{position:absolute;opacity:0;width:1px;height:1px}
 .seg span{display:grid;place-items:center;min-height:48px;padding:0 16px;background:#4a3560;color:var(--cream)}fieldset .seg span{padding:0 4px}.seg input:checked+span{background:var(--gold);color:var(--ink);font-weight:600}.seg input:disabled+span{opacity:.55}.seg input:disabled:checked+span{opacity:.8}.maps:not(:has(.seg:not([hidden]))){display:none}
 .row input+span{flex:none;width:54px;height:30px;background:#4a3560;position:relative}.row input+span::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;background:#a892a8;transition:left .12s}
