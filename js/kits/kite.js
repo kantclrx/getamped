@@ -30,6 +30,7 @@ function bolt(S, w, f, m, x, z, own = true) {
 }
 
 export default {
+  mana: { cost: { kite_w: 0 } }, // เก็บว่าวคืน
   id: 'kite',
   item: {
     name: 'ว่าวสายฟ้า', style: 'สายล่อเป้า', range: 'ไกล', quirk: 'กดสกิลค้างลากว่าว ปล่อยแล้วฟ้าผ่าตรงเงา ใครยืนพื้นในวงโดนหมด แม้แต่คนเล่นว่าว',

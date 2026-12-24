@@ -1,7 +1,7 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
 import { eyes, inland, isRound, mapOf } from './maps.js'; import { tread } from './tread.js';
 import { NONE, MOVES, nearest, rng, busy, PULSE, HZ, BODY } from './sim.js';
-import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import { dropBot } from './drops.bot.js';
+import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import { dropBot } from './drops.bot.js'; import { thrift } from './mana.bot.js';
 const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
 // learn = จับทางคนกดท่าเดิมซ้ำได้เร็วแค่ไหน บอตง่ายแทบไม่จับ มือใหม่จะได้รัวปุ่มสนุก
 export const LEVELS = {
@@ -144,7 +144,7 @@ function settle(w, me, b, level, q) {
   const o = w.f[b.eye] || nearest(w, me), s = b.log[Math.max(0, b.log.length - 1 - (LEVELS[level] || LEVELS.mid).see)]; if (!o || Math.hypot(o.x - me.x, o.z - me.z) <= 2.4 || s?.st === 'atk' && MOVES[s.move].reach) return q;
   q.atk = q.skill = false; return q;
 }
-export const think = (w, id, b, level) => tread(w, w.f[id], settle(w, w.f[id], b, level, choose(w, id, b, level)));
+export const think = (w, id, b, level) => tread(w, w.f[id], settle(w, w.f[id], b, level, thrift(w, w.f[id], b, LEVELS[level], choose(w, id, b, level))));
 function choose(w, id, b, level) {
   const q = cool(w, id, b, level, plan(w, id, b, level)), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
   const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || .01; if (l < 2 && l < Math.hypot(o.x - me.x, o.z - me.z) && smart(b, k, L, () => rng(w), w)) { q.atk = q.skill = false; q.x = -x / l * .6 - z / l * .5; q.z = -z / l * .6 + x / l * .5; } return q;
