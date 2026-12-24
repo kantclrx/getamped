@@ -7,7 +7,7 @@ export const rowsOf = item => groups(item).flatMap(g => g.rows);
 // live = แตะแล้วเล่นให้ดูได้   ระหว่างสู้จริงหรือออนไลน์มีแต่ข้อความ
 export function drawList(item, live) {
   let i = 0; const line = r => { const T = live ? 'button' : 'div'; return `<${T} class="mv" data-i="${i++}"><span class="k">${r.press}</span><b>${r.name}</b><span class="what">${r.what}</span><span class="when">${r.when}</span></${T}>`; };
-  $('l-name').textContent = ITEMS[item].name; $('l-quirk').textContent = guideOf(item).rule; $('l-live').textContent = live ? 'แตะท่าไหน ตัวละครจะเล่นท่านั้นให้ดู' : 'กำลังสู้อยู่ จึงอ่านได้อย่างเดียว ถ้าอยากเห็นท่าจริง เปิดหน้านี้จากหน้าแรกหรือตอนซ้อม';
+  $('l-name').textContent = ITEMS[item].name; $('l-quirk').textContent = guideOf(item).rule; $('l-live').textContent = live ? 'แตะท่าไหน ตัวละครจะเล่นท่านั้นให้ดู' : 'ตอนนี้อ่านได้อย่างเดียว ถ้าอยากเห็นท่าจริง เปิดหน้านี้จากหน้าแรกหรือตอนซ้อม';
   $('list').innerHTML = groups(item).map(g => `<section><h3>${g.name}${g.how ? `<small>${g.how}</small>` : ''}</h3><div class="mvs">${g.rows.map(line).join('')}</div></section>`).join('');
 }
 // ป้ายของท่าที่กำลังเล่นให้ดู

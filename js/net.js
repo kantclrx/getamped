@@ -130,22 +130,24 @@ export class Rollback {
 /* ---------- ทั้งการพบกัน: หลายยก เลือกของ วัดเน็ต เทียบนาฬิกา ---------- */
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // รูปแบบข้อความของห้องสองคน เปลี่ยนเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่จับคู่กัน (อยู่ในเลขรุ่นที่ room.js)
-export const WIRE = 2;
+export const WIRE = 3;
 /* ฉากของตาใหม่: คนเลือก (lead = คนสร้างห้อง) ส่งข้อเสนอ p = [ยก, ฉาก, เลขประจำตา, มีของตก] เปลี่ยนใจได้เรื่อยๆ จนกว่าเพื่อนจะกดพร้อม
-   เพื่อนกดพร้อม = ลอกข้อเสนอที่เห็นอยู่ลงใน r ของตัวเอง แก้ไม่ได้อีก ทั้งสองเครื่องเริ่มจากใบนั้นใบเดียว จึงไม่มีทางได้คนละฉาก */
+   เพื่อนกดพร้อม = ลอกข้อเสนอที่เห็นอยู่ลงใน r ของตัวเอง ทั้งสองเครื่องเริ่มจากใบนั้นใบเดียว จึงไม่มีทางได้คนละฉาก
+   ใครเริ่มยก: ที่นั่ง 0 คนเดียว พอเห็นว่าพร้อมทั้งคู่ก็เริ่มแล้วบอก u = r ของแขกใบที่ใช้   แขกเริ่มตามใบนั้น แม้จะเพิ่งกดยกเลิกหรือเปลี่ยนของไป (ข้อความสวนกัน) จึงเลิกพร้อมได้โดยไม่มีทางได้คนละยก */
 const isPlan = l => isMap(l[0]) && isSalt(l[1]) && (l[2] === undefined || l[2] === 1), newSalt = () => Math.floor(Math.random() * 2 ** 31);
 export class Duel {
   // me: 0 เจ้าห้อง 1 แขก    now: นาฬิกา ms
   constructor({ me, lead = !me, delay = 2, now = () => performance.now() }) {
-    Object.assign(this, { me, lead, salt: newSalt(), offer: null, delay, now, n: 0, rb: null, mineR: null, theirR: null, q: 0, sent: new Map(), lastQ: 0, heard: now(), rtt: 0, raw: 0, ahead: 0, fresh: true, resyncs: 0, chk: null, ask: false, push: null, pushN: 0, got: 0, checks: 0, map: HOME, drops: false });
+    Object.assign(this, { me, lead, salt: newSalt(), offer: null, delay, now, n: 0, rb: null, mineR: null, theirR: null, q: 0, sent: new Map(), lastQ: 0, heard: now(), rtt: 0, raw: 0, ahead: 0, fresh: true, resyncs: 0, chk: null, ask: false, push: null, pushN: 0, got: 0, checks: 0, map: HOME, drops: false, said: [], used: null, hisN: 0 });
     this.onstart = () => {};
   }
   get playing() { return !!this.rb && !this.rb.done; }
   get done() { return !!this.rb && this.rb.done; }
   get waiting() { return !!this.mineR && this.mineR[0] === this.n + 1; }
   get friendReady() { return !!this.theirR && this.theirR[0] === this.n + 1; }
-  // กดพร้อมแล้วเปลี่ยนใจไม่ได้ เพราะอีกฝั่งอาจเริ่มยกไปแล้ว
-  ready(item) { if (this.waiting || this.playing) return; this.mineR = [this.n + 1, item]; this.begin(); }
+  // said = ทุกใบที่เราเคยส่งสำหรับยกหน้า เจ้าห้องอาจหยิบใบไหนก็ได้ที่ไปถึงเขา
+  ready(item) { if (this.waiting || this.playing) return; this.mineR = [this.n + 1, item]; this.said.push(this.mineR); this.begin(); }
+  unready() { if (this.waiting && !this.playing) this.mineR = null; }
   get anew() { return !this.rb || matchOver(this.rb.w); } // ยกหน้าเป็นตาใหม่ ต้องมีฉาก
   // ใบที่ตกลงแล้ว: อยู่ใน r ของเพื่อนที่ไม่ได้เป็นคนเลือก   null = ยังเปลี่ยนได้
   get plan() { const r = this.lead ? this.friendReady && this.theirR : this.waiting && this.mineR; return r && r.length > 3 ? r.slice(2) : null; }
@@ -154,9 +156,14 @@ export class Duel {
   place(map) { if (this.lead && !this.plan && isMap(map)) this.map = map; }
   begin() {
     if (this.waiting && !this.lead && this.anew && this.mineR.length < 3 && this.offer?.[0] === this.n + 1) this.mineR.push(...this.offer.slice(1));
-    if (!this.waiting || !this.friendReady || this.playing || this.anew && !this.plan) return; const items = this.me ? [this.theirR[1], this.mineR[1]] : [this.mineR[1], this.theirR[1]]; let w;
+    if (!this.me && this.waiting && this.friendReady && !this.playing && (!this.anew || this.plan)) this.deal();
+  }
+  // แขก: เจ้าห้องเริ่มยกหน้าไปแล้ว เริ่มตามด้วยใบที่เขาใช้
+  follow(m) { if (!this.me || this.playing || m.n !== this.n + 1 || !this.friendReady || !Array.isArray(m.u)) return; const r = this.said.find(r => r[0] === m.n && JSON.stringify(r) === JSON.stringify(m.u)); if (r) { this.mineR = r; if (!this.anew || this.plan) this.deal(); } }
+  deal() {
+    const items = this.me ? [this.theirR[1], this.mineR[1]] : [this.mineR[1], this.theirR[1]]; let w;
     if (this.anew) { const [map, salt, drops] = this.plan; w = createWorld({ items, map, salt, drops: !!drops }); } else { w = cloneWorld(this.rb.w); nextRound(w, items); }
-    this.n++; this.salt = newSalt(); this.rb = new Rollback({ world: w, me: this.me, delay: this.delay }); this.fresh = true; this.ahead = this.raw = 0; this.chk = this.push = null; this.ask = false; this.got = this.pushN = 0; this.onstart();
+    this.used = this.theirR; this.said = []; this.n++; this.salt = newSalt(); this.rb = new Rollback({ world: w, me: this.me, delay: this.delay }); this.fresh = true; this.ahead = this.raw = 0; this.chk = this.push = null; this.ask = false; this.got = this.pushN = 0; this.onstart();
   }
   // เครื่องที่เดินนำหน้าเดินช้าลงนิดเดียว จะได้ไม่มีฝั่งไหนโดนย้อนอยู่ฝั่งเดียว
   get pace() { if (!this.playing) return 1; const early = this.rb.w.phase === 'ready', a = this.ahead - .5; return a <= 0 ? 1 : 1 - Math.min(early ? .3 : .05, a * (early ? .08 : .015)); }
@@ -167,12 +174,13 @@ export class Duel {
     const t = this.now(), m = { n: this.n, q: ++this.q, e: this.lastQ, h: this.lastQ ? Math.min(9999, Math.round(t - this.heard)) : 0, r: this.mineR }, b = this.rb;
     this.sent.set(this.q, t); this.sent.delete(this.q - 400);
     if (this.lead && !this.playing && this.anew) m.p = [this.n + 1, this.map, this.salt, ...(this.drops ? [1] : [])];
+    if (b && !this.me && this.hisN < this.n) m.u = this.used;
     if (b) { Object.assign(m, { f: b.cur, a: b.rc, b: b.ak + 1, i: toText(b.mine()), d: this.raw, k: b.cf, c: b.hashes[b.cf], g: this.got }); if (this.ask) m.x = 1; if (this.push) m.s = this.push; }
     return m;
   }
   receive(m) {
     if (!m || typeof m !== 'object' || !int(m.q, this.lastQ + 1, 1e9) || !int(m.n, 0, 1e6)) return false;
-    const t = this.now(); this.lastQ = m.q; this.heard = t;
+    const t = this.now(); this.lastQ = m.q; this.heard = t; this.hisN = m.n; if (m.r === null) this.theirR = null; // เพื่อนเลิกพร้อม
     if (int(m.e, 1, this.q) && int(m.h, 0, 9999) && this.sent.has(m.e)) { const r = Math.max(0, t - this.sent.get(m.e) - m.h); this.rtt = this.rtt ? this.rtt + (r - this.rtt) * .1 : r || 1; for (const k of this.sent.keys()) if (k < m.e) this.sent.delete(k); else break; }
     if (Array.isArray(m.r) && int(m.r[0], 1, 1e6) && typeof m.r[1] === 'string' && Object.hasOwn(ITEMS, m.r[1]) && (m.r.length < 3 || isPlan(m.r.slice(2)))) this.theirR = m.r.slice(0, this.lead ? 5 : 2);
     if (!this.lead && Array.isArray(m.p) && int(m.p[0], 1, 1e6) && isPlan(m.p.slice(1))) this.offer = m.p.slice(0, 4);
@@ -182,7 +190,7 @@ export class Duel {
       const d = b.cur - m.f; if (Math.abs(d) < 600 && !b.done) { this.raw = d; if (int(m.d, -600, 600)) { const a = (d - m.d) / 2; this.ahead = this.fresh ? a : this.ahead + (a - this.ahead) * .15; this.fresh = false; } }
       this.repair(m); b.take(m.b, fromText(m.i)); this.compare(m);
     }
-    this.begin(); return true;
+    this.follow(m); this.begin(); return true;
   }
   /* สถานะไม่ตรงกัน (ไม่ควรเกิด): เจ้าห้องส่งโลกทั้งใบมาให้แขกใช้แทน */
   compare(m) {

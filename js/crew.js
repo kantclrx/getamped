@@ -43,7 +43,7 @@ export class Crew {
     return d < reach && (o.tg === 0 || facing && d < 2.6) ? hold && o.t > end ? .6 : Math.min(1, o.t / (m.from || 10)) : -1;
   }
   update(w, seen, cam, playing) {
-    this.on = w.f.length > 2; for (const m of this.all) m.visible = false; if (!this.on) return;
+    this.on = w.f.length > 2; for (const m of this.all) m.visible = false; if (!this.on) return this.peek(w, seen, cam);
     w.f.forEach((f, i) => {
       if (f.out) return; const p = seen[i], g = this.rings[i], h = this.heads[i], v = this.warn[i];
       g.visible = !['fall', 'ledge'].includes(f.st) && eyes.rad(w, f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
@@ -52,6 +52,12 @@ export class Crew {
       if (w.f[0].out || !playing || w.phase !== 'fight') return; const k = this.threat(w, f); if (k < 0 && (f.tg !== 0 || f.fake)) return; // มีร่างลวงค้างอยู่ ลูกศรแค่จับตาต้องไม่ชี้เฉลยว่าใครตัวจริง
       v.visible = true; v.u.uA.value.x = k < 0 ? 0 : 1; v.u.uK.value = Math.max(0, k); v.position.set(seen[0].x, .05 + i * .003, seen[0].z); v.rotation.y = Math.atan2(p.x - seen[0].x, p.z - seen[0].z);
     });
+  }
+  // ตัวต่อตัว: คู่ต่อสู้ยืนอยู่หลังเราพอดีจนมองไม่เห็น ขึ้นป้ายสีของเขาเหนือหัวให้รู้ว่าอยู่ตรงไหน (เราถูกบังไม่เป็นไร มีลูกศรแดงอยู่แล้ว)   เข้าง่ายออกยาก ป้ายจะได้ไม่กะพริบ
+  peek(w, seen, cam) {
+    const [a, b] = seen, h = this.heads[1]; if (!a || !b || w.f.some(f => f.out)) { this.hid = false; return; } const k = this.hid ? 1.45 : 1, up = (a.z - b.z) * .44 + (b.y - a.y) * .9;
+    this.hid = a.z > b.z - (this.hid ? .1 : 0) && Math.abs(a.x - b.x) < .55 * k && up < .9 * k && up > -.5 * k; if (!this.hid) return;
+    h.visible = true; h.position.set(b.x, Math.max(b.y + (['down', 'rise'].includes(w.f[1].st) ? 1.1 : 2.2), a.y + 2.85 - (a.z - b.z) * .49), b.z); h.quaternion.copy(cam.quaternion);
   }
   /* ---------- กล้อง: ทุกคนที่ยังอยู่ต้องอยู่ในกรอบ และเข้าใกล้ที่สุดเท่าที่ทำได้ ---------- */
   // บนมือถือแนวนอน มุมล่างสองข้างมีก้านกับปุ่มบังอยู่ คนที่ยืนด้านหน้าจึงต้องอยู่กลางจอกว่าคนด้านหลัง
