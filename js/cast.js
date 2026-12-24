@@ -35,4 +35,29 @@ export const CAST = {
     for (const [x, l, y, w] of [[.0, .50, .05, .078], [.055, .36, -.03, .056], [-.055, .42, .0, .058]]) b.add(K.sweep([[0, .48, .03], [x * .6, .62 + y, -.05], [x, .64 + y, -.05 - l * .45], [x * 1.4, .50 + y, -.05 - l * .85], [x * 1.2, .34 + y, -.07 - l]], [[.03, .03], [w * .75, .05], [w, .062], [w * .75, .046], [.004, .004]], { seg: lod(K, 10, 6), n: lod(K, 7, 5) }), y < -.02 ? deep : blue, { bone: 2, sway: flow(-.02, .5), line: .8 });
     return b.done();
   },
+  // จอมเวท: คนชอบเดินป่า หมวกปีกกว้างปลายพับ แว่นกลม ผ้าคลุมไหล่ ผมเปียสองข้าง
+  2(item, K, over) {
+    const green = '#23a854', deep = '#0f6b3f', cream = '#fff3d8', skin = '#ffdcc0', hair = '#b0492c', dark = '#4a3140', boot = '#7a432f', gold = '#ffc93c', lime = '#cbe56a', b = K.b;
+    body(b, { sleeve: cream, fore: cream, thigh: dark, shin: dark, fist: cream, fist2: '#e9d9c2', cuff: green, shoe: boot, sole: cream, shoe2: gold, ...over }, K, { fist: cream, long: true }); K.gear();
+    hips(b, dark, .96); chest(b, cream, .98); neck(b, skin);
+    // กระโปรงเสื้อผ่าหน้า แล้วผ้าคลุมไหล่ทับ
+    K.sheet(b, (u, v) => { const a = mix(.30 + v * .22, FULL - .30 - v * .22, u), r = mix(.158, .275, v ** .85); return [Math.sin(a) * r, .115 - v * .30, Math.cos(a) * r * .88]; }, [lod(K, 20, 11), lod(K, 4, 3)], green, deep, { pick: leg, sway: (x, y) => Math.max(0, -y) * .5 });
+    b.add(K.tube, boot, { at: [0, .100, 0], scale: [.160, .050, .130] }).add(new T.BoxGeometry(.062, .062, .026), gold, { at: [0, .100, .128], line: .6 });
+    const capelet = (u, v, k = 0) => { const a = mix(.42 + v * .10, FULL - .42 - v * .10, u), r = mix(.125, .315, v ** .7) + k; return [Math.sin(a) * r * 1.10, .405 - v * .235 - (v > .9 ? .018 * Math.cos(a * 3) : 0), Math.cos(a) * r * .86 - .012]; };
+    K.sheet(b, capelet, [lod(K, 20, 12), lod(K, 5, 3)], green, deep, { bone: 1, th: .014, sway: (x, y) => Math.max(0, .30 - y) * 1.3 }); K.sheet(b, (u, v) => capelet(u, .82 + v * .19, .010), [lod(K, 20, 12), 2], lime, lime, { bone: 1, th: .010, line: .6, sway: (x, y) => Math.max(0, .30 - y) * 1.3 });
+    b.add(gem, gold, { bone: 1, at: [0, .372, .122], scale: [.040, .040, .024], line: .6 });
+    head(b, K, 3, skin, .98, 1.06);
+    b.add(K.ball, hair, { ...HAIR, at: [0, .305, -.040], scale: [.222, .180, .212] }).add(K.ball, hair, { ...HAIR, at: [0, .19, -.075], scale: [.196, .15, .150] });
+    // หน้าม้าปัดข้าง แสกขวา ปลายแหลมไม่เท่ากัน
+    for (const [p, w, up] of [[[[.07, .42, .11], [.045, .385, .205], [-.015, .335, .232], [-.070, .262, .222]], .056, [0, 0, 1]], [[[.04, .43, .10], [-.040, .395, .190], [-.110, .335, .205], [-.158, .245, .172]], .058, [-.3, 0, 1]], [[[.08, .42, .10], [.105, .385, .185], [.110, .335, .212], [.085, .280, .218]], .040, [.2, 0, 1]], [[[.09, .43, .08], [.150, .385, .145], [.182, .310, .150], [.186, .220, .125]], .048, [.6, 0, .8]]])
+      lock(b, K, p, [w * .7, w, w * .72, .003], [.022, .024, .020, .003], hair, { up });
+    // เปียหนาสองข้างพาดหน้าไหล่
+    for (const s of [-1, 1]) { const sw = { sway: (x, y) => Math.max(0, .12 - y) * 1.1 }; lock(b, K, [[s * .175, .32, .03], [s * .235, .22, .050], [s * .225, .10, .090], [s * .205, .0, .130]], [.045, .062, .058, .044], [.04, .050, .050, .040], hair, { up: [s, 0, .2], mat: sw }); lock(b, K, [[s * .206, .02, .128], [s * .215, -.06, .150], [s * .205, -.15, .160], [s * .200, -.23, .150]], [.040, .058, .040, .003], [.034, .046, .034, .003], hair, { up: [s, 0, .2], mat: sw }); b.add(hoop(.044, .014, 10), gold, { bone: 2, at: [s * .206, .008, .130], line: .5, sway: () => .12 }); }
+    // หมวก: ปีกหน้างอนขึ้น เห็นตาจากกล้องที่อยู่สูงกว่า   พับหลบของที่ถือเหมือนร่างเดิม
+    const H = { bone: 2, at: [0, .345, -.020], rot: [-.20, 0, K.base === 'amp' ? -.14 : -.08] }, fold = { amp: a => -Math.sin(a), glove: a => Math.cos(a), cam: a => Math.cos(a) }[K.base] || (() => 0);
+    K.sheet(b, (u, v) => { const a = u * FULL, front = Math.max(0, Math.cos(a)), k = Math.max(0, fold(a)) ** 2 * v, r = mix(.15, .425 - .11 * front, v) * (1 - k * .34); return [Math.sin(a) * r, .02 + Math.sin(a * 2 + .6) * .030 * v * v + front * v * v * .085 - v * v * .03 + k * v * .22, Math.cos(a) * r]; }, [lod(K, 24, 14), 3], green, deep, { ...H, th: .018 });
+    b.add(K.sweep([[0, .0, 0], [0, .13, -.01], [0, .27, -.035], [.01, .40, -.10], [.05, .47, -.22], [.09, .40, -.35]], [[.232, .228], [.200, .196], [.145, .14], [.098, .094], [.060, .058], [.006, .006]], { seg: lod(K, 12, 7), n: lod(K, 12, 8), up: [0, 0, 1] }), green, { ...H, sway: (x, y, z) => Math.max(0, y - .62) * .7 });
+    b.add(prof([[.222, -.036], [.240, -.034], [.226, .034], [.208, .036]], 18), cream, { ...H, at: [0, .388, -.028], line: .7 }).add(new T.CylinderGeometry(.050, .050, .028, 5), gold, { bone: 2, at: [-.045, .435, .196], rot: [Math.PI / 2 - .30, 0, 0], line: .6 });
+    return b.done();
+  },
 };
