@@ -1,5 +1,5 @@
 // ภาพของว่าวสายฟ้า: ว่าวจุฬาหน้ากวน สายไฟฟ้า ป้ายเหลืองดำไฟแรงสูง และโครงกระดูกตอนโดนช็อต
-import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js';
+import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js'; import { LOOK } from '../style.js';
 const Y = '#ffe92e', K = '#17141f', W = '#fffbe6', SKY = 2.7; // SKY = ว่าวลอยสูงเท่านี้
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 export const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
@@ -212,7 +212,7 @@ export default {
         gl_FragColor = vec4(uInk > .5 ? vec3(1.) : uInk < -.5 ? vec3(0.) : vec3(.09, .07, .12), 1.); return;
         #endif
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.); if (abs(uInk) > .5) { gl_FragColor = vec4(inkBody(vC, d, rim), 1.); return; }
-        vec3 c = toon(vC, max(d, .2), 0., vW.y); c = mix(c, vec3(1., 1., .82), uHot * step(.4, vC.g) * (.6 + .4 * step(.5, fract(uTime * 14.)))); gl_FragColor = vec4(c, 1.); }`;
+        vec3 c = toon(vC, max(d, .2), 0., vW.y); c = mix(c, vec3(1., 1., .82), uHot * step(.4, vC.g) * (.6 + .4 * step(.5, fract(uTime * ${LOOK ? '3.' : '14.'})))); gl_FragColor = vec4(c, 1.); }`;
     const mk = (def, side) => { const m = new T.Mesh(geo, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: u, defines: def, side })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; }, body = [mk({ OUTLINE: 1 }, T.BackSide), mk({}, T.DoubleSide)];
     // สาย: หย่อนนิดๆ มีประจุวิ่งขึ้นตอนกำลังสะสมไฟ
     const strip = new T.PlaneGeometry(1, 1, 22, 1), string = add(strip, `uniform vec3 uA, uB; uniform float uK, uTime; varying vec2 vU; void main(){ vU = uv; float x = uv.x, sg = (1. - uK) * .34 + .05; vec3 p = mix(uA, uB, x); p.y -= sin(x * 3.1416) * sg; p.x += sin(uTime * 7. + x * 9.) * .03 * sin(x * 3.1416); vec3 d = normalize(uB - uA + 1e-4), s = normalize(cross(d, normalize(cameraPosition - p))); p += s * position.y * .062; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
@@ -225,7 +225,7 @@ export default {
       if (md < .5) { a = band * .80 * step(.35, fract(an / 6.28318 * 12.)); c = yel; } else { a = band; c = mix(blk, yel, st); }
       if (md > .5 && md < 1.5) { float jag = .34 + .52 * uA.y + .07 * sin(an * 23. + uTime * 30.), f = smoothstep(e, -e, r - jag) * step(.5, fract(an / 6.28318 * 22. + r * 1.5)); a = max(a, f * .34); }
       if (md > 1.5) { float R = mix(1.46, 1., uK), run = smoothstep(.04 + e, .04, abs(r - R)), f = step(r, uK) * (.30 + .30 * step(.5, fract((p.x + p.y) * 4. - uTime * 2.))); a = max(a, max(run, f)); c = mix(c, vec3(1.), max(run, step(r, .9) * .15)); }
-      if (md > 2.5) { a = max(a, step(r, .92) * .62); c = mix(vec3(1.), yel, step(.5, fract(uTime * 15.)) * step(r, .9)); if (r > .9) c = vec3(1.); }
+      if (md > 2.5) { a = max(a, step(r, .92) * .62); c = mix(vec3(1.), yel, step(.5, fract(uTime * ${LOOK ? '3.' : '15.'})) * step(r, .9)); if (r > .9) c = vec3(1.); }
       c = mix(c, blk, sh * step(a, sh)); a = max(a, sh * .72); if (a < .02) discard; gl_FragColor = vec4(c, a); }`); m.renderOrder = 1; return m; }, rings = [0, 1, 2, 3, 4, 5, 6, 7].map(ring);
     // แนวโฉบ: ลูกศรเหลืองดำวิ่งไปข้างหน้า
     const lane = add(new T.PlaneGeometry(1.7, 6.4).rotateX(-Math.PI / 2).translate(0, 0, 3.2), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; float x = abs(vU.x - .5) * 2., y = (1. - vU.y) * 6.4; float ch = fract(y * .95 + x * .62 - uTime * 3.2), k = step(ch, .5), side = step(.90, x), on = step(y, uK * 7.); float a = max(k * .80 * step(x, .84), side) * on * smoothstep(6.4, 5.2, y); if (a < .02) discard; gl_FragColor = vec4(mix(vec3(.09, .08, .12), vec3(1., .90, .16), max(step(ch, .36), side)), a); }`); lane.renderOrder = 1;
@@ -233,8 +233,8 @@ export default {
     const all = [...body, string, ...rings, lane], show = v => { for (const m of all) m.visible = v; };
     return {
       hide: () => show(false),
-      update(f, seen, { time, w, seen: all_ }) {
-        const k = f.k, m = f.st === 'atk' ? f.move : '', dt = clamp(time - last, 0, .05); last = time; show(false); if (f.out) { was = 'hand'; return; }
+      update(f, seen, { time, w, seen: all_, mind = () => true }) {
+        const k = f.k, see_ = mind(k.st === 'up' ? [[k.x, k.z]] : []), m = f.st === 'atk' ? f.move : '', dt = clamp(time - last, 0, .05); last = time; show(false); if (f.out) { was = 'hand'; return; }
         const hang = m === 'kite_k' || f.st === 'win'; if (TIP[i]) hand.copy(TIP[i]); else hand.set(seen.x, seen.y + 1.7, seen.z);
         if (k.st !== 'hand' && !hang) {
           // จุดที่ว่าวควรอยู่ แล้วไหลตามไป จึงลื่นแม้กติกาเดินทีละก้าว
@@ -252,12 +252,12 @@ export default {
           see += (covers(cam, w, all_, at, sc * .95) - see) * (1 - Math.exp(-12 * dt)); X.setFromMatrixColumn(cam.matrixWorld, 0); const side = dt > 0 ? ((at.x - px) * X.x + (at.z - pz) * X.z) / dt : 0; roll += (clamp(side * .11, -.75, .75) - roll) * (1 - Math.exp(-9 * dt));
           Q.copy(cam.quaternion).multiply(q2.setFromEuler(E.set(k.st === 'dive' ? .55 : .20, Math.sin(time * 1.7) * .16, -roll + Math.sin(time * 2.1) * .06 + (k.st === 'lost' ? Math.sin(k.t * .11) * .9 : 0))));
           for (const b of body) { b.visible = true; b.position.copy(at); b.quaternion.copy(Q); b.scale.setScalar(sc * (1 - .42 * see)); } u.uSee.value = see * (i ? .72 : .5); u.uMood.value += (mood - u.uMood.value) * (1 - Math.exp(-14 * dt)); u.uHot.value = hot; u.uSway.value = clamp(side * .06, -.5, .5);
-          if (k.st !== 'lost') { string.visible = true; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
+          if (k.st !== 'lost') { string.visible = see_; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
         }
         was = hang ? 'hand' : k.st;
         const put = (r, x, z, R, mode, prog, charge, dark) => { r.visible = true; r.position.set(x, .038 + i * .004, z); r.scale.setScalar(R); r.u.uA.value.set(mode, charge, dark); r.u.uK.value = prog; };
         if (k.st === 'up' && !hang && m !== 'kite_r' && m !== 'kite_u') {
-          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
+          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (see_) { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
         }
         k.m.slice(0, 3).forEach((p, j) => put(rings[j + 1], p[0], p[1], MOVES.kite_ub.r, p[2] > FUSE - 8 ? 3 : 2, clamp(p[2] / (FUSE - 8), 0, 1), 0, 0));
         if (m === 'kite_r' && f.t >= 2 && f.t < MOVES.kite_r.from && k.st !== 'lost') { lane.visible = true; lane.position.set(k.x, .046 + i * .003, k.z); lane.rotation.y = Math.atan2(k.dx, k.dz); lane.u.uK.value = clamp(f.t / 12, 0, 1); }

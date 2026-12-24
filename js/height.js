@@ -46,7 +46,7 @@ export function air(S, w, f, ix, iz, mag) {
   }
   return false;
 }
-export const swift = f => f.bt > 0 ? 7 + f.bt * .3 : 7; // เพดานความเร็วกลางอากาศ
+export const swift = (f, top = 7) => f.bt > 0 ? top + f.bt * .3 : top; // เพดานความเร็วกลางอากาศ
 /* ---------- เกาะขอบยกพื้น ---------- */
 function hang(S, w, f, q) {
   const [x, z, nx, nz, top] = f.hold; if (base(w, x - nx * (WIDE + .3), z - nz * (WIDE + .3)) < top - .1) { f.hold = null; S.set(f, 'jump'); f.vy = 0; return; } // ยกพื้นร่วงไปแล้ว

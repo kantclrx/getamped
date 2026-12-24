@@ -237,8 +237,8 @@ export default {
     const all = [...body, ...storm, string, ...rings, lane, cutin, inkF], hideAll = () => { for (const m of all) m.visible = false; }, me = seat(i);
     return {
       hide() { hideAll(); me.sky = me.night = 0; dusk(); if (FRAME.by === i) { FRAME.t = 0; FRAME.by = null; } },
-      update(f, seen, { time, w, seen: all_ }) {
-        const k = f.k, m = f.st === 'atk' ? f.move : '', M = MOVES[m], dt = clamp(time - last, 0, .05), many = crowd(w); last = time; hideAll(); if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
+      update(f, seen, { time, w, seen: all_, mind = () => true }) {
+        const k = f.k, see_ = mind(k?.st === 'up' ? [[k.x, k.z]] : []), m = f.st === 'atk' ? f.move : '', M = MOVES[m], dt = clamp(time - last, 0, .05), many = crowd(w); last = time; hideAll(); if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
         if (f.out || k?.st === undefined) { was = 'hand'; me.sky = Math.max(0, me.sky - dt * 2); me.night = 0; dusk(); return; }
         me.roar = Math.max(0, me.roar - dt * 2.4); me.flick = Math.max(0, me.flick - dt * 3.6);
         const enter = me.in >= 12 && me.in < LANDS && me.long, hang = m === 'kite_k' || f.st === 'win'; if (TIP[i]) hand.copy(TIP[i]); else hand.set(seen.x, seen.y + 1.7, seen.z);
@@ -260,11 +260,11 @@ export default {
           see += (covers(cam, w, all_, at, sc * 1.15) - see) * (1 - Math.exp(-12 * dt)); X.setFromMatrixColumn(cam.matrixWorld, 0); const side = dt > 0 ? ((at.x - px) * X.x + (at.z - pz) * X.z) / dt : 0; roll += (clamp(side * .11, -.75, .75) - roll) * (1 - Math.exp(-9 * dt)); if (k.st === 'dive') { const v = k.dx * X.x + k.dz * X.z; spin = -Math.sign(v || 1) * 1.35 * Math.min(1, Math.abs(v) * 1.6); } else spin *= Math.exp(-12 * dt);
           Q.copy(cam.quaternion).multiply(q2.setFromEuler(E.set(k.st === 'dive' ? .35 : .20, Math.sin(time * 1.7) * .16 + turn, -roll + spin + Math.sin(time * 2.1) * .06 + (k.st === 'lost' ? Math.sin(k.t * .11) * .9 : 0))));
           for (const b of body) { b.visible = true; b.position.copy(at); b.quaternion.copy(Q); b.scale.setScalar(sc * (1 - .42 * see)); } u.uSee.value = see * (i ? .72 : .5); u.uMood.value += (mood - u.uMood.value) * (1 - Math.exp(-14 * dt)); u.uHot.value = hot; u.uSway.value = clamp(side * .06, -.5, .5); u.uOpen.value = open + (hot > .9 && !me.calm ? Math.sin(time * 12) * .03 : 0); u.uFold.value += (fold - u.uFold.value) * (1 - Math.exp(-20 * dt)); u.uRoar.value = clamp(me.roar, 0, 1.25); u.uShut.value = shut; u.uLit.value = lit_;
-          if (k.st !== 'lost') { string.visible = true; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
+          if (k.st !== 'lost') { string.visible = see_; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
         }
         was = hang ? 'hand' : enter ? 'up' : k.st;
         const put = (r, x, z, R, mode, prog, charge, dark) => { r.visible = true; r.position.set(x, .038 + i * .004, z); r.scale.setScalar(R); r.u.uA.value.set(mode, charge, dark); r.u.uK.value = prog; };
-        if (k.st === 'up' && !hang && m !== 'kite_r' && m !== 'kite_u') { const hit = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (hit && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); } }
+        if (k.st === 'up' && !hang && m !== 'kite_r' && m !== 'kite_u') { const hit = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (hit && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (see_) { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); } }
         k.m.slice(0, 7).forEach((p, j) => put(rings[j + 1], p[0], p[1], MOVES.kite_ub.r, p[2] > FUSE - 8 ? 3 : 2, clamp(p[2] / (FUSE - 8), 0, 1), 0, 0));
         if (m === 'kite_r' && f.t >= 2 && f.t < M.from && k.st !== 'lost') { lane.visible = true; lane.position.set(k.x, .046 + i * .003, k.z); lane.rotation.y = Math.atan2(k.dx, k.dz); lane.u.uK.value = clamp(f.t / 12, 0, 1); }
         // ---------- อัลติ: ฟ้ามืด พายุมีหน้า จ้องคนที่กำลังจะโดน อ้าปากทุกครั้งที่ผ่า ----------

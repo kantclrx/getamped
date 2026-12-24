@@ -119,7 +119,11 @@ export class Party {
   get playing() { return !!this.book && !this.book.done; }
   get done() { return !!this.book && this.book.done; }
   get n() { return this.card?.n || 0; }
+  // อยู่หน้าห้อง (ยังไม่เริ่ม หรือจบตาแล้ว): เลือกของ เปลี่ยนฉาก เปลี่ยนจำนวนคนได้ เจ้าห้องเป็นคนกดเริ่ม
+  get free() { return this.phase === 'lobby' || this.done && matchOver(this.book.w); }
   get waiting() { return !!this.card && this.ready_ === this.n + 1; }
+  // เราเพิ่งกลับมา แต่ตานี้คนอื่นจบกันไปแล้ว: ตามบัญชีเงียบๆ ไม่ต้องฉายยกเก่า
+  get stale() { return this.playing && [...this.peers.values()].some(p => p.o && p.n === this.n); }
   // ใครยังอยู่จริง: อยู่ในห้อง ไม่ได้สลับไปหน้าอื่น และเพิ่งได้ยินเสียง (นับใหม่ทุกครั้งที่เน็ตเราเองเพิ่งกลับมา)
   alive(id) { if (id === this.me) return !this.hid; const p = this.peers.get(id); return !!p && !p.hid && this.now() - Math.max(p.heard, this.upAt) < (this.playing ? 1500 : 5000); }
   people() { return this.order.filter(id => id === this.me || this.peers.has(id)); }
@@ -134,7 +138,7 @@ export class Party {
   }
   hear(id, m) {
     if (!m || typeof m !== 'object' || !int(m.q, 1, 1e9) || !int(m.s, 0, 1e9)) return; const t = this.now(); let p = this.peers.get(id); if (!p || p.s !== m.s) this.peers.set(id, p = { s: m.s, q: 0, heard: t, rtt: 0, raw: 0, sent: new Map() }); if (m.q <= p.q) return;
-    Object.assign(p, { q: m.q, heard: t, hid: m.h === 1, rd: int(m.rd, 0, 1e6) ? m.rd : 0, it: isItem(m.it) ? m.it : p.it, ep: int(m.ep, 0, 1e6) ? m.ep : 0, n: int(m.n, 0, 1e6) ? m.n : 0, a: int(m.a, 0, 1e6) ? m.a : 0, f: int(m.f, 0, 1e6) ? m.f : 0, r: int(m.r, 0, 1e6) ? m.r : 0 }); const L = m.L && typeof m.L === 'object' ? m.L : null;
+    Object.assign(p, { q: m.q, heard: t, hid: m.h === 1, rd: int(m.rd, 0, 1e6) ? m.rd : 0, o: m.o === 1, it: isItem(m.it) ? m.it : p.it, ep: int(m.ep, 0, 1e6) ? m.ep : 0, n: int(m.n, 0, 1e6) ? m.n : 0, a: int(m.a, 0, 1e6) ? m.a : 0, f: int(m.f, 0, 1e6) ? m.f : 0, r: int(m.r, 0, 1e6) ? m.r : 0 }); const L = m.L && typeof m.L === 'object' ? m.L : null;
     if (L && p.ep > 0 && (p.ep > this.ep || (p.ep === this.ep && this.lead !== id && (!this.lead || id < this.lead)))) { this.ep = p.ep; this.lead = id; this.r = 0; this.fresh = true; }
     const echo = L ? L.e?.[this.me] : this.host ? m.e : null; if (Array.isArray(echo) && int(echo[1], 0, 9999) && p.sent.has(echo[0])) { const v = Math.max(0, t - p.sent.get(echo[0]) - echo[1]); p.rtt = p.rtt ? p.rtt + (v - p.rtt) * .1 : v || 1; for (const k of p.sent.keys()) if (k <= echo[0]) p.sent.delete(k); else break; }
     if (L && this.lead === id && p.ep === this.ep) this.obey(p, m, L, echo);
@@ -186,12 +190,12 @@ export class Party {
     this.order = this.order.filter(id => !gone(id) || seated.includes(id)); for (const id of [this.me, ...[...this.peers.keys()].sort()]) if (!this.order.includes(id) && this.order.length < ROOM) this.order.push(id); if (String(this.order) !== before) this.change();
     if (!this.done) { this.rests = this.now(); this.endAt = 0; return; }
     // จบยก: ครบทุกคนที่อยู่ก็เริ่ม   มีคนพร้อมแล้วแต่คนอื่นเงียบ รอไม่เกินเวลาที่กำหนด
-    const now = this.now(), line = matchOver(this.book.w) ? this.people() : this.people().filter(id => seated.includes(id)), here = line.filter(id => this.alive(id)), yes = here.filter(id => this.isReady(id)); if (!yes.length) { this.rests = now; this.endAt = 0; return; } this.endAt = this.rests + this.wait; if (yes.length === here.length || now >= this.endAt) this.next();
+    const now = this.now(), line = matchOver(this.book.w) ? this.people() : this.people().filter(id => seated.includes(id)), here = line.filter(id => this.alive(id)), yes = here.filter(id => this.isReady(id)); if (!yes.length) { this.rests = now; this.endAt = 0; return; } this.endAt = this.rests + this.wait * (this.free ? 3 : 1); if (yes.length === here.length || now >= this.endAt) this.next();
   }
   // เจ้าห้องกดเริ่ม
-  start() { if (!this.host || this.phase !== 'lobby') return false; this.deal(); return true; }
-  resize(n) { if (this.host && this.phase === 'lobby') { this.size = int(n, 3, SEATS) ? n : 3; this.change(); } }
-  place(map) { if (this.host && this.phase === 'lobby' && isMap(map) && map !== this.map) { this.map = map; this.change(); } }
+  start() { if (!this.host || !this.free) return false; this.deal(); return true; }
+  resize(n) { if (this.host && this.free) { this.size = int(n, 3, SEATS) ? n : 3; this.change(); } }
+  place(map) { if (this.host && this.free && isMap(map) && map !== this.map) { this.map = map; this.change(); } }
   itemOf(id) { return id === this.me ? this.item : this.peers.get(id)?.it || 'glove'; }
   bots(items) { return items.map((it, i) => { if (it) return it; const free = Object.keys(ITEMS).filter(k => !items.includes(k)); return items[i] = free[Math.floor(this.rand() * free.length)]; }); }
   deal() { // ตาใหม่
@@ -222,7 +226,9 @@ export class Party {
 
   /* ---------- เรียกจากลูปเกม ---------- */
   pick(item) { if (isItem(item)) this.item = item; }
-  ready(item) { this.pick(item); if (this.done && !this.waiting) { this.ready_ = this.n + 1; if (this.host) this.manage(); } }
+  ready(item) { this.pick(item); if ((this.done || this.stale) && !this.waiting) { this.ready_ = this.n + 1; if (this.host) this.manage(); } }
+  // เลิกพร้อม: เจ้าห้องเป็นคนแจกใบอยู่แล้ว ถ้าเขาแจกไปก่อนก็ได้เล่นตามใบนั้น ทุกเครื่องยังตรงกัน
+  unready() { if (this.waiting) { this.ready_ = 0; if (this.host) this.manage(); } }
   hide(v) { this.hid = v; }
   // เว้นอย่างน้อยกี่ ms ระหว่างข้อความ   0 = ส่งทุกครั้งที่ตัวส่งยอม (30 ครั้งต่อวินาที)   นับเฉพาะคนจริงที่นั่งอยู่ บอตไม่ส่งอะไร   คนดูแค่บอกว่ายังอยู่และตามถึงไหน
   get gap() { if (!this.book) return 0; const n = this.card.seats.filter(Boolean).length; return this.seat < 0 && !this.host ? 250 : n > 4 ? n * 1000 / RATE : 0; }
@@ -240,7 +246,7 @@ export class Party {
 
   /* ---------- ส่ง: ทั้งก้อนทุกครั้ง อันใหม่ทับอันเก่า ---------- */
   message() {
-    const t = this.now(), b = this.book, q = ++this.q, m = { s: this.s, q, ep: this.ep, rd: this.ready_, it: this.item, r: this.r, n: this.n }; if (this.hid) m.h = 1;
+    const t = this.now(), b = this.book, q = ++this.q, m = { s: this.s, q, ep: this.ep, rd: this.ready_, it: this.item, r: this.r, n: this.n }; if (this.hid) m.h = 1; if (this.done && this.free) m.o = 1; // จบตาแล้ว คนที่เพิ่งกลับมาจะได้ไม่ต้องดูยกเก่า
     for (const p of this.peers.values()) { p.sent.set(q, t); p.sent.delete(q - 300); } const echo = p => [p.q, Math.min(9999, Math.round(t - p.heard)), Math.max(-9999, Math.min(9999, p.raw))];
     if (b) { m.f = b.cur; m.a = b.fc; if (b.seat >= 0) m.i = [b.fc + 1, toText(b.mine().slice(0, 120))]; }
     if (!this.host) { const p = this.peers.get(this.lead); if (p) m.e = echo(p); return m; }

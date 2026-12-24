@@ -67,7 +67,7 @@ const dice = (w, i) => { let h = (w.drop.s * 31 + w.round * 977 + i * 7919) % 21
 export const freshDrop = s => ({ s: s % 2147483647, n: 0, on: [], fx: [], song: null });
 export const when = (w, n) => FIRST + n * EVERY + Math.floor(dice(w, n * 20) * JIT); // ชิ้นที่ n เริ่มเตือนตอนไหนของยก
 // วนแบบ ปา กิน ใช้ ให้ครบก่อนซ้ำ เริ่มที่แบบไหนแล้วแต่ยก
-const kindOf = (w, n) => { const all = KEYS.filter(k => (THINGS[k].min || 2) <= alive(w).length), T = [...new Set(all.map(k => THINGS[k].type))], a = Math.floor(dice(w, 9001) * T.length), c = all.filter(k => THINGS[k].type === T[(a + n) % T.length]); return c[Math.floor(dice(w, n * 20 + 1) * c.length)]; };
+const kindOf = (w, n) => { const all = KEYS.filter(k => (THINGS[k].min || 2) <= Math.max(2, alive(w).length)), T = [...new Set(all.map(k => THINGS[k].type))], a = Math.floor(dice(w, 9001) * T.length), c = all.filter(k => THINGS[k].type === T[(a + n) % T.length]); return c[Math.floor(dice(w, n * 20 + 1) * c.length)]; };
 // จุดตก: แปดจุดจากเลขสุ่ม เลือกจุดที่ทุกคนไกลเท่ากันที่สุด เอนไปทางคนที่พลังน้อยกว่านิดเดียว แล้วล็อก
 function spot(S, w, n) {
   const all = alive(w), avg = all.reduce((a, f) => a + f.hp, 0) / all.length; let best = null, bs = 1e9;

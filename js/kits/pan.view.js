@@ -229,7 +229,7 @@ export default {
         lay(o, el(q, vec2(.165, .27), vec2(.115, .088), .25), vec3(1., 1., .92), .018); if (length(q - vec2(.135, .265)) < .038) o.rgb = vec3(.75, .05, .05); lay(o, el(q, vec2(.18, .365), vec2(.15, .034), .42), vec3(.12, .05, .08), 0.);
         if (o.a < .5) discard; gl_FragColor = vec4(o.rgb, uA.z); }`);
     const all = [ward, seal, oni, ...egg, ...shell, ...giant, ...wok, fire, ...wet, aim, spot], hide = () => { for (const m of all) m.visible = false; }, m4 = new T.Matrix4(), m5 = new T.Matrix4(), v = new T.Vector3(); let ripe = 0, hop = 0, was = 0;
-    return { hide, update(f, seen, { time, w }) {
+    return { hide, update(f, seen, { time, w, mind = () => true }) {
       hide(); if (f.out || !f.k) return; const k = f.k, a = ACT[f.id], me = seen[f.id] || f, g = stage(k), at = f.st === 'atk', id = at ? f.move : '', o = w.f.find(q => q.id === k.by && !q.out), gt = k.g;
       if (a) {
         if (a.panHop) { hop = 1; a.panHop = 0; } hop = Math.max(0, hop - .045); const to = k.t < RAW ? k.t / RAW * .55 : k.t < RAW + GOLD ? .92 + (k.t - RAW) / GOLD * .30 : 1.55 + (k.t - RAW - GOLD) / BURN * .45; ripe += (to - ripe) * (to < was ? .5 : .22); was = to; E.uE.value.set(ripe, time, k.t > 20 ? 1 : 2.5);
@@ -239,7 +239,7 @@ export default {
       }
       if (a) {
         const left = (g === 0 ? RAW : g === 1 ? RAW + GOLD : END) - k.t, age = a.panWorld === w ? w.tick - a.panRise : 999, cast = id === 'pan_u' && f.t < 40, long = id === 'pan_u' ? 58 : 40, R = g === 1 ? .64 + Math.sin(time * 6) * .02 : .62;
-        ward.visible = true; ward.matrix.copy(a.m[15]).multiply(m5.makeTranslation(0, MID, .02)).multiply(m5.makeScale(R, R, 1)); ward.matrixWorldNeedsUpdate = true; ward.u.uA.value.set(g, left < 20 && Math.floor(time * 10) % 2 ? 1 : 0, f.st === 'guard' ? .5 : .95);
+        ward.visible = f.st === 'guard' || at || mind(); ward.matrix.copy(a.m[15]).multiply(m5.makeTranslation(0, MID, .02)).multiply(m5.makeScale(R, R, 1)); ward.matrixWorldNeedsUpdate = true; ward.u.uA.value.set(g, left < 20 && Math.floor(time * 10) % 2 ? 1 : 0, f.st === 'guard' ? .5 : .95);
         if (cast || age >= 0 && age < 34) { seal.visible = true; seal.position.set(me.x, .032, me.z); seal.scale.setScalar(cast ? 1.35 : 1.2 + age * .012); seal.u.uA.value.set(cast ? ease(clamp(f.t / 14, 0, 1)) : 1, 1, cast ? .95 : 1 - age / 34); }
         oni.rotation.z = 0; oni.u.uB.value.x = -2; if (id === 'pan_v' && f.t < 27) { // เฮียโผล่จากกระทะแค่หัว แก้มป่องขึ้นเรื่อยๆ แล้วจามพุ่งลงข้างหน้า
           const t = f.t, u = ease(clamp(t / 6, 0, 1)), puff = clamp((t - 5) / 7, 0, 1), go = t >= 12 ? clamp((t - 12) / 3, 0, 1) : 0, out = clamp((27 - t) / 8, 0, 1), sx = Math.sin(f.face), sz = Math.cos(f.face); v.set(0, MID, 0).applyMatrix4(a.m[15]); const px = v.x + sx * .55 * go, py = v.y + .34 + .20 * puff - .42 * go, pz = v.z + sz * .55 * go;

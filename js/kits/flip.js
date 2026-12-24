@@ -35,6 +35,7 @@ function grab(S, w, f, o, s) {
 }
 
 const FLIP = {
+  mana: { cost: { flip_c: 0 } }, // เรียกแตะกลับ
   id: 'flip',
   item: { name: 'รองเท้าแตะแม่', style: 'สายเลี้ยวตาม', range: 'ไกล', quirk: 'ปาแล้วเลี้ยวตาม พลาดก็วนกลับ กดกันตอนเกือบถึงตัว = รับแล้วปากลับ โต้กันได้ทั้งคู่',
     slots: { atk: 'flip_1', skill: 'flip_s', hold: 'flip_h', dash: 'flip_d', rskill: 'flip_r', jatk: 'flip_j', jskill: 'flip_v', gatk: 'flip_g', gskill: 'flip_k', ult: 'flip_u' } },

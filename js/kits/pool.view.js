@@ -2,7 +2,7 @@
 // ภาษาภาพ = กระดาษตัดเป็นน้ำ: ขอบหยักเหมือนกลีบ วงซ้อนวง หยดน้ำ เสี้ยวจันทร์   น้ำเขียวขวดเข้ม จันทร์ขาวมุก ครีบส้มปะการัง
 // เงาปลายทางของทุกคนอ่านจากตำแหน่งจริงกับกลางบ่อ เส้นจุดผ่ากลางบ่อบอกกติกาเอง: ใครอยู่ตรงนี้ จะไปโผล่ตรงนั้น
 import { eyes, ground, under } from '../maps.js';
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { WHO, SHAPE } from '../crew.js'; import { WIDE, WARN, MOON, CORE, FULL, HOP, mirror } from './pool.js';
+import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { WHO, SHAPE } from '../crew.js'; import { LOOK } from '../style.js'; import { WIDE, WARN, MOON, CORE, FULL, HOP, mirror } from './pool.js';
 const DEEP = '#0b3f40', SEA = '#147a6c', FOAM = '#a9ecd2', PEARL = '#fbf6e4', CORAL = '#ff7a55', BAMBOO = '#d9b264', DARK = '#0a2a30', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 
@@ -156,7 +156,7 @@ export default {
   field({ T, scene, cam, shared, add, PLAIN }) {
     const HEADF = `varying vec2 vU; uniform vec3 uA; `, flat = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     // บ่อ   uA: x นับถอยหลังไปแล้วกี่ส่วน (0 = ยังไม่สั่ง) y อายุที่เหลือ z 1 = อัลติ
-    const pool = add(flat, PLAIN, `${HEADF}float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.5); } void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 1.16; float r = length(p), an = atan(p.x, -p.y), sp = uA.x > 0. ? uTime * (1.5 + uA.x * 9.) : uTime * .25, e = fwidth(r) * 1.4;
+    const pool = add(flat, PLAIN, `${HEADF}float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.5); } void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU * 2. - 1.) * 1.16; float r = length(p), an = atan(p.x, -p.y), sp = uA.x > 0. ? uTime * ${LOOK ? '1.3' : '(1.5 + uA.x * 9.)'} : uTime * .25, e = fwidth(r) * 1.4;
       float lobe = abs(sin(an * 7. + sp * .5)), R = .93 + .055 * lobe, a = smoothstep(e, -e, r - R); if (a < .02) discard;
       vec3 K = vec3(.04, .16, .19), D = vec3(.045, .25, .255), S = vec3(.08, .48, .43), F = vec3(.66, .93, .82), P = vec3(.985, .965, .895), C = vec3(1., .48, .33), c = D;
       if (r > R - .05) c = K; else if (r > R - .12) c = F; else if (r > R - .15) c = K;

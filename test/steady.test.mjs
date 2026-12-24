@@ -12,3 +12,17 @@ test('คนวิ่งห่างแล้วยืนนิ่ง กล้�
 test('ภาพแวบทั้งจอ: หมัดหนักห่าง 1.5 วินาที น็อกกับอัลติไม่เกินสองครั้งในหนึ่งวินาที', () => { const b = new Blink(); assert.ok(b.ask(1000, false)); assert.ok(!b.ask(2000, false)); assert.ok(b.ask(2600, false)); const c = new Blink(); let n = [], t = 0; for (; t < 10000; t += 50) if (c.ask(t, true)) n.push(t); for (const x of n) assert.ok(n.filter(y => y >= x && y < x + 1000).length <= 2); });
 // ตัวเกมเอง: ห้ามกลับไปหมุน เอียง หรือปั๊มเลนส์
 test('main.js ไม่หมุน ไม่เอียง ไม่ปั๊มเลนส์ และโหมดภาพนิ่งปิดทุกอย่าง', () => { const s = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), cam = s.slice(s.indexOf('function camera('), s.indexOf('หนึ่งเฟรม')); assert.ok(!/rotateZ|cam\.fov|updateProjection/.test(cam)); assert.match(cam, /C\.yaw = 0/); assert.match(s, /moving = \(\) => opt\.shake && !opt\.calm/); assert.match(s, /opt\.calm \|\| !opt\.flash/); assert.match(h, /id="o-calm"/); assert.match(h, /โหมดภาพนิ่ง<small>เล่นแล้วมึนหัว ให้เปิดอันนี้/); });
+// หลายคน: จอดจนกว่าคนที่ต้องเห็นจะหลุดกรอบ
+const party = async (move, aspect = 850 / 390) => {
+  const { Crew, TILT } = await import('../js/crew.js'), T = await import('../vendor/three.module.min.js'), { createWorld } = await import('../js/sim.js'), { MANY } = await import('../js/steady.js');
+  const w = createWorld({ items: ['glove', 'umb', 'amp', 'cam'], seed: 3 }), W = aspect > 1 ? 850 : 390, H = aspect > 1 ? 390 : 780, cam = new T.PerspectiveCamera(40, aspect, .1, 200), crew = Object.assign(Object.create(Crew.prototype), { keep: [], room: { W, H, top: H * .15, low: H - 10, stick: [H * .6, W * .2], pads: [[H * .6, W * .8]] } }), rig = new Steady(), out = [];
+  for (let i = 0; i < 300; i++) { const P = move(i / 60); P.forEach((p, j) => Object.assign(w.f[j], p)); const q = crew.frame(w, P, cam, true, false), y = (q.at.y - .9) / q.dist, n = rig.step(1 / 60, { at: { ...q.at, y: .9 }, dist: q.dist }, s => crew.holds(s, y, cam, false) ? 0 : 1e9, { law: MANY, tall: aspect <= 1 }); out.push({ x: n.x, z: n.z, d: n.d }); cam.position.set(n.x, .9 + (y + TILT) * n.d, n.z + n.d); cam.lookAt(n.x, .9 + y * n.d, n.z); cam.updateMatrixWorld(); }
+  return out;
+};
+test('3-4 คน: ทุกคนขยับอยู่กับที่ กล้องไม่ไหลตาม   มีคนวิ่งออกนอกกรอบถึงย้าย และคนนั้นยังอยู่ในจอ', async () => {
+  const at = [[-2.5, -1], [2.5, -1], [-1.5, 1.5], [1.5, 1.5]], sway = t => at.map(([x, z], i) => ({ x: x + Math.sin(t * 5 + i) * .4, y: 0, z: z + Math.cos(t * 4 + i) * .3 })), a = await party(sway); assert.ok(still(a.slice(60)), JSON.stringify([a[60], a.at(-1)]));
+  const b = await party(t => sway(t).map((p, i) => i ? p : { ...p, x: Math.max(-7.5, p.x - t * 4) })); assert.ok(b.at(-1).x < a.at(-1).x - 1 || b.at(-1).d > a.at(-1).d + 1); assert.ok(Math.abs(b.at(-1).x - b.at(-20).x) < .05, 'ยังไม่จอด');
+});
+test('ท่าที่ลากคนมาทางหน้าจอ: กล้องเลื่อนเข้าหาแทนการถอย ไปสั้นกว่ามาก ไม่ซูม และทั้งคู่ยังอยู่ในจอ', async () => {
+  const { lean } = await import('../js/steady.js'); for (const aspect of [850 / 390, .5]) { const P = [{ x: -1.6, y: 0, z: 0 }, { x: 1.6, y: 0, z: 5.8 }], d0 = pair([P[0], { x: 1.6, y: 0, z: 0 }], aspect).dist * LAW.slack[+(aspect <= 1)], far = q => Math.hypot(q.at.z + q.d - d0, (q.d - d0) * .46), a = pair(P, aspect), b = lean(P, aspect, { z: 0, d: d0 }); assert.ok(b.dist <= d0, 'ต้องซูม'); assert.ok(far({ at: b.at, d: d0 }) < far({ at: a.at, d: a.dist * LAW.slack[+(aspect <= 1)] }) * (aspect > 1 ? .5 : .8)); assert.ok(need(b.at, P, aspect, 1, true) <= d0); }
+});

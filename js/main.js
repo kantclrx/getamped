@@ -5,14 +5,14 @@ import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, verbOf
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js'; import { brawl, newCrowd } from './crowd.js'; import { Crew, WHO, chip, TILT } from './crew.js';
 import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF, AIDE } from './rig.js';
-import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, PITCH, LAW, CALM } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
+import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, lean, PITCH, LAW, CALM, MANY, CROWD } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
 import { Zones } from './zones.js'; import { Hung } from './hung.view.js';
 import { Loot } from './drops.view.js'; import { THINGS, WAVE } from './drops.js';
 import { FX } from './fx.js';
 import { Sound } from './sound.js';
 import { Input } from './input.js';
 import { Online } from './online.js'; import { Gang } from './gang.js'; import { SEATS } from './party.js';
-import { KITS } from './kits/index.js'; import { TRY, TRY_MAP, TRIAL, FOUR } from './kits/trial.js'; import { base as baseOf } from './height.js';
+import { KITS } from './kits/index.js'; import { TRY, TRY_MAP, TRY_MANA, TRIAL, FOUR } from './kits/trial.js'; import { base as baseOf } from './height.js';
 import { Hunt } from './hunt.js'; import { receive } from './bet.js';
 import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
@@ -27,7 +27,7 @@ const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 const rest = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opt = { calm: rest, flash: !rest, shake: !rest, sound: true, buzz: true, drops: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', map: HOME, count: 2, pad: {}, form: {} }; // form = ร่างของแต่ละชิ้นที่เลือกไว้ { ของ: ร่าง }
 try { const o = JSON.parse(localStorage.getItem('punch-lab') || '{}'); for (const k in opt) if (typeof o[k] === typeof opt[k] && o[k] !== null) opt[k] = o[k]; if (o.calm === undefined && o.flash === false && o.shake === false) opt.calm = true; opt.slow = false; if (!isMap(opt.map) || !MAPS[opt.map].open) opt.map = HOME; if (!ITEMS[opt.item]) opt.item = 'glove'; if (!LOOKS[opt.look]) opt.look = 0; if (!['easy', 'mid', 'hard'].includes(opt.level)) opt.level = 'mid'; if (![2, 3, 4, 5, 6, 7, 8].includes(opt.count)) opt.count = 2; if (![0, 60, 100, 150].includes(opt.lag)) opt.lag = 0; } catch { /* ใช้ค่าเริ่มต้น */ }
-if (TRIAL) { if (TRY) opt.item = TRY; else if (!FOUR.includes(opt.item)) opt.item = FOUR[0]; if (TRY_MAP) { opt.count = Math.min(opt.count, 4); opt.drops = TRY_MAP === 'tall'; } for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของหรือฉาก = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
+if (TRIAL) { if (TRY) opt.item = TRY; else if (TRY_MAP && !FOUR.includes(opt.item)) opt.item = FOUR[0]; if (TRY_MAP || TRY_MANA) opt.count = Math.min(opt.count, 4); if (TRY_MAP) opt.drops = TRY_MAP === 'tall'; for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของหรือฉาก = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
 const asked = new URLSearchParams(location.search).get('map'), linked = TRY_MAP || asked, arena = () => isMap(linked) ? linked : opt.map; // ?map=ชื่อฉาก = ลองฉากที่ยังไม่เปิดให้เลือก ใช้กับสู้บอตและซ้อมเท่านั้น
 const save = () => { if (TRIAL) return; try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
 
@@ -41,7 +41,7 @@ const skin = (look, item) => geos[look + item] ||= look < 0 ? dummyGeometry(item
 // ตะลุมบอน: ตัวคนอื่นใช้รูปทรงเหลี่ยมน้อยลง (ขอบเพี้ยนไม่เกิน 3 มม.) เงาบนพื้นหยาบกว่านั้นได้ ภาระรวมจึงใกล้เคียงสู้สองคน
 let fat = false; // เปิดไว้เทียบภาพตอนทดสอบ
 const lite = (i, item, tol) => fat ? geo(i, item) : geos[tol + '/' + looks[i] + item] ||= light(tol, () => looks[i] < 0 ? dummyGeometry(item, WHO[-looks[i]].color) : heroGeometry(item, looks[i]));
-const view = createWorldView(scene), acts = [new Actor(scene, geo(0, 'glove')), new Actor(scene, geo(1, 'umb'))], fx = new FX(scene, cam), ghosts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), cuts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), zones = new Zones(scene, cam), hung = new Hung(scene, zones, geo(0, 'glove')), loot = new Loot(scene, zones), crew = new Crew(zones), snd = new Sound();
+const view = createWorldView(scene), acts = [new Actor(scene, geo(0, 'glove')), new Actor(scene, geo(1, 'umb'))], fx = new FX(scene, cam), ghosts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), cuts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), zones = new Zones(scene, cam), hung = new Hung(scene, zones, geo(0, 'glove')), loot = new Loot(scene, zones), crew = new Crew(zones), snd = new Sound(); zones.threat = (w, f) => crew.threat(w, f);
 // ตัวละครคนที่ 3-8 สร้างตอนเริ่มตะลุมบอนครั้งแรก กลับไปสู้สองคนก็แค่ซ่อน
 function grow(n) { hung.grow(n); for (let i = acts.length; i < n; i++) { acts.push(new Actor(scene, geo(i, 'umb'))); ghosts.push(new Actor(scene, geo(i, 'cam'))); cuts.push(new Actor(scene, geo(i, 'cam'))); fx.trails.push(fx.initTrail(fx.scene)); } for (let i = n; i < acts.length; i++) { for (const a of [acts[i], ghosts[i], cuts[i]]) a.show(false, false); fx.drawTrail(i, null); } }
 snd.on = opt.sound;
@@ -72,14 +72,12 @@ function flashFrames(list, big = ulting()) {
   if (far || opt.calm || !opt.flash || !ink.beat.ask(performance.now(), big)) return false;
   ink.q = [{ v: list[0][0], ms: list[0][1] }]; shared.uSeed.value = Math.random() * 50; return true;
 }
-// สองคนยืนซ้อนกัน: คนหลังเห็นเป็นเส้นขอบทะลุคนหน้า   วาดเพิ่มหนึ่งชิ้นเฉพาะตอนใกล้จะซ้อน กล้องไม่ต้องหมุนหลบ
-let back = 0; function duo_() { const [a, b] = seen, gone = w.f.some(f => f.out) || !b, z = gone ? 0 : a.z - b.z; if (Math.abs(z) > .12) back = z > 0 ? 1 : 0; const on = !gone && Math.abs(a.x - b.x) < 1.5 + Math.abs(z) * .2; for (const i of [0, 1]) acts[i].xray(on && i === back && acts[i].shown !== false && acts[i].parts[1].visible, WHO[i].color, 1); }
 const buzz = p => { if (!far && opt.buzz && mode !== 'demo' && mode !== 'show' && navigator.vibrate) try { navigator.vibrate(p); } catch { /* บางเครื่องไม่ให้สั่น */ } };
 // เรื่องเบาๆ จอไม่สั่นเลย   หนักแค่ไหนก็สั่นสั้นๆ ไม่เอียง
 const moving = () => opt.shake && !opt.calm, shake = v => { if (moving() && !far && v >= .35) C.trauma = Math.max(C.trauma, v - .1); };
 
 // ตะลุมบอน: เรื่องของคู่ที่เราไม่ได้สู้ด้วย จอไม่วาบ ไม่ซูม ไม่สั่น ไม่มีตัวหนังสือ ดังน้อยลง   จังหวะใหญ่จึงเป็นของเราเสมอ
-let far = false;
+let far = false, talk = true; // talk = เรื่องนี้มีเราอยู่ด้วย ขึ้นคำลอยได้ (ตะลุมบอนในลุคใหม่ คำของคนอื่นไม่ขึ้น คำเตือนขึ้นเสมอ)
 const ALL = new Set(['storm', 'gates', 'concert', 'beat', 'count', 'pose', 'shrink', 'go', 'round', 'out']), last2 = () => w.f.filter(f => !f.out && f.hp > 0).length < 2;
 const mine = e => !ffa() || ALL.has(e.type) || [e.id, e.to].includes(0) || e.ko && last2() || !w.f[0].out && w.f[e.id]?.tg === 0;
 function quiet(fn) {
@@ -92,7 +90,7 @@ const VK = { T, fx, snd, acts, cam, hitAt, shared, opt, C, get w() { return w; }
 let dropTold = 0;
 const EV = {
   // ของที่ตกจากรอยแยก
-  dropsoon(e) { fx.rift(e.x, 2.45, e.z, 1.3); snd.tear(); if (dropTold++ < 3) tag({ x: e.x, y: 1.6, z: e.z }, THINGS[e.what].name + 'จะตกตรงนี้', 1); },
+  dropsoon(e) { if (!THINGS[e.what]) return; fx.rift(e.x, 2.45, e.z, 1.3); snd.tear(); if (dropTold++ < 3) tag({ x: e.x, y: 1.6, z: e.z }, THINGS[e.what].name + 'จะตกตรงนี้', 1); },
   dropland(e) { fx.land({ x: e.x, z: e.z, f: 12 }); snd.land(10); if (e.what === 'bell') snd.bong(.5); shake(.2); },
   dropget(e) { snd.grab(); fx.add({ k: 'ring', p: new V(e.x, 1, e.z), w: .4, h: .4, w1: 1.3, h1: 1.3, life: .2, ca: fxC.white, cb: fxC.orange, z: 6 }); if (!e.id) tag({ x: e.x, y: 1.7, z: e.z }, 'กดตี = ' + THINGS[e.what].word, 1); },
   droplost(e) { snd.pop(); fx.dust(e.x, e.z, 5, 3, .2); if (!w.f.some(f => f.out)) tag({ x: e.x, y: 1.4, z: e.z }, 'หลุดมือ!', 0); },
@@ -179,7 +177,7 @@ const EV = {
   },
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
-const fire1 = e => { fx.crowd ||= () => w.f; fx.from = e; const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); fx.from = null; }, fire = e => { stage.v?.on?.(e, w); const up = fx.up = stage.v?.level ? stage.v.level(e, w) : null; hitAt.up = null; const n = hitAt.y; mine(e) ? fire1(e) : quiet(() => fire1(e)); if (up && hitAt.y !== n) hitAt.y += up; fx.up = null; };
+const fire1 = e => { fx.crowd ||= () => w.f; fx.from = e; talk = !LOOK || !ffa() || ALL.has(e.type) || [e.id, e.to, e.a, e.b].includes(0); const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); fx.from = null; talk = true; }, fire = e => { stage.v?.on?.(e, w); manaView?.on(e); const up = fx.up = stage.v?.level ? stage.v.level(e, w) : null; hitAt.up = null; const n = hitAt.y; mine(e) ? fire1(e) : quiet(() => fire1(e)); if (up && hitAt.y !== n) hitAt.y += up; fx.up = null; };
 // ภาพเฉพาะของฉากที่กำลังเล่น
 const stage = { id: '', v: null, all: {} };
 function setStage() {
@@ -191,11 +189,11 @@ const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, 
 /* ---------- ป้ายบนจอ ---------- */
 let comboT, last_ = {};
 function pop(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-function count(e) { if (e.combo < 2) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
+function count(e) { if (e.combo < (LOOK ? 3 : 2)) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
 // คำเตือนที่เกี่ยวกับตัวเราโดยตรง (ฉากกำลังเล็งเรา) ชนะข้อความอื่นทั้งหมดครู่หนึ่ง ข้อความกลางจอรอขึ้นทีหลัง   จบยกแล้วไม่ต้องรอ
 let urgent = 0, later = null;
-function warn(e, text) { urgent = 0; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); tagT = urgent = 1.3; }
-function call(text, small = 0, delay = 0) { if (urgent > 0 && w.phase === 'fight') { later = [text, small, delay]; return; } const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); word.t = 1.3 + delay / 1000; word.at = null; word.w = c.offsetWidth / 2; word.h = c.offsetHeight * .38;
+function warn(e, text) { urgent = 0; word.t = 0; talk = true; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); tagT = urgent = 1.3; }
+function call(text, small = 0, delay = 0) { if (urgent > 0 && w.phase === 'fight') { later = [text, small, delay]; return; } if (LOOK && urgent <= 0) { tagT = 0; $('tag').classList.remove('pop'); } const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); word.t = 1.3 + delay / 1000; word.at = null; word.w = c.offsetWidth / 2; word.h = c.offsetHeight * .38;
   word.no = ['open', 'stick', 'atk', 'skill', 'guard', 'jump', 'ult', ...$('combo').classList.contains('pop') ? ['combo'] : []].map($).concat([...$('foes').children]).map(q => q.getBoundingClientRect()).filter(q => q.width); }
 // คำใหญ่กลางจอไม่บังคนสู้ ปุ่ม หรือป้ายพลัง: เลือกที่ว่างใกล้ที่เดิมที่สุด แล้วอยู่ตรงนั้นจนกว่าจะมีคนเดินมาชน
 const word = { t: 0, at: null, no: [], w: 0, h: 0 }, lap = (x, y, q, m = 0) => Math.max(0, Math.min(x + word.w, q.right + m) - Math.max(x - word.w, q.left - m)) * Math.max(0, Math.min(y + word.h, q.bottom + m) - Math.max(y - word.h, q.top - m));
@@ -213,11 +211,12 @@ function vacant(x, y, x0, x1, y0, y1) {
   const free = (a, b) => a >= x0 && a <= x1 && b >= y0 && b <= y1 && !keep.some(k => a > k[0] && a < k[1] && b > k[2] && b < k[3]); if (free(x, y)) return [x, y];
   let best = [x, y], far = 1e9; for (const a of [x, ...keep.flatMap(k => [k[0], k[1]])]) for (const b of [y, ...keep.flatMap(k => [k[2], k[3]])]) { const d = Math.hypot(a - x, b - y); if (d < far && free(a, b)) { far = d; best = [a, b]; } } return best;
 }
-function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight') return; $('tag').style.animationDuration = ''; tagP.set(e.x, (e.y || 1) + .75 + (fx.floor ? fx.up ?? fx.floor(e.x, e.z) : 0), e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; keep = null; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
+// ลุคใหม่: บนสนามมีคำลอยทีละคำ (คำกลางจอขึ้นอยู่ คำลอยไม่ขึ้น คำเตือนชนะเสมอ) และหายในครึ่งวินาที   คำบอกปุ่มอยู่นานกว่าให้อ่านทัน
+function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight' || LOOK && (word.t > .15 || !talk || far) && w.phase === 'fight') return; const len = LOOK ? /กด/.test(text) ? 1 : .55 : .75; $('tag').style.animationDuration = LOOK ? len + 's' : ''; tagP.set(e.x, (e.y || 1) + .75 + (fx.floor ? fx.up ?? fx.floor(e.x, e.z) : 0), e.z); tagT = len; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; keep = null; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
-function hud() {
-  put('map-say', w.phase === 'ready' || !w.practice && w.time < 100 ? mapOf(w).say || '' : '', v => { $('map-say').textContent = v; $('map-say').hidden = !v; });
+function hud() { manaView?.hud(w, put, ffa());
+  put('map-say', w.phase === 'ready' || !w.practice && w.time < 100 ? w.mana && w.round === 1 && 'สกิลใช้ขีดเหลือง ตีโดนได้ขีดคืน' || mapOf(w).say || '' : '', v => { $('map-say').textContent = v; $('map-say').hidden = !v; });
   if (ffa()) put('gone', w.f[0].out || watching(), v => { $('watch').hidden = !v; $('skip').hidden = net.on; $('watch-t').textContent = watching() ? 'ตาหน้าคุณได้เล่น' : net.on ? 'ตกรอบแล้ว ดูต่อจนจบยก' : 'ดูต่อได้ หรือ'; $('hud').dataset.out = v ? 1 : 0; });
   if (w.f.length > 4 && (w.f[0].out || watching()) && w.phase !== 'over') put('eye', crew.eye, v => { $('watch-t').textContent = `กำลังดู${WHO[v].name} แตะจอเพื่อเปลี่ยนคน` + (watching() ? ' ตาหน้าคุณได้เล่น' : net.on ? '' : ' หรือ'); });
   w.f.forEach((f, i) => {
@@ -298,12 +297,13 @@ function plump() { if (!ease.was) return; fx.q = ease.was.q; if (ratio !== ease.
 let tick0 = 0, round0 = 0;
 function camera(dt, p, d) {
   // คนที่ตกหรือลอยสูง กล้องไม่ต้องตามจนอีกคนหลุดจอ
-  const lim = q => { const [x, z] = eyes.inside(w, q.x, q.z, -.8); return { x, y: clamp(q.y, -.6, 2.6), z }; }, many = ffa(), V_ = stage.v, up = V_?.lift || 0, back = (V_?.back || 0) + (w.storm ? 1.5 : 0), law = opt.calm || !playing ? CALM : LAW;
+  const ride = ffa() || demo ? null : w.f.map((f, i) => viewOf(f.item, i)?.lean?.(f, w)).find(Boolean), aboard = q => ride?.some(i => seen[i] === q), lim = q => { const [x, z] = eyes.inside(w, q.x, q.z, aboard(q) ? w.R * .32 : -.8); return { x, y: clamp(q.y, -.6, 2.6), z }; }, many = ffa(), V_ = stage.v, up = V_?.lift || 0, back = (V_?.back || 0) + (w.storm ? 1.5 : 0), law = opt.calm || !playing ? CALM : many ? w.f.length > 4 ? CROWD : MANY : LAW;
   p = lim(p); d = lim(d); if (w.f[0].out) p = { ...d }; if (w.f[1].out) d = { ...p };
-  let want, short; const E = V_?.eye?.(w, seen, cam.aspect, opt.calm); if (E) { want = E.want; short = E.short; } else if (many) { cam.updateMatrixWorld(); want = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out, watching()); const tx = Math.tan(20 * Math.PI / 180) * cam.aspect, y = want.at.y; want = { at: { ...want.at, y: .9 }, dist: want.dist, y: (y - .9) / want.dist }; short = s => want.dist + Math.abs(s.x - want.at.x) / (tx * .92) + Math.abs(s.z - want.at.z) * 1.15; }
-  else { want = pair([p, d], cam.aspect, demo ? LAW : law); short = s => need({ ...s, y: want.at.y }, [p, d], cam.aspect); }
+  let want, short; const E = V_?.eye?.(w, seen, cam.aspect, opt.calm); if (E) { want = E.want; short = E.short; } else if (many) { cam.updateMatrixWorld(); want = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out, watching()); const tx = Math.tan(20 * Math.PI / 180) * cam.aspect, y = want.at.y; want = { at: { ...want.at, y: .9 }, dist: want.dist, y: (y - .9) / want.dist }; short = s => crew.room && s.d ? crew.holds(s, want.y, cam, w.f[0].out) ? 0 : 1e9 : want.dist + Math.abs(s.x - want.at.x) / (tx * .92) + Math.abs(s.z - want.at.z) * 1.15; }
+  else { if (ride) C.low = 1; const low = !!C.low; want = ride && rig.set ? lean([p, d], cam.aspect, rig.set) : pair([p, d], cam.aspect, demo ? LAW : law); short = s => need({ ...s, y: want.at.y }, [p, d], cam.aspect, 1, low); }
   if (w.tick < tick0 - 30 || w.round !== round0) rig.cut(); tick0 = w.tick; round0 = w.round; // เริ่มยกใหม่ = ตัดภาพ
-  want.dist += back; const rush = rig.now && (E ? E.rush(rig.now) : many ? crew.losing(seen[crew.eye || 0], cam) : short(rig.now) + back > rig.now.d * 1.04), n = rig.step(dt, want, q => short(q) + back, { law, tall: cam.aspect <= 1, rush, ...(E ? { slack: 1 } : many ? { slack: 1.05 } : {}), still: w.phase === 'over' });
+  if (!rig.set) C.low = 0; const spot = rig.set?.z; want.dist += back; const rush = rig.now && (E ? E.rush(rig.now) : many ? crew.losing(seen[crew.eye || 0], cam) : short(rig.now) + back > rig.now.d * 1.04), n = rig.step(dt, want, q => short(q) + back, { law, tall: cam.aspect <= 1, rush, ...(E ? { slack: 1 } : {}), still: w.phase === 'over' });
+  if (!ride && rig.set.z !== spot) C.low = 0; // จอดที่ใหม่แล้ว กลับไปใช้กรอบปกติ
   C.at.set(n.x, n.y + (want.y || 0) * n.d + up - (demo ? demo.low : 0), n.z); C.dist = n.d; C.yaw = 0; C.tilt = E ? E.tilt : many ? TILT : PITCH;
   // น็อก: ขยับเข้าไปนิดเดียวแบบนุ่ม
   C.zoom = slow.hold > 0 || slow.wait > 0 ? C.zoom : Math.max(0, C.zoom - dt * 1.6); C.near = lerp(C.near || 0, C.zoom > .5 ? 1 : 0, damp(3.2, dt)); C.at.lerp(C.focus, C.near * .22); C.dist *= 1 - C.near * .12;
@@ -350,10 +350,11 @@ function moveFx(f, a) {
   fx.from = fx.up = null;
 }
 const fxC = Object.fromEntries(Object.entries({ white: '#fffdf2', lilac: '#d3a6ff', violet: '#6a1fe0', aqua: '#4fe3d2', teal: '#0c7f9c', pink: '#ff3d86', orange: '#ff7a1f', lime: '#c8ff4a', green: '#0fa052' }).map(([k, v]) => [k, new T.Color(v)]));
+let manaView = null; if (TRY_MANA) import('./mana.view.js').then(m => { manaView = new m.ManaView({ snd, fx, buzz, tag }); }); // ตัวลองแรงท่า หน้าอื่นไม่โหลดไฟล์นี้
 function tickWorld() {
   prev = snap(); if (net.on) return netTick(); if (demo) return demoTick(); const mine = playing ? input.read(C.yaw) : think(w, 0, bots[0], 'mid');
   const level = mode === 'fight' ? opt.level : mode === 'hunt' ? room.level : mode === 'counter' ? (drill.done ? 'still' : 'heavy') : mode === 'demo' ? 'mid' : 'still';
-  const ev = step(w, ffa() ? w.f.map((f, i) => i ? brawl(w, i, crowd[i] ||= newCrowd(), level) : mine) : [mine, think(w, 1, brain, level)]).slice(); if (mode === 'hunt') ev.push(...hunt.tick(w, ev, brain)); react(ev); drillTick();
+  const ev = step(w, ffa() ? w.f.map((f, i) => i ? brawl(w, i, crowd[i] ||= newCrowd(), level) : mine) : [mine, think(w, 1, brain, level)]).slice(); if (mode === 'hunt') ev.push(...hunt.tick(w, ev, brain)); react(ev); manaView?.tick(w, seen); drillTick();
   if (w.phase === 'over' && after > 0 && --after === 0) endRound();
 }
 // สู้กับเพื่อน: โลกมาจาก net.js ซึ่งอาจเพิ่งย้อนเดินใหม่ ถ้าต้องรอเน็ตก็ค้างภาพไว้ แต่เหตุการณ์ที่เพิ่งรู้ยังต้องเล่น
@@ -408,7 +409,7 @@ function advance(dt, real = dt) {
     ghosts[i].show(!!g, false); if (g) ghosts[i].u.uFade.value = g.hot ? 1 : clamp((g.len - g.t) / 50, .15, 1); cuts[i].show(!!c, !!c); if (c) cuts[i].u.uFade.value = clamp((210 - c.t) / 30, .15, 1);
     return at;
   });
-  camera(dt, seen[0], seen[1]); loot.update(w, acts, seen, time, cam, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), snd, fx); hung.update(w, time, dt, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), cam, seen); streaks(); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); setStage(); view.set(w, prev.land, a); stage.v?.update?.(w, prev, a, time, dt, seen, C); fx.floor = stage.v?.raise ? floorAt : null; zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing && !ffa(); zones.me.scale.setScalar(ffa() ? 1.45 : 1); crew.update(w, seen, cam, playing); if (ffa()) { crew.edges(w, seen, cam, crew.edge, playing); acts[0].xray(!w.f[0].out, WHO[0].color); } else { duo_(); if (w.map === 'tall') crew.edges(w, seen, cam, crew.edge, playing); } stage.v?.raise?.(w, dt, { acts, ghosts, cuts, seen, zones, loot, hung });
+  camera(dt, seen[0], seen[1]); loot.update(w, acts, seen, time, cam, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), snd, fx); hung.update(w, time, dt, Math.atan2(cam.position.x - C.at.x, cam.position.z - C.at.z), cam, seen); streaks(); fx.update(gdt < dt ? lerp(gdt, dt, .25) : dt); setStage(); view.set(w, prev.land, a); stage.v?.update?.(w, prev, a, time, dt, seen, C); fx.floor = stage.v?.raise ? floorAt : null; zones.update(w, seen, w.R, time); zones.me.visible &&= playing; zones.ring.visible &&= playing && !ffa(); zones.me.scale.setScalar(ffa() ? 1.45 : 1); crew.update(w, seen, cam, playing); if (ffa()) { crew.edges(w, seen, cam, crew.edge, playing); acts[0].xray(!w.f[0].out, WHO[0].color); } else { acts[0].xray(false); if (w.map === 'tall') crew.edges(w, seen, cam, crew.edge, playing); } stage.v?.raise?.(w, dt, { acts, ghosts, cuts, seen, zones, loot, hung });
   // impact frame: เปลี่ยนสีทั้งโลกแวบเดียว โดยไม่ต้องวาดภาพซ้ำ
   if (ink.q.length) { shared.uInk.value = ink.q[0].v; ink.q[0].ms -= dt * 1000; if (ink.q[0].ms <= 0) { ink.q.shift(); shared.uSeed.value += 3.7; } } else shared.uInk.value = 0;
   const h = pos.copy(hitAt).project(cam); shared.uHit.value.set(h.x, h.y);
@@ -418,7 +419,7 @@ function advance(dt, real = dt) {
   seat(dt); if (playing) hud();
 }
 // เส้นสปีดเต็มจอ: วาดครั้งเดียวแล้วจาง ไม่สุ่มใหม่ทุกภาพจนกะพริบ และไม่เข้มจนบังคน
-let lined = 0; function streaks() { const L = fx.lines; if (opt.calm || !opt.shake && !opt.flash) L.v = 0; L.v = Math.min(L.v, .75); L.fall = Math.max(L.fall, 2.4); if (lined > .02) L.f = Math.floor(time * 24); lined = L.v; }
+let lined = 0; function streaks() { const L = fx.lines; fx.still = zones.calm = opt.calm; if (opt.calm || !opt.shake && !opt.flash) L.v = 0; L.v = Math.min(L.v, .75); L.fall = Math.max(L.fall, 2.4); if (lined > .02) L.f = Math.floor(time * 24); lined = L.v; }
 function draw() { gl.render(scene, cam); }
 let manual = false;
 function loop(now) {
@@ -428,16 +429,20 @@ function loop(now) {
 }
 
 /* ---------- ลำดับของตา ---------- */
-const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k) || lent(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${myForm(k)}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look, '', myForm(k))}"><b>${lent(k) ? formsOf(k)[0].name + '<i class="lent">ยืมลอง</i>' : v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); }; };
+const KITS_ = ['pick', 'again', 'r-pick']; // แถวเลือกของ: หน้าแรก คั่นยก และในห้องกับเพื่อน
+const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]) => !have(k) || lent(k)); box.innerHTML = all.filter(([k]) => have(k)).map(([k, v]) => `<label class="card" data-k="${myForm(k)}"><input type="radio" name="${box.id}" id="${box.id}-${k}" value="${k}"><span><img alt="" src="${faces.get(k, opt.look, '', myForm(k))}"><b>${lent(k) ? formsOf(k)[0].name + '<i class="lent">ยืมลอง</i>' : v.name}</b></span></label>`).join('') + (rest.length ? `<div class="card rest"><span><img alt="" src="${faces.get(rest[0][0], THIEF, '#6b5a7d')}"><b>ยังไม่เจออีก ${rest.length} ชิ้น</b></span></div>` : ''); box.onchange = e => { opt.item = e.target.value; save(); choose(); net.picked(); }; };
 // ช่วงลองร่างใหม่: ชิ้นที่ยังล่าไม่ได้ให้ยืมเฉพาะในร่างใหม่ ใช้สู้และซ้อมได้ แต่ไม่นับว่ามีของ การล่ายังถามจากคลังจริงเสมอ
 const lent = k => !TRY_MAP && !opt.all && !hunt.owns(k) && formsOf(k).length > 0;
 const myForm = k => lent(k) ? formsOf(k)[0].id : skinFor(k, opt.form[k]);
 const wear = () => mode === 'hunt' ? opt.form : { ...opt.form, ...Object.fromEntries(Object.keys(ITEMS).filter(lent).map(k => [k, myForm(k)])) };
 const have = k => TRY_MAP ? FOUR.includes(k) : k === TRY || opt.all || hunt.owns(k) || lent(k);
-function recard() { for (const k in opt.form) if (isWake(opt.form[k]) && !opt.all && !hunt.woke.includes(k)) delete opt.form[k]; if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
+function recard() { for (const k in opt.form) if (isWake(opt.form[k]) && !opt.all && !hunt.woke.includes(k)) delete opt.form[k]; if (!have(opt.item)) opt.item = 'glove'; for (const b of KITS_) cards($(b)); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
-function choose() { if (!have(opt.item)) opt.item = 'glove'; for (const b of ['pick', 'again']) { $(`${b}-${opt.item}`).checked = true; $(b + '-i').textContent = `${ITEMS[opt.item].name} ${ITEMS[opt.item].style}: ${ITEMS[opt.item].quirk}`; if (!lent(opt.item)) formSwitch($(b + '-i'), opt.item, opt.form, () => { save(); recard(); dress(); }, opt.all || hunt.woke.includes(opt.item)); reveal(b); } list(opt.item); }
+function choose() {
+  if (!have(opt.item)) opt.item = 'glove'; const k = opt.item, it = ITEMS[k]; $('k-name').innerHTML = `${lent(k) ? formsOf(k)[0].name : it.name} <small>${it.style}</small>`; $('k-form').textContent = ''; $('k-pic').src = faces.get(k, opt.look, '', myForm(k));
+  for (const b of KITS_) { $(`${b}-${k}`).checked = true; $(b + '-i').textContent = b === 'r-pick' ? it.quirk : `${it.name} ${it.style}: ${it.quirk}`; if (!lent(k)) formSwitch($(b === 'r-pick' ? 'k-form' : b + '-i'), k, opt.form, () => { save(); recard(); dress(); net.picked(true); }, opt.all || hunt.woke.includes(k)); reveal(b); } list(k);
+}
 function reset(o, keep) { if (!keep) offline(); w = keep || createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), ...o }); prev = snap(); seen = snap(); acc = 0; after = 0; brain = newBrain(); crowd = []; fx.list.length = 0; slow.wait = slow.hold = 0; slow.k = 1; C.zoom = 0; last_ = {}; input.clear(); mood(); forms = [wear()]; dress(); for (const k of ['call', 'tag', 'combo']) $(k).classList.remove('pop'); }
 const other = it => { const k = (TRY_MAP ? FOUR : Object.keys(ITEMS)).filter(x => x !== it); return k[Math.floor(Math.random() * k.length)]; };
 // เต็มจอ: เบราว์เซอร์ให้ขอได้เฉพาะตอนกดปุ่ม และแอปบางตัวไม่ให้เลย จึงต้องบอกผู้เล่นตรงๆ
@@ -465,8 +470,8 @@ function show(practice) {
 }
 // ของในตะลุมบอนไม่ซ้ำกัน เห็นท่าก็รู้ว่าใคร
 const deal = (n, keep = []) => { const out = [opt.item]; for (let i = 1; i < n; i++) { const left = (TRY_MAP ? FOUR : Object.keys(ITEMS)).filter(k => !out.includes(k)), spare = left.filter(k => !keep.includes(k)), free = spare.length ? spare : left; out.push(keep[i] && !out.includes(keep[i]) ? keep[i] : free[Math.floor(Math.random() * free.length)]); } return out; };
-function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ items: deal(opt.count), map: suits(arena(), opt.count), drops: opt.drops && (!TRY_MAP || TRY_MAP === 'tall') }); show(false); call('ตะลุมบอน!', 1); return; } reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item], map: isMap(linked) ? linked : suits(opt.map, 2), drops: opt.drops && (!TRY_MAP || TRY_MAP === 'tall') }); show(false); call('ยก 1'); }
-function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true, map: suits(arena(), opt.count) }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
+function fight() { mode = 'fight'; drill = null; if (opt.count > 2) { reset({ items: deal(opt.count), map: suits(arena(), opt.count), drops: opt.drops && (!TRY_MAP || TRY_MAP === 'tall'), mana: TRY_MANA }); show(false); call('ตะลุมบอน!', 1); return; } reset({ items: [opt.item, Math.random() < .7 ? other(opt.item) : opt.item], map: isMap(linked) ? linked : suits(opt.map, 2), drops: opt.drops && (!TRY_MAP || TRY_MAP === 'tall'), mana: TRY_MANA }); show(false); call('ยก 1'); }
+function practice(kind = 'still', it = opt.item) { reset({ items: [it, it === 'glove' ? 'umb' : 'glove'], practice: true, map: suits(arena(), opt.count), mana: TRY_MANA && kind === 'still' }); if (kind === 'counter') { w.f[1].item = 'glove'; dress(); } show(true); startDrill(kind); }
 // หนึ่งห้องของการล่า: ยกเดียวจบ
 function enterRoom(q) {
   mode = 'hunt'; drill = null; room = q; reset({ items: [q.arm, q.foe], law: q.laws }); w.f[1].hp = q.hp; w.sly = q.sly ?? (q.boss ? 1 : 0); w.f[0].ult = q.ult || 0; w.time = 15 * HZ; names(false); $('nm1').textContent = q.boss ? 'จอมโจร' : 'ลูกน้อง'; show(false); call(q.title, q.title.length > 9);
@@ -508,20 +513,21 @@ function home() { playing = false; paused = false; input.on = false; mode = 'dem
 function names(on) { const n = on ? 'เพื่อน' : 'บอต', lag = document.querySelector('#menu fieldset'); $('nm1').textContent = n; $('bar1').setAttribute('aria-label', 'พลังของ' + n); $('open').textContent = on ? 'เมนู' : 'หยุด'; lag.hidden = lag.nextElementSibling.hidden = on; }
 function offline() { net.close(); names(false); WHO.forEach((q, i) => { q.name = NAMES[i]; }); input.lag = opt.lag; } // เปิดโลกใหม่ที่ไม่ใช่ของออนไลน์ = ออกจากห้อง
 const lock = v => { for (const r of $('again').querySelectorAll('input')) r.disabled = v || !have(r.value); $('b-go').disabled = v; };
-const NAMES = WHO.map(q => q.name), watching = () => net === gang && gang.on && gang.seat < 0, mine_ = { item: () => opt.item, drops: () => opt.drops, look: () => opt.look, form: () => wear(), full, home, resume() { $('between').hidden = true; paused = false; input.on = true; } }, use = n => { if (net === n) return; if (net.on) { home(); $('intro').hidden = true; } else net.close(); net = n; };
+const NAMES = WHO.map(q => q.name), watching = () => net === gang && gang.on && gang.seat < 0, mine_ = { item: () => opt.item, drops: () => opt.drops, look: () => opt.look, form: () => wear(), full, home, kit(id) { $(id).insertBefore($('kit'), $(id).lastElementChild); choose(); }, resume() { $('between').hidden = true; paused = false; input.on = true; } }, use = n => { if (net === n) return; if (net.on) { home(); $('intro').hidden = true; } else net.close(); net = n; };
+// จบตาแล้วกลับหน้าห้อง: ฉากหลังเป็นโลกโชว์เหมือนหน้าแรก แต่สายกับเพื่อนยังต่ออยู่   คืนผลไว้ขึ้นหัวแผ่น
+function rest_(text) { snd.end(w.winner === 0 && !watching()); playing = paused = false; input.on = false; mode = 'demo'; drill = null; reset(0, createWorld({ seed: 1 + Math.floor(Math.random() * 1e9), items: ['cam', 'umb'], practice: true })); names(false); $('hud').hidden = $('between').hidden = $('menu').hidden = true; if (input.edit) arrange(false, false); return text; }
 const gang = new Gang({
   ...mine_, use: () => use(gang), duo: () => duo.show(),
-  start(v) { mode = 'net'; drill = null; reset({}, v); forms = w.f.map((_, i) => i || gang.seat < 0 ? gang.forms(i) : wear()); dress(); names(true); lock(false); $('hint').hidden = true; show(false); call(w.round > 1 ? 'ยก ' + w.round : 'ตะลุมบอน!', w.round < 2); },
-  end() { endMany(); $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; } $('b-home').hidden = false; lock(gang.seat < 0 && !matchOver(w)); more = () => { gang.ready(opt.item); lock(true); }; },
+  start(v) { mode = 'net'; drill = null; reset({}, v); forms = w.f.map((_, i) => i || gang.seat < 0 ? gang.forms(i) : wear()); dress(); names(true); lock(false); $('hint').hidden = $('menu').hidden = true; show(false); call(w.round > 1 ? 'ยก ' + w.round : 'ตะลุมบอน!', w.round < 2); },
+  end() { if (matchOver(w)) return rest_(w.winner < 0 ? 'เสมอกัน' : WHO[w.winner].name + 'ชนะ'); endMany(); $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; } $('b-home').hidden = false; lock(gang.seat < 0 && !matchOver(w)); more = () => { gang.ready(opt.item); lock(true); }; },
   wait(me, yes, all, left) { const over = matchOver(w), sit = gang.seat < 0 && !over; lock(me || sit); $('b-go').textContent = me ? `รอเพื่อน ${yes}/${all}` : over ? 'อีกตา' : 'พร้อม'; $('b-note').textContent = sit ? 'กำลังดูอยู่ ตาหน้าได้เล่น' : all < 2 ? 'เพื่อนออกไปหมดแล้ว กดเล่นต่อกับบอตหรือกลับหน้าแรก' : left && yes < all ? `พร้อมแล้ว ${yes} จาก ${all} คน เริ่มเองในอีก ${left} วินาที` : me ? 'พร้อมแล้ว รอเพื่อนเลือกของ' : over ? 'เล่นต่อได้เลย ห้องเดิม คนเดิม' : 'เลือกของแล้วกดพร้อม'; },
 });
 const duo = new Online({
   ...mine_, use: () => use(duo),
-  start(v) { mode = 'net'; drill = null; reset({}, v); forms[1] = net.forms(); dress(); names(true); lock(false); $('hint').hidden = true; show(false); call('ยก ' + w.round); },
+  start(v) { mode = 'net'; drill = null; reset({}, v); forms[1] = net.forms(); dress(); names(true); lock(false); $('hint').hidden = $('menu').hidden = true; show(false); call('ยก ' + w.round); },
   end() {
-    const over = matchOver(w), r = w.winner; input.on = false; paused = true; $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; }
-    if (over) snd.end(r === 0);
-    $('b-title').textContent = over ? (r === 0 ? 'คุณชนะ' : 'เพื่อนชนะ') : r === 0 ? 'ยกนี้คุณชนะ' : r === 1 ? 'ยกนี้เพื่อนชนะ' : 'ตกรอบพร้อมกัน';
+    const r = w.winner; if (matchOver(w)) return rest_(`${r === 0 ? 'คุณชนะ' : 'เพื่อนชนะ'} ${w.wins[0]} - ${w.wins[1]}`); input.on = false; paused = true; $('menu').hidden = true; if (input.edit) { input.edit = false; document.body.classList.remove('edit'); $('arr').hidden = true; }
+    $('b-title').textContent = r === 0 ? 'ยกนี้คุณชนะ' : r === 1 ? 'ยกนี้เพื่อนชนะ' : 'ตกรอบพร้อมกัน';
     $('b-score').textContent = `${w.wins[0]} - ${w.wins[1]}`; $('b-home').hidden = false; choose(); lock(false); this.wait(false, false); $('between').hidden = false; $('b-go').focus();
     more = () => { net.ready(opt.item); lock(true); this.wait(true, false); };
   },
@@ -530,7 +536,7 @@ const duo = new Online({
 });
 let net = duo; // ตัวที่ใช้อยู่ตอนนี้
 $('hunting').onclick = () => { $('intro').hidden = true; snd.unlock(); hunt.show(); };
-$('friend').onclick = () => { $('intro').hidden = true; duo.show(); }; $('r-many').onclick = () => gang.show(); $('l-again').onclick = () => net.again();
+$('k-moves').onclick = () => menu(true); $('friend').onclick = () => { $('intro').hidden = true; duo.show(); }; $('r-many').onclick = () => gang.show(); $('l-again').onclick = () => net.again();
 
 /* ---------- เมนู ---------- */
 const touch = () => document.body.classList.add('touch');
@@ -541,7 +547,7 @@ if (!navigator.vibrate) $('o-buzz').closest('.row').hidden = true;
 if (tips) { document.body.classList.add('ip'); $('v-ios').textContent = keepTip(P_); $('v-ios').hidden = false; if (P_.home) navigator.storage?.persist?.().catch(() => {}); }
 // หมุนจอหรือปิดแป้นพิมพ์แล้ว Safari อาจทิ้งหน้าไว้เลื่อนค้างครึ่งจอ
 if (P_.touchy) for (const t of ['resize', 'orientationchange', 'focusout']) addEventListener(t, () => setTimeout(() => { if (scrollY || scrollX) scrollTo(0, 0); }, 60));
-const canShow = () => !net.on && (!playing || w.practice && !!drill); // ดูท่าจริงได้จากหน้าแรกกับตอนซ้อม ที่อื่นมีโลกที่กำลังเดินอยู่ ห้ามแตะ
+const canShow = () => !net.on && !net.open && (!playing || w.practice && !!drill); // ดูท่าจริงได้จากหน้าแรกกับตอนซ้อม ที่อื่นมีโลกที่กำลังเดินอยู่ ห้ามแตะ
 const list = item => drawList(item, canShow());
 document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(SKINS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
 recard();
@@ -553,14 +559,16 @@ const sync = () => { for (const k in ctl) ctl[k].checked = opt[k]; still_(); $('
 const still_ = () => { document.body.classList.toggle('calm', opt.calm); for (const k of ['flash', 'shake']) ctl[k].disabled = opt.calm; };
 for (const k in ctl) ctl[k].onchange = () => { opt[k] = ctl[k].checked; if (k === 'calm') still_(); if (k === 'drops' && gang.party) gang.party.drops = opt.drops; if (k === 'sound') snd.mute(!opt.sound); if (k === 'all') recard(); save(); };
 for (const r of document.querySelectorAll('[name=lag]')) r.onchange = () => { opt.lag = +r.value; input.lag = net.on ? 0 : opt.lag; save(); sync(); task(); };
-function places() { const l = suited(opt.count), box = $('maps'), on = suits(opt.map, opt.count); box.hidden = l.length < 2 || !!TRY_MAP; if (TRY_MAP) for (const o of $('n-of').options) o.hidden = o.disabled = +o.value > 4; box.innerHTML = l.map(k => `<label><input type="radio" name="map" id="map-${k}" value="${k}"${k === on ? ' checked' : ''}><span>${MAPS[k].name}</span></label>`).join(''); } // มีฉากเดียวก็ไม่ต้องถาม
+function places() { const l = suited(opt.count), box = $('maps'), on = suits(opt.map, opt.count); box.hidden = l.length < 2 || !!TRY_MAP; if (TRY_MAP || TRY_MANA) for (const o of $('n-of').options) o.hidden = o.disabled = +o.value > 4; box.innerHTML = l.map(k => `<label><input type="radio" name="map" id="map-${k}" value="${k}"${k === on ? ' checked' : ''}><span>${MAPS[k].name}</span></label>`).join(''); } // มีฉากเดียวก็ไม่ต้องถาม
 places(); $('maps').onchange = e => { opt.map = e.target.value; save(); };
-$('n-of').onchange = e => { opt.count = +e.target.value; save(); places(); }; $('skip').onclick = skip; $('stage').addEventListener('pointerdown', e => { if (playing && !paused && (w.f[0].out || watching()) && !e.target.closest('button')) crew.turn(w); });
+$('n-of').onchange = e => { opt.count = +e.target.value; save(); places(); }; $('skip').onclick = skip; addEventListener('pointerdown', e => { for (const d of document.querySelectorAll('.box[open]')) if (!d.contains(e.target)) d.open = false; }, true);
+for (const [id, go] of [['rooms', 'r-go'], ['gang', 'p-go']]) $(id).addEventListener('keydown', e => { if (e.code === 'Enter' && e.target.matches('input[type=radio]')) { e.preventDefault(); if (!$(go).hidden) $(go).click(); } });
+$('stage').addEventListener('pointerdown', e => { if (playing && !paused && (w.f[0].out || watching()) && !e.target.closest('button')) crew.turn(w); });
 for (const r of document.querySelectorAll('[name=level]')) r.onchange = () => { opt.level = r.value; save(); };
 function menu(open, t = 'list') {
   if (open && (!$('between').hidden || !$('gate').hidden || !$('found').hidden || !$('claim').hidden || !$('bet').hidden || !$('dare').hidden)) return;
   $('menu').hidden = !open; sync(); fullSay(); last = performance.now(); if (playing) { paused = open && !net.on; input.on = !open; input.clear(); }
-  $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || mode === 'hunt' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : 'ปิด';
+  $('move').hidden = !playing && net.open; $('quit').hidden = $('swap').hidden = !playing; $('swap').hidden ||= mode === 'fight' || mode === 'hunt' || net.on; $('close').textContent = playing ? 'เล่นต่อ' : net.open ? 'กลับห้อง' : 'ปิด';
   if (!open) { $('stage').focus({ preventScroll: true }); return; } list(playing ? w.f[0].item : opt.item); tab(t);
   const ok = perf.t > 3; $('m-fps').textContent = ok ? Math.round(perf.n / perf.t) : 'รอข้อมูล'; $('m-low').textContent = ok ? (perf.low / perf.t * 100).toFixed(1) + '%' : 'รอข้อมูล'; $('m-time').textContent = Math.floor(perf.t / 60) + ':' + String(Math.floor(perf.t % 60)).padStart(2, '0'); $('m-res').textContent = `${shared.uRes.value.x} × ${shared.uRes.value.y}`; $('m-ease').textContent = ease.k ? `ขั้น ${ease.k} จาก ${STEPS.length - 1}` : 'ยังไม่ต้องลด'; $('menu').scrollTop = 0; $('close').focus();
 }
@@ -603,14 +611,13 @@ for (const k in pads) {
   el.addEventListener('pointermove', e => { if (!input.edit || !from) return; opt.pad[k] = [Math.round(from[2] - e.clientX + from[0]), Math.round(from[3] - e.clientY + from[1])]; layout(); });
   for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { if (from) save(); from = null; });
 }
-function arrange(on) { input.edit = on; document.body.classList.toggle('edit', on); $('arr').hidden = !on; $('menu').hidden = on; if (!on) menu(true, 'set'); }
+function arrange(on, back = !on) { input.edit = on; document.body.classList.toggle('edit', on); $('arr').hidden = !on; $('menu').hidden = on; if (back) menu(true, 'set'); }
 $('move').onclick = () => { if (!playing) { practice(); } paused = !net.on; input.on = false; arrange(true); }; $('a-ok').onclick = () => arrange(false); $('a-reset').onclick = () => { opt.pad = {}; layout(); save(); };
 addEventListener('resize', layout); layout();
 
 // วาดล่วงหน้าทุกชนิดก่อนเริ่ม หมัดแรกจะได้ไม่สะดุด
 sync(); dress(); for (const m of ['jab', 'g3', 'u3', 's2', 'c2']) fx.hit({ x: 0, y: 1, z: 0, dx: 1, dz: 0, lv: 4, react: 'launch', move: m }); w.gates = { t: 20, len: 480, by: 0, a: [-2, 0], b: [2, 0] }; w.storm = { t: 30, len: 300, by: 1, x: 0, z: 0 }; w.beat = { t: 20, n: 4, by: 0 }; w.f[1].shade = { x: 0, z: 0, face: 0, t: 0, len: 240, by: 0 }; w.f[0].cut = { x: 1, z: 0, face: 0, t: 0 }; ghosts[1].freeze(acts[1], 0, 0, 0, 1); cuts[0].freeze(acts[0], 1, 0, 0, 2); w.f[1].mark = 100; w.f[1].markBy = 0; advance(1 / 60);
 for (const m of [fx.lines.mesh, ...fx.trails.map(t => t.m)]) m.visible = true; for (const m of [...zones.aim, ...zones.spot, ...zones.reel]) m.visible = true; for (const [i, k] of [0, 1].flatMap(i => Object.keys(ITEMS).map(k => [i, k]))) { acts[i].wear(geo(i, k), k); draw(); }
-for (const i of [0, 1]) acts[i].xray(true, WHO[i].color); draw(); for (const i of [0, 1]) acts[i].xray(false); // อุ่นลายเส้นทะลุไว้ก่อน
 gl.compile(scene, cam); home(); C.trauma = 0;
 document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop); if (!gang.boot()) duo.boot();
 // ช่องทางทดสอบอัตโนมัติ

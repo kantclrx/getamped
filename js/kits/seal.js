@@ -44,6 +44,7 @@ function route(S, w, f) {
 function within(L, x, z) { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) if ((L[i][1] > z) !== (L[j][1] > z) && x < (L[j][0] - L[i][0]) * (z - L[i][1]) / (L[j][1] - L[i][1]) + L[i][0]) c = !c; return c; }
 
 export default {
+  mana: { cost: { seal_w: 0, seal_v: 1, seal_r: 1 } }, // จ่ายตอนปามีดแล้ว วาร์ปไปเก็บไม่คิดซ้ำ
   id: 'seal',
   item: {
     name: 'มีดตราวาร์ป', style: 'สายวางเส้น', range: 'ผสม', quirk: 'สกิล=ปักมีด กดค้าง=วาร์ปไปเล่มที่ชี้ ใครขวางเส้นโดนฟัน แต่ระวังโดนเตะมีดตกขอบ',

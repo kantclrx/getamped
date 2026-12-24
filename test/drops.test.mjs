@@ -101,3 +101,7 @@ test('ออนไลน์: เจ้าห้องเป็นคนเลื
   }
 });
 test('ใบเริ่มยกของห้องหลายคนพกค่าของตก และไม่รับค่าแปลก', () => { const c = { n: 1, round: 2, map: 'ring', salt: 4, drops: 1, items: ['umb', 'glove', 'amp'], wins: [0, 0, 0], ult: [0, 0, 0], dealt: [0, 0, 0], seats: ['a', 'b', ''] }; assert.deepEqual(readCard(c), c); assert.ok(open(c).drop); for (const v of [0, 2, true, '1', null]) assert.equal(readCard({ ...c, drops: v }), null); const { drops, ...d } = c; assert.equal(open(readCard(d)).drop, undefined); });
+test('น็อกพร้อมจังหวะประกาศของตกพอดี: ของยังมีชนิดเสมอ', () => {
+  const w = mk(); w.drop.n = 0; w.time = when(w, 0) - 1; at(w.f[0], -3, 0); at(w.f[1], 3, 0); w.f[1].hp = 0; w.f[1].st = 'ko'; w.f[1].out = true;
+  const ev = has(run(w, 2), 'dropsoon'); for (const e of ev) assert.ok(THINGS[e.what], 'ชนิดของที่ประกาศ'); for (const o of w.drop.on) assert.ok(THINGS[o.k]); assert.ok(ev.length, 'ต้องประกาศจริงถึงจะพิสูจน์ได้');
+});

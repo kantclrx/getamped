@@ -1,6 +1,6 @@
 // ตะลุมบอน 3-8 คน ฝั่งภาพ: ใครเป็นใคร (สี + รูปทรง) ใครกำลังเล็งเรา กล้องที่เห็นครบทุกคน และป้ายพลัง
 import * as T from '../vendor/three.module.min.js';
-import { MOVES } from './sim.js'; import { eyes, HOME } from './maps.js'; import { skinOf } from './kits/forms.js'; import { OLD } from './drops.js';
+import { MOVES } from './sim.js'; import { eyes, HOME } from './maps.js'; import { skinOf, viewOf } from './kits/forms.js'; import { OLD } from './drops.js'; import { LOOK } from './style.js';
 // ลำดับตรงกับหมายเลขผู้เล่น   รูปทรงใช้คู่กับสีทุกที่ คนตาบอดสีจึงแยกออก
 export const WHO = [{ name: 'คุณ', color: '#f0263f', shape: 'ring' }, { name: 'บอตเหลือง', color: '#ffb81c', shape: 'square' }, { name: 'บอตฟ้า', color: '#2f8dff', shape: 'tri' }, { name: 'บอตขาว', color: '#f3f0ff', shape: 'gem' },
   { name: 'บอตเขียว', color: '#17b26a', shape: 'cross' }, { name: 'บอตม่วง', color: '#9b5cff', shape: 'star' }, { name: 'บอตเทา', color: '#4a4358', shape: 'slab' }, { name: 'บอตชมพู', color: '#ff8ac6', shape: 'half' }];
@@ -43,15 +43,22 @@ export class Crew {
     return d < reach && (o.tg === 0 || facing && d < 2.6) ? hold && o.t > end ? .6 : Math.min(1, o.t / (m.from || 10)) : -1;
   }
   update(w, seen, cam, playing) {
-    this.on = w.f.length > 2; for (const m of this.all) m.visible = false; if (!this.on) return;
+    this.on = w.f.length > 2; for (const m of this.all) m.visible = false; if (!this.on) return this.peek(w, seen, cam);
     w.f.forEach((f, i) => {
+      // วงใต้เท้ามีแต่ของเรา คนอื่นดูที่ป้ายบนหัว (ร่างลวงก็ไม่มีวงเหมือนกัน จะได้ไม่เฉลย)
       if (f.out) return; const p = seen[i], g = this.rings[i], h = this.heads[i], v = this.warn[i];
-      g.visible = !['fall', 'ledge'].includes(f.st) && eyes.rad(w, f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
-      const k_ = f.fake; if (k_ && i) { const G = this.rings2[i], H = this.heads2[i]; G.visible = eyes.rad(w, k_.x, k_.z) < w.R + .4 && k_.y > -.1; G.position.set(k_.x, .030 + i * .002, k_.z); H.visible = true; H.position.set(k_.x, k_.y + 2.12, k_.z); H.quaternion.copy(cam.quaternion); }
-      if (!i) return; h.visible = true; h.position.set(p.x, p.y + (['down', 'rise'].includes(f.st) ? 1.1 : 2.12), p.z); h.quaternion.copy(cam.quaternion);
+      g.visible = !(LOOK && i) && !['fall', 'ledge'].includes(f.st) && eyes.rad(w, f.x, f.z) < w.R + .4; g.position.set(p.x, .030 + i * .002, p.z);
+      const k_ = f.fake; if (k_ && i) { const G = this.rings2[i], H = this.heads2[i]; G.visible = !LOOK && eyes.rad(w, k_.x, k_.z) < w.R + .4 && k_.y > -.1; G.position.set(k_.x, .030 + i * .002, k_.z); H.visible = true; H.position.set(k_.x, k_.y + 2.12, k_.z); H.quaternion.copy(cam.quaternion); }
+      if (!i) return; h.visible = true; h.position.set(p.x, p.y + (['down', 'rise'].includes(f.st) ? 1.1 : viewOf(f.item, i)?.tall?.(f) ?? 2.12), p.z); h.quaternion.copy(cam.quaternion);
       if (w.f[0].out || !playing || w.phase !== 'fight') return; const k = this.threat(w, f); if (k < 0 && (f.tg !== 0 || f.fake)) return; // มีร่างลวงค้างอยู่ ลูกศรแค่จับตาต้องไม่ชี้เฉลยว่าใครตัวจริง
       v.visible = true; v.u.uA.value.x = k < 0 ? 0 : 1; v.u.uK.value = Math.max(0, k); v.position.set(seen[0].x, .05 + i * .003, seen[0].z); v.rotation.y = Math.atan2(p.x - seen[0].x, p.z - seen[0].z);
     });
+  }
+  // ตัวต่อตัว: คู่ต่อสู้ยืนอยู่หลังเราพอดีจนมองไม่เห็น ขึ้นป้ายสีของเขาเหนือหัวให้รู้ว่าอยู่ตรงไหน (เราถูกบังไม่เป็นไร มีลูกศรแดงอยู่แล้ว)   เข้าง่ายออกยาก ป้ายจะได้ไม่กะพริบ
+  peek(w, seen, cam) {
+    const [a, b] = seen, h = this.heads[1]; if (!a || !b || w.f.some(f => f.out)) { this.hid = false; return; } const k = this.hid ? 1.45 : 1, step = (a.h || 0) - (b.h || 0), up = (a.z - b.z) * .44 + (b.y - a.y - step) * .9; // step = เรายืนพื้นสูงกว่าเขากี่เมตร
+    this.hid = a.z > b.z - (this.hid ? .1 : 0) && Math.abs(a.x - b.x) < .55 * k && up < .9 * k && up > -.5 * k; if (!this.hid) return;
+    h.visible = true; h.position.set(b.x, Math.max(b.y + (['down', 'rise'].includes(w.f[1].st) ? 1.1 : 2.2), a.y + step + 2.85 - (a.z - b.z) * .49), b.z); h.quaternion.copy(cam.quaternion);
   }
   /* ---------- กล้อง: ทุกคนที่ยังอยู่ต้องอยู่ในกรอบ และเข้าใกล้ที่สุดเท่าที่ทำได้ ---------- */
   // บนมือถือแนวนอน มุมล่างสองข้างมีก้านกับปุ่มบังอยู่ คนที่ยืนด้านหน้าจึงต้องอยู่กลางจอกว่าคนด้านหลัง
@@ -96,17 +103,25 @@ export class Crew {
     }
     return null;
   }
+  // กล้องที่จอดอยู่ (มองที่ x z ระยะ d ยกจุดมองขึ้น vy ต่อเมตร) ยังเห็นคนที่ต้องเห็นครบไหม   ผ่อนกว่ากรอบตอนเลือกที่จอด กล้องจึงไม่ไหลตามทุกก้าว
+  holds(s, vy, cam, bare) {
+    const { W, H, top, low, stick, pads } = this.room, a = Math.atan2(TILT, 1), by = Math.sin(a), bz = Math.cos(a), ty = Math.tan(20 * Math.PI / 180), tx = ty * cam.aspect, far = s.d / bz, y0 = .9 + vy * s.d, m = 8;
+    return this.P.every((p, i) => [0, 1.1, 1.9].every(h => {
+      const y = Math.min(p.y, i ? .7 : 2) + h - y0, z = p.z - s.z, d = far - y * by - z * bz, X = (1 + (p.x - s.x) / (tx * d)) * W / 2, Y = (1 - (y * bz - z * by) / (ty * d)) * H / 2, w = .3 / (tx * d) * W / 2;
+      return X - w > 4 && X + w < W - 4 && Y > top - m && Y < low + 4 && (h !== 1.1 || bare || !(stick && Y > stick[0] + m && X < stick[1] - m || pads.some(([t, l]) => Y > t + m && X > l + m)));
+    }));
+  }
   // คนที่กำลังตีเราต้องอยู่ในจอก่อน (ถอยได้ไกลกว่า) แล้วค่อยคนที่ยุ่งกันอยู่ แล้วค่อยคนใกล้ๆ ถ้าไม่ต้องถอยไกล   ใครเก็บไม่ลงมีป้ายชี้ที่ขอบจอ
   close(w, pts, cam, s) {
     if (!this.room) return this.fit(w, [pts[s]], pts, cam, false); const me = pts[s], T = w.tick, wide = cam.aspect > 1, bare = w.f[0].out, near = wide ? 9 : 10.5, cap = wide ? 13 : 17, more = wide ? 17 : 22, calm = wide ? 11.5 : 14; if (this.of !== s) { this.of = s; this.keep = []; this.hot = []; }
-    const on = []; w.f.forEach((f, i) => { if (this.keep[i] > T + 80) this.keep[i] = 0; if (this.hot[i] > T + 80) this.hot[i] = 0; if (i === s || f.out) return; const d = Math.hypot(pts[i].x - me.x, pts[i].z - me.z); if (!s && this.threat(w, f) >= 0) this.hot[i] = T + 45; if (d < 7 && (f.tg === s && d < 5 || w.f[s].tg === i)) this.keep[i] = T + 72; on.push({ p: pts[i], d, k: this.hot[i] > T ? 0 : this.keep[i] > T ? 1 : d < 9 ? 2 : 3 }); });
+    const on = []; w.f.forEach((f, i) => { if (this.keep[i] > T + 80) this.keep[i] = 0; if (this.hot[i] > T + 80) this.hot[i] = 0; if (i === s || f.out) return; const d = Math.hypot(pts[i].x - me.x, pts[i].z - me.z); if (!s && this.threat(w, f) >= 0) this.hot[i] = T + 45; if (d < 7 && (f.tg === s && d < 5 || w.f[s].tg === i)) this.keep[i] = T + 72; on.push({ p: pts[i], d, k: this.hot[i] > T ? 0 : this.keep[i] > T ? 1 : d < (wide ? 12 : 9) ? 2 : 3 }); });
     on.sort((a, b) => a.k - b.k || a.d - b.d); const P = [me]; let far = calm; for (const o of on) { if (o.k > 2) break; const m = Math.max(far, [more, cap, calm][o.k]); if (this.inside([...P, o.p], m, cam, bare)) { P.push(o.p); far = m; } }
-    let lo = near, hi = far, at = this.inside(P, lo, cam, bare); if (at) hi = lo; else { at = this.inside(P, hi, cam, bare) || { x: me.x, y: .9, z: me.z }; for (let n = 0; n < 5; n++) { const m = (lo + hi) / 2, q = this.inside(P, m, cam, bare); if (q) { at = q; hi = m; } else lo = m; } }
+    this.P = P; let lo = near, hi = far, at = this.inside(P, lo, cam, bare); if (at) hi = lo; else { at = this.inside(P, hi, cam, bare) || { x: me.x, y: .9, z: me.z }; for (let n = 0; n < 5; n++) { const m = (lo + hi) / 2, q = this.inside(P, m, cam, bare); if (q) { at = q; hi = m; } else lo = m; } }
     return { at, dist: hi * Math.cos(Math.atan2(TILT, 1)), far: hi, n: P.length };
   }
   // คนอื่นที่ถูกตีลอยไม่ต้องถอยกล้องตาม เดี๋ยวก็ตกลงมา ภาพจะได้ไม่ปั๊มเข้าออก
   fit(w, live, pts, cam, touch) {
-    const a = Math.atan2(TILT, 1), by = Math.sin(a), bz = Math.cos(a), ty = Math.tan(20 * Math.PI / 180), tx = ty * cam.aspect, wide = cam.aspect > 1, P = live.length ? live : pts;
+    const a = Math.atan2(TILT, 1), by = Math.sin(a), bz = Math.cos(a), ty = Math.tan(20 * Math.PI / 180), tx = ty * cam.aspect, wide = cam.aspect > 1, P = live.length ? live : pts; this.P = P;
     let x0 = 99, x1 = -99, z0 = 99, z1 = -99; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
     const at = { x: (x0 + x1) / 2, y: .9, z: (z0 + z1) / 2 }, mx = wide ? .84 : .86, up = wide ? .71 : .62, dn = wide ? .71 : .56; let far = wide ? 7.4 : 10;
     for (const p of P) for (const h of [-.1, 2.35]) { const low = wide && touch ? Math.max(0, Math.min(1, (p.z - at.z) / 1.6)) : 0, side = mx - .32 * low, x = Math.abs(p.x - at.x) + .45, y = (p === pts[0] ? p.y : Math.min(p.y, .7)) + h - at.y, z = p.z - at.z, B = y * by + z * bz, U = y * bz - z * by; far = Math.max(far, B + x / (tx * side), B + (U > 0 ? U / (ty * up) : -U / (ty * dn))); }
@@ -146,5 +161,5 @@ export class Crew {
     put('wn' + i, wins, v => { q('.wins').dataset.n = v; q('.wins').setAttribute('aria-label', `ชนะ ${v} ยก`); });
   }
 }
-const TALL = 17, SIDE = 22; // แนวตั้ง: กล้องถอยได้ไกลสุดเท่านี้ก่อนจะเริ่มเลือกคน
+const TALL = 18.5, SIDE = 22; // แนวตั้ง: กล้องถอยได้ไกลสุดเท่านี้ก่อนจะเริ่มเลือกคน
 export const TILT = .56; // กล้องก้มกว่าตอนสู้สองคน คนยืนหน้าหลังกันจึงไม่บังกัน
