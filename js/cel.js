@@ -38,7 +38,7 @@ export const STYLE = {
   flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8' }, // เสี้ยวชมพูคาบดาวสี่แฉก
   glove_frog: { main: 'cel_web', a: '#fff3c0', b: '#1690e0', g: '#ff8a1c', up: 1, raw: 1 }, // รอยตีนกบ
   kite_wake: { main: 'cel_storm', a: '#d8fcff', b: '#19c3e6', g: '#ffe92e', up: 1, raw: 1 }, // ฟ้าผ่ารอบทิศ
-  scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, raw: 1 }, // วงกลมแยกสองซีก
+  scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, trail: '' }, // วงกลมแยกสองซีก
 };
 const painted = new Map(), paint = y => { if (!y) return; let p = painted.get(y); if (!p) painted.set(y, p = { ...y, a: col(y.a), b: col(y.b), g: col(y.g) }); return p; };
 const W = col('#ffffff'), CREAM = col('#fff4e0'), CLAY = col('#c08a7c'), PLUM = col('#1c0b2a');
