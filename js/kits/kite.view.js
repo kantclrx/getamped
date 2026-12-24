@@ -1,5 +1,5 @@
 // ภาพของว่าวสายฟ้า: ว่าวจุฬาหน้ากวน สายไฟฟ้า ป้ายเหลืองดำไฟแรงสูง และโครงกระดูกตอนโดนช็อต
-import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js';
+import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js'; import { LOOK } from '../style.js';
 const Y = '#ffe92e', K = '#17141f', W = '#fffbe6', SKY = 2.7; // SKY = ว่าวลอยสูงเท่านี้
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 export const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
@@ -212,7 +212,7 @@ export default {
         gl_FragColor = vec4(uInk > .5 ? vec3(1.) : uInk < -.5 ? vec3(0.) : vec3(.09, .07, .12), 1.); return;
         #endif
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, ${LIGHT}), rim = 1. - max(dot(N, V), 0.); if (abs(uInk) > .5) { gl_FragColor = vec4(inkBody(vC, d, rim), 1.); return; }
-        vec3 c = toon(vC, max(d, .2), 0., vW.y); c = mix(c, vec3(1., 1., .82), uHot * step(.4, vC.g) * (.6 + .4 * step(.5, fract(uTime * 14.)))); gl_FragColor = vec4(c, 1.); }`;
+        vec3 c = toon(vC, max(d, .2), 0., vW.y); c = mix(c, vec3(1., 1., .82), uHot * step(.4, vC.g) * (.6 + .4 * step(.5, fract(uTime * ${LOOK ? '3.' : '14.'})))); gl_FragColor = vec4(c, 1.); }`;
     const mk = (def, side) => { const m = new T.Mesh(geo, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: u, defines: def, side })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; }, body = [mk({ OUTLINE: 1 }, T.BackSide), mk({}, T.DoubleSide)];
     // สาย: หย่อนนิดๆ มีประจุวิ่งขึ้นตอนกำลังสะสมไฟ
     const strip = new T.PlaneGeometry(1, 1, 22, 1), string = add(strip, `uniform vec3 uA, uB; uniform float uK, uTime; varying vec2 vU; void main(){ vU = uv; float x = uv.x, sg = (1. - uK) * .34 + .05; vec3 p = mix(uA, uB, x); p.y -= sin(x * 3.1416) * sg; p.x += sin(uTime * 7. + x * 9.) * .03 * sin(x * 3.1416); vec3 d = normalize(uB - uA + 1e-4), s = normalize(cross(d, normalize(cameraPosition - p))); p += s * position.y * .062; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
@@ -225,7 +225,7 @@ export default {
       if (md < .5) { a = band * .80 * step(.35, fract(an / 6.28318 * 12.)); c = yel; } else { a = band; c = mix(blk, yel, st); }
       if (md > .5 && md < 1.5) { float jag = .34 + .52 * uA.y + .07 * sin(an * 23. + uTime * 30.), f = smoothstep(e, -e, r - jag) * step(.5, fract(an / 6.28318 * 22. + r * 1.5)); a = max(a, f * .34); }
       if (md > 1.5) { float R = mix(1.46, 1., uK), run = smoothstep(.04 + e, .04, abs(r - R)), f = step(r, uK) * (.30 + .30 * step(.5, fract((p.x + p.y) * 4. - uTime * 2.))); a = max(a, max(run, f)); c = mix(c, vec3(1.), max(run, step(r, .9) * .15)); }
-      if (md > 2.5) { a = max(a, step(r, .92) * .62); c = mix(vec3(1.), yel, step(.5, fract(uTime * 15.)) * step(r, .9)); if (r > .9) c = vec3(1.); }
+      if (md > 2.5) { a = max(a, step(r, .92) * .62); c = mix(vec3(1.), yel, step(.5, fract(uTime * ${LOOK ? '3.' : '15.'})) * step(r, .9)); if (r > .9) c = vec3(1.); }
       c = mix(c, blk, sh * step(a, sh)); a = max(a, sh * .72); if (a < .02) discard; gl_FragColor = vec4(c, a); }`); m.renderOrder = 1; return m; }, rings = [0, 1, 2, 3, 4, 5, 6, 7].map(ring);
     // แนวโฉบ: ลูกศรเหลืองดำวิ่งไปข้างหน้า
     const lane = add(new T.PlaneGeometry(1.7, 6.4).rotateX(-Math.PI / 2).translate(0, 0, 3.2), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; float x = abs(vU.x - .5) * 2., y = (1. - vU.y) * 6.4; float ch = fract(y * .95 + x * .62 - uTime * 3.2), k = step(ch, .5), side = step(.90, x), on = step(y, uK * 7.); float a = max(k * .80 * step(x, .84), side) * on * smoothstep(6.4, 5.2, y); if (a < .02) discard; gl_FragColor = vec4(mix(vec3(.09, .08, .12), vec3(1., .90, .16), max(step(ch, .36), side)), a); }`); lane.renderOrder = 1;

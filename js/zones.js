@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { INK, GROUND, shared } from './look.js'; import { isRound } from './maps.js'; import { span } from './ground.view.js';
 import { PULSE, MOVES } from './sim.js';
-import { BEAT } from './moves.js'; import { SKINS, skinOf, formBy } from './kits/forms.js';
+import { BEAT } from './moves.js'; import { SKINS, skinOf, formBy } from './kits/forms.js'; import { LOOK } from './style.js';
 export class Zones {
   constructor(scene, cam) {
     this.cam = cam;
@@ -17,13 +17,13 @@ export class Zones {
       c = mix(c, vec3(.83, .65, 1.), smoothstep(.10 + e, .10, d)); c = mix(c, vec3(1.), smoothstep(.045 + e, .045, d)); gl_FragColor = vec4(c, 1.); }`));
     const cone = new T.CylinderGeometry(2.7, .55, 5.6, 48, 1, true); cone.translate(0, 2.8, 0);
     this.storm = [1, .72, .45].map((s, i) => add(cone, PLAIN, `varying vec2 vU; void main(){ if (uK < .01) discard;
-      float y = vU.y, a = vU.x, t = uTime * ${(1.5 + i * .5).toFixed(1)}; float n = noise(vec2(a * 8. + 0., y * 15. - a * 9. - t * 7.)), st = fract(a * 2. + y * 1.7 - t), dry = noise(vec2(a * 60., y * 5. - t * 3.));
+      float y = vU.y, a = vU.x, t = uTime * ${(LOOK ? .5 + i * .2 : 1.5 + i * .5).toFixed(1)}; /* ลุคใหม่หมุนช้าลงสามเท่า กันมึนหัว */ float n = noise(vec2(a * 8. + 0., y * 15. - a * 9. - t * 7.)), st = fract(a * 2. + y * 1.7 - t), dry = noise(vec2(a * 60., y * 5. - t * 3.));
       float k = step(.46 + (1. - uK) * .6 + y * .12, n * .62 + dry * .30 + smoothstep(.5, 0., st) * .28); k *= step(hash(floor(a * 40.)) * .22, 1. - y); if (k < .5) discard;
       if (abs(uInk) > .5) { gl_FragColor = vec4(vec3(uInk > 0. ? 0. : 1.), 1.); return; }
       vec3 c = mix(vec3(.05, .50, .61), vec3(.31, .89, .82), step(.40, n)); c = mix(c, vec3(1.), step(.60, n + dry * .12)); gl_FragColor = vec4(c, .88); }`));
     this.storm.forEach((m, i) => { m.k = [1, .72, .45][i]; });
     this.disc = add(new T.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), PLAIN, `varying vec2 vU; varying vec3 vW; void main(){ if (abs(uInk) > .5 || ground(vW.xz) > 0.) discard; vec2 p = (vU * 2. - 1.) * 6.5; float r = length(p), a = atan(p.y, p.x) / 6.28318; if (r > 6.) discard;
-      float q = fract(a * 5. + r * .35 + uTime * 1.3), w = .34 * (1. - r / 6.) + .05, dry = noise(vec2(q * 20., r * 6. + a * 5.)); float k = step(q, w) * step(.30, dry); if (k < .5) discard; gl_FragColor = vec4(mix(vec3(.31, .89, .82), vec3(1.), step(q, w * .45)), .75 * uK); }`);
+      float q = fract(a * 5. + r * .35 + uTime * ${LOOK ? '.45' : '1.3'}), w = .34 * (1. - r / 6.) + .05, dry = noise(vec2(q * 20., r * 6. + a * 5.)); float k = step(q, w) * step(.30, dry); if (k < .5) discard; gl_FragColor = vec4(mix(vec3(.31, .89, .82), vec3(1.), step(q, w * .45)), .75 * uK); }`);
     // เส้นโยงตรา: เห็นชัดว่าใครกำลังถูกหมายหัว
     const strip = new T.PlaneGeometry(1, 1, 24, 1);
     this.tether = add(strip, `uniform vec3 uA, uB; varying vec2 vU; uniform float uTime, uK; float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -50,7 +50,7 @@ export class Zones {
   kit(i, id) { return (this.kits ||= {})[i + id] ||= SKINS[id].field?.({ T, i, scene: this.scene, cam: this.cam, shared, add: this.add, PLAIN: this.PLAIN }) || {}; }
   update(w, seen, R, time) {
     const N = w.f.length; this.grow(N); for (let i = N; i < 8; i++) { if (this.aim[i]) this.aim[i].visible = this.spot[i].visible = this.reel[i].visible = false; for (const id in SKINS) this.kits?.[i + id]?.hide?.(); }
-    w.f.forEach((f, i) => { const skin = skinOf(f.item, i); for (const id in SKINS) if (skin === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i }); else this.kits?.[i + id]?.hide?.(); });
+    w.f.forEach((f, i) => { const skin = skinOf(f.item, i); for (const id in SKINS) if (skin === id) this.kit(i, id).update?.(f, seen[i], { w, seen, R, time, i, calm: this.calm }); else this.kits?.[i + id]?.hide?.(); });
     const q = this.cam.quaternion, g = w.gates, s = w.storm;
     const own = g && formBy(g.by)?.zones; this.gates.forEach((m, i) => { m.visible = !!g && !own; if (!m.visible) return; const p = i ? g.b : g.a, k = Math.min(1, g.t / 9) * Math.min(1, (g.len - g.t) / 14), o = 1 + .25 * Math.max(0, 1 - Math.abs(g.t - 8) / 6); m.u.uK.value = Math.max(0, k) * o; m.position.set(p[0], 1.25, p[1]); m.rotation.y = Math.atan2(this.cam.position.x - p[0], this.cam.position.z - p[1]); });
     const k = s ? Math.min(1, s.t / 22, (s.len - s.t) / 24) : 0;

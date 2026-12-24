@@ -1,7 +1,7 @@
 // ภาพพื้นของทุกฉากนอกจากลานกลม: วาดจากแผ่นชุดเดียวกับที่กติกาใช้ (maps.js) เห็นตรงไหนก็เหยียบตรงนั้น
 // ใช้แค่สองแผ่นใหญ่: แผ่นบนถามทุกจุดว่ามีพื้นไหม แผ่นล่างไล่ตามสายตาลงไปหาข้างพื้น จึงได้ทุกรูปทรง ทุกหลุม และแผ่นที่ขยับ โดยไม่ต้องสร้างรูปใหม่
 import * as T from '../vendor/three.module.min.js'; import { SHADE, LIGHT, GROUND, PIECES, shared } from './look.js'; import { MAPS, HOME, ground, eyes, isRound, mapOf } from './maps.js'; import { LOOK } from './style.js'; import { COMPASS } from './dusk.js';
-const C = (was, now) => LOOK ? now : was; // สีเดิม กับสีในหน้าตาแบบใหม่ (?look=new)
+const C = (was, now) => LOOK ? now : was; // สีเดิม กับสีในหน้าตาแบบใหม่ (ค่าปกติ)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u;
 export const boundsOf = g => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const b of g) if (!b.cut && b.m > 0) { const c = Math.abs(b.k), s = Math.abs(b.s), X = b.pie ? b.w : b.w * c + b.h * s, Z = b.pie ? b.w : b.w * s + b.h * c; x0 = Math.min(x0, b.x - X); x1 = Math.max(x1, b.x + X); z0 = Math.min(z0, b.z - Z); z1 = Math.max(z1, b.z + Z); } return x1 < x0 ? { x: 0, z: 0, w: 1, h: 1 } : { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2, h: (z1 - z0) / 2 }; };
 // ภาพหนึ่งเฟรมอยู่ระหว่างสอง tick แผ่นที่ขยับจึงต้องไหลไปพร้อมกับคนที่ยืนอยู่บนนั้น

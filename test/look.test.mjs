@@ -1,8 +1,10 @@
-// ลุคใหม่อยู่หลัง ?look=new   ไม่เปิด = โปรแกรมวาดต้องไม่มีรูปใหม่ปนมา   เปิด = งบความแรงต้องคุมจริง
-import test from 'node:test'; import assert from 'node:assert'; import { execFileSync } from 'node:child_process'; import { FS, FX } from '../js/fx.js'; import { SHAPES, STYLE } from '../js/cel.js'; import { SKINS } from '../js/kits/forms.js';
-const has = (src, n) => src.includes(SHAPES[n]);
-test('ไม่เปิดลุคใหม่ ไม่มีรูปใหม่ในโปรแกรมวาด และไม่มีงบ', () => { for (const n in SHAPES) assert.ok(!has(FS, n), n); assert.equal(FX.prototype.puffs, undefined); });
-const run = code => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `globalThis.location = { search: '?look=new' }; const url = ${JSON.stringify(new URL('../js/', import.meta.url).href)}; ${code}`], { encoding: 'utf8' }));
+// ลุคใหม่เป็นค่าปกติ   ?look=old = โปรแกรมวาดต้องไม่มีรูปใหม่ปนมา   ลุคใหม่ = งบความแรงต้องคุมจริง
+import test from 'node:test'; import assert from 'node:assert'; import { execFileSync } from 'node:child_process'; import { SHAPES, STYLE } from '../js/cel.js'; import { SKINS } from '../js/kits/forms.js';
+const run = (code, look = '') => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `globalThis.location = { search: '${look}' }; const url = ${JSON.stringify(new URL('../js/', import.meta.url).href)}; ${code}`], { encoding: 'utf8' }));
+test('?look=old ไม่มีรูปใหม่ในโปรแกรมวาดและไม่มีงบ   ไม่ใส่อะไรหรือใส่ลิงก์เก่า ?look=new = ลุคใหม่', () => {
+  const ask = look => run(`const { FS, FX } = await import(url + 'fx.js'); const { SHAPES } = await import(url + 'cel.js'); console.log(JSON.stringify([Object.keys(SHAPES).filter(n => FS.includes(SHAPES[n])).length, !!FX.prototype.puffs]));`, look);
+  assert.deepEqual(ask('?look=old'), [0, false]); for (const q of ['', '?look=new', '?room=abc']) assert.deepEqual(ask(q), [Object.keys(SHAPES).length, true], q);
+});
 test('เปิดแล้วทุกรูปอยู่ในโปรแกรมวาด และไม่ซ้อนลึก', () => {
   const r = run(`const { FS } = await import(url + 'fx.js'); const { SHAPES } = await import(url + 'cel.js'); let d = 0, top = 0; for (const c of FS) { if (c === '{') top = Math.max(top, ++d); else if (c === '}') d--; } console.log(JSON.stringify({ miss: Object.keys(SHAPES).filter(n => !FS.includes(SHAPES[n])), top, d }));`);
   assert.deepEqual(r.miss, []); assert.equal(r.d, 0); assert.ok(r.top < 60);
@@ -35,4 +37,22 @@ test('ร่างที่พกสไตล์มาเองใช้งบ�
       fx.from = e; fx.hit(e); fx.lines.v = 1; const main = fx.list.filter(o => !SMALL.includes(o.k)); out[v.id + ' ' + move + ' ' + lv] = [fx.list.length, main.length, main.every(o => o.p.z < 0), fx.lines.v, lv]; }
     console.log(JSON.stringify(out));`);
   assert.ok(Object.keys(r).length > 40); for (const [k, [n, main, behind, lines, lv]] of Object.entries(r)) { assert.ok(main <= (lv > 1 ? 1 : 0), k); assert.ok(behind, k); assert.ok(n <= [0, 1, 8, 17][lv], k + ' ' + n); assert.ok(lv > 2 ? lines > 0 && lines <= .62 : lines === 0, k + ' ' + lines); /* เพดานใหม่กันมึนหัว: เดิมเต็ม 1 */ }
+});
+test('คู่ที่เราไม่ได้สู้ด้วย: โดนกี่ทีก็คนละหนึ่งรูปบนตัว ไม่มีเศษ ไม่มีฝุ่น   ลูกที่ลอยมายังเห็นขนาดเท่าจริง', () => {
+  const r = run(`const T = await import(url + '../vendor/three.module.min.js'); const { FX } = await import(url + 'fx.js'); const { setCast, SKINS } = await import(url + 'kits/forms.js'); const { STYLE } = await import(url + 'cel.js'); const out = {};
+    for (const skin of Object.keys(STYLE)) { const cam = new T.PerspectiveCamera(); cam.position.set(0, 2, 6); const fx = new FX(new T.Scene(), cam); setCast([{ item: 'umb', skin: 'umb' }, { item: skin.split('_')[0], skin }]); const hit = lv => { const e = { type: 'hit', id: 1, to: 2, x: 0, y: 1, z: 0, dx: 1, dz: 0, lv, react: 'gut', move: 'g1' }; fx.soft = true; fx.from = e; fx.hit(e); fx.dust(0, 0, 9, 2, .3); fx.soft = false; fx.from = null; };
+      hit(1); const light = fx.list.length; hit(2); hit(3); out[skin] = [light, fx.list.filter(o => o.t < o.life).length, fx.list.filter(o => o.t < o.life).map(o => o.k), STYLE[skin].main]; }
+    const cam = new T.PerspectiveCamera(); cam.position.set(0, 2, 6); const ball = soft => { const fx = new FX(new T.Scene(), cam); setCast([{ item: 'umb', skin: 'umb' }, { item: 'glove', skin: 'glove' }]); fx.soft = soft; fx.from = { id: 1, st: 'idle' }; fx.ball({ by: 1, t: 4, x: 0, z: 0, dx: 1, dz: 0 }, .5); return fx.list.filter(o => o.life < .1).map(o => [o.k, o.w]); }; out.ball = [ball(false), ball(true)]; console.log(JSON.stringify(out));`);
+  assert.deepEqual(r.ball[0], r.ball[1]); assert.ok(r.ball[0].length); delete r.ball; for (const [k, [light, n, kinds, main]] of Object.entries(r)) { assert.equal(light, 0, k); assert.deepEqual([n, kinds], [1, [main]], k); }
+});
+test('ไม่มีอะไรค้างเกินครึ่งวินาที และทั้งจอมีเพดาน แต่รูปหลักกับของที่ใส่ keep ไม่โดนตัด', () => {
+  const r = run(`const T = await import(url + '../vendor/three.module.min.js'); const { FX } = await import(url + 'fx.js'); const { CEIL } = await import(url + 'cel.js'); const { setCast } = await import(url + 'kits/forms.js'); setCast([{ item: 'glove', skin: 'glove' }, { item: 'umb', skin: 'umb' }]); const cam = new T.PerspectiveCamera(); cam.position.set(0, 2, 6); const fx = new FX(new T.Scene(), cam), p = new T.Vector3();
+    for (const who of [null, { id: 0, st: 'idle' }]) { fx.from = who; fx.crack(0, 0, 2); fx.dust(0, 0, 9, 3, .3); fx.land({ x: 0, z: 0, f: 15 }); fx.add({ k: 'star', p, life: 2 }); fx.add({ k: 'smoke', p, v: p.clone(), life: 2 }); } const long = Math.max(...fx.list.map(o => o.life)); fx.from = null; fx.add({ keep: 1, k: 'ring', p, life: 2 }); const kept = fx.list.at(-1).life;
+    for (let i = 0; i < 400; i++) fx.add({ k: 'shard', p, v: p.clone(), g: 9, life: .4 }); fx.add({ k: 'cel_burst', p, life: .3 }); console.log(JSON.stringify({ long, kept, n: fx.list.length, CEIL, keep: fx.list.filter(o => o.keep).length, main: fx.list.at(-1).k }));`);
+  assert.ok(r.long <= .5); assert.equal(r.kept, 2); assert.ok(r.n <= r.CEIL + 1); assert.equal(r.keep, 1); assert.equal(r.main, 'cel_burst');
+});
+test('กันมึนหัว: รูปใหญ่ไม่หมุนและไม่เลื่อนข้ามจอ   โหมดภาพนิ่งอยู่กับที่สนิท แต่วงบอกระยะยังขยาย และลูกที่ลอยมายังไปตามทาง', () => {
+  const r = run(`const T = await import(url + '../vendor/three.module.min.js'); const { FX } = await import(url + 'fx.js'); const cam = new T.PerspectiveCamera(); cam.position.set(0, 2, 6); const one = (still, o) => { const fx = new FX(new T.Scene(), cam); fx.still = still; fx.add({ k: 'cel_gale', p: new T.Vector3(), w: 1, h: 1, w1: 2, h1: 2, life: .4, ca: new T.Color(), cb: new T.Color(), ...o }); const q = fx.list[0], x = q.p.clone(); let a = q.rot; for (let i = 0; i < 23; i++) fx.update(1 / 60); return { go: +q.p.distanceTo(x).toFixed(3), spin: +(q.rot - a).toFixed(3), w: q.w, w1: q.w1 }; };
+    const v = () => new T.Vector3(9, 0, 0); console.log(JSON.stringify({ on: one(false, { v: v(), dr: 9 }), drag: one(false, { v: v(), drag: 5, dr: -9 }), calm: one(true, { v: v(), dr: 9 }), ring: one(true, { mode: 'ground', k: 'ring' }), shot: (() => { const fx = new FX(new T.Scene(), cam); fx.still = true; fx.add({ k: 'eq', p: new T.Vector3(), w: 1, v: v(), life: .034 }); return fx.list[0].v.x; })() }));`);
+  for (const k of ['on', 'drag']) assert.ok(r[k].go < .55 && r[k].go > .2 && Math.abs(r[k].spin) <= .51, k + JSON.stringify(r[k])); assert.deepEqual([r.calm.go, r.calm.spin, r.calm.w], [0, 0, 2]); assert.deepEqual([r.ring.w, r.ring.w1], [1, 2]); assert.equal(r.shot, 9);
 });

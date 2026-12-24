@@ -1,7 +1,7 @@
 // ภาพพิซซ่ายักษ์: หน้าพิซซ่า รอยกัดที่ขอบ มือยักษ์ที่มาหยิบ และชีสยืด
 // มืออ่านท่าจากความจำของฉากโดยตรง (เหงากี่ส่วน ดึงไปแล้วกี่ tick) ย้อนเวลาออนไลน์แล้วมือจึงไม่เพี้ยน   ท่าชูชิ้นขึ้นไปกินเป็นภาพอย่างเดียว ชิ้นนั้นไม่มีใครเหยียบได้แล้ว
 import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js'; import { SLICES, BIG, MID, PULL, GRIP, FAR, pulled, need, sliceAt } from './pizza.js'; import { LOOK } from '../style.js';
-const C = (was, now) => LOOK ? now : was; // สีเดิม กับสีในหน้าตาแบบใหม่ (?look=new)
+const C = (was, now) => LOOK ? now : was; // สีเดิม กับสีในหน้าตาแบบใหม่ (ค่าปกติ)
 const PI = Math.PI, HALF = PI / SLICES, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => u * u * (3 - 2 * u), damp = (k, dt) => 1 - Math.exp(-k * dt), mid = i => (i + .5) * 2 * HALF;
 const SKIN = C('#57b9b4', '#a394e6'), SKIN2 = C('#7fd6cd', '#c2b5f5'), NAIL = '#fff1c4', CLOTH = C('#f0415c', '#d8475f'), TRIM = '#fff6e4', SAUCE = C('#d9402c', '#7f9a55'), CHEESE = C('#ffd257', '#7f9a62'), CRUST = C('#e39a4a', '#b88a62'), PEP = C('#c8402f', '#8a4652'), DOUGH = C('#fbe0a4', '#d9cba6'), HAIRS = C('#23605f', '#4b3f86');
 // ชิ้นที่ตีกรอบ: x = ชิ้นที่เรายืน y = ชิ้นที่มือกำลังไปจริงๆ   ที่เหลือมีแค่รอยกัด
