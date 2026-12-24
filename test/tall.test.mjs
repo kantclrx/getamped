@@ -68,3 +68,7 @@ test('กลางยกมีของมาส่งบนที่สูง�
 test('ปีกร่วงแล้ว ชิ้นที่อยู่บนปีกไม่เหลือให้ชน แต่ชิ้นตรงกลางยังอยู่', () => {
   const w = make(); w.time = DROP + 5; w.mem = MAPS.tall.start(); assert.equal(ahead(w, -6.4, -1, 0, 0, -1)[0], -1); assert.ok(ahead(w, 0, -2, 0, 0, -1)[0] >= 0);
 });
+test('ไม่มีใครวิ่งหนีได้ตลอดไป: เลย 75 วิ พื้นกับตึกกลางบีบเข้าหากัน', async () => {
+  const { END, half, THIN } = await import('../js/maps/tall.js'); assert.equal(half(END), 5); assert.ok(Math.abs(half(END + 1200) - THIN) < 1e-9); const w = make(); w.time = END + 1200; assert.equal(base(w, 0, -6), 3.6); assert.equal(base(w, 2, -6), 0); assert.equal(base(w, 0, 2), 0);
+  at(w, 0, 3, 2); at(w, 1, 0, 2); assert.ok(run(w, 90, []).includes('out')); // ยืนนอกแผ่นที่เหลือ = ตก
+});

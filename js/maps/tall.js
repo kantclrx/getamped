@@ -21,8 +21,10 @@ export const PIECES = [
 export const FLOOD = 75; // น้ำจากถังไหลกี่ tick
 const gone = (o, t) => o.part !== 0 && t >= DROP;
 // พื้นตรงนี้สูงกี่เมตร (ไม่นับว่ามีพื้นไหม อันนั้น maps.js ตอบ)   pad = กินขอบเข้ามา ใช้ตอนถามว่าทั้งตัวพ้นขอบหรือยัง
-export const high = (x, z, t = 0, pad = 0) => { let y = 0; for (const o of BLOCKS) if (!gone(o, t) && x > o.x0 + pad && x < o.x1 - pad && z > o.z0 + pad && z < o.z1 - pad) y = max(y, o.y); return y; };
-export const standing = t => BLOCKS.filter(o => !gone(o, t));
+export const high = (x, z, t = 0, pad = 0) => { let y = 0; for (const o of t > END ? standing(t) : BLOCKS) if (!gone(o, t) && x > o.x0 + pad && x < o.x1 - pad && z > o.z0 + pad && z < o.z1 - pad) y = max(y, o.y); return y; };
+// เลย 75 วิแล้วยังไม่จบ: พื้นกับตึกกลางบีบเข้าหากัน วิ่งวนหนีไปเรื่อยๆ ไม่ได้
+export const END = 75 * HZ, THIN = 1.4; export const half = t => t > END ? LAST - (LAST - THIN) * DMath.min(1, (t - END) / (20 * HZ)) : LAST;
+export const standing = t => { const l = BLOCKS.filter(o => !gone(o, t)); if (t <= END) return l; const k = half(t); return l.map(o => ({ ...o, x0: max(o.x0, -k), x1: DMath.min(o.x1, k) })); };
 // ก่อนปีกร่วง พื้นเป็นแผ่นเดียว ไม่มีรอยต่อให้สะดุด   ร่วงแล้วเหลือแผ่นกลาง
 export const WARNS = t => t > DROP - WARN && t < DROP; // ใกล้ร่วงแล้ว ภาพขึ้นลายเตือน บอตเดินออก
 // ถังน้ำแตก: น้ำไหลลงหน้าร้านชั้นขวา พาคนที่ยืนบนนั้นลงไปด้วย
@@ -35,8 +37,8 @@ export function market(S, w, m) {
 const LAID = (n, r) => n < 3 ? r ? [[0, -6.6]] : [[-10, -6.2], [10, -6.2]] : [[-10, -6.2], [10, -6.2], [0, -6.6]];
 export const makeTall = (slab, mix) => ({ name: 'ลองสนามสูง', seats: [2, 4], gifts: 1, close: [DROP, 25 * HZ], R: q => mix(HALF[1], LAST, q.u),
   start: () => ({ s: PIECES.map(() => 0), t: 0 }), fits: m => Array.isArray(m.s) && m.s.length === PIECES.length && m.s.every(v => v === 0 || v === 1 || v === 2) && Number.isInteger(m.t) && m.t >= 0 && m.t <= FLOOD, tick: market, key: 'tall',
-  tall: { high, blocks: standing, pieces: PIECES, there: (p, t) => t < DROP || p.x0 > -5 && p.x1 < 5, step: STEP, deep: [MID - HALF[1], MID + HALF[1]] },
-  land: q => [slab(0, MID, q.t >= DROP ? mix(WING, LAST, q.u) : HALF[0], HALF[1], 0)],
+  tall: { high, blocks: standing, pieces: PIECES, there: (p, t) => t < DROP || t <= END && p.x0 > -5 && p.x1 < 5, step: STEP, deep: [MID - HALF[1], MID + HALF[1]] },
+  land: q => [slab(0, MID, q.t > END ? half(q.t) : q.t >= DROP ? mix(WING, LAST, q.u) : HALF[0], HALF[1], 0)],
   hot: (w, x) => WARNS(w.time) && (x < -WING || x > WING),
   // ของวางบนที่สูง ทุกคนห่างเท่ากัน: สองคน = ชั้นบนสุดชิ้นเดียว หรือซ้ายขวาข้างละชิ้น   มากกว่านั้นมีครบทั้งสามที่
   laid: LAID,

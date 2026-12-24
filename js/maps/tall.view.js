@@ -1,6 +1,6 @@
 // ภาพของฉากลองสนามสูง (กล่องล้วน ยังไม่ใช่งานศิลป์จริง): สีบอกความสูง   แถบสว่างที่ขอบบน = ตรงนี้คือขอบ   เงากลมใต้เท้า = จะลงตรงไหนที่ความสูงไหน
 // ภาพทั้งเกมคิดจากพื้นใต้เท้า (y = 0 คือพื้น) ไฟล์นี้ยกทุกอย่างขึ้นตามความสูงจริงครั้งเดียวตอนท้าย: raise()   กล้องของฉากนี้เลื่อนซ้ายขวาอย่างเดียว: eye()
-import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { BLOCKS, HALF, MID, WING, DROP, WARNS, high, standing } from './tall.js'; import { canChase } from '../height.js'; import { MOVES } from '../sim.js'; import { Market, build } from './market.view.js';
+import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { BLOCKS, HALF, MID, WING, DROP, WARNS, high, standing, half, LAST } from './tall.js'; import { canChase } from '../height.js'; import { MOVES } from '../sim.js'; import { Market, build } from './market.view.js';
 const RIM = '#fff3d6', C = Object.fromEntries(Object.entries({ white: '#fffdf2', aqua: '#4fe3d2', gold: '#ffc526', orange: '#ff7a1f' }).map(([k, v]) => [k, new T.Color(v)]));
 // กล้อง: มองสูงแค่ไหน ลึกตรงไหน ถอยเท่าไร (ปกติ / ภาพนิ่ง) ก้มเท่าไร   ค่าเดียวทั้งยก มีแต่ x ที่เปลี่ยน
 const EYE = { y: 2.75, z: -2, dist: [16.2, 19.5], tilt: .36 }, TAN = Math.tan(20 * Math.PI / 180), SHOWN = 2.6;
@@ -64,7 +64,7 @@ export class View {
   }
   update(w, prev, a, time, dt, seen) {
     const t = w.time, left = standing(t), gone = left.length !== BLOCKS.length, s = (t - DROP) / 60, y = gone ? -9 * s * s - .6 * s : 0, hot = WARNS(t) ? 1 : 0;
-    this.parts.forEach((p, i) => { for (const m of p) { m.visible = this.on_ && (i === 1 || y > -30); m.position.y = i === 1 ? 0 : y; m.u.uHot.value = i === 1 ? 0 : hot; } }); this.slabs.forEach(p => { for (const m of p) { m.visible = this.on_ && gone && y > -30; m.position.y = y; } });
+    this.parts.forEach((p, i) => { for (const m of p) { m.visible = this.on_ && (i === 1 || y > -30); m.position.y = i === 1 ? 0 : y; m.scale.x = i === 1 ? half(t) / LAST : 1; m.u.uHot.value = i === 1 ? 0 : hot; } }); this.slabs.forEach(p => { for (const m of p) { m.visible = this.on_ && gone && y > -30; m.position.y = y; } });
     this.market.update(w, dt, time, y); this.seams.forEach(m => { m.visible = this.on_ && !gone; m.u.uK.value = hot; });
     this.spots.forEach((m, i) => { const s = seen[i], f = w.f[i]; m.visible = !!f && !f.out && f.st !== 'fall' && s.y > .05; if (m.visible) { m.position.set(s.x, high(s.x, s.z, t) + .03, s.z); m.u.uK.value = 1; } }); this.teach(w, dt);
   }

@@ -1,7 +1,7 @@
 // ตลาดนัดดาดฟ้า: รูปของฉากสนามสูง ทุกก้อนเป็นของที่ชี้แล้วเรียกชื่อได้   ชื่อร้านแต่งเองทั้งหมด
 //   ซ้าย = ร้านก๋วยเตี๋ยว  ขวา = ร้านพัดลมกับถังน้ำ  กลาง = ตึกบันไดมีประตูม้วน  บันได = ลังไม้  หลัง = ป้ายไฟใหญ่สามป้าย
 // ของที่พังได้มีสามหน้าตา: ปกติ / ร้าว (เอียง มีรอยแตก) / พัง (ร่วงลงไป เหลือโครง)   ขอบสว่างนิ่ง = ถ้าซัดตอนนี้โดนชิ้นนี้
-import * as T from '../../vendor/three.module.min.js'; import { INK, shared } from '../look.js'; import { FLOOD, PIECES, BLOCKS, HALF, MID, WING, high } from './tall.js'; import { steerHit } from '../height.js';
+import * as T from '../../vendor/three.module.min.js'; import { INK, shared } from '../look.js'; import { FLOOD, PIECES, BLOCKS, HALF, MID, WING, high, half, LAST } from './tall.js'; import { steerHit } from '../height.js';
 const BACK = MID - HALF[1], WALL = '#39406a', CREAM = '#fff0d2', WOOD = '#c98d55', WOOD2 = '#8f5a36';
 export const TOP = y => y > 3 ? '#f3c568' : '#dd8c9d';
 const NAMES = [['ก๋วยเตี๋ยวจรวด', '#ff5a4d', '#fff3d6'], ['ตลาดดาดฟ้า', '#ffc526', '#3a1838'], ['พัดลมใจดี', '#2fc6c0', '#fff3d6']];
@@ -59,7 +59,7 @@ export class Market {
     if (!f.out && w.phase === 'fight' && Math.hypot(f.sx || 0, f.sz || 0) > .3) { let o = null, bd = 2.7; for (const q of w.f) if (q !== f && !q.out && !['down', 'rise', 'fall'].includes(q.st)) { const d = Math.hypot(q.x - f.x, q.z - f.z); if (d < bd && Math.abs(q.h - f.h) < 1) { bd = d; o = q; } } if (o && o.st !== 'air') lit = steerHit(w, f, o, (o.x - f.x) / (bd || 1), (o.z - f.z) / (bd || 1))[2]; }
     this.litT = lit === this.lit ? 0 : (this.litT || 0) + dt; if (lit >= 0 || this.litT > .15) this.lit = lit; // ดับช้านิดหนึ่ง เส้นจึงนิ่ง
     this.items.forEach((q, i) => {
-      const n = s[i] || 0; if (n !== q.n) { q.n = n; q.t = 0; } q.t += dt; const k = Math.min(1, q.t / .16), wob = n === 1 ? Math.sin(q.t * 34) * .05 * Math.max(0, 1 - q.t / .4) : 0; q.crack.visible = n === 1; q.edge.visible = this.lit === i && n < 2; q.g.position.copy(q.at); q.g.rotation.set(0, 0, n === 1 && q.p.kind !== 'door' && q.p.kind !== 'stall' ? (i % 2 ? -.045 : .045) * k + wob : wob);
+      const n = s[i] || 0; if (n !== q.n) { q.n = n; q.t = 0; } q.t += dt; const k = Math.min(1, q.t / .16), wob = n === 1 ? Math.sin(q.t * 34) * .05 * Math.max(0, 1 - q.t / .4) : 0; q.crack.visible = n === 1; q.edge.visible = this.lit === i && n < 2; q.g.position.copy(q.at); q.g.scale.x = q.part ? 1 : half(w.time) / LAST; q.g.position.x *= q.g.scale.x; q.g.rotation.set(0, 0, n === 1 && q.p.kind !== 'door' && q.p.kind !== 'stall' ? (i % 2 ? -.045 : .045) * k + wob : wob);
       const fall = n > 1 ? q.t : 0; if (n > 1) { if (q.p.kind === 'tank') { q.g.position.y -= Math.min(1.25, 9 * fall * fall); q.g.rotation.z = Math.min(1, fall * 3) * -.32; } else { q.g.position.y -= 9 * fall * fall; q.g.position.z += Math.min(.6, fall * 1.2); q.g.rotation.x = Math.min(1.3, fall * 2.4); } } q.g.visible = !(n > 1 && fall > .9 && q.p.kind !== 'tank'); if (q.part) q.g.position.y += y; if (y < -30 && q.part) q.g.visible = false;
     }); this.bulbs.visible = true; const t = w.mem?.t || 0; this.water.visible = t > 0; this.wet.uK.value = 1 - t / FLOOD;
   }

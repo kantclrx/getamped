@@ -100,7 +100,7 @@ function smash(S, w, f) {
 }
 // ประตูม้วนพังแล้ว: ดันเข้าไป = ขึ้นบันไดในตึกไปโผล่ชั้นบนสุด
 function doorway(S, w, f) {
-  if (f.up > 0) { f.up--; return; } const i = mapOf(w).tall.pieces?.findIndex(p => p.kind === 'door') ?? -1, p = i < 0 ? null : mapOf(w).tall.pieces[i]; if (!p || w.mem?.s?.[i] !== 2 || !STAND.includes(f.st) && f.st !== 'jump' || f.h > .1 || f.y > 1 || f.x < p.x0 + .4 || f.x > p.x1 - .4 || f.z > p.z1 + WIDE + .06 || f.sz > -.3) return;
+  if (f.up > 0) { f.up--; return; } const i = mapOf(w).tall.pieces?.findIndex(p => p.kind === 'door') ?? -1, p = i < 0 ? null : mapOf(w).tall.pieces[i]; if (!p || w.mem?.s?.[i] !== 2 || !mapOf(w).tall.there(p, w.time) || !STAND.includes(f.st) && f.st !== 'jump' || f.h > .1 || f.y > 1 || f.x < p.x0 + .4 || f.x > p.x1 - .4 || f.z > p.z1 + WIDE + .06 || f.sz > -.3) return;
   S.emit(w, 'stairs', { id: f.id, x: f.x, z: f.z, x2: f.x, z2: p.z1 - 1 }); f.z = p.z1 - 1; put(w, f); f.y = 0; f.vx = f.vz = f.vy = 0; f.up = 60; f.inv = 10; S.set(f, 'idle'); f.serial++;
 }
 /* ---------- หลังขยับ: กำแพง ขั้น และพื้นใหม่ใต้เท้า ---------- */
