@@ -24,20 +24,20 @@ export const STYLE = {
   cam: { main: 'cel_snap', a: '#f4ffe0', b: '#6fce12', g: '#c8ff4a', up: 1, trail: '#7ed321', wide: .42 }, // ภาพถ่ายโดนตัดขาดกลาง
   kite: { main: 'cel_zap', a: '#fff9b0', b: '#ffcf00', g: '#fffbe6', trail: '#ffcf00', wide: .3 }, // สายฟ้าแตกแขนง
   clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, trail: '#f2c14a' }, // เฟืองน้ำเงินกับเข็มทอง
-  seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, raw: 1 }, // รอยตราสี่เหลี่ยมแดง
-  ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, raw: 1 }, // วงไฟลิ้นเลื่อย
-  flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, raw: 1 }, // พื้นรองเท้าตบ
-  hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, raw: 1 }, // ตราแสงส้มใจเขียว
-  hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', raw: 1 }, // ห่วงโซ่สองข้อกระชาก
-  pan: { main: 'cel_gong', a: '#ffc928', b: '#e8372c', g: '#ffc928', up: 1, raw: 1 }, // แผ่นแดงขอบหยักใจเหลือง
+  seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, trail: '#e8300f', wide: .67 }, // รอยตราสี่เหลี่ยมแดง
+  ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e', wide: .42 }, // วงไฟลิ้นเลื่อย
+  flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, trail: '#4f63ff', wide: .43 }, // พื้นรองเท้าตบ
+  hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, trail: '#f0782a', wide: .57 }, // ตราแสงส้มใจเขียว
+  hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', trail: '#3d9cf0', wide: .47 }, // ห่วงโซ่สองข้อกระชาก
+  pan: { main: 'cel_gong', a: '#ffc928', b: '#e8372c', g: '#ffc928', up: 1, trail: '' }, // แผ่นแดงขอบหยักใจเหลือง
   comet: { main: 'cel_star', a: '#fff07a', b: '#ff5fa8', g: '#b9a0ff', trail: '#ff5fa8', wide: .42 }, // ดาวหางห้าแฉก
   pool: { main: 'cel_splash', a: '#d6fff0', b: '#0f9a78', g: '#ff7a55', up: 1, trail: '#0f9a78', wide: .24 }, // น้ำแตกเป็นมงกุฎ
   bus: { main: 'cel_front', a: '#ffd47a', b: '#176d78', g: '#9af5dc', up: 1, trail: '#1f8088', wide: .42 }, // หน้ารถไฟหน้าสองดวง
-  mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, raw: 1 }, // เกือกม้าสองขั้ว
+  mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, trail: '#7f8ea6', wide: .47 }, // เกือกม้าสองขั้ว
   // ร่างใหม่ของของ มีรูปของตัวเอง ไม่ใช้ร่วมกับร่างเดิม
-  flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, raw: 1 }, // เสี้ยวชมพูคาบดาวสี่แฉก
+  flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8', wide: .44 }, // เสี้ยวชมพูคาบดาวสี่แฉก
   glove_frog: { main: 'cel_web', a: '#fff3c0', b: '#1690e0', g: '#ff8a1c', up: 1, raw: 1 }, // รอยตีนกบ
-  scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, raw: 1 }, // วงกลมแยกสองซีก
+  scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, trail: '' }, // วงกลมแยกสองซีก
 };
 const painted = new Map(), paint = y => { if (!y) return; let p = painted.get(y); if (!p) painted.set(y, p = { ...y, a: col(y.a), b: col(y.b), g: col(y.g) }); return p; };
 // ร่างใหม่พกสไตล์มาเอง (ช่อง cel ในไฟล์ภาพของมัน) มี draw = วาดรูปหลักเอง ที่เหลือใช้งบเดียวกัน

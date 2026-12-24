@@ -3,11 +3,11 @@
 // ภาษาภาพ: ฉีกฟ้ากลางวันให้เห็นฟ้ากลางคืนข้างหลัง ขอบมุก   ทางบินเป็นริบบิ้นคู่จากปลายปีก   รอยส้นสูง = เครื่องหมายตกใจ
 // กติกาอยู่ใน flip.js เหมือนเดิมทุกอย่าง ไฟล์นี้มีแต่ภาพ ท่าทาง และเสียง จังหวะของทุกท่าต้องตรงกับร่างเดิม
 import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
-import { SHADE, LIGHT, shared } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
+import { SHADE, LIGHT, shared } from '../look.js'; import { Build } from '../rig.js'; import { LOOK } from '../style.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { keeper, prey } from './flip.view.js';
 const NIGHT = '#241a5e', PEARL = '#fff3e6', ROSE = '#ff6fa8', GOLD = '#ffd37a', DEEP = '#150e3a', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const SEAT = [], seat = i => SEAT[i] ||= { up: 0, want: 0, hold: 0, flick: 0, hot: {}, night: 0 }; // ท่านแม่ของแต่ละที่นั่ง: โผล่แค่ไหน อยากโผล่แค่ไหน กำลังดีดนิ้ว
-const FRAME = { t: 0, by: null }; // impact frame แบบของร่างนี้ เหลืออีกกี่วินาที
+const FRAME = { t: 0, by: null }; // impact frame แบบของร่างนี้ เหลืออีกกี่วินาที   ลุคใหม่กับโหมดภาพนิ่งไม่ใช้
 const SIN = ['ลืมล้างจาน!', 'นอนดึก!', 'ไม่ปิดไฟ!', 'ไม่ตอบแชต!', 'ตื่นสาย!', 'ไม่กินผัก!', 'ผ้ากองพื้น!']; let sin = 0; // ข้อหา
 
 /* ---------- ส้นสูงหนึ่งข้าง: ปลายเท้าไปทาง +z   wing = กระดูกของปีก ---------- */
@@ -159,6 +159,7 @@ export default {
     M[15].makeBasis(q.x, q.y, q.z).scale(q.f.setScalar(q.s)).setPosition(q.p); M[16].copy(M[15]).multiply(q.w.makeTranslation(HUB[0] * 1.08, HUB[1] * 1.08, HUB[2] * 1.08)).multiply(q.w.makeScale(q.wide, q.tall, .55 + q.wide * .45));
   },
   // โดนแล้วไม่ใช่ดาวกระแทก แต่ฟ้าตรงนั้นฉีก เห็นกลางคืนข้างหลัง แล้วกลุ่มดาวกางออก
+  note(fx, e, p) { const [w, r] = this.tint, s = .22; fx.put({ k: 'sky_tear', p, v: p.clone().set(e.dx * 2.2, 3.4, e.dz * 2.2), g: 8, drag: 1.2, w: s, h: s, life: .28, rot: rnd(0, 1.5), s: 0, ca: w, cb: r, z: 5 }); }, // ลุคใหม่: ดาวหนึ่งดวงกระเด็น
   hitFx(fx, e, { p, d, S, lv, q }) {
     const [w, r, g] = this.tint, n = tintN ||= new w.constructor(NIGHT), side = (e.dx >= 0 ? 0 : Math.PI) + rnd(-.35, .35), add = (k, a, b, life, o) => fx.add({ k, p, w: a, h: a, w1: b, h1: b, life, s: rnd(0, 1), ca: w, cb: n, z: 8, pull: .4, ...o });
     add('sky_moon', S * .6, S * (lv > 1 ? 1.05 : 1.15), .18 + lv * .05, { rot: e.react === 'launch' ? 1.57 : side });
@@ -200,13 +201,13 @@ export default {
     if (id === 'flip_u') { choir(s, 98, .14, .45); if (s.ready()) { s.tone(196, 784, .45, .10, { type: 'triangle', dirty: false, a: .15, wet: .7 }); s.noise(600, 5200, .42, .10, { q: 2, a: .3, wet: .5 }); } return true; }
     if (m.from > 16) { wing(s, .20, .8); if (s.ready()) s.tone(392, 784, .26, .07, { type: 'triangle', dirty: false, a: .12, wet: .6 }); return true; } if (V.w.f[e.id]?.k?.c > 2 && id === 'flip_s') return true; wing(s, m.lv > 1 ? .34 : .22, m.lv > 1 ? .8 : 1.2); if (s.ready()) s.tone(1760, 2640, .06, .05, { dirty: false, wet: .4 }); return true;
   },
-  slam(V, e) { const s = V.snd; tok(s, 1, .7); boom(s, .9); bell(s, 392, .2, .9); beam(V, e.x, e.z, .8, 3, .4); put(V, 'sky_tear', e.x, .06, e.z, .5, 2.4, .5, { mode: 'ground', z: 1.4, rot: .3 }); net(V, e.x, .05, e.z, 2.4, .6); mark(V, e.x, e.z, rnd(-.4, .4), .6, 1.8); blades(V, e.x, .3, e.z, 0, 0, 10); },
+  slam(V, e) { const s = V.snd; tok(s, 1, .7); boom(s, .9); bell(s, 392, .2, .9); V.fx.style || beam(V, e.x, e.z, .8, 3, .4); put(V, 'sky_tear', e.x, .06, e.z, .5, 2.4, .5, { mode: 'ground', z: 1.4, rot: .3 }); net(V, e.x, .05, e.z, 2.4, .6); mark(V, e.x, e.z, rnd(-.4, .4), .6, 1.8); blades(V, e.x, .3, e.z, 0, 0, 10); },
   move(V, f, a, t, id) {
     const x = Math.sin(f.face), z = Math.cos(f.face), c = paint(V);
     if ((id === 'flip_1' && t === 5) || (id === 'flip_2' && t === 6)) put(V, 'sky_moon', f.x + x * .7, 1.25, f.z + z * .7, .3, .55, .15, { rot: x > 0 ? 0 : Math.PI, z: 5 });
-    if (id === 'flip_3') { if (t === 9) { V.fx.add({ k: 'sky_moon', p: vec(V, f.x + x * .75, 1.35, f.z + z * .75), w: .4, h: .6, w1: .62, h1: 1.15, life: .28, rot: x > 0 ? .25 : Math.PI - .25, s: rnd(0, 1), ca: c.p, cb: c.n, z: 5 }); tok(V.snd, .3, 1.4); } if (t > 9 && t < 16) blades(V, f.x + x * .8, .4 + (t - 9) * .3, f.z + z * .8, 0, 0, 2, .3); }
+    if (id === 'flip_3') { if (t === 9) { V.fx.style || V.fx.add({ k: 'sky_moon', p: vec(V, f.x + x * .75, 1.35, f.z + z * .75), w: .4, h: .6, w1: .62, h1: 1.15, life: .28, rot: x > 0 ? .25 : Math.PI - .25, s: rnd(0, 1), ca: c.p, cb: c.n, z: 5 }); tok(V.snd, .3, 1.4); } if (t > 9 && t < 16) blades(V, f.x + x * .8, .4 + (t - 9) * .3, f.z + z * .8, 0, 0, 2, .3); }
     if (id === 'flip_b' && t === 6) { net(V, f.x, .05, f.z, 1.1, .35); put(V, 'sky_moon', f.x + x * .75, 1.05, f.z + z * .75, .2, .45, .16, { rot: x > 0 ? 0 : Math.PI, z: 5 }); }
-    if (id === 'flip_d' && t > 9 && t < 24) { if (t % 2 === 0) V.fx.add({ k: 'sky_veil', p: vec(V, f.x - x * .5, .62, f.z - z * .5), n: vec(V, z, 0, -x), mode: 'wall', w: .62, h: .56, w1: .75, h1: 1.0, life: .55, s: t * .13, ca: c.r, cb: c.n, z: 2 }); if (t % 4 === 0) blades(V, f.x, .3, f.z, -x, -z, 2, .6); if (t === 10) wing(V.snd, .4, .6); if (t % 5 === 0) bell(V.snd, note((t / 5) | 0), .07, .3); }
+    if (id === 'flip_d' && t > 9 && t < 24) { if (t % 2 === 0 && !V.fx.style) V.fx.add({ k: 'sky_veil', p: vec(V, f.x - x * .5, .62, f.z - z * .5), n: vec(V, z, 0, -x), mode: 'wall', w: .62, h: .56, w1: .75, h1: 1.0, life: .55, s: t * .13, ca: c.r, cb: c.n, z: 2 }); if (t % 4 === 0) blades(V, f.x, .3, f.z, -x, -z, 2, .6); if (t === 10) wing(V.snd, .4, .6); if (t % 5 === 0) bell(V.snd, note((t / 5) | 0), .07, .3); }
     if (id === 'flip_r' && t < 17 && t % 3 === 0) put(V, 'sky_moon', f.x, .7 + t * .012, f.z, .75, .95, .20, { mode: 'ground', rot: -f.face - t * .42, z: 2 });
     if (id === 'flip_r' && t === 17) put(V, 'sky_moon', f.x + x * .6, 1.15, f.z + z * .6, .35, .85, .24, { rot: x > 0 ? -.3 : Math.PI + .3, z: 5 });
     if (id === 'flip_j' && t > 11 && f.y > .2 && t % 3 === 0) V.fx.add({ k: 'streak', p: vec(V, f.x + rnd(-.3, .3), f.y + 1.6, f.z + rnd(-.3, .3)), dir: vec(V, 0, 1, 0), w: .7, h: .04, life: .16, mode: 'along', ca: c.p, cb: c.r, z: 5 });
@@ -218,7 +219,7 @@ export default {
     if (id === 'flip_h' && !f.k.go && t > 8) { if (t % 6 === 0 && a.sky) { const an = rnd(0, TAU), q = a.sky.p; V.fx.add({ k: 'streak', p: vec(V, q.x + Math.sin(an) * 1.1, q.y + Math.cos(an) * 1.1, q.z), v: vec(V, -Math.sin(an) * 5.5, -Math.cos(an) * 5.5, 0), w: .16, h: .026, life: .18, mode: 'along', ca: c.p, cb: c.r, z: 5 }); } if (t % 22 === 0) net(V, f.x, .05, f.z, 1 + f.k.c * .35, .5); }
     if (id === 'flip_u' && t < 28 && t % 4 === 0) { const an = rnd(0, TAU); put(V, 'sky_blade', f.x + Math.sin(an) * 1.2, .2, f.z + Math.cos(an) * 1.2, .07, .05, .5, { v: vec(V, -Math.sin(an) * 1.4, 4.5, -Math.cos(an) * 1.4), tall: 2, cb: c.r }); }
   },
-  tick(V, f, a) {
+  tick(V, f, a) { FRAME.off = LOOK || V.calm;
     const k = f.k, c = paint(V), n = V.w.tick, q = seat(f.id); a.skySit = f.st === 'win'; a.skyMove = f.st === 'atk' ? f.move : f.st === 'guard' ? 'flip_g' : ''; a.skyT = f.st === 'guard' ? 5 : f.t; a.skyHit = f.st === 'atk' && ['flip_1', 'flip_2', 'flip_3', 'flip_g2', 'flip_s', 'flip_v', 'flip_y'].includes(f.move);
     const s = (k.st === OUT || k.st === BACK || k.st === FOE) && V.w.shots.find(x => x.n === k.n);
     if (s) { const big = s.move === 'flip_f3', hot = big || k.st === FOE; if (n % 14 === 0) wing(V.snd, .13, .8 + s.k * .4); if (n % (big ? 3 : 6) === 0) V.fx.add({ k: n % 12 ? 'sky_blade' : 'sky_tear', p: vec(V, s.x, 1.1, s.z), v: vec(V, rnd(-.5, .5), rnd(.1, .8), rnd(-.5, .5)), g: 1.6, w: .06, h: n % 12 ? .13 : .08, life: .55, rot: rnd(0, 6), dr: 4, ca: c.p, cb: hot ? c.r : c.n, z: 3 }); if (big && n % 5 === 0) V.fx.add({ k: 'sky_moon', p: vec(V, s.x, 1.1, s.z), w: .5, h: .5, w1: .95, h1: .95, rot: s.dx > 0 ? 0 : Math.PI, life: .22, s: rnd(0, 1), ca: c.r, cb: c.n, z: 2 }); }
@@ -324,7 +325,7 @@ export default {
           const far = P.distanceTo(cam.position), tan = far * Math.tan(cam.fov * Math.PI / 360), S = (many ? 2.5 : 3.3) * far / (far + 9.6); for (let q = 0; q < 2; q++) { eye_.copy(P).setY(P.y + .1 * S).project(cam); P.addScaledVector(off, (SPOT[many ? i % 4 : i + 4] - eye_.x) * tan * cam.aspect); P.y += ((many ? .36 : .52) - eye_.y) * tan; } P.y -= (1 - up) * 2.6 * S - Math.sin(time * .8) * .06;
           lady.rotation.set(0, yaw, 0); lady.scale.setScalar(S); lady.u.uA.value.set(k.u > 0 || me.hold > 0 ? 1 : clamp((me.up - .45) * 2, 0, 1), me.flick, k.c > 2 ? 1 : 0); }
         if (mv === 'flip_u' && f.t < 46 && star(w, i)) { cutin.visible = true; cutin.u.uA.value.set(ease((f.t - 3) / 6) * (1 - ease((f.t - 37) / 8)), ease((f.t - 22) / 6), i ? -1 : 1); }
-        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
+        if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = !FRAME.off; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= dt) <= 0) FRAME.by = null; }
         // ---------- รองเท้าทุกข้าง ----------
         rib.used = path.used = 0; let n = 0; for (const q of track.values()) q.on = false;
         const under = (x, z, s) => { const d = shade[n]; d.visible = true; d.position.set(x, .03, z); d.scale.setScalar(s); d.u.uA.value.set(0, 0, 0); };

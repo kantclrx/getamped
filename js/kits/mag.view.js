@@ -83,10 +83,10 @@ const spring = (s, v = .3) => { if (!s.ready()) return; s.tone(130, 620, .16, v,
 let tint = null; const paint = V => tint ||= Object.fromEntries(Object.entries({ r: RED, b: BLUE, g: GUN, s: STEEL, u: RUST, y: BRASS, p: PALE }).map(([n, c]) => [n, new V.T.Color(c)]));
 const vec = (V, x, y, z) => new V.T.Vector3(x, y, z), sg = p => p > 0 ? 'mag_plus' : 'mag_minus', hue = (V, p) => p > 0 ? paint(V).r : paint(V).b;
 const say = (V, id, y, text, good) => { const f = V.w.f.find(q => q.id === id); if (f) V.tag({ x: f.x, y: Math.max(f.y, -.4) + y, z: f.z }, text, good ? (id ? 0 : 1) : (id ? 1 : 0)); };
-const signs = (V, x, y, z, p, n, sp = 1) => { for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.12, .20); V.fx.add({ k: sg(p), p: vec(V, x, y, z), v: vec(V, rnd(-3, 3) * sp, rnd(1, 4) * sp, rnd(-3, 3) * sp), g: 3, drag: 2, w: s, h: s, w1: s * .6, h1: s * .6, life: rnd(.4, .7), rot: rnd(-.3, .3), ca: hue(V, p), cb: NO, z: 5 }); } };
-const nuts = (V, x, y, z, n, sp = 1) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.10, .18); V.fx.add({ k: 'mag_nut', p: vec(V, x, y, z), v: vec(V, rnd(-3.6, 3.6) * sp, rnd(2, 5.4) * sp, rnd(-3.6, 3.6) * sp), g: 11, drag: 1.2, w: s, h: s, w1: s, h1: s, life: rnd(.5, .9), rot: rnd(0, 6), dr: rnd(-12, 12), ca: [c.s, c.u, c.g][i % 3], cb: NO, z: 5 }); } };
-const feathers = (V, x, y, z, n) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.16, .26); V.fx.add({ k: 'mag_feather', p: vec(V, x, y, z), v: vec(V, rnd(-2.4, 2.4), rnd(1.6, 4), rnd(-2.4, 2.4)), g: 2.2, drag: 2.2, w: s, h: s, w1: s, h1: s, life: rnd(.8, 1.3), rot: rnd(0, 6), dr: rnd(-3, 3), ca: i % 3 ? c.s : c.p, cb: NO, z: 5 }); } };
-const wave = (V, x, z, p, out, S, life = .42) => { const c = paint(V); V.fx.add({ k: p > 0 ? 'mag_wavep' : 'mag_waven', p: vec(V, x, .05, z), mode: 'ground', w: S, h: S, w1: S, h1: S, life, s: out ? .9 : .1, ca: hue(V, p), cb: c.p, z: 1 }); };
+const signs = (V, x, y, z, p, n, sp = 1) => { for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.12, .20); V.fx.add({ k: sg(p), p: vec(V, x, y, z), v: vec(V, rnd(-3, 3) * sp, rnd(1, 4) * sp, rnd(-3, 3) * sp), g: 3, drag: 2, w: s, h: s, w1: s * .6, h1: s * .6, life: rnd(.4, .7) * (V.fx.style ? .6 : 1), rot: rnd(-.3, .3), ca: hue(V, p), cb: NO, z: 5 }); } };
+const nuts = (V, x, y, z, n, sp = 1) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.10, .18); V.fx.add({ k: 'mag_nut', p: vec(V, x, y, z), v: vec(V, rnd(-3.6, 3.6) * sp, rnd(2, 5.4) * sp, rnd(-3.6, 3.6) * sp), g: 11, drag: 1.2, w: s, h: s, w1: s, h1: s, life: rnd(.5, .9) * (V.fx.style ? .6 : 1), rot: rnd(0, 6), dr: rnd(-12, 12), ca: [c.s, c.u, c.g][i % 3], cb: NO, z: 5 }); } };
+const feathers = (V, x, y, z, n) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.16, .26); V.fx.add({ k: 'mag_feather', p: vec(V, x, y, z), v: vec(V, rnd(-2.4, 2.4), rnd(1.6, 4), rnd(-2.4, 2.4)), g: 2.2, drag: 2.2, w: s, h: s, w1: s, h1: s, life: rnd(.8, 1.3) * (V.fx.style ? .6 : 1), rot: rnd(0, 6), dr: rnd(-3, 3), ca: i % 3 ? c.s : c.p, cb: NO, z: 5 }); } };
+const wave = (V, x, z, p, out, S, life = .42) => { const c = paint(V); V.fx.add({ keep: 1, k: p > 0 ? 'mag_wavep' : 'mag_waven', p: vec(V, x, .05, z), mode: 'ground', w: S, h: S, w1: S, h1: S, life, s: out ? .9 : .1, ca: hue(V, p), cb: c.p, z: 1 }); };
 const burst = (V, x, y, z, S, k = 'mag_clang', life = .2) => { const c = paint(V); V.fx.add({ k, p: vec(V, x, y, z), w: S, h: S, w1: S * 1.25, h1: S * 1.25, life, rot: k === 'mag_boing' ? 0 : rnd(-.3, .3), s: rnd(0, .1), ca: c.r, cb: c.b, z: 6, pull: -.6 }); };
 
 /* ---------- จาน เศษ หัวห่าน ---------- */
@@ -134,6 +134,7 @@ export default {
     a.magQ ||= [new T.Vector3(), new T.Quaternion(), new T.Vector3(1, 1, 1)]; const [p, q, s] = a.magQ; a.magIn = Math.max(0, (a.magIn || 0) - 1); M[16].makeScale(0, 0, 0); if (a.magIn > 0 && dt !== undefined) { M[15].makeScale(0, 0, 0); return; }
     p.set(-.34, .02, .26).applyMatrix4(a.hip); q.setFromRotationMatrix(a.root); M[15].compose(p, q, s);
   },
+  note(fx, e, p) { const n = VV ? poleBy(VV, e.id) : 1, [, r, b] = this.tint, s = .30, c = fx.cam.position, d = p.clone().set(p.x - c.x, 0, p.z - c.z).normalize(); fx.put({ k: sg(n), p: p.clone().addScaledVector(d, .3).setY(p.y + .55), v: p.clone().set(0, 1.4, 0), drag: 2, w: s, h: s, life: .30, ca: n > 0 ? r : b, cb: NO, z: 7 }); }, // ลุคใหม่: ขั้วที่ใช้ตีหนึ่งตัว ลอยเหนือหัวคนโดน
   hitFx(fx, e, { p, S, lv, q }) {
     const [w, r, b] = this.tint, up = p.clone(); up.y += .06; const plus = VV ? poleBy(VV, e.id) > 0 : true, A = plus ? r : b, B = plus ? b : r; void w;
     fx.add({ k: 'mag_clang', p: up, w: S * .55, h: S * .55, w1: S * (.62 + lv * .10), h1: S * (.62 + lv * .10), life: .13 + lv * .03, rot: rnd(-.4, .4), s: rnd(0, .1), ca: A, cb: w, z: 1, pull: -.5 });
@@ -141,7 +142,7 @@ export default {
   },
   ev: {
     flip(V, e) { const s = V.snd; if (s.ready()) { s.noise(1800, 3200, .04, .3, { q: 1.6 }); s.tone(e.p > 0 ? 220 : 440, e.p > 0 ? 440 : 220, .10, .22, { type: 'square', dirty: false }); } signs(V, e.x, 1.7, e.z, e.p, 5, .7); mood(e.id).bump = 1; },
-    pulse(V, e) { if (e.dim) { if (V.snd.ready()) V.snd.tone(120, 60, .16, .2, { type: 'square', dirty: false }); say(V, e.id, 1.95, 'ไฟยังไม่เต็ม', 0); wave(V, e.x, e.z, e.p, 1, e.r, .3); return; } const out = (V.w.f.find(q => q.id === e.id)?.k?.fd ?? 1) > 0; hum(V.snd, !out, .3 + e.big * .1, .32); wave(V, e.x, e.z, e.p, out, e.r, .44); V.shake(.25 + e.big * .2); V.buzz([0, 40]); if (e.big) { V.flash([[-1, 40]]); V.lines(.6, 2.4); } },
+    pulse(V, e) { if (e.dim) { if (V.snd.ready()) V.snd.tone(120, 60, .16, .2, { type: 'square', dirty: false }); say(V, e.id, 1.95, 'ไฟยังไม่เต็ม', 0); wave(V, e.x, e.z, e.p, 1, e.r, .3); return; } const out = (V.w.f.find(q => q.id === e.id)?.k?.fd ?? 1) > 0; hum(V.snd, !out, .3 + e.big * .1, .32); wave(V, e.x, e.z, e.p, out, e.r, .44); V.shake(.25 + e.big * .2); V.buzz([0, 40]); if (e.big) { V.fx.style || V.flash([[-1, 40]]); V.lines(.6, 2.4); } },
     suck(V, e) { say(V, e.to, 1.95, 'โดนดูด!', 1); V.lines(.7, 2.4); signs(V, e.x2, 1, e.z2, e.p, 5); V.shake(.3); },
     shove(V, e) { say(V, e.to, 1.95, 'โดนผลัก!', 1); burst(V, e.x2, 1, e.z2, 1.5, 'mag_boing', .3); V.shake(.45); V.lines(.8, 2); },
     hop(V, e) { say(V, e.to, 1.7, 'โดดหลบ!', 1); },
@@ -151,7 +152,7 @@ export default {
     fade(V, e) { void V; void e; },
     junk(V, e) { if (V.snd.ready()) V.snd.tone(900, 260, .5, .05, { type: 'triangle', dirty: false }); void e; },
     thud(V, e) { clonk(V.snd, .22, .8); V.fx.dust(e.x, e.z, 5, 2.5, .2); },
-    clang(V, e) { const x = (e.x + e.x2) / 2, z = (e.z + e.z2) / 2; clonk(V.snd, .7, .8); burst(V, x, 1.1, z, 1.7, 'mag_clang', .24); nuts(V, x, 1.1, z, 6); V.hitAt.set(x, 1, z); V.tag({ x, y: 2.1, z }, 'แปะ!', 1); V.shake(.45); V.buzz([0, 50]); V.flash([[1, 40]]); if (V.snd.ready()) V.snd.tone(90, 130, STICK / 60, .16, { type: 'sawtooth', dirty: false }); },
+    clang(V, e) { const x = (e.x + e.x2) / 2, z = (e.z + e.z2) / 2; clonk(V.snd, .7, .8); burst(V, x, 1.1, z, 1.7, 'mag_clang', .24); nuts(V, x, 1.1, z, 6); V.hitAt.set(x, 1, z); V.tag({ x, y: 2.1, z }, 'แปะ!', 1); V.shake(.45); V.buzz([0, 50]); V.fx.style || V.flash([[1, 40]]); if (V.snd.ready()) V.snd.tone(90, 130, STICK / 60, .16, { type: 'sawtooth', dirty: false }); },
     boing(V, e) { const x = (e.x + e.x2) / 2, z = (e.z + e.z2) / 2; spring(V.snd, .4); burst(V, x, 1.1, z, 2.4, 'mag_boing', .4); wave(V, x, z, e.p, 1, 2.2, .4); V.tag({ x, y: 2.1, z }, e.hold ? 'กันอยู่ ไม่ปลิว!' : 'เด้ง!', 1); V.shake(.5); V.lines(.6, 2); },
     grab(V, e) { clonk(V.snd, .28, 1.3 + e.n * .15); nuts(V, e.x, 1.2, e.z, 3, .6); mood(e.id).honk = .6; honk(V.snd, 1, .08, 1.5); },
     goose(V, e) { clonk(V.snd, .4, 1.6); honk(V.snd, 2, .22); mood(e.id).honk = 1; say(V, e.id, 2.4, 'ห่านครบตัว!', 1); feathers(V, e.x, 1.7, e.z, 8); V.shake(.2); },
@@ -172,7 +173,7 @@ export default {
     dim(V, e) { if (V.snd.ready()) V.snd.tone(160, 50, .2, .2, { type: 'square', dirty: false }); say(V, e.id, 1.9, 'ไฟยังไม่เต็ม', 0); },
     bail(V, e) { clonk(V.snd, .35, 1.3); V.fx.dust(e.x, e.z, 6, 3, .22); if (V.snd.ready()) V.snd.tone(240, 520, .12, .18, { type: 'triangle', dirty: false }); },
     spit(V, e) { honk(V.snd, 1, .26, .8); clonk(V.snd, .4); mood(e.id).honk = 1; V.shake(.35); feathers(V, e.x, 1.5, e.z, 6); V.fx.dust(e.x, e.z, 6, 4, .24); },
-    giant(V, e) { honk(V.snd, 2, .34, .5); clonk(V.snd, .6, .5); say(V, e.id, 2.3, 'พญาห่านตื่นแล้ว!', 1); V.shake(.7); V.lines(.9, 2); nuts(V, e.x, .6, e.z, 16, 1.4); V.fx.dust(e.x, e.z, 14, 5, .34); V.flash([[-1, 45]]); },
+    giant(V, e) { honk(V.snd, 2, .34, .5); clonk(V.snd, .6, .5); say(V, e.id, 2.3, 'พญาห่านตื่นแล้ว!', 1); V.shake(.7); V.lines(.9, 2); nuts(V, e.x, .6, e.z, 16, 1.4); V.fx.dust(e.x, e.z, 14, 5, .34); V.fx.style || V.flash([[-1, 45]]); },
     aim(V, e) { honk(V.snd, 1, .16, e.oops ? 1.4 : .7); if (e.oops) V.tag({ x: e.x, y: 2.2, z: e.z }, 'ห่านหันมาทางเรา?!', e.id ? 1 : 0); },
     peck(V, e) { clonk(V.snd, e.big ? .8 : .5, .6); burst(V, e.x, .5, e.z, e.big ? 2.6 : 1.5); V.fx.dust(e.x, e.z, e.big ? 16 : 7, 5, .3); nuts(V, e.x, .3, e.z, e.big ? 14 : 5); V.shake(e.big ? 1 : .4); if (e.big) { V.hitAt.set(e.x, .8, e.z); V.lines(1.2, 2); V.flash([[-1, 50], [1, 45]]); V.buzz([0, 80]); } },
     oops(V, e) { honk(V.snd, 3, .24, 1.3); say(V, e.id, 2.2, 'จิกผิดคน!', 0); feathers(V, e.x, 1.3, e.z, 16); },

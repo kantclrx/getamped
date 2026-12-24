@@ -83,16 +83,16 @@ function weapon(a, { T, R, M, g, d, dt }) {
 }
 const NO = { toArray() {} };
 // หินกับทรายกระเด็นจากพื้นที่แตก
-const rubble = (V, x, z, n, sp = 1, up = 1) => { for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.09, .22); V.fx.add({ k: 'claw_rock', ca: NO, cb: NO, p: new V.T.Vector3(x + rnd(-.2, .2), .08, z + rnd(-.2, .2)), v: new V.T.Vector3(rnd(-2.2, 2.2) * sp, rnd(2.4, 5.6) * up, rnd(-2.2, 2.2) * sp), g: 13, drag: .6, w: s, h: s, w1: s * .8, h1: s * .8, life: rnd(.4, .75), rot: rnd(0, 6), dr: rnd(-9, 9), s: rnd(0, 1), z: 5 }); } };
+const rubble = (V, x, z, n, sp = 1, up = 1) => { for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.09, .22); V.fx.add({ k: 'claw_rock', ca: NO, cb: NO, p: new V.T.Vector3(x + rnd(-.2, .2), .08, z + rnd(-.2, .2)), v: new V.T.Vector3(rnd(-2.2, 2.2) * sp, rnd(2.4, 5.6) * up, rnd(-2.2, 2.2) * sp), g: 13, drag: .6, w: s, h: s, w1: s * .8, h1: s * .8, life: rnd(.4, .75) * (V.fx.style ? .7 : 1), rot: rnd(0, 6), dr: rnd(-9, 9), s: rnd(0, 1), z: 5 }); } };
 const tag = (V, x, z, t, e) => V.tag({ x, y: 1.4, z }, t, e.id ? 0 : 1), thud = (s, k = 1) => { if (!s.ready()) return; s.land(6 * k); s.noise(420, 140, .22, .3 * k, { q: .8, wet: .2 }); };
 
 export default {
-  id: 'claw', colors: [SAND, ROCK, GLOW], dark: '#2a2530', portrait: .45, poses, cel: { main: 'cel_rake', a: '#ff8a3c', b: '#4a3a40', g: '#ffb45e', raw: 1 }, // ลุคใหม่ ดู ../cel.js
+  id: 'claw', colors: [SAND, ROCK, GLOW], dark: '#2a2530', portrait: .45, poses, cel: { main: 'cel_rake', a: '#ff8a3c', b: '#4a3a40', g: '#ffb45e', trail: '#ff8a3c', wide: .5 }, // ลุคใหม่ ดู ../cel.js
  
   particles: { claw_rock: `vec2 q = abs(p); float d = max(q.x * .8 + q.y * .5, q.y * (.85 + s * .3)) - .72; a = sm(d); c = d > -.16 ? vec3(.10, .08, .13) : s < .3 ? vec3(1., .95, .84) : p.y > .1 ? vec3(.42, .38, .47) : vec3(.27, .24, .31); if (s > .85 && d < -.35) c = vec3(1., .65, .36);` },
   reach: 1.1, trail: { width: .2, kind: 1 },
   gear: claw, weapon,
-  tick(V, f, a) { a.clawF = { st: f.st, move: f.move, t: f.t }; const n = f.k?.ln; if (n && n.c < n.l && !f.out) rubble(V, n.tx, n.tz, n.big ? 3 : 1.6, .7); if (n && n.g > 0 && V.w.tick % 3 === 0) { const u = rnd(.1, .9) * n.l; rubble(V, n.x + Math.sin(n.a) * u, n.z + Math.cos(n.a) * u, 1.2, .5, .7); } },
+  tick(V, f, a) { a.clawF = { st: f.st, move: f.move, t: f.t }; const n = f.k?.ln; const thin = V.fx.style && V.w.tick % 3; if (n && n.c < n.l && !f.out && !thin) rubble(V, n.tx, n.tz, n.big ? 3 : 1.6, .7); if (n && n.g > 0 && V.w.tick % 3 === 0) { const u = rnd(.1, .9) * n.l; rubble(V, n.x + Math.sin(n.a) * u, n.z + Math.cos(n.a) * u, 1.2, .5, .7); } },
   ev: {
     cut(V, e) { thud(V.snd, 1); V.shake(.25); rubble(V, e.cx, e.cz, e.big ? 16 : 8, 1.1, 1.2); }, laid(V, e) { thud(V.snd, 1.4); V.shake(.2); }, warn(V, e) { if (V.snd.ready()) V.snd.tone(70, 110, .28, .3, { type: 'sawtooth' }); },
     slide(V, e) { thud(V.snd, 2); V.shake(.5); tag(V, e.x, e.z, 'ครืน!', e); }, pin(V, e) { thud(V.snd, 1.2); tag(V, e.cx, e.cz, 'กลับทาง!', e); }, sand(V, e) { tag(V, e.cx + Math.sin(e.dir) * e.l / 2, e.cz + Math.cos(e.dir) * e.l / 2, 'ทรายกลบ!', e); if (V.snd.ready()) V.snd.noise(1800, 500, .3, .3, { q: 1 }); for (let u = 0; u < e.l; u += .7) V.fx.add({ k: 'smoke', p: new V.T.Vector3(e.cx + Math.sin(e.dir) * u, .15, e.cz + Math.cos(e.dir) * u), v: new V.T.Vector3(rnd(-1, 1), rnd(.6, 1.4), rnd(-1, 1)), drag: 1, w: .3, h: .3, w1: .8, h1: .8, life: rnd(.4, .7), s: rnd(0, 1), ca: new V.T.Color(SAND), cb: new V.T.Color('#d9b78c'), z: 3 }); }, pop(V, e) { thud(V.snd, 1.6); V.shake(.4); }, sky(V, e) { tag(V, e.x, e.z, 'หนีบฟ้า!', e); },

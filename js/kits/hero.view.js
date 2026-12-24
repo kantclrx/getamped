@@ -90,7 +90,7 @@ const vec = (V, x, y, z) => new V.T.Vector3(x, y, z), say = (V, id, y, text, goo
 const bits = (V, x, y, z, n, sp = 1) => { const c = paint(V); for (let i = 0; i < n * V.fx.q; i++) { const s = rnd(.09, .16); V.fx.add({ k: 'hero_bit', cb: NO, p: vec(V, x, y, z), v: vec(V, rnd(-3.2, 3.2) * sp, rnd(2, 5.4) * sp, rnd(-3.2, 3.2) * sp), g: 7, drag: 1.6, w: s, h: s, w1: s, h1: s, life: rnd(.6, 1.1), rot: rnd(0, 6), dr: rnd(-9, 9), ca: [c.b, c.g, c.o][i % 3], z: 5 }); } };
 const ring = (V, x, y, z, S, life, o = {}) => { const c = paint(V); V.fx.add({ k: 'hero_ring', p: vec(V, x, y, z), mode: 'ground', w: S, h: S, w1: S, h1: S, life, ca: c.b, cb: c.o, z: 1, ...o }); };
 // ระเบิดโผล่หลังฉาก: ลูกเล็กเป็นกระดาษแข็งปักไม้ ลูกใหญ่ของจริง
-const boom = (V, x, z, S, real, y) => { const c = paint(V); V.fx.add({ k: 'hero_boom', p: vec(V, x, y ?? S * .42, z), w: S * .7, h: S * .7, w1: S, h1: S, life: real ? .62 : .5, rot: real ? rnd(-.3, .3) : rnd(-.12, .12), ca: c.o, cb: c.b, z: 0, pull: -.9, s: (real ? .1 : 0) + rnd(.005, .095) }); ring(V, x, .05, z, S * 1.15, .4); V.fx.dust(x, z, real ? 12 : 5, real ? 6 : 3, real ? .34 : .2); };
+const boom = (V, x, z, S, real, y) => { const c = paint(V); const B = V.fx.style ? S * .82 : S; V.fx.add({ k: 'hero_boom', p: vec(V, x, y ?? B * .42, z), w: B * .7, h: B * .7, w1: B, h1: B, life: V.fx.style ? .4 : real ? .62 : .5, rot: real ? rnd(-.3, .3) : rnd(-.12, .12), ca: c.o, cb: c.b, z: 0, pull: -.9, s: (real ? .1 : 0) + rnd(.005, .095) }); ring(V, x, .05, z, S * 1.15, .4); V.fx.dust(x, z, real ? 12 : 5, real ? 6 : 3, real ? .34 : .2); };
 
 /* ---------- หัวเข็มขัดท่านโฆษก ---------- */
 function buckle(b, T, bone) {
@@ -122,7 +122,7 @@ export default {
   ev: {
     scene(V, e) { brass(V.snd, e.n); mouth(V.snd, [[210 + e.n * 40, .10], [260 + e.n * 50, .14]], .10); say(V, e.id, 1.9, ['', 'ฉากหนึ่ง!', 'ฉากสอง!', 'ฉากสาม เปิดม่าน!!'][e.n], 1); bits(V, e.x, 1.6, e.z, 4); },
     boom(V, e) { bang(V.snd, e.big ? .9 : .45); boom(V, e.x, e.z, e.r * (e.big ? 1.45 : 1.7), e.big); V.shake(e.big ? .7 : .25); if (e.big) V.lines(.6, 2); },
-    change(V, e) { V.hitAt.set(e.x, 1.1, e.z); V.flash([[-1, 55], [1, 45]]); V.lines(1.1, 2); brass(V.snd, 3, .2); mouth(V.snd, [[196, .12], [262, .12], [392, .4]], .16); bits(V, e.x, 1.2, e.z, 16, 1.2); ring(V, e.x, .05, e.z, 3.4, .55); V.buzz([0, 40, 40, 90]); V.acts[e.id].flash = 1; V.acts[e.id].talk = 1; },
+    change(V, e) { V.hitAt.set(e.x, 1.1, e.z); V.fx.style || V.flash([[-1, 55], [1, 45]]); V.lines(1.1, 2); brass(V.snd, 3, .2); mouth(V.snd, [[196, .12], [262, .12], [392, .4]], .16); bits(V, e.x, 1.2, e.z, 16, 1.2); ring(V, e.x, .05, e.z, 3.4, .55); V.buzz([0, 40, 40, 90]); V.acts[e.id].flash = 1; V.acts[e.id].talk = 1; },
     over(V, e) { mouth(V.snd, [[262, .14], [220, .14], [165, .3]], .12); say(V, e.id, 1.8, 'หมดเวลาถ่าย', 0); V.fx.dust(e.x, e.z, 8, 3, .24); bits(V, e.x, 1, e.z, 6, .6); },
     cut(V, e) { const s = V.snd; mouth(s, [[330, .08], [150, .34]], .2); if (s.ready()) { s.noise(3000, 1500, .03, .7); s.tone(900, 180, .35, .16, { type: 'triangle', dirty: false, at: .08 }); } say(V, e.id, 1.9, 'คัต! ถ่ายใหม่หมด!', 0); bits(V, e.x, 1, e.z, 8); V.shake(.3); },
     up(V, e) { const s = V.snd; if (s.ready()) s.tone(300, 900, .12, .18, { dirty: false }); V.acts[e.id].talk = .5; },

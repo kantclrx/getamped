@@ -112,6 +112,7 @@ export default {
     if (a.hat) { M[16].copy(M[2]).multiply(q.m ||= new T.Matrix4().makeTranslation(0, .52, -.02)); return; }
     a.top = (a.top ?? 1) + ((a.slap ? 0 : 1) - (a.top ?? 1)) * .35; q.z.copy(by); q.y.copy(bz).negate().applyAxisAngle(by, a.top * 3.14); q.x.crossVectors(q.y, q.z); q.p.copy(g).addScaledVector(by, .20); M[16].makeBasis(q.x, q.y, q.z).setPosition(q.p);
   },
+  note(fx, e, p) { const [w, , r] = this.tint, s = .20; fx.put({ k: 'flip_daisy', p, v: p.clone().set(e.dx * 2.4, 3.6, e.dz * 2.4), g: 9, drag: 1.2, w: s, h: s, life: .30, rot: rnd(0, 6), dr: 8, s: 0, ca: w, cb: r, z: 5 }); }, // ลุคใหม่: ดอกไม้หนึ่งดอกปลิว
   hitFx(fx, e, { p, d, S, lv, q }) {
     const [w, b, r] = this.tint, up = p.clone(); up.y += .08;
     fx.add({ k: 'flip_daisy', p: up, w: S * .55, h: S * .55, w1: S * 1.2, h1: S * 1.2, life: .22 + lv * .06, rot: rnd(0, 6), dr: 2, ca: w, cb: r, z: 0, pull: -.75, s: rnd(0, 1) });
