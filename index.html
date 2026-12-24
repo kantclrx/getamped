@@ -119,8 +119,8 @@ body:not(.ready) :is(.main,.cards,.line,#looks,#pick-i){visibility:hidden}
 #combo span{font-size:clamp(54px,13vmin,96px);color:var(--gold);margin-right:6px}
 #combo.pop{animation:pop 1.3s both}
 @keyframes pop{0%{opacity:1;scale:1.9}9%{scale:.92}15%,78%{opacity:1;scale:1}100%{opacity:0;scale:1}}
-#call{position:absolute;left:50%;top:26%;translate:-50%;opacity:0;font:italic 800 clamp(58px,19vmin,140px)/1.4 Kanit,sans-serif;color:var(--red);paint-order:stroke fill;-webkit-text-stroke:14px var(--cream);white-space:nowrap}
-#call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px;top:30%}
+#call{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));translate:calc(50vw - 50%) 20vh;opacity:0;font:italic 800 clamp(48px,16vmin,130px)/1.4 Kanit,sans-serif;color:var(--red);paint-order:stroke fill;-webkit-text-stroke:14px var(--cream);white-space:nowrap}
+#call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px}
 #map-say{position:absolute;left:50%;bottom:10px;translate:-50%;margin:0;max-width:min(92%,460px);width:max-content;padding:6px 16px;text-align:center;font-size:18px;line-height:1.4;background:var(--gold);color:var(--ink);font-weight:600;pointer-events:none}
 #call.pop{animation:ko 1.25s both}
 @keyframes ko{0%{opacity:0;scale:2.6;rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
