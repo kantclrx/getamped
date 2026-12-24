@@ -1,6 +1,6 @@
 // หน้าจอล่าของ: เลือกเบาะแส -> ห้อง -> ห้อง -> จอมโจร -> ผล   การต่อสู้จริงอยู่ใน main.js
 import { LAWS, HEARTS, load, offers, tough, route, won, lost, clue, weak, weekOf } from './loot.js';
-import { ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { THIEF } from './rig.js'; import { Chase } from './chase.view.js'; import { Bet } from './bet.view.js'; import { steer } from './bet.js';
+import { ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { THIEF, AIDE } from './rig.js'; import { Chase } from './chase.view.js'; import { Bet } from './bet.view.js'; import { steer } from './bet.js';
 import { wakeOf } from './kits/forms.js';
 const $ = id => document.getElementById(id), KEY = 'punch-hunt', WAKE = 'punch-wake', ALL = Object.keys(ITEMS), INK = '#1d1226';
 const chip = l => `<i class="law" style="--l:${LAWS[l].color}">${LAWS[l].name}</i>`;
@@ -54,7 +54,7 @@ export class Hunt {
     $('g-title').textContent = q.boss ? 'ดวลจอมโจร' : LAWS[q.laws[0]].name;
     $('g-text').innerHTML = (note ? `<b>${note}</b> ` : '') + (q.boss ? 'ห้องนี้รวมกฎของทั้งสองห้อง ' + q.laws.map(chip).join('') + (r.grudge ? '' : ' ระวังมือไวของเขาตอนพลังเหลือครึ่ง') : LAWS[q.laws[0]].text);
     const w = weak(q.foe, KITS).slice(0, q.boss ? this.s.clues[q.foe] || 0 : 0); $('g-weak').hidden = !w.length; $('g-weak').innerHTML = w.map(x => `<li>${x.text}</li>`).join('');
-    $('g-foe').src = this.h.pic(q.foe, q.boss ? THIEF : -1, q.boss && this.hid(q.foe) ? INK : ''); $('g-foe').style.setProperty('--l', LAWS[q.laws[0]].color); $('g-foe').style.setProperty('--m', LAWS[q.laws.at(-1)].color);
+    $('g-foe').src = this.h.pic(q.foe, q.boss ? THIEF : AIDE, q.boss && this.hid(q.foe) ? INK : ''); $('g-foe').style.setProperty('--l', LAWS[q.laws[0]].color); $('g-foe').style.setProperty('--m', LAWS[q.laws.at(-1)].color);
     $('g-ask').textContent = own ? 'เลือกของไปสู้' : 'ของที่จอมโจรทำหล่นไว้ หยิบไปใช้ได้หนึ่งชิ้น'; $('g-pick').innerHTML = list.map(k => this.card(k, 'g-pick', k === this.arm, this.owns(k) ? '' : 'ยืม')).join(''); $('g-go').textContent = q.boss ? 'เข้าดวล' : 'เข้าห้อง'; this.bet.dress(r); this.note(); this.only('gate'); const gp = $('g-pick'), pick = gp.querySelector('input:checked')?.parentElement; if (pick) gp.scrollLeft = pick.offsetLeft - (gp.clientWidth - pick.offsetWidth) / 2; $('g-go').focus({ preventScroll: true });
   }
   card(k, name, on, mark = '') { return `<label class="card" data-k="${k}"><input type="radio" name="${name}" value="${k}"${on ? ' checked' : ''}><span><img alt="" src="${this.h.pic(k, this.h.look())}"><b>${ITEMS[k].name}</b>${mark ? `<em>${mark}</em>` : ''}</span></label>`; }
@@ -78,7 +78,7 @@ export class Hunt {
   }
   result(o, q, hint, got) {
     this.run = null; this.chase.plainFound(!!o); this.got = got ? o.item : ''; $('f-title').textContent = got ? `ได้${ITEMS[o.item].name}แล้ว!` : o ? 'ล้มโจรร่างโหดได้!' : 'จอมโจรหนีไปได้';
-    $('f-pic').src = this.h.pic(o ? o.item : q.foe, o ? this.h.look() : q.boss ? THIEF : -1, o || !q.boss || this.owns(q.foe) ? '' : INK); $('found').dataset.win = o ? 1 : 0;
+    $('f-pic').src = this.h.pic(o ? o.item : q.foe, o ? this.h.look() : q.boss ? THIEF : AIDE, o || !q.boss || this.owns(q.foe) ? '' : INK); $('found').dataset.win = o ? 1 : 0;
     $('f-text').textContent = got ? ITEMS[o.item].quirk : o ? this.sleeps(o.item) ? this.bar() || 'เขายอมรับฝีมือคุณแล้ว' : this.woke.includes(o.item) ? 'ชิ้นนี้ตื่นแล้ว ไปปลุกชิ้นอื่นต่อได้' : 'ชิ้นนี้ยังไม่มีร่างตื่นให้ปลุก รอบนี้ได้ฝีมือล้วนๆ' : hint ? 'รู้จุดอ่อนเพิ่ม: ' + hint : 'เบาะแสยังอยู่ ลองเส้นทางอื่นได้';
     $('f-try').hidden = !got; $('f-again').className = got ? 'plain' : 'main'; $('f-count').textContent = `คลังของคุณ ${this.s.own.length} จาก ${ALL.length} ชิ้น`; this.bet.after(!!o); this.only('found'); this.h.found(got ? o.item : null, !!o); $(got ? 'f-try' : $('f-back').hidden ? 'f-again' : 'f-back').focus({ preventScroll: true }); if (got || o && this.sleeps(o.item) && !this.bar()) this.chase.claim(o.item, got); // ของใหม่ = ยกซ้อมก่อน   ของที่มีอยู่แล้ว = ไปหน้าเลือกเลย
   }

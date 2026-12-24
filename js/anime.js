@@ -32,19 +32,26 @@ export const FRAG_NEW = `
 varying vec4 vF; varying float vK; uniform vec4 uE[3];
 vec3 low(vec3 c, float id){ return id > .5 && id < 1.5 || id > 2.5 ? c * vec3(.95, .73, .74) : id > 1.5 ? c * vec3(.56, .56, .80) : c * mix(vec3(.60, .48, .80), c, .35) + vec3(.0, .0, .02); }
 float on(float d, float e){ return smoothstep(-e, e, d); }
+// แบบหน้า: 0 ตัวเอก 1 คู่ต่อสู้ 2 อัศวิน 3 จอมเวท 4 จิ้งจอก 5 จอมโจร 6 ลูกน้อง   SHAPE = ตากว้าง ตาสูง หางตาชี้ คิ้วหนา
+const vec3 IRIS[7] = vec3[7](vec3(.86, .20, .13), vec3(.05, .55, .62), vec3(.13, .30, .84), vec3(.16, .50, .20), vec3(.52, .20, .74), vec3(.90, .58, .06), vec3(.42, .26, .16));
+const vec3 GLOW[7] = vec3[7](vec3(1., .66, .22), vec3(.45, .96, .86), vec3(.52, .82, 1.), vec3(.72, .92, .42), vec3(.92, .62, 1.), vec3(1., .90, .40), vec3(.80, .56, .34));
+const vec3 BROW[7] = vec3[7](vec3(.12, .10, .18), vec3(.27, .16, .20), vec3(.42, .44, .58), vec3(.40, .17, .12), vec3(.42, .43, .56), vec3(.16, .07, .24), vec3(.15, .10, .13));
+const vec4 SHAPE[7] = vec4[7](vec4(1., 1., 0., 1.), vec4(1., 1.06, 0., .85), vec4(1.04, .80, .20, .62), vec4(1.06, .98, -.20, .80), vec4(1.08, .74, .34, .80), vec4(1.10, .80, .22, .70), vec4(.82, .74, -.06, 1.65));
 vec3 face(vec3 skin, float lit){
   float u = atan(vF.x, vF.z) * .2, v = vF.y, sd = u < 0. ? -1. : 1.; vec3 dk = low(skin, 1.), ink = vec3(.10, .06, .13);
-  vec3 iris = vK < .5 ? vec3(.86, .20, .13) : vec3(.05, .55, .62), glow = vK < .5 ? vec3(1., .66, .22) : vec3(.45, .96, .86), brow = vK < .5 ? vec3(.12, .10, .18) : vec3(.27, .16, .20);
+  int w_ = int(vK + .5); vec3 iris = IRIS[w_], glow = GLOW[w_], brow = BROW[w_]; vec4 sh = SHAPE[w_];
   // เงาผมบนหน้าผาก
   float jag = abs(fract(u * 13. + .2) - .5) * .05; vec3 c = mix(dk, skin, lit * (1. - step(.305 - jag, v)));
-  vec2 q = vec2((u * sd - .086) / .054, (v - .186) / .072); float e = fwidth(q.y) * .8 + .004, x2 = q.x * q.x;
-  float open_ = uE[0].x, tilt = uE[0].y, mode = uE[0].z;
-  if (abs(q.x) < 1.6 && abs(q.y) < 2.6) {
+  if (w_ == 5) { float m = min(v - .118 - abs(u) * .22 + .030 * smoothstep(.05, .0, abs(u)), .300 - v), em = fwidth(m) + 1e-4; c = mix(c, vec3(1., .97, .92) * mix(vec3(.74, .72, .90), vec3(1.), lit), on(m, em)); c = mix(c, vec3(.96, .72, .16), on(.006 - abs(m - .004), em)); } // หน้ากากครึ่งหน้า
+  if (w_ == 6) { float m = .044 - abs(v - .190) - abs(u) * .04 + .016 * smoothstep(.06, .10, abs(u)), em = fwidth(m) + 1e-4; c = mix(c, vec3(.20, .13, .30) * mix(.72, 1., lit), on(m, em)); float s = on(.075 - v - abs(u) * .1 + .02 * step(.10, abs(u)), .01); c = mix(c, mix(dk * .80, c, .45), s); } // ผ้าคาดตา ตอหนวด
+  vec2 q = vec2((u * sd - .086) / .054 / sh.x, (v - .186) / .072 / sh.y); float e = fwidth(q.y) * .8 + .004, x2 = q.x * q.x;
+  float open_ = uE[0].x, tilt = uE[0].y + sh.z, mode = uE[0].z;
+  if (abs(q.x) < 1.6 && abs(q.y) < 3.2) {
     if (mode < .5) {
       float top = open_ * (1. - .42 * x2) + tilt * q.x * .55 - tilt * .12, bot = -(.92 - .52 * x2) * min(1., .55 + open_ * .5);
       float in_ = on(top - q.y, e) * on(q.y - bot, e) * on(1. - abs(q.x), e);
       vec2 ir = (q - vec2(-.10, -.04)) / vec2(.66, .86) / uE[0].w; float r = length(ir), er = fwidth(r) + .01;
-      vec3 w = mix(vec3(1.), vec3(.74, .76, .90), on(q.y - top + .34, e));
+      vec3 w = mix(w_ == 5 ? vec3(.22, .09, .32) : vec3(1.), w_ == 5 ? vec3(.12, .04, .20) : vec3(.74, .76, .90), on(q.y - top + .34, e));
       vec3 ic = mix(iris, glow, on(-ir.y - .12 + ir.x * .15, er * 1.5)); ic = mix(ic, iris * .28, on(ir.y - .22, er * 1.5)); ic = mix(ic, ink, on(.40 - length(ir * vec2(1., .82)), er)); ic = mix(ic, ink, on(r - .84, er));
       w = mix(w, ic, on(1. - r, er));
       // แววตา: จุดใหญ่บน จุดเล็กล่าง ข้างเดียวกันทั้งสองตา
@@ -53,8 +60,8 @@ vec3 face(vec3 skin, float lit){
       float th = .20 + .16 * smoothstep(-1., 1., q.x), lash = on(q.y - top + .05, e) * on(top + th - q.y, e) * on(1.12 - abs(q.x - .1), e); // ขนตาบนหนา ตวัดหางตา
       lash = max(lash, on(.055 - abs(q.y - bot), e) * step(.05, q.x) * on(.95 - q.x, e)); c = mix(c, ink, lash);
       c = mix(c, dk, on(.045 - abs(q.y - top - th - .20 + .1 * x2), e) * on(.7 - abs(q.x), e) * .9 * step(.6, open_));
-    } else { float y = mode < 1.5 ? .34 - x2 * .85 : mode < 2.5 ? (q.y > -.05 ? .62 : -.68) * (q.x * .5 + .5) - .05 : -.30 + x2 * .30; c = mix(c, ink, on((mode < 2.5 ? .19 : .15) - abs(q.y - y), e) * on(1.05 - abs(q.x), e)); }
-    float by = 1.42 + uE[1].y + uE[1].x * q.x * .55 - x2 * .14, bt = .19 * (1.1 - .45 * q.x); c = mix(c, brow, on(bt - abs(q.y - by), e) * on(1.02 - abs(q.x), e));
+    } else { float y = mode < 1.5 ? .34 - x2 * .85 : mode < 2.5 ? (q.y > -.05 ? .62 : -.68) * (q.x * .5 + .5) - .05 : -.30 + x2 * .30; c = mix(c, w_ == 6 ? vec3(1., .93, .80) : ink, on((mode < 2.5 ? .19 : .15) - abs(q.y - y), e) * on(1.05 - abs(q.x), e)); }
+    float by = 1.42 + (1. / sh.y - 1.) * 1.1 + uE[1].y + uE[1].x * q.x * .55 - x2 * .14, bt = .19 * sh.w * (1.1 - .45 * q.x); c = mix(c, brow, on(bt - abs(q.y - by), e) * on(1.02 - abs(q.x), e));
   }
   // จมูกเป็นแค่เงาเล็กๆ
   float ev = fwidth(v) + 1e-4; c = mix(c, dk * .92, on(.010 - abs(u + .006) - max(0., v - .125) * .45, ev) * on(.009 - abs(v - .131), ev));
@@ -63,7 +70,10 @@ vec3 face(vec3 skin, float lit){
     if (mh < .001) c = mix(c, ink, on(.0052 - abs(v - y0), ev) * on(1. - abs(m), .06));
     else { float in_ = on(up_ - v, ev) * on(v - dn, ev) * step(abs(m), 1.); vec3 mo = mix(vec3(.42, .06, .12), vec3(.95, .42, .42), on(dn + mh * .38 - v, ev)); float te = uE[2].y > 1.5 ? 1. - step(abs(v - (up_ + dn) * .5), .0032) : on(v - up_ + mh * .30, ev); if (uE[2].y > .5) mo = mix(mo, vec3(1., .98, .95), te);
       c = mix(c, ink, on(up_ + .006 - v, ev) * on(v - dn + .006, ev) * step(abs(m), 1.08)); c = mix(c, mo, in_); } }
-  if (vK < .5) { vec2 p = mat2(.94, .34, -.34, .94) * vec2(u + .128, v - .098); c = mix(c, vec3(1., .95, .86) * mix(.80, 1., lit), on(.024 - abs(p.x), ev) * on(.0105 - abs(p.y), ev)); c = mix(c, vec3(.90, .70, .58), on(.0075 - abs(p.x), ev) * on(.0075 - abs(p.y), ev)); } // พลาสเตอร์แปะแก้ม
+  if (w_ == 3) { float R = length(vec2((u * sd - .086) * 1., v - .182)), g = max(on(.0052 - abs(R - .066), ev), on(.0045 - abs(v - .192), ev) * step(abs(u), .022)); g = max(g, on(.0045 - abs(v - .196), ev) * step(.152, abs(u))); c = mix(c, vec3(.36, .20, .16), g); c = mix(c, vec3(1.), on(.0035 - abs(u * sd - .086 + v * .6 - .145), ev) * step(R, .058) * .55); vec2 k = vec2(abs(u) - .080, v - .104); c = mix(c, dk * .86, max(max(on(.0052 - length(k), ev), on(.0052 - length(k - vec2(.020, .008)), ev)), on(.0052 - length(k - vec2(-.016, .010)), ev))); } // แว่นกลม กระ
+  if (w_ == 2) c = mix(c, ink, on(.0055 - length(vec2(u - .120, v - .118)), ev)); // ไฝใต้ตา
+  if (w_ == 4) { float k = abs(u) - .118; c = mix(c, vec3(.89, .16, .22) * mix(.78, 1., lit), max(on(.0065 - abs(v - .122 + k * .25), ev), on(.0065 - abs(v - .098 - k * .1), ev)) * on(.030 - abs(k), ev)); } // ลายแดงข้างแก้ม
+  if (w_ == 0) { vec2 p = mat2(.94, .34, -.34, .94) * vec2(u + .128, v - .098); c = mix(c, vec3(1., .95, .86) * mix(.80, 1., lit), on(.024 - abs(p.x), ev) * on(.0105 - abs(p.y), ev)); c = mix(c, vec3(.90, .70, .58), on(.0075 - abs(p.x), ev) * on(.0075 - abs(p.y), ev)); } // พลาสเตอร์แปะแก้ม
   if (uE[2].z > .5) { float s = step(.55, fract(u * 95. + v * 40.)); c = mix(c, dk * vec3(.80, .80, 1.05), s * on(.030 - abs(abs(u) - .086), ev) * on(.011 - abs(v - .098), ev)); }
   return c;
 }
@@ -80,18 +90,18 @@ vec3 paint(vec3 c, vec3 N, vec3 V, float d, float rim){
 }`;
 
 /* ---------- ปั้น ---------- */
-const UA = .27, TH = .34, FULL = Math.PI * 2;
+export const UA = .27, TH = .34, FULL = Math.PI * 2;
 // หัว: กะโหลกกลม แก้มเรียว คางมน จมูกเป็นสันเล็ก   ทิศผิวเป็นทรงกระบอกเรียบ เงาบนหน้าจึงเป็นเส้นเดียวสะอาด
-function headShape(W0 = 1) {
+export function headShape(W0 = 1, jaw = 1) {
   const R = [[.008, .030, .160, .030], [.030, .072, .182, .055], [.065, .112, .194, .085], [.105, .146, .199, .12], [.131, .163, .200, .145], [.158, .177, .200, .165], [.21, .193, .200, .195], [.28, .199, .200, .208], [.35, .188, .185, .20], [.41, .150, .145, .16], [.452, .085, .08, .09], [.466, .004, .004, .004]], C = 24, P = [], n = [], I = [];
-  R.forEach(([y, w, f, b], r) => { for (let c = 0; c < C; c++) { const a = c / C * FULL, s = Math.sin(a), k = Math.cos(a), nose = c === 0 ? { 4: .030, 5: .016 }[r] || 0 : 0; P.push(s * w * W0, y, (k > 0 ? f * k ** .86 : b * k) + nose); const l = Math.hypot(s, .30, k); n.push(s / l, .30 / l, k / l); if (r < R.length - 1) { const o = r * C + c, q = r * C + (c + 1) % C; I.push(o, q, o + C, q, q + C, o + C); } } });
+  R.forEach(([y, w, f, b], r) => { for (let c = 0; c < C; c++) { const a = c / C * FULL, s = Math.sin(a), k = Math.cos(a), nose = c === 0 ? { 4: .030, 5: .016 }[r] || 0 : 0; P.push(s * w * W0 * (y < .14 ? jaw : 1), y, (k > 0 ? f * k ** .86 : b * k) + nose); const l = Math.hypot(s, .30, k); n.push(s / l, .30 / l, k / l); if (r < R.length - 1) { const o = r * C + c, q = r * C + (c + 1) % C; I.push(o, q, o + C, q, q + C, o + C); } } });
   const o = P.length / 3; P.push(0, .004, .10); n.push(0, -1, 0); for (let c = 0; c < C; c++) I.push(o, (c + 1) % C, c);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setIndex(I); return g;
 }
-const HAIR = { mat: 2, line: .72, bone: 2 }, SKIN = { mat: 3 };
-const prof = (q, n = 14) => new T.LatheGeometry(q.map(p => new T.Vector2(...p)), n);
+export const HAIR = { mat: 2, line: .72, bone: 2 }, SKIN = { mat: 3 };
+export const prof = (q, n = 14) => new T.LatheGeometry(q.map(p => new T.Vector2(...p)), n);
 
-function body(b, c, K, S) {
+export function body(b, c, K, S) {
   const { ball, tube } = K, st = S.st || {}, thick = c.small || c.fist !== S.fist; // ของที่สวมทับหมัดปั้นมาจากหมัดขนาดเดิม
   const up = prof([[.001, -.055], [.05, -.045], [.086, -.005], [.088, .05], [.070, .17], [.062, UA], [.001, UA + .02]]), fore = prof(S.long ? [[.001, -.03], [.058, -.02], [.070, .05], [.066, .15], [.056, .215], [.001, .23]] : [[.001, -.03], [.050, -.02], [.064, .055], [.052, .16], [.043, .225], [.001, .24]]);
   const th = prof(S.thigh || [[.001, -.075], [.075, -.06], [.112, 0], [.114, .06], [.093, .20], [.074, TH - .01], [.001, TH + .035]]), sh = prof(S.shin || [[.001, -.03], [.062, -.02], [.080, .06], [.074, .13], [.055, .24], [.050, .29], [.001, .30]]);
@@ -109,12 +119,12 @@ function body(b, c, K, S) {
   }
 }
 // เสื้อคลุมเปิดหน้า ชายเสื้อปลิว
-function coat(b, K, R, gap, out, inn, { sway = .16, top = .40, low = 0, z = .74, nu = 18, nv = 6 } = {}) {
+export function coat(b, K, R, gap, out, inn, { sway = .16, top = .40, low = 0, z = .74, nu = 18, nv = 6 } = {}) {
   const at = v => { const y = top + (low - top) * v, k = v * (R.length - 1), i = Math.min(R.length - 2, Math.floor(k)); return [y, R[i] + (R[i + 1] - R[i]) * (k - i)]; };
   K.sheet(b, (u, v) => { const a = gap + .10 * v + u * (FULL - 2 * gap - .20 * v), [y, r] = at(v); return [Math.sin(a) * r, y - (v > .9 ? .018 * Math.cos(a) : 0), Math.cos(a) * r * z]; }, [K.lod ? 12 : nu, K.lod ? Math.min(4, nv) : nv], out, inn, { bone: 1, th: .016, sway: (x, y) => sway * Math.max(0, (top * .45 + low * .55 - y) / (top - low)) ** 1.2 * 2 });
 }
-const lock = (b, K, pts, w, t, color, o = {}) => b.add(K.sweep(pts, w.map((q, i) => [q, t[i] ?? q * .55]), { seg: K.lod ? 5 : o.seg || 8, n: K.lod ? 5 : 7, up: o.up || [0, 0, 1] }), color, { ...HAIR, ...o.mat });
-const flow = (z0, len) => (x, y, z) => Math.min(1, Math.max(0, (z0 - z) / len));
+export const lock = (b, K, pts, w, t, color, o = {}) => b.add(K.sweep(pts, w.map((q, i) => [q, t[i] ?? q * .55]), { seg: K.lod ? 5 : o.seg || 8, n: K.lod ? 5 : 7, up: o.up || [0, 0, 1] }), color, { ...HAIR, ...o.mat });
+export const flow = (z0, len) => (x, y, z) => Math.min(1, Math.max(0, (z0 - z) / len));
 
 // ตัวเอก: แจ็กเก็ตแดงสั้น เสื้อยืดขาว กางเกงสีกรมท่า ผ้าคาดหัวชายยาว
 export function heroNew(item, K, over) {
