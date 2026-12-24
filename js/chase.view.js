@@ -48,7 +48,7 @@ function photo(box, snap) {
 const words = t => t.split(' ').map(x => `<span>${x}</span>`).join(' '); // ขึ้นบรรทัดใหม่ตรงช่องไฟ ไม่ผ่ากลางคำ
 export class Chase {
   constructor(hunt) { // hunt.h เพิ่ม: snap(ctx, w, h) วาดฉากปัจจุบัน, snd(ชื่อ, ...), call(ข้อความ), flash() ยอมให้วาบไหม, rest() ฉากพักหลังเลิกกลางคัน
-    this.t = hunt; this.h = hunt.h; this.glass = new Glass($('shards')); this.job = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.t = hunt; this.h = hunt.h; this.glass = new Glass($('shards')); this.job = 0; 
     let raw = null; try { raw = localStorage.getItem(KEY); } catch { /* ไม่จำก็ยังเล่นได้ */ } this.s = load(raw, ALL, hunt.s.own, Date.now() % 2147483646);
     $('c-go').onclick = () => this.fight(); $('c-no').onclick = $('c-skip').onclick = () => this.trial('skip'); $('d-no').onclick = () => { this.s.tally.kept++; this.end('kept'); }; $('d-yes').onclick = () => this.dare(); $('f-redo').onclick = () => { this.s.live = this.last; this.last = null; this.fight(); };
     if (this.s.live?.at && !hunt.sleeps(this.s.live.item)) close(this.s); // เซฟเก่าค้างอยู่ที่ชิ้นซึ่งไม่มีร่างตื่น
@@ -83,6 +83,7 @@ export class Chase {
   wipe(img) {
     if (!img) return; const G = this.glass; G.aim(innerWidth / 2, innerHeight * .45); G.shatter(img, false); let was = performance.now(); const go = now => { this.job = requestAnimationFrame(go); if (!G.draw(Math.min(.05, (now - was) / 1000))) { this.hush(); G.hide(); } was = now; }; go(was); this.h.snd('glass', 1);
   }
+  get calm() { return !!this.h.calm?.(); }
   still() { return !this.calm && photo(null, this.h.snap); }
 
   /* ---------- ยกซ้อมกับลูกน้อง ---------- */
