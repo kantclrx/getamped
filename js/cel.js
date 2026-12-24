@@ -3,13 +3,15 @@
 // รูปทรง: ขอบคม ปลายเรียว สองสามสีแบน ขอบเข้มตัดกับพื้น   โผล่เต็มทันที ค้างสั้นๆ แล้วแตกเป็นเสี่ยงเร็วๆ
 // เพิ่มของชิ้นใหม่เข้าลุคนี้ = เพิ่มหนึ่งบรรทัดใน STYLE
 import * as T from '../vendor/three.module.min.js';
-import { wears } from './kits/forms.js';
+import { wears, FORMS } from './kits/forms.js';
 const V = T.Vector3, col = h => new T.Color(h), rnd = (a, b) => a + Math.random() * (b - a);
 // main = รูปหลักตอนโดน  a = สีสว่าง  b = สีหลัก  g = สีเศษ  trail = สีเส้นตามกำปั้น (ไม่มี = ไม่วาด ใช้รูปฟันของชิ้นนั้นเอง)
 export const STYLE = {
   glove: { main: 'cel_burst', a: col('#f3e2ff'), b: col('#8a2cff'), g: col('#ffe14a'), trail: '#a55bff' },
   soul: { main: 'cel_cut', a: col('#fffdf2'), b: col('#ffd84a'), g: col('#fff0a6'), trail: '' },
 };
+// ร่างใหม่พกสไตล์มาเอง (ช่อง cel ในไฟล์ภาพของมัน) มี draw = วาดรูปหลักเอง ที่เหลือใช้งบเดียวกัน
+const own = id => { const c = FORMS[id]?.cel; return c && (STYLE[id] = { ...c, a: col(c.a), b: col(c.b), g: col(c.g) }); };
 const W = col('#ffffff'), CREAM = col('#fff4e0'), CLAY = col('#c08a7c'), PLUM = col('#1c0b2a');
 
 // ทุกรูป: p = -1..1  t = 0..1  s = เลขสุ่ม  vA สว่าง  vB หลัก  ink เข้ม   a = ทึบ  c = สี
@@ -39,7 +41,7 @@ export const cel = Base => class extends Base {
   constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (!F.hush || x < v) v = x; } }); }
   // เรื่องที่กำลังวาดเป็นของใคร (main.js บอกก่อนทุกเหตุการณ์และทุกท่า) งบเริ่มนับใหม่ทุกครั้ง
   set from(e) { this.src = e?.type === 'gates' ? { ultra: 1 } : e; this.shapes = 0; this.bits = 0; this.style = this.styleFor(e); }
-  styleAt(id) { return STYLE[wears(id)]; }
+  styleAt(id) { const s = wears(id); return STYLE[s] || own(s); }
   styleFor(e) {
     if (!e || e.type === 'storm') return null;
     if (e.type === 'land' && e.id === undefined) { const f = this.crowd?.().find(q => Math.hypot(q.x - e.x, q.z - e.z) < .05); if (f) return this.styleFor({ ...e, id: f.id }); } // กระโดดลงพื้นเอง เหตุการณ์ไม่บอกว่าใคร
@@ -66,8 +68,8 @@ export const cel = Base => class extends Base {
     if (lv > 1) for (const o of this.list) if (o.sw) o.t = Math.max(o.t, o.life * .72); // เส้นฟันส่งไม้ต่อให้รูปตอนโดน ไม่ซ้อนกันสองรูป
     this.put({ k: 'cel_tick', p: p.clone().addScaledVector(d, -.10), dir: d, mode: 'cone', w: lv > 1 ? .50 : S, h: lv > 1 ? .50 : S, life: lv > 1 ? .12 : .16, ca: y.a, cb: y.b, z: 10, pull: .75, fps: 30 }); if (lv < 2) return;
     this.put({ k: 'cel_shade', p: new V(e.x + e.dx * .2, .035, e.z + e.dz * .2), mode: 'ground', w: S * 1.05, h: S * 1.05, life: [0, 0, .16, .24, .30][lv], ca: PLUM, cb: PLUM, z: .5 });
-    const cut = y.main === 'cel_cut', tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, at = this.back(p, .62).addScaledVector(tilt, cut ? -S * .55 : S * .46); this.put({ k: y.main, p: at, dir: tilt, mode: 'cone', w: S * 1.05, h: S * (cut ? 1.12 : .92), life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
-    if (cut && lv > 2) this.put({ k: 'soul_line', p, dir: new V(-d.z * .8, .7, d.x * .8).normalize(), w: S * .85, h: .035, life: .09, mode: 'along', ca: W, cb: PLUM, z: 9 });
+    const cut = y.main === 'cel_cut' || !!y.draw, tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, at = this.back(p, .62).addScaledVector(tilt, y.draw ? 0 : cut ? -S * .55 : S * .46); if (y.draw) { this.free = true; y.draw(this, e, p, new V(e.dx, 0, e.dz), S, lv, y.a); this.free = false; } else this.put({ k: y.main, p: at, dir: tilt, mode: 'cone', w: S * 1.05, h: S * (cut ? 1.12 : .92), life: [0, 0, .27, .36, .50][lv], ca: y.a, cb: y.b, z: 6, fps: 24 });
+    if (cut && !y.draw && lv > 2) this.put({ k: 'soul_line', p, dir: new V(-d.z * .8, .7, d.x * .8).normalize(), w: S * .85, h: .035, life: .09, mode: 'along', ca: W, cb: PLUM, z: 9 });
     const n = Math.round([0, 0, 3, 8, 12][lv] * q); for (let i = 0; i < n; i++) { const v = d.clone().add(new V(rnd(-.6, .6), rnd(-.3, .7), rnd(-.6, .6))).normalize().multiplyScalar(rnd(7, 12) * (1 + lv * .12)); this.put({ k: lv < 3 || i % 2 ? 'cel_bit' : 'streak', p: at.clone(), v, drag: 6, w: lv < 3 || i % 2 ? rnd(.12, .20) : rnd(.22, .38), h: lv < 3 || i % 2 ? rnd(.06, .10) : .035, life: rnd(.16, .26) + lv * .02, mode: 'along', ca: i % 2 ? y.a : y.g, cb: y.b, z: 5 }); }
     if (lv > 2) this.put({ k: 'ring', p: new V(e.x, .045, e.z), mode: 'ground', w: .6, h: .6, w1: lv > 3 ? 4.6 : 3.4, h1: lv > 3 ? 4.6 : 3.4, life: .34, ca: W, cb: y.b, z: 1 });
     this.puffs(e.x + e.dx * .4, e.z + e.dz * .4, [0, 0, 2, 4, 6][lv], [0, 0, .30, .42, .52][lv], Math.atan2(e.dx, e.dz));
