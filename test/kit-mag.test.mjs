@@ -32,9 +32,9 @@ test('เก็บครบสามได้คอห่าน ชิ้นท�
   const w = world(9); w.f[0].k.a = [1, 1]; w.f[0].k.s = [junk(-3.4, -1)]; let ev = run(w, 40, () => ({ x: 1 })); assert.equal(of(ev, 'goose').length, 1); ev = run(w, 14, i => ({ atk: i === 2 })); assert.ok(ev.some(e => e.type === 'swing' && e.move === 'mag_b1'));
   const c = world(9); c.f[0].k.a = [1, 1, 1]; c.f[0].k.s = [junk(-3.6, -1)]; ev = run(c, 30, () => ({ x: 1 })); assert.equal(of(ev, 'choke').length, 1); assert.ok(c.f[0].k.a.length < ARM);
 });
-test('คอห่านรับหมัดหนักแทน เหลือโดนราวครึ่ง หมัดเบาไม่สะเทือนคอ และไม่ช่วยถ้าน็อก', () => {
+test('คอห่านรับหมัดหนักแทน เหลือโดนไม่เกินเจ็ด หมัดเบาหมัดกลางไม่สะเทือนคอ และไม่ช่วยถ้าน็อก', () => {
   const heavy = { ...MOVES.g3, dmg: 14 }, S = n => { const w = world(2); w.f[0].k.a = n ? [1] : []; return w; }, hurt = (w, m, ko) => { const f = w.f[0]; f.hp = ko ? 0 : 100 - m.dmg; const ev = []; MAG_KIT.hurt({ Math, HP: 100, bite: () => 1, emit: (w, type, e) => ev.push({ type, ...e }), nearest: () => w.f[1] }, w, f, w.f[1], m); return [f.hp, f.k.a.length, ev.some(e => e.type === 'mag.armor')]; };
-  assert.deepEqual(hurt(S(1), heavy), [93, 0, true]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 7 }), [96, 0, true]); assert.deepEqual(hurt(S(0), heavy), [86, 0, false]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 4 }), [96, 1, false]); assert.deepEqual(hurt(S(1), heavy, 1), [0, 0, false]);
+  assert.deepEqual(hurt(S(1), heavy), [93, 0, true]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 10 }), [93, 0, true]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 9 }), [91, 1, false]); assert.deepEqual(hurt(S(0), heavy), [86, 0, false]); assert.deepEqual(hurt(S(1), { ...heavy, dmg: 4 }), [96, 1, false]); assert.deepEqual(hurt(S(1), heavy, 1), [0, 0, false]);
 });
 test('ห่านงับของที่ยิงมาได้หนึ่งลูก แล้วต้องเคี้ยวก่อน', () => { const w = world(5, ['mag', 'cam']); w.f[0].k.a = [1, 1]; const shot = () => w.shots.push({ move: 'cs', by: 1, x: 0, z: 0, dx: -1, dz: 0, t: 0, hits: [], k: 1 }); if (!MOVES.cs?.shot) return; shot(); let ev = run(w, 20); assert.equal(of(ev, 'eat').length, 1); shot(); ev = run(w, 20); assert.equal(of(ev, 'eat').length, 0); });
 const high = (w, y = 1.4) => { Object.assign(w.f[0], { st: 'jump', y, vy: 0, t: 5, landed: false }); return w; };
@@ -91,7 +91,7 @@ test('บอตใช้ครบทุกท่า และแปะแล้�
 });
 test('ย้อนเวลาแล้วได้ผลเดิม ทุกที่นั่ง', () => { // อัดปุ่มบอตไว้ก่อน แล้วเล่นซ้ำโดยไม่มีบอตเหมือนตอนต่อเน็ต
   const met = new Set(); for (const [items, seed] of [[['mag', 'mag'], 9], [['glove', 'mag'], 4], [['mag', 'cam'], 21], [['hook', 'mag'], 33]]) {
-    const start = () => createWorld({ items, seed }), w = start(), b = [newBrain(), newBrain()], log = [], adv = (q, W) => { const e = step(W, structuredClone(q)); if (W.phase === 'over' && W.pt > 30) nextRound(W, W.f.map(f => f.item)); return e; }; for (let t = 0; t < 4600; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); for (const e of adv(q, w)) met.add(e.type); }
+    const start = () => createWorld({ items, seed }), w = start(), b = [newBrain(), newBrain()], log = [], adv = (q, W) => { const e = step(W, structuredClone(q)); if (W.phase === 'over' && W.pt > 30) nextRound(W, W.f.map(f => f.item)); return e; }; for (let t = 0; t < 6600; t++) { const q = structuredClone([think(w, 0, b[0], 'hard'), think(w, 1, b[1], 'hard')]); log.push(q); for (const e of adv(q, w)) met.add(e.type); }
     const a = start(); let c = start(); log.forEach((q, t) => { adv(q, a); if (t % 9 === 0) { const keep = structuredClone(c); for (let n = 0; n < 6; n++) step(c, structuredClone(log[Math.max(0, t - 1)])); c = keep; } adv(q, c); assert.deepEqual(c, a, 'ต่างกันที่ tick ' + t); });
   } for (const e of ['mag.clang', 'mag.boing', 'mag.kick', 'mag.goose', 'round']) assert.ok(met.has(e), 'ต้องได้ลอง ' + e);
 });
