@@ -26,7 +26,7 @@ export const STYLE = {
   clock: { main: 'cel_cog', a: '#ffe08a', b: '#2a47a8', g: '#f2c14a', up: 1, raw: 1 }, // เฟืองน้ำเงินกับเข็มทอง
   seal: { main: 'cel_stamp', a: '#fff3dc', b: '#e8300f', g: '#ef3818', up: 1, raw: 1 }, // รอยตราสี่เหลี่ยมแดง
   ring: { main: 'cel_flame', a: '#8affc8', b: '#b5145a', g: '#8affc8', up: 1, trail: '#d61f6e' }, // วงไฟลิ้นเลื่อย
-  flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, raw: 1 }, // พื้นรองเท้าตบ
+  flip: { main: 'cel_sole', a: '#fff1cf', b: '#4f63ff', g: '#ff5442', up: 1, trail: '#4f63ff' }, // พื้นรองเท้าตบ
   hero: { main: 'cel_badge', a: '#17b183', b: '#f0782a', g: '#fff0b8', up: 1, raw: 1 }, // ตราแสงส้มใจเขียว
   hook: { main: 'cel_link', a: '#fff6ea', b: '#3d9cf0', g: '#86ccff', raw: 1 }, // ห่วงโซ่สองข้อกระชาก
   pan: { main: 'cel_gong', a: '#ffc928', b: '#e8372c', g: '#ffc928', up: 1, raw: 1 }, // แผ่นแดงขอบหยักใจเหลือง
@@ -35,7 +35,7 @@ export const STYLE = {
   bus: { main: 'cel_front', a: '#ffd47a', b: '#176d78', g: '#9af5dc', up: 1, raw: 1 }, // หน้ารถไฟหน้าสองดวง
   mag: { main: 'cel_pole', a: '#e23b3f', b: '#2f6fe0', g: '#aeb8c6', up: 1, raw: 1 }, // เกือกม้าสองขั้ว
   // ร่างใหม่ของของ มีรูปของตัวเอง ไม่ใช้ร่วมกับร่างเดิม
-  flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, raw: 1 }, // เสี้ยวชมพูคาบดาวสี่แฉก
+  flip_sky: { main: 'cel_moon', a: '#ffe7a8', b: '#ff6fa8', g: '#ffd37a', up: 1, trail: '#ff6fa8' }, // เสี้ยวชมพูคาบดาวสี่แฉก
   glove_frog: { main: 'cel_web', a: '#fff3c0', b: '#1690e0', g: '#ff8a1c', up: 1, raw: 1 }, // รอยตีนกบ
   kite_wake: { main: 'cel_storm', a: '#d8fcff', b: '#19c3e6', g: '#ffe92e', up: 1, raw: 1 }, // ฟ้าผ่ารอบทิศ
   scale: { main: 'cel_pair', a: '#ff9b73', b: '#5a52e0', g: '#fff4e0', up: 1, raw: 1 }, // วงกลมแยกสองซีก

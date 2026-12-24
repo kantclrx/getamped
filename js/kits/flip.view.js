@@ -1,6 +1,6 @@
 // ภาพของรองเท้าแตะแม่: แตะบ้านลายจุดสีฟ้าคราม หูแดงมะเขือเทศ ติดดอกเดซี่ รอยแตะประทับ และเงาแม่ยืนเท้าเอวหลังสนาม
 import { eyes } from '../maps.js';
-import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
+import { SHADE, LIGHT } from '../look.js'; import { LOOK as NEW } from '../style.js'; import { Build } from '../rig.js'; import { FOOT, OUT, BACK, FLOOR, HELD, LOST, FOE, HOME, REACH } from './flip.js'; import { MOVES } from '../moves.js'; import { nearest } from '../sim.js';
 const BLUE = '#6d83ff', CREAM = '#fff1cf', RED = '#ff5442', COCOA = '#5b3226', YOLK = '#ffb52e', INK = '#2a1722', SKIN = '#ffc9a0', TAU = 6.283;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 const MUM = [0, 1, 2, 3, 4, 5, 6, 7].map(() => ({ up: 0, want: 0, arm: 0 })); // เงาแม่ของแต่ละคน: โผล่แค่ไหน / อยากโผล่แค่ไหน / กำลังเหวี่ยงแขน
@@ -97,7 +97,7 @@ const mum = (id, v) => { MUM[id].want = Math.max(MUM[id].want, v); };
 export const prey = (w, f) => { const o = w.f.length > 2 && w.f[f.pr]; return o && !o.out ? o : nearest(w, f); };
 export const keeper = (w, s) => { const o = w.f[s.by]; return o?.item === 'flip' && !o.out ? s.by : w.f.find(q => q.item === 'flip' && !q.out)?.id; };
 export default {
-  id: 'flip', colors: [CREAM, BLUE, RED], dark: '#3f51c4', portrait: -.3, poses, particles, reach: .5, trail: { width: .14, kind: 1 },
+  id: 'flip', colors: [CREAM, BLUE, RED], dark: '#3f51c4', portrait: -.3, poses, particles, reach: .5, trail: { width: NEW ? .06 : .14, kind: 1 },
   gear(b, { T }) {
     const ball = new T.SphereGeometry(1, 14, 10), tube = new T.CylinderGeometry(1, 1, 1, 14), put = (g, bone, c, at, scale) => b.add(g, c, { bone, at, scale });
     for (const n of [11, 14]) { // ถอดรองเท้าเดิมออก เห็นเท้าเปล่าอ้วนๆ ห้านิ้ว
@@ -112,6 +112,7 @@ export default {
     if (a.hat) { M[16].copy(M[2]).multiply(q.m ||= new T.Matrix4().makeTranslation(0, .52, -.02)); return; }
     a.top = (a.top ?? 1) + ((a.slap ? 0 : 1) - (a.top ?? 1)) * .35; q.z.copy(by); q.y.copy(bz).negate().applyAxisAngle(by, a.top * 3.14); q.x.crossVectors(q.y, q.z); q.p.copy(g).addScaledVector(by, .20); M[16].makeBasis(q.x, q.y, q.z).setPosition(q.p);
   },
+  note(fx, e, p) { const [w, , r] = this.tint, s = .20; fx.put({ k: 'flip_daisy', p, v: p.clone().set(e.dx * 2.4, 3.6, e.dz * 2.4), g: 9, drag: 1.2, w: s, h: s, life: .30, rot: rnd(0, 6), dr: 8, s: 0, ca: w, cb: r, z: 5 }); }, // ลุคใหม่: ดอกไม้หนึ่งดอกปลิว
   hitFx(fx, e, { p, d, S, lv, q }) {
     const [w, b, r] = this.tint, up = p.clone(); up.y += .08;
     fx.add({ k: 'flip_daisy', p: up, w: S * .55, h: S * .55, w1: S * 1.2, h1: S * 1.2, life: .22 + lv * .06, rot: rnd(0, 6), dr: 2, ca: w, cb: r, z: 0, pull: -.75, s: rnd(0, 1) });
