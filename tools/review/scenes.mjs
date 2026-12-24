@@ -9,7 +9,8 @@ export const FAMILY = { sz: 'st', cx: 'cd', cu2: 'cu', gk: 'gj', cb: 'cj', cf: '
   comet_f: ['comet_t', 'comet_h'], comet_f2: ['comet_t', 'comet_h'], comet_v: 'comet_h', comet_w: 'comet_c', comet_w2: 'comet_c', comet_b0: 'comet_c', comet_b1: 'comet_c', comet_b2: 'comet_c', comet_x: 'comet_c', comet_x1: 'comet_c', comet_s: 'comet_y', comet_u1: 'comet_u', comet_i: 'comet_o', comet_e0: 'comet_o', comet_e1: 'comet_o', comet_e2: 'comet_o', comet_l: 'comet_o', comet_p: 'comet_o', comet_u2: 'comet_u',
   bus_in: ['bus_s', 'bus_h', 'bus_p', 'bus_r'], bus_out: ['bus_s', 'bus_h', 'bus_p', 'bus_r'], bus_end: ['bus_s', 'bus_h', 'bus_p', 'bus_r'], bus_b: ['bus_s', 'bus_h', 'bus_p', 'bus_r'], bus_m: 'bus_o', bus_u2: 'bus_u',
   ...Object.fromEntries(['mag_pa', 'mag_pr', 'mag_c'].map(m => [m, ['mag_s', 'mag_h', 'mag_x', 'mag_t']])), mag_vh: 'mag_v', mag_ua: 'mag_u', mag_ub: 'mag_u',
-  pool_x: 'pool_f', pool_s1: 'pool_s', pool_v2: 'pool_v2', pool_u1: 'pool_u', pool_u2: 'pool_u' };
+  pool_x: 'pool_f', pool_s1: 'pool_s', pool_v2: 'pool_v2', pool_u1: 'pool_u', pool_u2: 'pool_u',
+  scale_t2: ['scale_t'], scale_w: ['scale_s', 'scale_t', 'scale_j', 'scale_d', 'scale_r'], scale_h1: 'scale_h', scale_h2: 'scale_h', scale_u1: 'scale_u', scale_u2: 'scale_u' };
 export const CAUGHT = ['flip_f4', 'flip_f5']; // ของคนอื่นที่แค่กดกันก็รับแล้วส่งกลับได้ ไม่ใช่ผลงานของท่าไหน
 
 // ท่าปลอมที่รู้คำตอบล่วงหน้า ไว้ตรวจตัวเครื่องมือ ใส่ในหน่วยความจำเท่านั้น ไม่แตะไฟล์เกม
@@ -60,6 +61,9 @@ const punch3 = (i, f, o) => lost(f) || i > 70 ? null : i < 40 ? { ...(f.st === '
 const bait = hold => (i, f, o, w, m) => { const k = f.k; if (lost(f) || i > 260) return null; if (i < 3) return { skill: true, skillHeld: hold > 0 }; if (f.st === 'atk') return { skillHeld: f.move === 'bus_h' && i < hold }; if (m.p) return null; if (!k.s || k.e || k.c < 26) return k.s && !k.e ? null : i < 60 ? {} : null; if (!free(f)) return {};
   const sx = k.x - o.x, sz = k.z - o.z, ds = Math.hypot(sx, sz) || .01, d = dist(f, o), way = (sx * (o.x - f.x) + sz * (o.z - f.z)) / ds / (d || 1); if (d < 1.9 && ds < 2.3 && way > .75 && k.c < 78) return m.p = 1, { ...to(f, o, false), skill: true };
   if (o.st === 'atk' && d < 2.2) return { guard: true }; return to(f, { x: o.x - sx / ds * 1.5, z: o.z - sz / ds * 1.5 }, Math.hypot(o.x - sx / ds * 1.5 - f.x, o.z - sz / ds * 1.5 - f.z) > 1.4); };
+// ตราชั่ง: โยงคานไว้แล้ว เหลืออีก n tick
+const tied = (n = 330) => (f, o) => Object.assign(f.k, { by: o.id, t: n, a: 0, b: 0, c: 0, d: 0 });
+const lift = held => (i, f, o) => lost(f) || i > 120 ? null : i < 3 ? { skill: true, skillHeld: true } : f.st === 'atk' ? { skillHeld: f.move === 'scale_h' ? i < held : true } : null;
 // แม่เหล็กยักษ์: pole(s, n, near) = เขาติดขั้ว (1 เหมือนเรา -1 ต่าง 0 ไม่มี) มีเศษที่คอ n ชิ้น และเศษนอนอยู่ระหว่างเรากับเขา near ชิ้น
 const pole = (s, n = 1, near = 0) => (f, o) => { const k = f.k; k.m = s ? [{ by: o.id, p: s * k.p, t: 420 }] : []; k.a = [1, 4, 7].slice(0, n); k.dr = 170; k.s = []; for (let i = 0; i < near; i++) { const u = .45 + i * .2; k.s.push({ x: f.x + (o.x - f.x) * u, z: f.z + (o.z - f.z) * u + (i ? .4 : 0), y: 0, vx: 0, vz: 0, p: k.p, n: i, st: 0, t: 0, by: -1 }); } };
 const force = hold => (i, f, o) => lost(f) || i > 110 ? null : i < 3 ? { skill: true, skillHeld: hold } : f.st === 'atk' ? { skillHeld: hold } : null;
@@ -260,6 +264,19 @@ export const SCENES = [
   { item: 'bus', move: 'bus_k', far: 5, foes: ['amp', 'cam', 'hero', 'ring'], text: 'เขายิงมา ยกป้ายบัง รถมาเร็วขึ้น', surprise: 1, set: both2(sign(.4, 150), foeMove('skill')), play: (i, f, o, w) => { const s = w.shots.find(s => s.by === o.id); return lost(f) || i > 70 ? null : f.st === 'atk' ? {} : s && Math.hypot(s.x - f.x, s.z - f.z) < 2.6 ? { guard: true, skill: true } : i > 45 ? null : {}; } },
   { item: 'bus', move: 'bus_u', ult: 1, len: 300, far: 3, text: 'เขาเพิ่งพลาด เรียกเที่ยวสุดท้าย', set: stun(50), play: tapAfter({ ult: true }) },
   { item: 'bus', move: 'bus_u', ult: 1, len: 300, far: 3, text: 'เขาล้มอยู่ เรียกเที่ยวสุดท้ายตอนกำลังลุก', set: lie, play: tapAfter({ ult: true }) },
+  { item: 'scale', move: 'scale_s', far: 3.4, text: 'เขาเพิ่งพลาดอยู่ไกล โยนจานโยงไว้ แล้วกระทืบ', len: 300, set: stun(46), play: (i, f, o) => lost(f) || i > 130 ? null : i < 3 || i === 62 ? { skill: true } : {} },
+  { item: 'scale', move: 'scale_t', far: 3, text: 'โยงอยู่ เขาเพิ่งพลาด กระทืบให้ตีลังกา', len: 240, set: both2(tied(), stun(50)), play: tapAfter({ skill: true }) },
+  { item: 'scale', move: 'scale_t', far: 4.4, text: 'โยงอยู่ เขาง้างท่าหนักจากไกล กระทืบขัด', len: 240, surprise: 1, set: both2(tied(), foeMove('skill')), play: tapAfter({ skill: true }) },
+  { item: 'scale', move: 'scale_t', far: 2.4, text: 'โยงอยู่ เขาเพิ่งพลาด กระทืบ เทียบกับต่อยชุด', len: 240, set: both2(tied(), stun(50)), play: tapAfter({ skill: true }), vs: punch3, vsText: 'เข้าไปต่อยชุด' },
+  { item: 'scale', move: 'scale_h', far: 3, text: 'โยงอยู่ เขาเพิ่งพลาด กดค้างยกสูงแล้วปล่อย', len: 260, set: both2(tied(), stun(60)), play: lift(60) },
+  { item: 'scale', move: 'scale_h', far: -3, at: 4.6, text: 'โยงอยู่ เขาอยู่ริมขอบและเพิ่งพลาด ยกแล้วทิ้ง', len: 300, set: both2(tied(), stun(60)), play: lift(60) },
+  { item: 'scale', move: 'scale_x', far: 4, at: 7.8, text: 'โยงอยู่ เราหลังชนขอบ โดดแล้วแลกที่กับเขา', len: 260, set: tied(), play: jumpTap('skill') },
+  { item: 'scale', move: 'scale_x', far: 2.4, text: 'โยงอยู่ เขาเพิ่งพลาด โดดแลกที่', len: 240, set: both2(tied(), stun(54)), play: jumpTap('skill') },
+  { item: 'scale', move: 'scale_j', far: 1.6, text: 'โยงอยู่ เขาเพิ่งพลาด โดดนั่งจานทับ', len: 240, set: both2(tied(), stun(50)), play: jumpTap('atk') },
+  { item: 'scale', move: 'scale_d', far: 4.4, text: 'เขาเพิ่งพลาด วิ่งหาบหมุนใส่', set: stun(50), play: runTap('atk') },
+  { item: 'scale', move: 'scale_r', far: 4.4, text: 'เขาเพิ่งพลาด วิ่งแล้วข้ามคานลงใส่', set: stun(70), play: runTap('skill') },
+  { item: 'scale', move: 'scale_u', ult: 1, len: 300, far: 3, text: 'เขาเพิ่งพลาด เรียกผู้แบกฟ้า', set: stun(50), play: tapAfter({ ult: true }) },
+  { item: 'scale', move: 'scale_u', ult: 1, len: 300, far: 3, text: 'เขาล้มอยู่ เรียกผู้แบกฟ้าตอนกำลังลุก', set: lie, play: tapAfter({ ult: true }) },
   { item: 'mag', move: 'mag_s', far: 3, text: 'เขาติดขั้วเรา ยืนห่าง แตะดูดเข้ามาแล้วตบต่อ', set: pole(1), play: pullHit },
   { item: 'mag', move: 'mag_s', far: 3, text: 'เขาติดขั้วเรา ดูดเข้ามาแปะแล้วยกการ์ดรอเด้ง', set: pole(1), play: pullGuard },
   { item: 'mag', move: 'mag_s', far: 3, text: 'เขาติดขั้วเราและยืนกันอยู่ แตะดูดทะลุกันแล้วตบต่อ', set: both2(pole(1), guarding), play: pullHit },
@@ -311,8 +328,8 @@ export const SCENES = [
   { item: 'pool', move: 'pool_u', ult: 1, len: 480, far: 2.6, text: 'เขาเพิ่งพลาด ปล่อยจันทร์เต็มดวง', set: stun(60), play: tapAfter({ ult: true }) },
   { item: 'pool', move: 'pool_u', ult: 1, len: 480, far: 2.6, text: 'เขาล้มอยู่ ปล่อยจันทร์เต็มดวง', set: lie, play: tapAfter({ ult: true }) },
   { item: 'pool', move: 'pool_u', ult: 1, len: 480, far: 3, text: 'เขาเดินได้ปกติ ปล่อยจันทร์เต็มดวง', play: tapAfter({ ult: true }) },
-  ...[['glove', 'gp', 'gatk'], ['umb', 'up', 'gatk'], ['amp', 'sp', 'gatk'], ['cam', 'cp', 'gatk'], ['kite', 'kite_g', 'gatk'], ['seal', 'seal_g', 'gatk'], ['clock', 'clock_p', 'gatk'], ['soul', 'soul_p', 'gatk'], ['ring', 'ring_g', 'gatk'], ['flip', 'flip_g', 'gatk'], ['hero', 'hero_g', 'gatk'], ['hook', 'hook_g', 'gatk'], ['pan', 'pan_g', 'gatk'], ['comet', 'comet_g', 'gatk'], ['bus', 'bus_g', 'gatk'], ['mag', 'mag_g', 'gatk'], ['pool', 'pool_g', 'gatk']].map(([item, move, s]) => ({ item, move, far: 1.5, text: 'เขาวิ่งมาตี กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('dash'), play: parry(s) })),
-  ...[['glove', 'gq'], ['clock', 'clock_k'], ['soul', 'soul_k'], ['ring', 'ring_k'], ['flip', 'flip_k'], ['hero', 'hero_k'], ['hook', 'hook_k'], ['comet', 'comet_k'], ['bus', 'bus_k'], ['mag', 'mag_k'], ['pool', 'pool_w']].map(([item, move]) => ({ item, move, far: 1.7, foes: ['glove', 'umb', 'clock', 'soul'], text: 'เขาง้างท่าหนักใส่ กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('skill'), play: parry('gskill') })),
+  ...[['glove', 'gp', 'gatk'], ['umb', 'up', 'gatk'], ['amp', 'sp', 'gatk'], ['cam', 'cp', 'gatk'], ['kite', 'kite_g', 'gatk'], ['seal', 'seal_g', 'gatk'], ['clock', 'clock_p', 'gatk'], ['soul', 'soul_p', 'gatk'], ['ring', 'ring_g', 'gatk'], ['flip', 'flip_g', 'gatk'], ['hero', 'hero_g', 'gatk'], ['hook', 'hook_g', 'gatk'], ['pan', 'pan_g', 'gatk'], ['comet', 'comet_g', 'gatk'], ['bus', 'bus_g', 'gatk'], ['mag', 'mag_g', 'gatk'], ['pool', 'pool_g', 'gatk'], ['scale', 'scale_g', 'gatk']].map(([item, move, s]) => ({ item, move, far: 1.5, text: 'เขาวิ่งมาตี กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('dash'), play: parry(s) })),
+  ...[['glove', 'gq'], ['clock', 'clock_k'], ['soul', 'soul_k'], ['ring', 'ring_k'], ['flip', 'flip_k'], ['hero', 'hero_k'], ['hook', 'hook_k'], ['comet', 'comet_k'], ['bus', 'bus_k'], ['mag', 'mag_k'], ['pool', 'pool_w'], ['scale', 'scale_k']].map(([item, move]) => ({ item, move, far: 1.7, foes: ['glove', 'umb', 'clock', 'soul'], text: 'เขาง้างท่าหนักใส่ กดสวนให้ตรงจังหวะ', surprise: 1, set: foeMove('skill'), play: parry('gskill') })),
 ];
 
 const look = o => ({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed });

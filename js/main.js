@@ -296,6 +296,7 @@ function camera(dt, p, d) {
   const z = opt.shake ? C.zoom * C.zoom * (3 - 2 * C.zoom) : 0; at.lerp(C.focus, z * .55); dist *= 1 - z * .30;
   // จอนอนแบบสัมผัส: ของที่พาคนไปอยู่หลังปุ่มขวาล่าง ขอให้กล้องเบี่ยงได้ (0-1)
   const aside = !many && cam.aspect > 1.2 && document.body.classList.contains('touch') ? Math.max(0, ...w.f.map((f, i) => viewOf(f.item, i)?.aside?.(f, w, cam) || 0)) : 0; C.aside = lerp(C.aside || 0, aside, damp(6, dt)); if (C.aside > .01) { at.x += Math.cos(C.yaw) * dist * .15 * C.aside; at.z -= Math.sin(C.yaw) * dist * .15 * C.aside; at.y -= dist * .035 * C.aside; dist *= 1 + .10 * C.aside; }
+  C.sky = lerp(C.sky || 0, !many && cam.aspect > 1.2 ? Math.max(0, ...w.f.map((f, i) => viewOf(f.item, i)?.sky?.(f) || 0)) : 0, damp(5, dt)); // จอนอน: ท่าใหญ่ที่ภาพอยู่บนฟ้า ขอให้กล้องเงยได้ (0-1)
   C.at.lerp(at, z > .5 ? damp(16, dt) : many ? Math.min(damp(4.5, dt), w.phase === 'fight' ? (crew.losing(seen[crew.eye || 0], cam) ? 18 : 8) * dt / (C.at.distanceTo(at) || 1) : 1) : damp(8, dt)); // หลายคน: เลื่อนไม่เกิน 8 ม./วิ ภาพไม่กระชาก
   C.dist = lerp(C.dist, dist, damp(z > .5 ? 14 : many ? dist > C.dist ? 4 : 1.2 : sep > 2.6 ? 8 : 4, dt));
   C.trauma = Math.max(0, C.trauma - dt * 1.9); C.fov *= 1 - damp(7, dt); C.roll *= 1 - damp(slow.hold > 0 ? .5 : 5, dt);
@@ -303,7 +304,7 @@ function camera(dt, p, d) {
   const s = C.trauma * C.trauma, n = (k, f) => (Math.sin(time * f + k) + Math.sin(time * f * 1.71 + k * 2.3)) * .5, drift = playing ? 0 : Math.sin(time * .25) * .28;
   const yaw = C.yaw + drift, D = C.dist, hgt = many ? TILT * D : .24 * D + .15 + far * .8;
   cam.position.set(C.at.x + Math.sin(yaw) * D, C.at.y + hgt, C.at.z + Math.cos(yaw) * D).add(C.kick);
-  cam.up.set(0, 1, 0); cam.lookAt(C.at.x + C.kick.x * .6, C.at.y + .02 + C.kick.y * .6, C.at.z + C.kick.z * .6);
+  cam.up.set(0, 1, 0); cam.lookAt(C.at.x + C.kick.x * .6, C.at.y + .02 + C.kick.y * .6 + D * .085 * C.sky, C.at.z + C.kick.z * .6);
   const R = new V().setFromMatrixColumn(cam.matrix, 0), U = new V().setFromMatrixColumn(cam.matrix, 1);
   cam.position.addScaledVector(R, n(1, 71) * s * .20).addScaledVector(U, n(4, 83) * s * .17); cam.rotateZ(n(9, 57) * s * .035 + C.roll);
   const fov = 40 + C.fov; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
