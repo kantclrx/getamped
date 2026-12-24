@@ -12,6 +12,7 @@ export function build(box, part, rim) {
     const side = part < 0 ? '#a63f52' : part > 0 ? '#2c7480' : '#9c6a3c'; box(o.x0, o.x1, 0, o.y - .2, o.z0, o.z1, side); box(o.x0, o.x1, o.y - .2, o.y, o.z0, o.z1, TOP(o.y)); rim(o);
     // กันสาดลายทางใต้ขอบหลังคา
     const y = o.y - .5, n = Math.round((o.x1 - o.x0) / .72), w = (o.x1 - o.x0) / n; for (let i = 0; i < n; i++) { const x = o.x0 + i * w; if (part && Math.abs(x + w / 2) > 7.9 && Math.abs(x + w / 2) < 11.5) continue; box(x, x + w, y, y + .26, o.z1, o.z1 + .34, i % 2 ? CREAM : part < 0 ? '#ff6b5c' : part > 0 ? '#35b8b4' : '#ffb03a'); }
+    if (!part) { box(-2, 2, 0, 2.5, o.z1, o.z1 + .03, '#1d1226'); for (let i = 0; i < 5; i++) box(-1.5 + i * .12, 1.5 - i * .12, .1 + i * .42, .34 + i * .42, o.z1, o.z1 + .05, i % 2 ? '#e0a044' : '#ffc95e'); } // หลังประตูม้วน: ช่องมืดกับบันไดไฟสว่างพาขึ้น
     if (!part) for (const x of [-4.3, 2.9]) { box(x, x + 1.4, 1.1, 2.3, o.z1, o.z1 + .05, '#33284a'); box(x + .1, x + 1.3, 1.2, 2.2, o.z1, o.z1 + .07, '#ffd98a'); } // หน้าต่างไฟเปิด
   }
   const [L, R] = part ? [part < 0 ? -HALF[0] : WING, part < 0 ? -WING : HALF[0]] : [-WING, WING], H = part ? 5.1 : 7.1; box(L, R, 0, part ? 1.6 : 3.4, BACK - .8, BACK - .3, WALL);
@@ -23,7 +24,7 @@ const face = (text, bg, ink) => { const c = document.createElement('canvas'), W 
 export class Market {
   constructor(V, solid) {
     this.V = V; let k = 0; this.lit = -1; this.items = PIECES.map((p, i) => {
-      const w = p.x1 - p.x0, h = p.y1 - p.y0, d = p.kind === 'tank' ? p.z1 - p.z0 : .2, cx = (p.x0 + p.x1) / 2, cz = p.kind === 'tank' ? (p.z0 + p.z1) / 2 : p.kind === 'sign' ? p.z1 - .12 : p.z1 + .1, g = new T.Group(); g.position.set(cx, p.y0, cz); V.scene.add(g); const part = Math.abs(cx) > WING ? Math.sign(cx) : 0;
+      const w = p.x1 - p.x0, h = p.y1 - p.y0, d = p.kind === 'tank' ? p.z1 - p.z0 : .2, cx = (p.x0 + p.x1) / 2, cz = p.kind === 'tank' ? (p.z0 + p.z1) / 2 : p.kind === 'sign' ? p.z1 - .12 : p.z1 + .1, g = new T.Group(); g.position.set(cx, p.y0, cz); V.scene.add(g); const part = Math.abs(cx) > 5 ? Math.sign(cx) : 0;
       const body = solid(g, box => {
         if (p.kind === 'sign') box(-w / 2, w / 2, .25, h, -.1, .1, '#2a2140');
         else if (p.kind === 'stall') { box(-w / 2, w / 2, 0, .85, -.05, .42, '#f0b45c'); box(-w / 2 - .06, w / 2 + .06, .85, .97, -.05, .5, CREAM); for (let j = 0; j < 4; j++) box(-w / 2 + .2 + j * w / 4, -w / 2 + .62 + j * w / 4, .97, 1.2 + (j % 2) * .1, .05, .35, ['#ff5a4d', '#5bbf62', '#ffc526', '#2fc6c0'][j]); box(-w / 2, -w / 2 + .1, .97, 1.35, 0, .1, WOOD2); box(w / 2 - .1, w / 2, .97, 1.35, 0, .1, WOOD2); }
@@ -38,13 +39,17 @@ export class Market {
   }
   plane(g, w, h, map, z, y) { const u = { ...shared, uM: { value: map } }, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; uniform float uInk; uniform sampler2D uM; varying vec2 vU; void main(){ vec3 c = texture2D(uM, vU).rgb; if (abs(uInk) > .5) { float l = step(.5, dot(c, vec3(.3, .6, .1))); c = vec3(uInk > 0. ? 1. - l : l); } gl_FragColor = vec4(c, 1.); }' })); m.position.set(0, y, z); g.add(m); return m; }
   crackle(g, w, h, z) { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({ uniforms: { ...shared, uS: { value: new T.Vector2(w, h) } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk; uniform vec2 uS; varying vec2 vU; ${INK} void main(){ if (abs(uInk) > .5) discard; vec2 p = (vU - .5) * uS; float r = length(p), a = atan(p.y, p.x) / 6.28318, s = a * 9. + noise(vec2(r * 3., 4.)) * .9, l = abs(fract(s) - .5) / 9. * 6.28 * r; float web = min(l, abs(fract(r * 1.1 + noise(vec2(a * 12., 1.)) * .5) - .5) * .9 + .02); if (web > .035 || r > min(uS.x, uS.y) * .95) discard; gl_FragColor = vec4(.11, .07, .16, 1.); }` })); m.position.set(0, h / 2, z); m.visible = false; m.renderOrder = 1; g.add(m); return m; }
-  frame(g, w, h, z) { const s = .11, A = [[w + s * 2, s, 0, h], [w + s * 2, s, 0, 0], [s, h, -w / 2, h / 2], [s, h, w / 2, h / 2]], G = new T.Group(), mat = new T.ShaderMaterial({ uniforms: shared, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; uniform float uInk; void main(){ if (abs(uInk) > .5) discard; gl_FragColor = vec4(1., .97, .45, 1.); }' }); for (const [a, b, x, y] of A) { const m = new T.Mesh(new T.PlaneGeometry(a, b), mat); m.position.set(x, y, z); G.add(m); } G.visible = false; g.add(G); return G; }
+  frame(g, w, h, z) { // ขอบสว่างนิ่ง มีเส้นหมึกรองข้างหลัง เห็นชัดบนทุกสี
+    const G = new T.Group(), flat = c => new T.ShaderMaterial({ uniforms: shared, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk; void main(){ if (abs(uInk) > .5) discard; gl_FragColor = vec4(${c}, 1.); }` });
+    for (const [s, m, dz] of [[.3, flat('.11, .07, .15'), 0], [.18, flat('1., .95, .25'), .02]]) for (const [a, b, x, y] of [[w + s, s, 0, h], [w + s, s, 0, .06], [s, h, -w / 2, h / 2], [s, h, w / 2, h / 2]]) { const q = new T.Mesh(new T.PlaneGeometry(a, b), m); q.position.set(x, y, z + dz); G.add(q); }
+    G.visible = false; g.add(G); return G;
+  }
   show(on) { for (const q of this.items) q.g.visible = on; this.bulbs.visible = on; }
   // ใครชนชิ้นไหน
   on(e, w) {
     if (e.type !== 'smash') return; const { fx, snd } = this.V, p = PIECES[e.i], V3 = T.Vector3, at = new V3(e.x - e.nx * .3, e.y, e.z - e.nz * .3), C = c => new T.Color(c); snd.hit(e.n > 1 ? 3 : 2); snd.crack(); this.V.shake(e.n > 1 ? .7 : .4); this.V.hitAt.set(e.x, e.y + w.f[e.to].h, e.z);
     fx.up = w.f[e.to].h; const col = { sign: ['#ffc526', '#ff5a4d'], stall: ['#fff0d2', '#c98d55'], door: ['#d5deea', '#8fa0c8'], tank: ['#bfe8ff', '#2f8dff'] }[p.kind]; fx.add({ k: 'star', p: at, w: .5, h: .5, w1: e.n > 1 ? 2 : 1.3, h1: e.n > 1 ? 2 : 1.3, life: .2, ca: C('#fffdf2'), cb: C(col[0]), z: 8, pull: .5 }); for (let i = 0; i < (e.n > 1 ? 14 : 6); i++) fx.add({ k: 'shard', p: at, v: new V3((Math.random() - .5) * 8 + e.nx * 3, 2 + Math.random() * 5, Math.random() * 4 + 1), g: 14, w: .12, h: .16, dr: 9, life: .7, ca: C(col[i % 2]), cb: C(col[1]), z: 3 }); fx.up = null;
-    this.V.tag({ x: e.x, y: e.y + w.f[e.to].h - (fx.floor?.(e.x, e.z) || 0) + .4, z: e.z }, e.n > 1 ? { sign: 'ป้ายพัง!', stall: 'ร้านพัง!', door: 'ประตูเปิดแล้ว!', tank: 'น้ำแตก!' }[p.kind] : 'ร้าวแล้ว!', e.to ? 1 : 0);
+    this.V.tag({ x: e.x, y: e.y + w.f[e.to].h - (fx.floor?.(e.x, e.z) || 0) + .4, z: e.z }, e.n > 1 ? { sign: 'ป้ายพัง!', stall: 'ร้านพัง!', door: 'วิ่งเข้าไปขึ้นหลังคาได้!', tank: 'น้ำแตก!' }[p.kind] : 'ร้าวแล้ว!', e.to ? 1 : 0);
   }
   update(w, dt, time, y) {
     const s = w.mem?.s || [], f = w.f[0]; let lit = -1; // ขอบสว่างก่อนตี: ดันก้านอยู่ มีคนอยู่ในระยะ และทางที่เขาจะปลิวไปถึงชิ้นนั้น

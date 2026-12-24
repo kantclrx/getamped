@@ -65,3 +65,6 @@ test('ท่าพุ่งตามมีชื่อท่าในเหต�
 test('กลางยกมีของมาส่งบนที่สูงอีกรอบ และตกลงมาวางให้เก็บได้', async () => {
   const { AGAIN } = await import('../js/maps/tall.js'), w = createWorld({ items: ['glove', 'umb', 'amp'], map: 'tall', salt: 9, seed: 9, drops: true }); while (w.phase !== 'fight') step(w, []); w.f.forEach((f, i) => at(w, i, -4 + i * 4, 3)); w.drop.on = []; w.time = AGAIN - 1; const ev = run(w, 3); assert.ok(ev.includes('dropsoon')); run(w, 190); const l = w.drop.on.filter(o => o.st === 'lie'); assert.ok(l.length > 0); for (const o of l) assert.ok(base(w, o.x, o.z) > 1.5);
 });
+test('ปีกร่วงแล้ว ชิ้นที่อยู่บนปีกไม่เหลือให้ชน แต่ชิ้นตรงกลางยังอยู่', () => {
+  const w = make(); w.time = DROP + 5; w.mem = MAPS.tall.start(); assert.equal(ahead(w, -6.4, -1, 0, 0, -1)[0], -1); assert.ok(ahead(w, 0, -2, 0, 0, -1)[0] >= 0);
+});

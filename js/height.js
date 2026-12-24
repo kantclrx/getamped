@@ -74,7 +74,7 @@ function leap(S, w, f) {
 }
 /* ---------- เล็งแล้วซัดใส่ของที่พังได้ ---------- */
 export const AIM = .61, FAST = 2.4, SPAN = 6.5; // ดันก้านตอนหมัดซัดโดน เบนทางที่ปลิวได้กี่เรเดียน (35 องศา)   ชนเร็วกว่านี้ถึงนับ   ชิ้นที่ไกลกว่านี้ไม่นับว่าอยู่ในทาง
-const part = (w, i) => w.mem?.s?.[i] < 2;
+const part = (w, i) => w.mem?.s?.[i] < 2 && mapOf(w).tall.there(mapOf(w).tall.pieces[i], w.time); // ยังไม่พัง และปีกของมันยังไม่ร่วง
 // ปลิวจาก (x, z) ไปทาง (dx, dz) จะถึงชิ้นไหนก่อน   คืน [ชิ้น, ระยะ]
 export function ahead(w, x, z, h, dx, dz) {
   const P = mapOf(w).tall?.pieces || []; let b = -1, bd = SPAN; P.forEach((p, i) => { if (!part(w, i) || h > p.y1 - .8 || h < p.y0 - .5) return; const v = -(dx * p.nx + dz * p.nz), at = p.nz ? p.z1 : p.nx < 0 ? p.x0 : p.x1; if (v < .25) return; const d = ((p.nz ? z : x) - at) * (p.nz || p.nx) / v; if (d < -.1 || d >= bd) return; const X = x + dx * d, Z = z + dz * d; if (X > p.x0 - .2 && X < p.x1 + .2 && Z > p.z0 - .2 && Z < p.z1 + .2 && see(w, { x, y: .3, z, h }, { x: x + dx * Math.max(0, d - .5), y: .3, z: z + dz * Math.max(0, d - .5), h })) { b = i; bd = d; } }); return [b, bd];
@@ -88,13 +88,13 @@ export function steerHit(w, f, o, dx, dz) {
 export function aimed(w, f, o, m, dx, dz, push, up) {
   if (!isTall(w) || !up || m.leap || o.id === f.id) return [dx, dz, push]; o.by = f.id; const [x, z, i, d] = steerHit(w, f, o, dx, dz); o.aim = i; return [x, z, i < 0 ? push : Math.max(push, Math.min(push * 1.6 + 2, d / (up / GRAV * 2) * 1.15 + 1.5))];
 }
-export const CRACK = 3, BREAK = 7; // ชนแล้วเจ็บเพิ่ม: ร้าว พัง
+export const CRACK = 1, BREAK = 6; // ชนแล้วเจ็บเพิ่ม: ร้าว พัง
 function smash(S, w, f) {
   if (f.st !== 'air' || f.sm > w.time) return; const P = mapOf(w).tall.pieces || [], A = f.h + f.y;
   for (let i = 0; i < P.length; i++) {
     const p = P[i]; if (!part(w, i) || A > p.y1 || A + 1.5 < p.y0) continue; const v = -(f.vx * p.nx + f.vz * p.nz); if (v < FAST || f.x < p.x0 - .3 || f.x > p.x1 + .3 || f.z < p.z0 - .3 || f.z > p.z1 + WIDE + .14) continue;
     const s = [...w.mem.s], n = ++s[i], by = w.f[f.by] && f.by !== f.id ? w.f[f.by] : null, dmg = n > 1 ? BREAK : CRACK, own = f.aim === i ? 1 : 0; w.mem = { ...w.mem, s, t: n > 1 && p.kind === 'tank' ? 75 : w.mem.t };
-    if (!w.practice) f.hp = Math.max(0, f.hp - dmg * S.bite(w)); if (by) { by.dealt += dmg; by.lc = f.id; by.lt = CHASE + 14; } const ko = f.hp <= 0; f.sm = w.time + 24; f.aim = -1; f.combo = Math.min(f.combo, 2); f.bounce = 0; f.vx = p.nx * 1.6; f.vz = p.nz * 1.6; f.vy = 8; f.y = Math.max(f.y, .05); f.stop = n > 1 ? 8 : 5; if (by) by.stop = Math.max(by.stop, n > 1 ? 6 : 3); // ชนแล้วเด้งขึ้นตรงๆ คนซัดมีเวลาพุ่งตาม
+    if (!w.practice) f.hp = Math.max(0, f.hp - dmg * S.bite(w)); if (by) { by.dealt += dmg; by.lc = f.id; by.lt = CHASE + 14; } const ko = f.hp <= 0; f.sm = w.time + 24; f.aim = -1; f.combo = Math.min(f.combo, 3); f.bounce = 0; f.vx = p.nx * 1.6; f.vz = p.nz * 1.6; f.vy = 8; f.y = Math.max(f.y, .05); f.stop = n > 1 ? 8 : 5; if (by) by.stop = Math.max(by.stop, n > 1 ? 6 : 3); // ชนแล้วเด้งขึ้นตรงๆ คนซัดมีเวลาพุ่งตาม
     S.emit(w, 'smash', { i, n, id: by ? by.id : -1, to: f.id, x: f.x, y: f.y + .9, z: f.z, nx: p.nx, nz: p.nz, dmg, ko, own }); return;
   }
 }

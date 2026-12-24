@@ -35,7 +35,7 @@ export function market(S, w, m) {
 const LAID = (n, r) => n < 3 ? r ? [[0, -6.6]] : [[-10, -6.2], [10, -6.2]] : [[-10, -6.2], [10, -6.2], [0, -6.6]];
 export const makeTall = (slab, mix) => ({ name: 'ลองสนามสูง', seats: [2, 4], gifts: 1, close: [DROP, 25 * HZ], R: q => mix(HALF[1], LAST, q.u),
   start: () => ({ s: PIECES.map(() => 0), t: 0 }), fits: m => Array.isArray(m.s) && m.s.length === PIECES.length && m.s.every(v => v === 0 || v === 1 || v === 2) && Number.isInteger(m.t) && m.t >= 0 && m.t <= FLOOD, tick: market, key: 'tall',
-  tall: { high, blocks: standing, pieces: PIECES, step: STEP, deep: [MID - HALF[1], MID + HALF[1]] },
+  tall: { high, blocks: standing, pieces: PIECES, there: (p, t) => t < DROP || p.x0 > -5 && p.x1 < 5, step: STEP, deep: [MID - HALF[1], MID + HALF[1]] },
   land: q => [slab(0, MID, q.t >= DROP ? mix(WING, LAST, q.u) : HALF[0], HALF[1], 0)],
   hot: (w, x) => WARNS(w.time) && (x < -WING || x > WING),
   // ของวางบนที่สูง ทุกคนห่างเท่ากัน: สองคน = ชั้นบนสุดชิ้นเดียว หรือซ้ายขวาข้างละชิ้น   มากกว่านั้นมีครบทั้งสามที่
