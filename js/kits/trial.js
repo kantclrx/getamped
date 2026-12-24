@@ -3,5 +3,6 @@
 export const TRIALS = ['claw'];
 const asked = new URLSearchParams(globalThis.location?.search || '').get('try') || globalThis.process?.env?.TRY || '';
 export const TRY = TRIALS.find(id => id === asked) || '';
+// กติกาลอง: ?try=mana สู้กับบอต 2-4 คน ของชิ้นไหนก็ได้ที่มี สกิลใช้ขีด ดู js/mana.js
 // ฉากลอง: ?try=wall สู้กับบอตในฉากนั้นอย่างเดียว ใช้ได้แค่ของสี่ชิ้นแรก   TRIAL = กำลังลองอะไรอยู่สักอย่าง
-export const TRIAL_MAPS = ['wall'], TRY_MAP = TRIAL_MAPS.find(id => id === asked) || '', TRIAL = TRY || TRY_MAP, FOUR = ['glove', 'umb', 'amp', 'cam'];
+export const TRIAL_MAPS = ['wall'], TRY_MAP = TRIAL_MAPS.find(id => id === asked) || '', TRY_MANA = asked === 'mana', TRIAL = TRY || TRY_MAP || (TRY_MANA ? 'mana' : ''), FOUR = ['glove', 'umb', 'amp', 'cam'];
