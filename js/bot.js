@@ -1,6 +1,6 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
 import { eyes, inland, isRound, mapOf } from './maps.js'; import { tread } from './tread.js';
-import { NONE, MOVES, nearest, rng, busy, PULSE } from './sim.js';
+import { NONE, MOVES, nearest, rng, busy, PULSE, HZ, BODY } from './sim.js';
 import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import { dropBot } from './drops.bot.js';
 const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
 // learn = จับทางคนกดท่าเดิมซ้ำได้เร็วแค่ไหน บอตง่ายแทบไม่จับ มือใหม่จะได้รัวปุ่มสนุก
@@ -99,6 +99,11 @@ function cool(w, id, b, level, q) {
   const S = slotsOf(me), m = MOVES[q.ult ? S.ult : me.st === 'run' && S.rskill || S.skill]; if (!m || !m.ult && (m.from || 0) < 14 && m.hold === undefined || Math.hypot(o.x - me.x, o.z - me.z) > 3.6) return q;
   q.ult = q.skill = q.skillHeld = false; q.x = q.z = 0; q.guard = true; b.held = 14; return q;
 }
+// ท่าสวนหลังกันถึงไกลแค่ไหน (ระยะหมัด + ตัวเขา + พุ่งได้ก่อนหมัดออก)   ชิ้นที่ตัวเลขในตารางไม่บอก ให้ไฟล์ของชิ้นนั้นบอกเองใน bot.swing
+export function swing(me, key) {
+  const S = slotsOf(me), g = MOVES[key === 'skill' ? S.gskill : S.gatk], id = g?.parry?.to, m = MOVES[id]; if (!m) return 99;
+  return KITS[me.item]?.bot?.swing?.[id] ?? (m.reach ? m.reach + BODY + (m.far || 0) + (m.step ? (m.lv === 1 ? 11 : 16) * (m.from + 1) / HZ : 0) - .2 : 2.5);
+}
 // ร่างลวงและภาพเซลฟี่: ของที่ตัวเองทิ้งค้างไว้กลางอากาศ แล้วกดสกิลอีกครั้งเพื่อไปหา   คืน true = ตัดสินใจแล้ว
 const live = f => f.fake && !f.fake.used ? f.fake : f.snap;
 function hang({ w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz }) {
@@ -132,7 +137,14 @@ function wary({ w, me, o, q, b, L, s, d, R, go }) {
   if (l > 2.3 || d < l * 1.2 || p.y > 1.5 || eyes.rad(w, p.x, p.z) > w.R - .3) return false;
   go(x / l, z / l, l > 2.4); if (l < my.reach + .2) q.atk = true; return true;
 }
-export const think = (w, id, b, level) => tread(w, w.f[id], choose(w, id, b, level));
+// ยกการ์ดอยู่หรือเพิ่งลด: ปุ่มตีกับสกิลจะกลายเป็นท่ารับ   เขาอยู่ไกลและไม่ได้กำลังพุ่งมาตี ท่ารับก็ไม่ถึงใคร อย่าเพิ่งกด
+// ยกเว้นร่ม (หมุนส่งของคืนได้) กับแตะ (กัน+สกิลใช้เรียกแตะกลับ)   bot.close = ชิ้นที่ตั้งใจตั้งท่ารับจากไกลก็ไม่คุ้ม
+function settle(w, me, b, level, q) {
+  if (LEVELS[level]?.learn < 1 || !(q.atk || q.skill) || !(b.held > 0 || me.guardT < 9 || q.guard && KITS[me.item]?.bot?.close) || me.ctr > 0 || ['umb', 'flip'].includes(me.item) || !['idle', 'walk', 'run', 'lower', 'guard'].includes(me.st)) return q;
+  const o = w.f[b.eye] || nearest(w, me), s = b.log[Math.max(0, b.log.length - 1 - (LEVELS[level] || LEVELS.mid).see)]; if (!o || Math.hypot(o.x - me.x, o.z - me.z) <= 2.4 || s?.st === 'atk' && MOVES[s.move].reach) return q;
+  q.atk = q.skill = false; return q;
+}
+export const think = (w, id, b, level) => tread(w, w.f[id], settle(w, w.f[id], b, level, choose(w, id, b, level)));
 function choose(w, id, b, level) {
   const q = cool(w, id, b, level, plan(w, id, b, level)), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
   const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || .01; if (l < 2 && l < Math.hypot(o.x - me.x, o.z - me.z) && smart(b, k, L, () => rng(w), w)) { q.atk = q.skill = false; q.x = -x / l * .6 - z / l * .5; q.z = -z / l * .6 + x / l * .5; } return q;
@@ -159,8 +171,9 @@ function plan(w, id, b, level) {
   if (me.st === 'air') { if (r > 3) go(hx, hz); return q; }
   if (me.st === 'ledge') { q.jump = me.t > 20; return q; }
   if (b.held > 0 && s.st === 'atk') { const m = MOVES[s.move]; if (m.kind === 'skill' && m.hold === undefined && !m.parry && !m.ult && m.from - s.t - L.see > 10 && R() < L.block * .4) b.held = 0; } // กันค้างอยู่แล้วเห็นว่าเขาง้างสกิล: กันไม่อยู่ รีบเลิกกัน
+  if (KITS[o.item]?.bot?.pierce?.({ w, b, L, s, R })) b.held = 0; // ท่าทะลุกันที่ชิ้นนั้นใช้ซ้ำๆ: จำได้แล้วไม่ยืนกัน
   if (b.held === 1 && me.st === 'guard' && !me.ctr && me.t < 70 && b.hab?.use && b.hab.rep > 2) { const m = MOVES[b.hab.mv.at(-1)]; if (m.chain && s.st === 'atk' && d < m.reach + .8) b.held = 8; } // เขายังรัวอยู่ อย่าเพิ่งลดการ์ด
-  if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && !(L.learn === 1 && o.inv > 5 && d < 3) && R() < .4) { q[R() < .3 ? 'skill' : 'atk'] = true; b.held = 0; if (L.learn === 1 && d < 3) { go(nx, nz); return q; } } }
+  if (b.held > 0) { b.held--; q.guard = true; if (me.ctr > 10 && !(L.learn === 1 && o.inv > 5 && d < 3) && R() < .4) { const k = R() < .3 ? 'skill' : 'atk'; if (d > swing(me, k) && (L.learn === 1 || R() < L.learn)) { b.held = 0; b.mad = w.tick + 80; q.guard = false; return q; } q[k] = true; b.held = 0; if (L.learn === 1 && d < 3) { go(nx, nz); return q; } } } // กันของที่ยิงมาจากไกลได้: สวนไปก็ไม่ถึง เลิกกันแล้ววิ่งเข้าหาแทน (บอตง่ายยังพลาดบ่อย)
   // ต่อคอมโบเมื่อหมัดโดน
   if (me.st === 'atk') { if (me.move === 'ch' && me.hits.length && R() < L.combo * .3) q.atk = true; if (me.hits.length && !me.blocked && me.t > 6 && R() < L.combo * .3 && !['down', 'rise'].includes(s.st)) q.atk = true; if (me.item === 'glove' && me.move === 'gs') q.skillHeld = o.mark > 0 || b.ball; if (['ss', 'cs', 'cl'].includes(me.move) && b.load) q.skillHeld = true; KITS[me.item]?.bot?.atk?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go }); return q; }
   if (me.st === 'jump' && KITS[me.item]?.bot?.air?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;

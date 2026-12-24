@@ -143,7 +143,7 @@ const MAG = {
   chase: { foes: ['glove', 'umb', 'soul', 'flip', 'hero'], laws: ['ice', 'moon', 'wind', 'glass'], hp: [50, 42], back: 'สองหน้าบนจานเถียงกันว่าจะไปกับโจรไหม เลยเด้งกลับมาหาคุณทั้งคู่',
     say: [[(f, o, d) => d > 1.8 && d < 5 && !f.k.hz && poleOf(f, o) === f.k.p, ['mag_s', 'mag_x'], 'ฉันติดขั้วแล้วไง กดสกิลดูดฉันสิ ถ้ากล้า'], [f => f.k.a.length >= ARM, ['mag_t', 'mag_b1'], 'คอห่านครบแล้วเหรอ อย่ากดสกิลค้างคายใส่ฉันนะ']] },
   bot: {
-    rush: .7,
+    rush: .7, close: 1,
     rest: me => me.k.hz > 40 && me.k.a.length < ARM, // ตะลุมบอน: เพิ่งปล่อยแรงไป คอยังไม่ครบ ถอยไปเก็บเศษก่อน
     think(c) {
       const { me, o, q, b, L, s, d, r, nx, nz, R, go, open } = c, k = me.k, w = c.w, p = poleOf(me, o), or = Math.hypot(o.x, o.z), down = ['down', 'air', 'rise'].includes(s.st), tricky = s.st === 'atk' && b.guardKey !== s.seq;
