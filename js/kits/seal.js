@@ -220,12 +220,18 @@ export default {
       if (WARPS.includes(m)) { q.atk = false; if (b.aim) { const dx = b.aim[0] - me.x, dz = b.aim[1] - me.z, l = Math.hypot(dx, dz) || 1; q.x = dx / l; q.z = dz / l; } if (me.t > (m === 'seal_h' ? 12 : 18) + 4) { b.aim = null; if (d < 2.3 && s_ok(o) && R() < (L.combo - .62) * .85) q.atk = true; else if (d < 2.3 && o.st === 'atk' && R() < L.block * .2) { q.guard = true; b.held = 14; } else if (d > 2.4 && k.m.length && R() < .05) q.skill = true; else if (d < 1.8 && o.st === 'atk' && R() < .12) q.skill = true; } }
       if (m === 'seal_r' && me.t > 38 && d < 2.2 && R() < L.combo * .2) q.atk = true;
     },
+    // โดนแปะยันต์ใส่หน้าซ้ำๆ: ท่านั้นทะลุกันและง้างนาน เลิกยืนกันรอ ชิงตีก่อนหรือถอยให้พ้น   จำจากที่เห็นช้าแล้วเท่านั้น   คืน true = ลดการ์ด
+    pierce({ w, b, L, s, R }) {
+      if (s.st === 'atk' && s.move === 'seal_c' && s.seq !== b.slap) { b.slap = s.seq; b.slaps = Math.min(5, (slapping(w, b) ? b.slaps : 0) + 1); b.slapT = w.tick; }
+      if (!slapping(w, b)) return b.bold = false; const key = Math.floor(w.tick / 40); if (b.nerve !== key) { b.nerve = key; b.bold = R() < Math.min(.95, L.block + .12 * b.slaps) * L.learn; } return b.bold;
+    },
     // คนที่สู้กับมีดวาร์ป: หลบเส้น ไปดักตีตรงมีดที่สว่าง เตะมีดทิ้ง
     fear(c) {
-      const { w, me, o, q, b, L, s, d, nx, nz, R, go, r } = c, k = o.k;
+      const { w, me, o, q, b, L, s, d, nx, nz, hx, hz, R, go, r } = c, k = o.k;
       if (k.l.length) { // อัลติ: รีบไปตีตอนค้างท่า หรือหนีออกจากเส้น
         if (b.ultKey !== o.seq) { b.ultKey = o.seq; b.rush = R() < .35 + L.block * .3; } if (o.t < 24 + L.see + 4) return false; const x = d < 3.4 && b.rush; if (x) { go(nx, nz, true); if (d < 1.5) q.atk = true; } else { const l = r || 1; go(-nz * b.strafe - me.x / l * .3, nx * b.strafe - me.z / l * .3, true); } return true;
       }
+      if (b.bold && slapping(w, b) && d < 2.3 && !['down', 'rise', 'air', 'hurt', 'stun', 'jump'].includes(s.st) && !(s.st === 'atk' && ['seal_1', 'seal_2', 'seal_3', 'seal_d'].includes(s.move))) { if (me.guardT < 10) go(-nx + hx * .3, -nz + hz * .3); else { if (d < 1.7) q.atk = true; go(nx, nz); } return true; }
       if (s.st === 'atk' && (s.move === 'seal_w' || s.move === 'seal_h') && s.seq === o.seq && o.st === 'atk') {
         if (b.wKey !== s.seq) { b.wKey = s.seq; const x = R(); b.wDo = x < L.block * .48 ? 1 : x < L.block * .48 + .15 ? 2 : 0; }
         const gone = o.t > S_FROM[o.move], tx = k.tx - me.x, tz = k.tz - me.z, l = Math.hypot(tx, tz) || 1;
@@ -239,4 +245,5 @@ export default {
   },
 };
 const s_ok = o => !['atk', 'guard'].includes(o.st);
+const slapping = (w, b) => b.slaps > 0 && w.tick - b.slapT < 720;
 const S_FROM = { seal_w: 18, seal_h: 12 };
