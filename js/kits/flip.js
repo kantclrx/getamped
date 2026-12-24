@@ -211,6 +211,7 @@ const FLIP = {
       const { w, me, o, q, b, L, s, d, nx, nz, R, go } = c, k = o.k, sh = w.shots.find(x => x.by !== me.id && x.move[5] === 'f' && x.move.startsWith('flip') && !x.hits.length && Math.hypot(x.x - me.x, x.z - me.z) < 2.3 && (me.x - x.x) * x.dx + (me.z - x.z) * x.dz > 0);
       if (sh && b.shot !== sh.n) { b.shot = sh.n; const x = R(); if (me.item === 'umb' && x < .2) { q.guard = q.atk = true; return true; } // ร่มหมุนส่งแตะกลับบ้าน
         if (sh.move !== 'flip_f6' && x < L.block * .52) { b.held = 14; q.guard = true; return true; } if (x < L.block * .95) { q.jump = true; return true; } }
+      if (s.st === 'atk' && s.move === 'flip_h' && !sh) { if (b.count !== s.seq) { b.count = s.seq; b.brave = R() < Math.min(.95, L.block + .3) * L.learn; } if (b.brave) { b.held = 0; go(nx, nz, true); if (d < 1.7 && me.guardT >= 9) q.atk = true; return true; } } // ยืนนับหนึ่งถึงสามอยู่: วิ่งเข้าไปตีก่อนนับจบ
       if (k.u > 0 && d > 1.7 && R() < L.block + .2) { go(nx, nz, true); return true; }
       if (k.st === FLOOR && Math.hypot(k.x - me.x, k.z - me.z) < 1.3 && k.t > 14) { if (R() < L.rate * 2) { go((k.x - me.x) * .5, (k.z - me.z) * .5); q.atk = true; return true; } }
       if (k.st !== FOOT && d > 1.6 && d < 5 && R() < L.block + .1) { go(nx, nz, d > 2.6); return true; }
