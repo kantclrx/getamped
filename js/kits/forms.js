@@ -16,6 +16,7 @@ export const skinFor = (item, form) => typeof form === 'string' && Object.hasOwn
 // ตอนนี้แต่ละที่นั่งถืออะไร ร่างไหน (main.js บอกทุกครั้งที่แต่งตัวใหม่)
 let cast = [];
 export const setCast = list => { cast = list; };
+export const wears = id => cast[id]?.skin; // ที่นั่งนี้ใส่ร่างไหน
 // ท่าหรือเหตุการณ์ของของชิ้นนี้ที่เกิดกับที่นั่ง id ใช้ร่างไหน   ถ้าเขาไม่ได้ถือเอง (เช่นรับแตะแล้วปากลับ) ใช้ร่างของเจ้าของ
 export const skinOf = (item, id) => (cast[id]?.item === item ? cast[id] : cast.find(c => c.item === item))?.skin || item;
 export const viewOf = (item, id) => SKINS[skinOf(item, id)];

@@ -1,12 +1,13 @@
 // เอฟเฟกต์: ประกาย เส้นพุ่ง ควัน คลื่น รอยแตก วาดด้วยสูตรทั้งหมด แต่ละครั้งสุ่มรูปใหม่จึงไม่ซ้ำ
 import * as T from '../vendor/three.module.min.js';
-import { INK, shared } from './look.js'; import { SKINS, moveView } from './kits/forms.js'; import { MOVES } from './moves.js';
+import { INK, shared } from './look.js'; import { SKINS, moveView } from './kits/forms.js'; import { MOVES } from './moves.js'; import { LOOK } from './style.js'; import { cel, SHAPES, TRAIL } from './cel.js';
 
 const MAX = 560, K = { star: 0, streak: 1, smoke: 2, ring: 3, crack: 4, shard: 5, cross: 6, glass: 7, brush: 8, rift: 9, eq: 10, frame: 11, iris: 12, photo: 13 };
 // ของรุ่นใหม่เพิ่มรูปอนุภาคของตัวเองได้ เขียนเป็น GLSL ที่ตั้งค่า a (ทึบ) กับ c (สี)
 for (const id in SKINS) SKINS[id].tint = SKINS[id].colors.map(c => new T.Color(c));
 // แตกครึ่งไปเรื่อยๆ ห้ามต่อ else if ยาว: เบราว์เซอร์จำกัดความซ้อน ของเยอะแล้วเอฟเฟกต์ทั้งเกมหาย ("Expression too complex")
 const OWN = []; for (const id in SKINS) for (const [n, src] of Object.entries(SKINS[id].particles || {})) { K[n] = Object.keys(K).length; OWN.push([K[n], src]); }
+if (LOOK) for (const [n, src] of Object.entries(SHAPES)) { K[n] = Object.keys(K).length; OWN.push([K[n], src]); }
 export const halve = l => { if (l.length < 2) return l[0]?.[1] || ''; const m = l.length >> 1; return `if (k < ${l[m][0] - 1}.5) { ${halve(l.slice(0, m))} } else { ${halve(l.slice(m))} }`; };
 const EXTRA = OWN.length ? `if (k > ${OWN[0][0] - 1}.5) { ${halve(OWN)} } else ` : '';
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -79,13 +80,13 @@ void main(){
     vec2 q = abs(p); float m = min(q.x * 9. * (1. + q.y * 4.) + q.y, q.y * 9. * (1. + q.x * 4.) + q.x); a = sm(m - (1. - t)); c = mix(vA, vec3(1.), sm(m - (1. - t) * .6));
   }
   a *= al; if (a < .01) discard;
-  if (abs(uInk) > .5) { float l = step(.62, dot(c, vec3(.3, .59, .11))); c = vec3(uInk > 0. ? 1. - l : l); if ((k > 5.5 && k < 6.5) || k > 7.5 || (k > 2.5 && k < 3.5)) discard; if (k < .5) c = vec3(uInk > 0. ? step(.35, l) : 1. - step(.35, l)); }
+  if (abs(uInk) > .5) { float l = step(.62, dot(c, vec3(.3, .59, .11))); c = vec3(uInk > 0. ? 1. - l : l); if ((k > 5.5 && k < 6.5) || ${LOOK ? `(k > 7.5 && k < ${K.cel_burst}. - .5)` : 'k > 7.5'} || (k > 2.5 && k < 3.5)) discard; if (k < .5) c = vec3(uInk > 0. ? step(.35, l) : 1. - step(.35, l)); }
   gl_FragColor = vec4(c, a);
 }`;
 
-export class FX {
+class Base {
   constructor(scene, camera) {
-    this.cam = camera; this.list = []; this.q = 1;
+    this.cam = camera; this.list = []; this.q = 1; this.pale = 1; // pale = ตัวคนโดนขาวแค่ไหน
     const g = this.g = new T.InstancedBufferGeometry(), quad = new T.PlaneGeometry(2, 2);
     g.index = quad.index; g.setAttribute('position', quad.attributes.position);
     this.a = {}; for (const [n, k] of [['aP', 3], ['aR', 3], ['aU', 3], ['aA', 3], ['aB', 3], ['aT', 4]]) { const at = this.a[n] = new T.InstancedBufferAttribute(new Float32Array(MAX * k), k).setUsage(T.DynamicDrawUsage); g.setAttribute(n, at); }
@@ -137,7 +138,7 @@ export class FX {
     g.setIndex(ix); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3).setUsage(T.DynamicDrawUsage));
     const u = { uA: { value: 0 }, uK: { value: 0 }, uC: { value: new T.Color('#ff5a3c') } };
     const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `precision highp float; uniform float uInk, uA, uK; uniform vec3 uC; varying vec2 vU; ${INK}
-      void main(){ float y = abs(vU.y - .5) * 2., w = 1. - vU.x, n = noise(vec2(vU.x * 3., vU.y * 13. + uSeed)); float a = step(y, w) * step(vU.x * .95, n + .30 - (1. - uA) * .6);
+      void main(){ ${LOOK ? TRAIL : ''}float y = abs(vU.y - .5) * 2., w = 1. - vU.x, n = noise(vec2(vU.x * 3., vU.y * 13. + uSeed)); float a = step(y, w) * step(vU.x * .95, n + .30 - (1. - uA) * .6);
         if (uK > 1.5) a = step(y, sqrt(w) * min(1., .15 + vU.x * 5.)) * step(.22 + vU.x * .55 + (1. - uA) * .5, noise(vec2(vU.x * 2., vU.y * 26. + uSeed)) + .30); else if (uK > .5) { float z = floor(vU.x * 9.), k = hash(z + 3.); a = step(y, (1. - z / 9.) * (.55 + .45 * k)) * step(vU.x, uA + .1); }
         float rim = 0.; if (uK > 2.5 && uK < 3.5) { float yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * min(1., vU.x * 9. + .25); rim = min((yy + e) * .5, (e * .82 - yy)); a = step(0., rim) * step(vU.x, .35 + uA * .65); } // เคียวดวงจันทร์: ข้างในเป็นฟ้ากลางคืน
         float wet = 0.; if (uK > 3.5) { float x = vU.x, yy = vU.y * 2. - 1., e = sqrt(max(w, 0.)) * (.80 + .20 * sin(x * 21. + uSeed)), bead = length(vec2((fract(x * 7.) - .5) * 1.7, yy * 1.15)) - .62 * w; rim = 0.; wet = e - abs(yy); a = x < .45 + .2 * uA ? step(0., wet) : step(bead, 0.); if (x >= .45 + .2 * uA) wet = -bead; } // สายน้ำ: ลำใสตอนต้น ปลายขาดเป็นหยด
@@ -274,3 +275,4 @@ export class FX {
   smokeTrail(x, y, z) { this.add({ k: 'smoke', p: new V(x + rnd(-.15, .15), y + rnd(-.1, .2), z + rnd(-.15, .15)), v: new V(0, rnd(.2, .7), 0), w: .12, h: .12, w1: rnd(.2, .34), h1: rnd(.2, .34), rot: rnd(6), life: rnd(.25, .42), ca: C.cream, cb: C.dust, z: 2, fps: 20 }); }
 }
 const C = Object.fromEntries(Object.entries({ hot: '#ffe14a', gold: '#ffc526', orange: '#ff7a1f', red: '#f2263a', white: '#fffdf2', cream: '#fff1d8', dust: '#dba58a', crack: '#6a3b44', char: '#2b2030', cyan: '#3fd6dc', lilac: '#d3a6ff', violet: '#6a1fe0', aqua: '#4fe3d2', teal: '#0c7f9c', pink: '#ff3d86', peach: '#ffb45e', lime: '#c8ff4a', green: '#0fa052' }).map(([k, v]) => [k, new T.Color(v)]));
+export const FX = LOOK ? cel(Base) : Base;

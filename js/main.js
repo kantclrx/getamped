@@ -168,7 +168,7 @@ const EV = {
     const lv = e.lv, d = acts[e.to], th = TH(e.move, e.id);
     hitAt.set(e.x, e.y, e.z); fx.hit(e); snd.hit(lv, e.combo); if (th === 1 && lv > 1) snd.glass(lv > 2 ? 1 : .55, .02); if (th === 2 && lv > 1) snd.wind(false); if (th === 3) snd.bass(.35 + lv * .15);
     KV(e.move, e.id)?.hit?.(VK, e); if (e.move === 'g3' && th === 1) snd.mark(); buzz(e.to && e.id ? 0 : [0, 12, 26, 48, [60, 30, 90]][lv]);
-    d.flash = [0, .7, 1, 1.2, 1.4][lv]; d.jolt(e.react === 'gut' ? 7 : -9 - lv * 3, e.react === 'headL' ? 10 : e.react === 'headR' ? -10 : 0); d.squash = e.up && e.react === 'launch' ? -.10 : .05 * lv;
+    d.flash = [0, .7, 1, 1.2, 1.4][lv] * fx.pale; d.jolt(e.react === 'gut' ? 7 : -9 - lv * 3, e.react === 'headL' ? 10 : e.react === 'headR' ? -10 : 0); d.squash = e.up && e.react === 'launch' ? -.10 : .05 * lv;
     if (opt.shake && lv > 1) { C.trauma = Math.min(1, [0, 0, .34, .72, .95][lv]); C.kickV.set(e.dx, e.react === 'launch' ? .9 : 0, e.dz).multiplyScalar([0, 0, 1.6, 4.2, 5.5][lv]); C.fov = [0, 0, -2, -6, -8][lv]; }
     if (lv === 2) { fx.lines.v = .55; fx.lines.fall = 3.4; }
     if (lv === 3) { flashFrames([[1, 55]]); fx.lines.v = 1.15; fx.lines.fall = 2.3; fx.crack(e.x, e.z, 1.5); }
@@ -177,7 +177,7 @@ const EV = {
   },
 };
 // เหตุการณ์ของของรุ่นใหม่ชื่อขึ้นต้นด้วยชื่อของ เช่น kite.bolt   jump: 1 = มีคนย้ายที่ทันที ไม่ต้องไหลภาพตาม
-const fire1 = e => { const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); }, fire = e => { stage.v?.on?.(e, w); return mine(e) ? fire1(e) : quiet(() => fire1(e)); };
+const fire1 = e => { fx.crowd ||= () => w.f; fx.from = e; const d = e.type.indexOf('.'); if (d < 0) { if (eventForm(e, w)?.(VK, e) !== true) EV[e.type]?.(e); } else viewOf(e.type.slice(0, d), e.id)?.ev?.[e.type.slice(d + 1)]?.(VK, e); fx.from = null; }, fire = e => { stage.v?.on?.(e, w); return mine(e) ? fire1(e) : quiet(() => fire1(e)); };
 // ภาพเฉพาะของฉากที่กำลังเล่น
 const stage = { id: '', v: null, all: {} };
 function setStage() {
@@ -317,6 +317,7 @@ let last = 0; const pos = new V(), vel = new V(), zero = new V(), pts = Array.fr
 const COL = [['#ffc526', '#ff7a1f'], ['#b780ff', '#7a35f0'], ['#4fe3d2', '#1fb6cf'], ['#ff9a4e', '#ff3d86'], ['#c8ff4a', '#18b85a']];
 // เอฟเฟกต์ที่เล่นตามเวลาในท่า ไม่ต้องรอให้โดนใคร
 function moveFx(f, a) {
+  fx.from = f;
   const m = MOVES[f.move], id = f.move, t = f.t, th = TH(id, f.id), kv = KV(id, f.id); viewOf(f.item, f.id)?.tick?.(VK, f, a);
   if (kv && f.st === 'atk' && !f.stop) kv.move?.(VK, f, a, t, id);
   const fist = () => a.fistAt(pos, id, t, zero, f.id);
@@ -339,6 +340,7 @@ function moveFx(f, a) {
   }
   if (!f.stop && f.st === 'air' && Math.hypot(f.vx, f.vz) > 5.5) fx.smokeTrail(f.x, f.y + .8, f.z);
   if (f.item === 'umb' && f.charge >= 3 && w.tick % 16 === 0) fx.swirl(f.x, .1, f.z, .9, .4);
+  fx.from = null;
 }
 const fxC = Object.fromEntries(Object.entries({ white: '#fffdf2', lilac: '#d3a6ff', violet: '#6a1fe0', aqua: '#4fe3d2', teal: '#0c7f9c', pink: '#ff3d86', orange: '#ff7a1f', lime: '#c8ff4a', green: '#0fa052' }).map(([k, v]) => [k, new T.Color(v)]));
 function tickWorld() {
