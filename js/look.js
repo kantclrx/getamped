@@ -1,6 +1,7 @@
 // สีและสูตรลงสีที่ทุกอย่างในฉากใช้ร่วมกัน
 // uInk: 0 = ปกติ, 1 = impact frame พื้นขาว, -1 = impact frame พื้นดำ
 import * as T from '../vendor/three.module.min.js';
+import { LOOK } from './style.js';
 T.ColorManagement.enabled = false;
 
 export const shared = {
@@ -48,7 +49,9 @@ vec3 inkBody(vec3 c, float d, float rim){
   if (c.r > .8 && c.g < .4 && lit < .5) v = vec3(.95, .08, .16);
   return v;
 }
-vec3 toon(vec3 c, float d, float rim, float y){
+vec3 toon(vec3 c, float d, float rim, float y){${LOOK ? `
+  float a_ = fwidth(d) * .75 + .002, r_ = fwidth(rim) + .01; vec3 s_ = mix(c * mix(vec3(.60, .48, .80), c, .35) + vec3(.0, .0, .02), c, smoothstep(.10 - a_, .10 + a_, d));
+  return mix(s_, min(vec3(1.), s_ * 1.2 + vec3(.12, .16, .20)), smoothstep(.74 - r_, .74 + r_, rim) * .8);` : ''}
   float aa = fwidth(d) + .004;
   float k = smoothstep(.06 - aa, .06 + aa, d), hi = smoothstep(.86 - aa, .86 + aa, d);
   vec3 dark = c * vec3(.60, .47, .66) + vec3(.03, .0, .06);
