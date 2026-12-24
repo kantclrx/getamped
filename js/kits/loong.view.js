@@ -1,6 +1,6 @@
 // ภาพของพู่กันมังกรยังไม่มีตา   ตอนนี้เป็นตัวลองเล่น: เส้นหมึกแบน ตัวในหมึกสามขนาดเป็นเงาแบนวิ่งไปตามเส้น ยังไม่มีงานศิลป์จริง
 // อ่านจากรูปก่อนสี: ปลายเส้นมีลูกตาขาวเปล่า = หลับ   ลิ้นประยื่นออกจากปลาย = ทางที่จะกระโจน   ขอบเส้นสีเจ้าของ
-import { WHO } from '../crew.js'; import { LEAP, COIL, UNROLL, WET, GROW, LIFE, BALL, segs, long, spot, drawn } from './loong.js';
+import { WHO } from '../crew.js'; import { LEAP, COIL, UNROLL, WET, GROW, LIFE, BALL, segs, long, spot, drawn, DAMP } from './loong.js';
 const INKY = '#17131f', CREAM = '#fff4dc', GOLD = '#ffc93c', RED = '#d8412f', WOOD = '#c98f4a', rnd = (a, b) => a + Math.random() * (b - a);
 const BODY = [0, 1.25, 2.3, 4.2], WIDE = [0, .55, .85, 1.15]; // ตัวยาว กว้างครึ่งตัว
 
@@ -50,8 +50,17 @@ const SHAPE = `
 
 export default {
   id: 'loong', colors: [INKY, CREAM, GOLD], dark: '#241d2e', portrait: .5, poses, gear, weapon, reach: 1.2, trail: { width: .2, kind: 1 },
-  cel: { a: CREAM, b: INKY, g: GOLD, trail: '' },
-  particles: { loong_ink: `float d = length(p * vec2(1., .8 + s * .3)) - .62; a = sm(d); c = d > -.20 ? vec3(1., .95, .84) : vec3(.10, .08, .13);`, loong_blot: `float n = 11., u = (an / 6.28318 + .5) * n, i = floor(u), f = abs(fract(u) - .5) * 2., d = r - mix(.50, .66 + .30 * hash(i + s), pow(1. - f, 1.6)); d = max(d, (t * 1.5 - .7) - r); a = sm(d); c = d > -.07 ? vec3(1., .95, .84) : vec3(.10, .08, .13);` },
+  cel: { main: 'loong_dash', a: CREAM, b: INKY, g: GOLD, trail: '#5a4a72', wide: .5 }, // ลุคใหม่ ดู ../cel.js
+  // จังหวะโดนในลุคเดิม: ปาดหมึกหนึ่งทีผ่านตัว กับหยดหมึกไม่กี่หยด แทนดาวกระแทก
+  hitFx(fx, e, { p, d, S, lv, q }) {
+    fx.add({ k: 'loong_dash', ca: NO, cb: NO, p: p.clone().addScaledVector(d, S * .35), dir: d.clone(), mode: 'cone', w: S * 1.25, h: S * 1.0, life: [0, .18, .27, .36, .50][lv], s: rnd(0, 1), z: 7, fps: 24 });
+    for (let i = 0; i < Math.round([0, 2, 4, 7, 11][lv] * q); i++) { const s = rnd(.09, .17) * (1 + lv * .1), v = d.clone().multiplyScalar(rnd(2.5, 6)); v.x += rnd(-2, 2); v.y += rnd(1, 4); v.z += rnd(-2, 2); fx.add({ k: 'loong_ink', ca: NO, cb: NO, p: p.clone(), v, g: 14, drag: .8, w: s, h: s, w1: s * .5, h1: s * .5, life: rnd(.28, .5), s: rnd(0, 1), z: 5 }); }
+    if (lv > 2) fx.dust(e.x + e.dx * .5, e.z + e.dz * .5, 5, 4.5, .28); return true;
+  },
+  particles: {
+    // รอยปาดพู่กัน: หัวอ้วนเปียกพุ่งไปทางที่ตี หางแห้งแตกเป็นเส้นขน   หลังค้างแล้วหายจากหางไปหัว
+    loong_dash: `float k2 = max(0., (t - .36) / .64), u = (p.x + 1.) * .5, y = p.y - .16 * sin(u * 3.6 - .5) + .06, w = mix(.13, .44, smoothstep(0., .62, u)) * sqrt(max(0., 1. - pow(max(0., (u - .66) / .32), 2.))) + .015 * sin(u * 31. + s * 9.); float hair = abs(fract(y * 6.5 + s) - .5) * .30, dry = hair - (.60 - u) * (u < .60 ? .21 : .7); float e = max(abs(y) - w, u - .98); e = max(e, -dry); e = max(e, k2 * 1.35 - u - hair * 1.6); float dr = min(min(length(p - vec2(.86, .44)) - .085, length(p - vec2(.70, -.56)) - .065), length(p - vec2(.36, .66)) - .05) + k2 * .12; e = min(e, dr); a = sm(e); c = mix(vec3(1., .955, .86), vec3(.09, .075, .12), sm(e + .05)); c = mix(c, vec3(.44, .40, .56), sm(max(abs(y - w * .45) - .028, max(.42 - u, u - .84))));`,
+    loong_ink: `float d = length(p * vec2(1., .8 + s * .3)) - .62; a = sm(d); c = d > -.20 ? vec3(1., .95, .84) : vec3(.10, .08, .13);`, loong_blot: `float n = 11., u = (an / 6.28318 + .5) * n, i = floor(u), f = abs(fract(u) - .5) * 2., d = r - mix(.50, .66 + .30 * hash(i + s), pow(1. - f, 1.6)); d = max(d, (t * 1.5 - .7) - r); a = sm(d); c = d > -.07 ? vec3(1., .95, .84) : vec3(.10, .08, .13);` },
   slam(V, e) { snd(V, wet); V.snd.land(7); splat(V, e.x, e.z, 8, 1); if (e.move === 'loong_j') V.fx.add({ k: 'loong_blot', ca: NO, cb: NO, p: new V.T.Vector3(e.x, .05, e.z), mode: 'ground', w: 1.1, h: 1.1, w1: 1.9, h1: 1.9, life: .34, s: rnd(0, 1), z: 1.4 }); },
   pips: f => f.k?.n ?? 0,
   move(V, f, m, t) { if (f.move === 'loong_s' && t === 1) V.snd.swing(1); if (f.move === 'loong_e' && t === 4) snd(V, s => s.tone(660, 1320, .16, .14, { type: 'triangle', dirty: false, wet: .4 })); if (f.move === 'loong_u' && t === 6) snd(V, s => s.tone(110, 440, .4, .2, { type: 'triangle', dirty: false, wet: .6, a: .2 })); },
@@ -81,9 +90,9 @@ export default {
     const eyeV = new T.Vector3(), dir = new T.Vector3(), up = new T.Vector3(), rise = (r, p, a, b, w) => { const n = r.n; for (let j = 0; j < n; j++) { const u = a + (b - a) * j / (n - 1), A = at(p, u - .3), B = at(p, u + .3), q = at(p, u); dir.set(B[0] - A[0], 0, B[1] - A[1]).normalize(); eyeV.set(cam.position.x - q[0], cam.position.y, cam.position.z - q[1]).normalize(); up.crossVectors(eyeV, dir).normalize(); if (up.y < 0) up.negate(); const y = .06 + w * .82 * up.y; r.at.set([q[0] - up.x * w, y - up.y * w, q[1] - up.z * w, q[0] + up.x * w, y + up.y * w, q[1] + up.z * w], j * 6); r.uv.set([-w, u, w, u], j * 4); } r.g.attributes.position.needsUpdate = r.g.attributes.uv.needsUpdate = true; };
     const at = (p, u) => { const L = long(Math, p); if (u < 0 || u > L) { const e = spot(Math, p, u < 0 ? 0 : L), k = u < 0 ? u : u - L; return [e.x + e.dx * k, e.z + e.dz * k]; } const e = spot(Math, p, u); return [e.x, e.z]; };
     const RL = ribbon(64), RB = ribbon(40), flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    // เส้น   uA: x ต้นทางที่เหลือ y ปลาย z ลิ้นยาวเท่าไร   uB: x เวลา y ใกล้แห้ง z 1 = ตื่นแล้ว
+    // เส้น   uK = หมึกยังเปียก (ตัดไม่ขาด): มีเงาวาวทอดยาวนิ่งๆ แห้งแล้วเงาหด เหลือรอยประจางๆ   uA: x ต้นทางที่เหลือ y ปลาย z ลิ้นยาวเท่าไร   uB: x เวลา y ใกล้แห้ง z 1 = ตื่นแล้ว
     const line = add(RL.g, PLAIN, `${H}void main(){ if (abs(uInk) > .5) discard; float s = abs(vU.x), u = vU.y, w = ${WET.toFixed(2)} * (.80 + .12 * sin(u * 5.3) + .08 * sin(u * 13.)), e = fwidth(s) * 1.2; float cap = u < uA.x + w ? length(vec2(s, uA.x + w - u)) : u > uA.y - w ? length(vec2(s, u - uA.y + w)) : s, d = cap - w; if (u < uA.x || u > uA.y) d = 9.; vec3 c = d < -.05 ? vec3(.09, .075, .12) : vec3(1., .955, .86); if (uB.z > .5) c = d < -.10 ? vec3(1., .955, .86) : vec3(.36, .30, .38); if (d > .02) c = uC; float k = smoothstep(.09 + e, .09, d);
-      if (uB.z < .5 && d < -.08 && uB.y > .0 && fract(u * 3. + vU.x * 4.) < uB.y) c = vec3(.45, .42, .46); if (d < -.05 && uB.z < .5 && s < .035 && fract(u * 1.25) < .55) c = vec3(.36, .32, .42);
+      if (uB.z < .5 && d < -.08 && uB.y > .0 && fract(u * 3. + vU.x * 4.) < uB.y) c = vec3(.45, .42, .46); if (d < -.05 && uB.z < .5) { if (uK > 0.) { if (abs(vU.x + .10) < .062 * uK) c = vec3(.80, .90, 1.); if (abs(vU.x - .10) < .022 * uK) c = vec3(.55, .62, .80); } else if (s < .035 && fract(u * 1.25) < .55) c = vec3(.36, .32, .42); }
       if (u > uA.y && uA.z > 0.) { float v = (u - uA.y) / uA.z, t = max(s - .20 * (1. - v * .5), 0.); float g = step(fract((u - uA.y) * 1.9), .52), tip = v > .82 ? s - (1. - v) * 1.3 : s - .10; k = smoothstep(.055 + e, .055, tip) * max(g, step(.82, v)) * step(v, 1.); c = tip < .0 ? vec3(1., .955, .86) : vec3(.09, .075, .12); }
       if (k < .02) discard; gl_FragColor = vec4(c, k); }`); line.renderOrder = 2;
     // ลูกตาที่ปลายเส้น: ขาวเปล่า = ยังหลับ   uA.x = มีตาดำแล้วกี่ส่วน
@@ -98,7 +107,7 @@ export default {
     return { hide, update(f, seen, { time, w }) {
       hide(); const k = f.k; if (f.out || !k) return; const cry = w.f.length > 2 ? .85 : 1;
       const sf = k.sf, n = k.ln, W = k.w;
-      if (n) { const L = drawn(Math, n), done = n.g >= GROW, z = done ? LEAP[Math.min(3, segs(n))] * cry : 0; lay(RL, n, 0, L + z + .1, WET + .14, .034, .12); line.visible = true; line.u.uC.value.copy(own); line.u.uA.value.set(0, L, z); line.u.uB.value.set(time, Math.max(0, (n.t - LIFE + 150) / 200), 0); const e = spot(Math, n, L); put(eye, e.x, e.z, .52 + segs(n) * .12, .05); eye.u.uA.value.set(0, 0, 0); eye.rotation.y = Math.atan2(e.dx, e.dz) + Math.PI; }
+      if (n) { const L = drawn(Math, n), done = n.g >= GROW, z = done ? LEAP[Math.min(3, segs(n))] * cry : 0; lay(RL, n, 0, L + z + .1, WET + .14, .034, .12); line.visible = true; line.u.uC.value.copy(own); line.u.uA.value.set(0, L, z); line.u.uB.value.set(time, Math.max(0, (n.t - LIFE + 150) / 200), 0); line.u.uK.value = Math.min(1, Math.max(0, (DAMP - n.t) / 14)); const e = spot(Math, n, L); put(eye, e.x, e.z, .52 + segs(n) * .12, .05); eye.u.uA.value.set(0, 0, 0); eye.rotation.y = Math.atan2(e.dx, e.dz) + Math.PI; }
       else if (sf) { const L = long(Math, sf); lay(RL, sf, sf.u, L, WET + .14, .034, .12); line.visible = true; line.u.uC.value.copy(own); line.u.uA.value.set(sf.u, L, 0); line.u.uB.value.set(time, 0, 1); }
       if (W) {
         const L = long(Math, W), b = W.b, S = W.big ? 1.5 : 1, up = W.t <= 0 ? 0 : 1, len = BODY[b] * S, head = W.u + .35; if (L - W.u > .3) { const a = W.big && W.t < 0 ? 0 : W.u; lay(RL, W, a, W.big && W.t < 0 ? L * Math.min(1, (W.t + 34) / 26) : L, WET + .14, .034, .12); line.visible = true; line.u.uC.value.copy(own); line.u.uA.value.set(a, W.big && W.t < 0 ? L * Math.min(1, (W.t + 34) / 26) : L, 0); line.u.uB.value.set(time, 0, 1); }
