@@ -106,8 +106,8 @@ export function createWorldView(scene) {
     `varying float vD; void main(){ vec3 c = mix(vec3(.25, .12, .22), mood(${HAZE} * (1. - .35 * uMood), 1.), clamp((vD - 16.) / 80., 0., .7)); gl_FragColor = vec4(uInk > .5 ? vec3(0.) : uInk < -.5 ? vec3(1.) : c, 1.); }`, { side: T.BackSide }, { uR: land, uWide: wide }));
   }
 
-  // หน้าตาแบบใหม่มีเฉพาะลานกลม ฉากอื่นยังเป็นฟ้าเดิม
-  const fresh = LOOK ? duskWorld(add, Build, U, land) : null, warm = [sky, ...far];
+  // หน้าตาแบบใหม่: ฟ้ากับเกาะไกลใช้ร่วมกันทุกฉาก พื้นกลมมีเฉพาะลานกลม   ของเดิมปิดไว้ทั้งหมด
+  const fresh = LOOK ? duskWorld(add, Build, U, land, wide) : null; if (fresh) for (const m of [sky, ...far, ...old]) m.visible = false;
   // ฉากไหนก็ตาม: พื้นของ tick ก่อน แผ่นไหลระหว่างสอง tick   เศษหินรอบลานถอยออกไปให้พ้นพื้นที่กว้างขึ้น
-  return { set(w, was, a) { land.value = w.R; const on = plate.set(w, was, a); if (fresh) { for (const m of fresh) m.visible = !on; for (const m of warm) m.visible = on; for (const m of old) m.visible = false; } else for (const m of old) m.visible = !on; const b = on && boundsOf(ground(w)); wide.value = on ? Math.max(1, wide.value, (Math.max(b.w + Math.abs(b.x), b.h + Math.abs(b.z)) + 4) / 13) : 1; } };
+  return { set(w, was, a) { land.value = w.R; const on = plate.set(w, was, a); for (const m of fresh ? fresh.ring : old) m.visible = !on; const b = on && boundsOf(ground(w)); wide.value = on ? Math.max(1, wide.value, (Math.max(b.w + Math.abs(b.x), b.h + Math.abs(b.z)) + 4) / 13) : 1; } };
 }
