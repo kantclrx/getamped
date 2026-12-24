@@ -97,7 +97,7 @@ export const TRAIL = `if (uK > 4.5) { float x = vU.x, yy = abs(vU.y - .5) * 2., 
 
 const MOVED = { smoke: 'cel_puff', shard: 'cel_bit' };
 // เพดานทั้งจอ: เกินนี้เศษเก่าสุดหายก่อน   รูปหลัก วงบอกระยะ และของที่ใส่ keep ไม่โดนตัด
-export const CEIL = 70;
+export const CEIL = 50;
 const TINY = new Set(['cel_tick', 'cel_shade', 'cel_puff', 'cel_bit', 'streak', 'shard', 'smoke', 'crack', 'cross']), small = o => !o.keep && (o.v && (o.life ?? .3) > .1 && !BIG.test(o.k) || !!o.g || TINY.has(o.k)), BIG = /^(cel_(?!tick|shade|puff|bit)|brush$|rift$)/;
 export const cel = Base => class extends Base {
   constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.steady = true; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (x < v) v = x; else if (!F.hush && (F.full || !F.style)) v = F.style ? Math.min(x, .62) : x; } }); let fall = this.lines.fall; Object.defineProperty(this.lines, 'fall', { get: () => fall, set(x) { fall = F.style ? Math.max(x, 3.4) : x; } }); } // ลุคใหม่ เส้นความเร็วอยู่แค่ขอบจอ ไม่เกิน .2 วิ
@@ -152,7 +152,7 @@ export const cel = Base => class extends Base {
     const lv = e.lv, up = e.react === 'launch', p = new V(e.x, e.y, e.z), d = up ? new V(e.dx * .6, .8, e.dz * .6).normalize() : new V(e.dx, .10, e.dz).normalize(), S = [0, .60, 1.22, 1.75, 2.2][lv], q = this.q;
     this.struck[e.to] = { at: this.now, style: y }; this.shapes = 1; this.hush = lv < 3; this.pale = [1, .6, .5, 1, 1][lv];
     if (lv > 1) for (const o of this.list) if (o.sw || o.k.endsWith('_arc')) o.t = Math.max(o.t, o.life * .72); // เส้นฟันส่งไม้ต่อให้รูปตอนโดน ไม่ซ้อนกันสองรูป
-    this.put({ k: 'cel_tick', p: p.clone().addScaledVector(d, -.10), dir: d, mode: 'cone', w: lv > 1 ? .50 : S, h: lv > 1 ? .50 : S, life: lv > 1 ? .12 : .16, ca: y.a, cb: y.b, z: 10, pull: .75, fps: 30 }); if (lv < 2) return;
+    this.put({ k: 'cel_tick', p: p.clone().addScaledVector(d, lv > 1 ? -.10 : .04), dir: d, mode: 'cone', w: lv > 1 ? .50 : .86, h: lv > 1 ? .50 : .70, life: lv > 1 ? .12 : .18, ca: y.a, cb: y.b, z: 10, pull: .75, fps: 30 }); if (lv < 2) return;
     this.put({ k: 'cel_shade', p: new V(e.x + e.dx * .2, .035, e.z + e.dz * .2), mode: 'ground', w: S * 1.05, h: S * 1.05, life: [0, 0, .16, .24, .30][lv], ca: PLUM, cb: PLUM, z: .5 });
     const cut = y.main === 'cel_cut', tilt = cut && !up ? new V(e.dx, this.side = -(this.side || .45), e.dz).normalize() : d, c = this.cam.position, away = Math.max(0, (e.dx * (p.x - c.x) + e.dz * (p.z - c.z)) / (Math.hypot(p.x - c.x, p.z - c.z) || 1)), at = this.back(p, .62 + away * [0, 0, .5, 1.3, 1.6][lv]), z = S * (y.size || 1), R = t0.setFromMatrixColumn(this.cam.matrixWorld, 0), sx = R.dot(d) < 0 ? -1 : 1;
     if (y.draw) { this.free = true; y.draw(this, e, p, new V(e.dx, 0, e.dz), S, lv, y.a); this.free = false; }

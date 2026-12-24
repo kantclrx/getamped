@@ -1,4 +1,4 @@
-// เทียบความรกของเอฟเฟกต์ แบบเดิมกับ ?look=new   node tools/clutter.cjs <ของหรือร่าง เช่น soul_wake> <0|1> <โฟลเดอร์ผล> [ช่อง,ช่อง]   วัดทุกครั้งที่โดน: อนุภาค ชั้น ส่วนของตัวคนโดนที่ถูกบัง เวลาจนภาพสะอาด แล้วถ่ายภาพ
+// เทียบความรกของเอฟเฟกต์ แบบเดิม (?look=old) กับลุคใหม่   node tools/clutter.cjs <ของหรือร่าง เช่น soul_wake> <0|1> <โฟลเดอร์ผล> [ช่อง,ช่อง]   วัดทุกครั้งที่โดน: อนุภาค ชั้น ส่วนของตัวคนโดนที่ถูกบัง เวลาจนภาพสะอาด แล้วถ่ายภาพ
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const root = path.join(__dirname, '..'), [, , skin, look, out, only] = process.argv, item = skin.split('_')[0];
 const srv = http.createServer((q, s) => { const u = q.url.split('?')[0], f = path.join(root, u === '/' ? 'index.html' : u); fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); s.end(d); }); }).listen(0);
 const P = { // ช่อง: [ระยะห่าง, { tick: ปุ่ม }, ท่าของคู่ต่อสู้, ยาวกี่ tick, ตั้งค่าเพิ่ม]
