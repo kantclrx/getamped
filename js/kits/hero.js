@@ -1,3 +1,4 @@
+import { eyes } from '../maps.js';
 // เข็มขัดฮีโร่ "ท่านโฆษก": โพสให้คนดู ครบสามฉากแล้วแปลงร่าง
 // กฎเดียวของชิ้นนี้: ระเบิดเกิดข้างหลังฮีโร่เสมอ   คนธรรมดาตีให้ล้มแล้วรีบโพส   ฮีโร่กระโดดข้ามหัวไปติดพลุ แล้วหันหลังโพสให้มันระเบิด
 export const SCENE = 20, LOOK = 5, HERO = 400, FUSE = 330, PANTS = 50, STALE = 300; // หนึ่งฉากกี่ tick / คนดูต้องอยู่ใกล้แค่ไหน / เป็นฮีโร่ได้นานเท่าไร / พลุติดอยู่นานเท่าไร / กางเกงหลุดนานเท่าไร
@@ -156,6 +157,8 @@ const HERO_KIT = {
   bot: {
     swing: { hero_g2: 4.6 }, // สะโพกดีดพุ่งเองในท่า ตัวเลขในตารางบอกไกลเกินจริง
     // ตะลุมบอน: ติดพลุใครไว้ต้องไประเบิดคนนั้น   ยังไม่แปลงร่างก็รอจังหวะที่ไม่มีใครสนใจ แล้วโพสให้คนทั้งสนามดู
+    // โพสกลางฟ้าดันตัวไปข้างหน้าราวสี่เมตร จะพ้นขอบก็อย่ากด
+    mend({ w, me, q }) { if (!q.skill || me.k.v || me.y < .05 || me.st === 'atk') return; const l = Math.hypot(q.x, q.z), x = l > .1 ? q.x / l : Math.sin(me.face), z = l > .1 ? q.z / l : Math.cos(me.face); if (eyes.rad(w, me.x + x * 4.2, me.z + z * 4.2) > w.R - .4) { q.skill = false; [q.x, q.z] = eyes.home(w, me.x, me.z); } },
     pal: me => me.k.h && me.k.n > 0 ? me.k.by : -1, taste: (w, me, o) => !me.k.h && ['down', 'air'].includes(o.st) ? -2.2 : 0,
     chance({ w, me, q, b, R, L }) {
       const k = me.k, foes = w.f.filter(o => o !== me && !o.out), D = o => Math.hypot(o.x - me.x, o.z - me.z), hunter = Math.min(9, ...foes.filter(o => o.tg === me.id && !['down', 'rise', 'fall', 'ledge'].includes(o.st)).map(D));
@@ -193,6 +196,10 @@ const HERO_KIT = {
       const { w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz } = c, k = o.k, posing = s.st === 'atk' && ['hero_s', 'hero_h', 'hero_x'].includes(s.move) && o.st === 'atk';
       if (posing) {
         if (b.cut !== s.seq) { b.cut = s.seq; b.brave = R() < L.block + .25; } if (!b.brave) return false;
+        if (L.learn === 1 && s.move !== 'hero_h') { // นับจังหวะพลุข้างหลัง: ไปถึงไม่ทันก็อยู่นอกวงก่อน พอระเบิดแล้วค่อยวิ่งเข้า
+          const B = s.move === 'hero_s' ? 20 : 33, C = s.move === 'hero_s' ? 33 : 59, now = s.t + L.see, left = now < B ? B - now : B + C - now, need = d < 1.75 ? 8 : 12 + (d - 1.75) * 9;
+          if (need > left - 1 && d < 3.6 && r < w.R - 1.4) { go(-nx, -nz, true); return true; } if (need > left - 1) { go(nz * b.strafe * .5, -nx * b.strafe * .5); return true; }
+        }
         if (d < 1.75) { q.atk = true; go(nx, nz); return true; } if (d < 3.7) { go(nx, nz, true); if (me.st === 'run' && d < 3) q.atk = true; return true; }
         if (!k.h && r < w.R - 1.5) { go(-nx, -nz, true); return true; } return false;
       }
