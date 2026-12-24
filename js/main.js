@@ -12,7 +12,7 @@ import { FX } from './fx.js';
 import { Sound } from './sound.js';
 import { Input } from './input.js';
 import { Online } from './online.js'; import { Gang } from './gang.js'; import { SEATS } from './party.js';
-import { KITS } from './kits/index.js';
+import { KITS } from './kits/index.js'; import { TRY } from './kits/trial.js';
 import { Hunt } from './hunt.js'; import { receive } from './bet.js';
 import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
@@ -26,8 +26,9 @@ const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opt = { flash: !calm, shake: !calm, sound: true, buzz: true, drops: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', map: HOME, count: 2, pad: {}, form: {} }; // form = ร่างของแต่ละชิ้นที่เลือกไว้ { ของ: ร่าง }
 try { const o = JSON.parse(localStorage.getItem('punch-lab') || '{}'); for (const k in opt) if (typeof o[k] === typeof opt[k] && o[k] !== null) opt[k] = o[k]; opt.slow = false; if (!isMap(opt.map) || !MAPS[opt.map].open) opt.map = HOME; if (!ITEMS[opt.item]) opt.item = 'glove'; if (!LOOKS[opt.look]) opt.look = 0; if (!['easy', 'mid', 'hard'].includes(opt.level)) opt.level = 'mid'; if (![2, 3, 4, 5, 6, 7, 8].includes(opt.count)) opt.count = 2; if (![0, 60, 100, 150].includes(opt.lag)) opt.lag = 0; } catch { /* ใช้ค่าเริ่มต้น */ }
+if (TRY) { opt.item = TRY; for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของ = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
 const linked = new URLSearchParams(location.search).get('map'), arena = () => isMap(linked) ? linked : opt.map; // ?map=ชื่อฉาก = ลองฉากที่ยังไม่เปิดให้เลือก ใช้กับสู้บอตและซ้อมเท่านั้น
-const save = () => { try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
+const save = () => { if (TRY) return; try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
 
 /* ---------- ฉาก ---------- */
 const canvas = $('c');
@@ -419,7 +420,7 @@ const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]
 const lent = k => !opt.all && !hunt.owns(k) && formsOf(k).length > 0;
 const myForm = k => lent(k) ? formsOf(k)[0].id : skinFor(k, opt.form[k]);
 const wear = () => mode === 'hunt' ? opt.form : { ...opt.form, ...Object.fromEntries(Object.keys(ITEMS).filter(lent).map(k => [k, myForm(k)])) };
-const have = k => opt.all || hunt.owns(k) || lent(k);
+const have = k => k === TRY || opt.all || hunt.owns(k) || lent(k);
 function recard() { for (const k in opt.form) if (isWake(opt.form[k]) && !opt.all && !hunt.woke.includes(k)) delete opt.form[k]; if (!have(opt.item)) opt.item = 'glove'; cards($('pick')); cards($('again')); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }

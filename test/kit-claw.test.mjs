@@ -1,6 +1,6 @@
 // กติกาของก้ามแยกพิภพ: สองฝั่งรอยไถลสวนทางกัน ครั้งที่สองกลับทาง ฟาดหมุดแล้วกลับทาง ไหลไปสุดแค่ริมขอบ
-import test from 'node:test'; import assert from 'node:assert/strict';
-import CLAW, { SOFT, WIDE, WARN, FLIP, GO, FAR, LONG, where, pin, drift, ready, live } from '../js/kits/claw.js'; import { createWorld, step, NONE } from '../js/sim.js'; import { MAPS, slab, rules, under, ground } from '../js/maps.js'; import { cloneWorld, hashWorld, flipWorld } from '../js/net.js';
+import './lib/try-claw.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
+import CLAW, { soft, SOFT, WIDE, WARN, FLIP, GO, FAR, LONG, where, pin, drift, ready, live } from '../js/kits/claw.js'; import { createWorld, step, NONE } from '../js/sim.js'; import { MAPS, slab, rules, under, ground } from '../js/maps.js'; import { cloneWorld, hashWorld, flipWorld } from '../js/net.js';
 const world = (items = ['claw', 'glove'], at = [[-3, 0], [0, 1]], map) => { const w = createWorld({ items, seed: 5, ...(map ? { map } : {}) }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: at[i][0], z: at[i][1], y: 0, vx: 0, vz: 0, st: 'idle', t: 0, inv: 0, face: Math.atan2(-at[i][0], -at[i][1]) })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((_, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const line = (w, s = 0, o = {}) => { w.f[s].k.ln = { x: -2.5, z: 0, a: Math.PI / 2, l: LONG, c: LONG, t: 30, n: 0, d: 1, w: 0, g: 0, p: 0, y: 0, big: 0, tx: 0, tz: 0, by: w.f[s].id, hits: [], ...o }; return w; };
@@ -53,3 +53,40 @@ test('หัวรอยโดนส่งกลับ: กรีดย้อน
 test('รอยคร่อมสองแผ่นที่ขยับ: ไปกับแผ่นใต้กลางรอย ปลายที่หลุดพื้นหดเข้า ไม่ชี้ลงเหว', () => { const id = MAP('t_two', q => [slab(-4 - q.t * .02, 0, 4, 4), slab(4.4, 0, 4, 4)]); try { const w = line(world(undefined, [[-6, 0], [-6, 2]], id), 0, { x: -5.5, l: 7, c: 7 }); run(w, 90); const n = w.f[0].k.ln; if (n) for (const q of [n, pin(Math, n)]) assert.ok(rules.rad(w, q.x, q.z) <= w.R, JSON.stringify(n)); assert.ok(n && n.x < -5.5); } finally { delete MAPS.t_two; } });
 test('ออนไลน์: ถอยเวลาแล้วเดินใหม่ได้โลกเดิม และสลับมุมมองแล้วกลับได้', () => { for (const [items, s] of [[['claw', 'glove'], 3], [['clock', 'claw'], 4], [['claw', 'claw'], 5]]) { const w = createWorld({ items, seed: s }); let x = s; const R = () => (x = x * 48271 % 2147483647) / 2147483647, pads = Array.from({ length: 900 }, () => items.map(() => ({ ...NONE, x: R() * 2 - 1, z: R() * 2 - 1, run: R() < .4, atk: R() < .08, skill: R() < .1, skillHeld: R() < .5, jump: R() < .04, guard: R() < .1 })));
   let seen = 0; for (let i = 0; i < 900; i += 9) { if (i % 90 === 0) w.f.forEach((f, j) => { if (f.item === 'claw' && !f.out && !f.k.ln) line(w, j, { x: -2.5 + j, z: j, a: 1 + j }); }); const old = cloneWorld(w), wrong = cloneWorld(w); for (let j = i; j < i + 9; j++) step(wrong, [pads[j][0], NONE]); const again = cloneWorld(old); for (let j = i; j < i + 9 && j < 900; j++) { step(w, pads[j]); step(again, pads[j]); } assert.equal(hashWorld(again), hashWorld(w)); assert.equal(hashWorld(flipWorld(flipWorld(w))), hashWorld(w)); if (w.f.some(f => f.k?.ln)) seen++; } assert.ok(seen > 10, String(seen)); } });
+test('พื้นร่วนจำได้สามจุด   รอยบนพื้นร่วนแทบไม่เจ็บ จึงยืนกดที่เดิมไม่คุ้ม', () => {
+  const w = world(undefined, [[-1, 0], [.6, 0]]), f = w.f[0]; for (const x of [-3, 0, 3]) f.k.o.push({ x, z: 0, t: 0 }); for (const x of [-3, 0, 3]) { f.x = x; assert.ok(soft(Math, f)); } f.x = 6; assert.ok(!soft(Math, f)); f.x = -1; const ev = run(w, 60, tap('skill')).filter(e => e.type === 'hit'); assert.deepEqual(ev.map(e => [e.move, e.dmg]), [['claw_c0', 2]]); assert.equal(f.k.o.length, 3); run(w, 320); assert.equal(f.k.o.length, 0);
+});
+
+test('ลมแรงเป่าผ่านรอย ทรายกลบรอยหาย   หันไปทางอื่น หรือรอยไพ่ตาย ไม่หาย', () => {
+  const go = (face, o) => { const w = line(world(['claw', 'umb'], [[-5.5, 0], [0, 2]]), 0, o); w.f[1].face = face; w.f[1].st = 'atk'; w.f[1].move = 'us'; w.f[1].t = 20; const ev = run(w, 12); return [of(ev, 'sand').length, !!w.f[0].k.ln]; };
+  assert.deepEqual(go(Math.PI), [1, false]); assert.deepEqual(go(0), [0, true]); assert.deepEqual(go(Math.PI, { big: 1, t: 0 }), [0, true]);
+});
+
+test('เหวี่ยงรอยได้ครั้งเดียวต่อรอย ครั้งต่อไปวิ่ง+สกิลสั่นพื้น   ไถบนพื้นร่วนได้รอยตื้น', () => {
+  const w = line(world()), f = w.f[0]; assert.equal(CLAW.slots(f).rskill, 'claw_t'); run(w, 21, i => ({ x: 1, run: true, skill: i === 20 })); assert.equal(f.move, 'claw_t'); run(w, 40); assert.equal(f.k.ln.sw, 1); assert.equal(CLAW.slots(f).rskill, 'claw_x');
+  const v = world(undefined, [[-3, 0], [4, 3]]), g = v.f[0]; g.k.o.push({ x: -3, z: 0, t: 0 }); run(v, 34, i => ({ x: 1, run: true, skill: i === 10 })); assert.equal(g.move, 'claw_r'); assert.equal(g.k.ln.r, 1); assert.equal(g.k.ln.l, SOFT.l);
+});
+
+// ฉากพิซซ่า: มือยักษ์ดึงชิ้นที่มีรอยอยู่   ฉากแมว: อุ้งเท้าตบคนที่กำลังไหล
+const A0 = Math.PI / 8, on = (r, s = 0, a = A0) => [Math.sin(a) * r - Math.cos(a) * s, Math.cos(a) * r + Math.sin(a) * s], floor = (w, f) => Math.hypot(f.x, f.z) < 20 && ground(w, f.x, f.z);
+const slice = (at, o = {}) => { const w = world(['claw', 'glove', 'umb'], at, 'pizza'); step(w, w.f.map(() => NONE)); w.f[0].k.ln = { x: on(3.6)[0], z: on(3.6)[1], a: A0, l: LONG, c: LONG, t: 30, n: 0, d: 1, w: 0, g: 0, p: 0, y: 0, big: 0, tx: 0, tz: 0, by: 0, hits: [], ...o }; return w; };
+test('พิซซ่า: ชิ้นที่มีรอยโดนมือดึง รอยไปกับชิ้น แล้วหายไปพร้อมชิ้น', () => {
+  const w = slice([[0, 0], [...on(6, 1)], [0, -6]]), x0 = w.f[0].k.ln.x; w.mem.s[0].up = 1; run(w, 70); const n = w.f[0].k.ln, d = Math.hypot(n.x - x0, n.z - on(3.6)[1]); assert.ok(d > 1.2 && d < 4.2, 'รอยเลื่อนไปกับชิ้น ' + d);
+  assert.ok(Math.abs(where(Math, n, { x: 0, z: 0 }).s) < .05, 'ยังชี้ออกจากกลาง'); const ev = run(w, 120); assert.equal(w.f[0].k.ln, null); assert.equal(of(ev, 'shut').length, 1); assert.equal(w.f[0].st, 'idle'); assert.ok(ev.some(e => e.type === 'slip' && e.id === 1), 'คนบนชิ้นร่วงไปด้วย');
+});
+test('พิซซ่า: สั่งไถลบนชิ้นที่กำลังโดนดึง ทุกจังหวะ คนไหลไม่หลุดขอบเองระหว่างที่พื้นยังอยู่', () => {
+  for (let up = 1; up < 84; up += 9) for (const side of [-1, 1]) { const w = slice([[...on(4, .9 * side)], [...on(6, side)], [0, -6]]); w.mem.s[0].up = up; let was = w.f.map(f => f.st);
+    for (let i = 0; i < 84 - up; i++) { step(w, [{ ...NONE, skill: i === 0 }, NONE, NONE]); for (const f of w.f) assert.ok(Number.isFinite(f.x + f.z + f.y)); assert.ok(!(w.f[1].st === 'fall' && floor(w, w.f[1])), `ตกทั้งที่มีพื้น ${up} ${side}`); was = w.f.map(f => f.st); } assert.equal(was[2], 'idle'); }
+});
+test('พิซซ่า: ชิ้นข้างๆ หายไปแล้ว รอยที่พาดไปหาหดเหลือแค่บนพื้น และพื้นไหลไม่ส่งใครลงรู', () => {
+  const a = A0 + Math.PI / 2, w = slice([[0, 0], [...on(6, .9)], [0, -6]], { x: on(6.4, 2)[0], z: on(6.4, 2)[1], a }); w.mem.s[1].up = 90; w.mem.s[7].up = 90; run(w, 60); const n = w.f[0].k.ln; assert.ok(n && n.l < LONG - .4, 'รอยหด ' + n?.l); const at = pin(Math, n); assert.ok(floor(w, at), 'หมุดยังอยู่บนพื้น');
+  run(w, 60, tap('skill')); assert.ok(!['fall', 'ledge'].includes(w.f[1].st), w.f[1].st); assert.equal(w.f[1].out, false);
+});
+test('แมว: อุ้งเท้าตบคนที่กำลังไหล โดนครั้งเดียว ลอยออกจากรอย ไม่โดนพื้นลากต่อ คนอื่นไหลครบ', () => {
+  for (let k = 2; k < GO; k += 4) { const w = line(world(['claw', 'glove', 'umb'], [[-5, 0], [0, 1], [1.4, -1.4]], 'cat')); step(w, w.f.map(() => NONE)); run(w, 1, tap('skill')); while (!w.f[0].k.ln.g) step(w, w.f.map(() => NONE)); for (let i = 0; i < k; i++) step(w, w.f.map(() => NONE));
+    const f = w.f[1], d = w.mem.dots[0]; w.mem.dots[0] = { ...d, by: -1, x: f.x, z: f.z + 1.4, t: d.len - 1, k: 0, n: 0, f: 0 }; const other = w.f[2].x, ev = run(w, 1); assert.equal(ev.filter(e => e.type === 'cat.paw').length, 1); assert.equal(f.hp, 88, 'ตบโดนครั้งเดียว ' + k); const vx = f.vx, x = f.x; assert.ok(f.y > 0 || f.vy > 0, 'ลอย'); run(w, 6); assert.ok(Math.abs(f.x - x - vx * 6 / 60) < .35, `พื้นไม่ลากคนลอย ${f.x - x} ${vx}`); assert.equal(f.hp, 88); if (w.f[2].hp === 100 && k < 12) assert.ok(w.f[2].x > other, 'อีกคนยังไหล'); }
+});
+test('แมว: โดนตบตอนกำลังสั่ง พื้นหยุด   ขาแยกส่งจุดแดงต่อได้', () => {
+  const w = line(world(['claw', 'glove', 'umb'], [[-3.6, 0], [2, 3.4], [2, -3.4]], 'cat')); step(w, w.f.map(() => NONE)); run(w, 5, tap('skill')); const d = w.mem.dots[0]; w.mem.dots[0] = { ...d, by: -1, x: w.f[0].x, z: 0, t: d.len - 1, k: 0, n: 0, f: 0 }; const ev = run(w, 40); assert.equal(of(ev, 'slide').length, 0); assert.ok(w.f[0].hp < 100);
+  const q = line(world(['claw', 'glove', 'umb'], [[-1.6, 1], [0, .1], [2, -3.4]], 'cat')); step(q, q.f.map(() => NONE)); q.mem.dots[0] = { ...q.mem.dots[0], by: 0, t: 60, k: 0 }; run(q, 45, tap('skill')); assert.equal(q.mem.dots[0].by, 1, 'จุดย้ายไปหาคนที่โดนขาแยก');
+});

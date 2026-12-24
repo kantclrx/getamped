@@ -1,6 +1,6 @@
 // ห้องออนไลน์: จับคู่สองเครื่องในห้องเดียวกัน แล้วส่งข้อความผ่าน presence ของแพลตฟอร์ม
 // ข้อมูลของคนอื่นไม่น่าเชื่อถือ ตรวจชนิดก่อนใช้ทุกครั้ง และไม่เอาไปใส่ HTML
-import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack, WIRE } from './net.js'; import { findRelay } from './webroom.js'; import { mapsKey } from './maps.js'; import { dropsKey } from './drops.js'; import { BITE } from './pace.js';
+import { MOVES, ITEMS, createWorld, step } from './sim.js'; import { hashWorld, unpack, WIRE } from './net.js'; import { findRelay } from './webroom.js'; import { mapsKey } from './maps.js'; import { dropsKey } from './drops.js'; import { BITE } from './pace.js'; import { TRY } from './kits/trial.js';
 export const ROOMS = 3;
 // รุ่นของเกม: ลองเดินกติกาจริงทุกชิ้นสั้นๆ แล้วเอาผลมาเป็นลายนิ้วมือ แก้กติกาหรือตารางท่าเมื่อไรเลขก็เปลี่ยนเอง
 // งานยาว จึงแบ่งเป็นท่อนสั้นๆ (yield) ให้หน้าห้องคิดทีละนิดระหว่างภาพได้   เรียก ruleset() ตรงๆ = คิดที่เหลือรวดเดียว คำตอบเท่ากัน
@@ -16,6 +16,7 @@ const code = () => Math.random().toString(36).slice(2, 10) + 'x';
 
 export const inClaude = () => !!window.claude || /(^|\.)(claude|claudeusercontent|anthropic)\.(ai|com)$/.test(location.hostname);
 export async function getRoom() {
+  if (TRY) return null; // กำลังลองของที่ยังไม่ปล่อย ออนไลน์ไม่ได้
   const fake = new URLSearchParams(location.search).get('fakeroom');
   if (fake !== null && ['localhost', '127.0.0.1'].includes(location.hostname)) return (await import('./fakeroom.js')).browserRoom(+fake || 0);
   // เว็บของเราเองใช้ตัวส่งต่อของเรา ใน Claude ใช้ห้องของ Claude เหมือนเดิม
