@@ -63,8 +63,8 @@ const particles = {
   mag_plus: `float d = ${cross}; a = sm(d); c = d > -.10 ? vec3(.08, .09, .11) : vA; a *= 1. - smoothstep(.75, 1., t);`,
   mag_minus: `float d = ${bar}; a = sm(d); c = d > -.10 ? vec3(.08, .09, .11) : vA; a *= 1. - smoothstep(.75, 1., t);`,
   // คลื่นแรงแม่เหล็ก: s > .5 ผลักออก  ไม่งั้นดูดเข้า   บวกเป็นวงซี่แหลม ลบเป็นวงคลื่นมน
-  mag_wavep: `float dirr = s > 5. ? 1. : -1., q = dirr > 0. ? t : 1. - t, w = abs(fract(an / 6.28318 * 16.) - .5) * 2., d = 9.; for (int i = 0; i < 3; i++) { float R = q * .96 - float(i) * .17; if (R > .06) d = min(d, abs(r - R - (w - .5) * .10) - .026 * (1. - t * .4)); } a = sm(d) * (1. - smoothstep(.8, 1., t)); c = r > .5 ? vA : vB;`,
-  mag_waven: `float dirr = s > 5. ? 1. : -1., q = dirr > 0. ? t : 1. - t, w = sin(an * 8.), d = 9.; for (int i = 0; i < 3; i++) { float R = q * .96 - float(i) * .17; if (R > .06) d = min(d, abs(r - R - w * .022) - .034 * (1. - t * .4)); } a = sm(d) * (1. - smoothstep(.8, 1., t)); c = r > .5 ? vA : vB;`,
+  mag_wavep: `float dirr = s > 5. ? 1. : -1., q = dirr > 0. ? t : 1. - t, w = abs(fract(an / 6.28318 * 16.) - .5) * 2., d = 9.; for (int i = 0; i < 3; i++) { float R = q * .96 - float(i) * .17; if (R > .06) d = min(d, abs(r - R - (w - .5) * .10) - .026 * (1. - t * .4)); } a = d > 5. ? 0. : sm(d) * (1. - smoothstep(.8, 1., t)); c = r > .5 ? vA : vB;`,
+  mag_waven: `float dirr = s > 5. ? 1. : -1., q = dirr > 0. ? t : 1. - t, w = sin(an * 8.), d = 9.; for (int i = 0; i < 3; i++) { float R = q * .96 - float(i) * .17; if (R > .06) d = min(d, abs(r - R - w * .022) - .034 * (1. - t * .4)); } a = d > 5. ? 0. : sm(d) * (1. - smoothstep(.8, 1., t)); c = r > .5 ? vA : vB;`,
   // แปะ! โลหะชนกัน แตกเป็นแฉกเหลี่ยมสลับสองขั้ว
   mag_clang: `float w = abs(fract(an / 6.28318 * 8. + s) - .5) * 2., R = mix(.95, .42, step(.42, w)) * (1. - t * .35), d = r - R; a = sm(d); c = d > -.07 ? vec3(.08, .09, .11) : r > .40 ? (p.x + p.y * .3 > 0. ? vA : vB) : vec3(1.); a *= step(t, .88);`,
   // เด้ง: ครึ่งวงซ้อนกันสองข้าง
