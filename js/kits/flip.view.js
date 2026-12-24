@@ -189,7 +189,7 @@ export default {
     const all = [...shoes.flat(), ...shade, timing, ...dots, ...parts], hide = () => { for (const m of all) m.visible = false; }, P = MUM[i], off = new T.Vector3(); let last = 0; P.up = P.want = P.arm = P.hold = 0;
     return {
       hide() { hide(); P.up = P.want = P.hold = 0; },
-      update(f, seen, { time, w }) {
+      update(f, seen, { time, w, mind = () => true }) {
         hide(); const dt = clamp(time - last, 0, .05), k = f.k; last = time;
         // ---------- เงาแม่ โผล่หลังสนามฝั่งตรงข้ามกล้องเสมอ ----------
         P.hold = Math.max(0, P.hold - dt); if (f.k.u > 0 || P.hold > 0 || f.st === 'atk' && f.move === 'flip_u' && f.t > 27) P.want = Math.max(P.want, 1); if (f.st === 'atk' && f.move === 'flip_h' && !k.go) P.want = Math.max(P.want, [.20, .46, .68, .88][k.c]);
@@ -207,7 +207,7 @@ export default {
         if (k.st === HELD) { const o = w.f[k.by]; if (o) { const v = clamp(o.t / 13, 0, 1), a = o.face - .35 - v * .5, r = .62 - v * .9; put(shoes[7], o.x + Math.sin(a) * r, 1.42 + v * .12, o.z + Math.cos(a) * r, o.face + v * 6, -1.0, 0, 1.35); } }
         if (k.st === LOST && k.t > 78) put(shoes[7], f.x, 2.2 + (100 - k.t) * .22, f.z, time * 9, .4, 0, 1.3); // ข้างใหม่ตกลงมาจากฟ้า
         const s = w.shots.find(x => x.n === k.n && '134'.includes(x.move[6]) && x.move.startsWith('flip_f')); // วงบอกจังหวะรับ หดลงมาถึงตัวพอดีตอนรับได้
-        if (s && !s.hits.length) { const o = w.f.reduce((b, q) => q.id === s.by || q.out ? b : !b || Math.hypot(q.x - s.x, q.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? q : b, null), e = o ? Math.hypot(o.x - s.x, o.z - s.z) : 9, to = o && (o.x - s.x) * s.dx + (o.z - s.z) * s.dz > 0; if (to && e < 4.2) { timing.visible = true; timing.position.set(o.x, .036, o.z); timing.scale.setScalar(.55 + Math.max(0, e - REACH) * .55); timing.u.uA.value.set(1, 0, e < REACH + .7 ? 1 : 0); } }
+        if (s && !s.hits.length) { const o = w.f.reduce((b, q) => q.id === s.by || q.out ? b : !b || Math.hypot(q.x - s.x, q.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? q : b, null), e = o ? Math.hypot(o.x - s.x, o.z - s.z) : 9, to = o && (o.x - s.x) * s.dx + (o.z - s.z) * s.dz > 0; if (to && e < 4.2 && (!o.id || mind())) { timing.visible = true; timing.position.set(o.x, .036, o.z); timing.scale.setScalar(.55 + Math.max(0, e - REACH) * .55); timing.u.uA.value.set(1, 0, e < REACH + .7 ? 1 : 0); } }
         // ทางที่แตะจะเลี้ยวไป เป็นลายจุดบนพื้น
         const mv = f.st === 'atk' ? f.move : '', o = prey(w, f); if (o && !k.go && ((mv === 'flip_s' || mv === 'flip_r') && f.t < 17 && f.t > 3 || mv === 'flip_h')) { const big = k.c > 2, turn = big ? .095 : .050, v = (big ? 11.4 : 10.4) / 60; let x = f.x, z = f.z, a = Math.atan2(o.x - x, o.z - z) + k.e * (mv === 'flip_r' ? 1.15 : .42), j = 0; for (let q = 1; q < 80 && j < dots.length; q++) { const d = Math.atan2(Math.sin(Math.atan2(o.x - x, o.z - z) - a), Math.cos(Math.atan2(o.x - x, o.z - z) - a)); a += clamp(d, -turn, turn); x += Math.sin(a) * v; z += Math.cos(a) * v; if (Math.hypot(o.x - x, o.z - z) < .5) break; if (q % 4 === 0) { const m = dots[j++]; m.visible = q < f.t * 7; m.position.set(x, .037, z); m.scale.setScalar((big ? .19 : .145) * (1 + .3 * Math.sin(time * 12 - j))); m.u.uA.value.set(big ? 1 : 0, 0, 0); } } }
       },

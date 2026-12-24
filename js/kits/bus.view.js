@@ -4,6 +4,7 @@
 import { eyes } from '../maps.js'; import { span } from '../ground.view.js';
 import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { covers } from '../crew.js'; import { WAIT, HEAD, FRAME, BIG, HANG, lane, front, rolling, where } from './bus.js';
 const MIST = '#9af5dc', TEAL = '#1f8088', LAMP = '#ffd47a', DEEP = '#12404c', INK = '#0b2029', CREAM = '#fff6dc', RUST = '#b5653a', ROSE = '#ff7f6b', TAU = 6.283;
+const RIDE = []; // ใครปล่อยเที่ยวสุดท้ายไปเมื่อ tick ไหน (ใช้กับกล้องเท่านั้น)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 
 /* ---------- ท่าทาง ---------- */
@@ -179,6 +180,11 @@ export default {
 
   /* ---------- ป้ายที่ปัก กรอบ เลนถนน รถสาย 61 พี่ชิดใน และคืนเที่ยวสุดท้าย ---------- */
   aside(f, w, cam) { const k = f.k; if (!k?.hits?.length) return 0; let x = 0; for (const o of w.f) if (k.hits.includes(o.id)) x = Math.max(x, (o.x - cam.position.x) * cam.matrixWorld.elements[0] + (o.z - cam.position.z) * cam.matrixWorld.elements[2] + 1.2); return clamp(x, 0, 1); }, // คนบนรถอยู่ครึ่งขวาของจอ = ใต้ปุ่ม
+  // เที่ยวสุดท้าย: ใครอยู่บนรถหรือยังกลิ้งไม่หยุด   กล้องมองไปตรงที่จะหยุดเลย ไม่วิ่งตามรถ   null = กล้องปกติ
+  lean(f, w) {
+    const k = f.k, T = w.tick, r = RIDE[f.id] ||= { t: -1e9, men: [] }; if (k?.s && k.big && k.hits.length) { r.t = T; r.men = [...k.hits]; } if (T < r.t || T - r.t > 110) return null; // ลงรถแล้วกติกาลืมว่าใครเคยนั่ง
+    const men = w.f.filter(o => r.men.includes(o.id)), lying = o => ['down', 'rise'].includes(o.st); return r.t === T || men.some(o => o.st === 'air' || lying(o)) ? men.filter(o => !lying(o)).map(o => o.id) : null;
+  },
   field({ T, i, scene, cam, shared, add, PLAIN }) {
     const NUM = `float sg(vec2 p, vec2 a, vec2 b){ vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }
       float dig(vec2 p, float n){ if (n > 5.5) return min(min(min(sg(p, vec2(.20, .5), vec2(-.12, .26)), sg(p, vec2(-.12, .26), vec2(-.28, -.10))), min(sg(p, vec2(-.28, -.10), vec2(-.22, -.40)), sg(p, vec2(-.22, -.40), vec2(.02, -.5)))), min(min(sg(p, vec2(.02, -.5), vec2(.26, -.36)), sg(p, vec2(.26, -.36), vec2(.24, -.08))), min(sg(p, vec2(.24, -.08), vec2(.0, .04)), sg(p, vec2(.0, .04), vec2(-.26, -.12)))));

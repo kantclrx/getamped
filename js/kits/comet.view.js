@@ -233,7 +233,7 @@ export default {
     const all = [lane, ...HEAD, ...FORE, ...BODY.flat(), ...TAIL, disc, aim, dark, cord], hide = () => { for (const m of all) m.visible = false; }, trail = [], D = new T.Vector3(), hand = new T.Vector3(), side = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(); let world = null;
     // เดินย้อนไปตามรอยที่หัวผ่านมา แล้ววางปล้องทีละระยะ
     const walk = gap => { const out = []; let left = gap, j = 0, px = trail[0], cur = { ...px }; while (out.length < 9 && j < trail.length - 1) { const n = trail[j + 1], d = Math.hypot(n.x - cur.x, n.y - cur.y, n.z - cur.z); if (d < left) { left -= d; cur = { ...n }; j++; } else { const u = left / (d || 1); cur = { x: cur.x + (n.x - cur.x) * u, y: cur.y + (n.y - cur.y) * u, z: cur.z + (n.z - cur.z) * u }; out.push({ ...cur }); left = gap; } } while (out.length < 9) { const l = out.at(-1) || px; out.push({ ...l }); } return out; };
-    return { hide() { hide(); trail.length = 0; }, update(f, seen, { time, w }) {
+    return { hide() { hide(); trail.length = 0; }, update(f, seen, { time, w, mind = () => true }) {
       hide(); const k = f.k; if (f.out || !k) { trail.length = 0; return; } const me = seen[f.id] || f, u = k.u, cy = Math.atan2(cam.position.x - k.x, cam.position.z - k.z), ul = f.st === 'atk' && f.move === 'comet_u' && f.t > 3 && f.t < 31;
       if (w !== world) { world = w; trail.length = 0; }
       if (ul || u.t > 0) { disc.visible = true; disc.position.set(u.x, .035, u.z); const R = span(BIG) + .35; disc.scale.setScalar(R); disc.u.uA.value.set(2, 0, BITE / R * (u.t > 0 ? 1 : ease(clamp(f.t / 20, 0, 1)))); }
@@ -252,14 +252,14 @@ export default {
         const P = walk(.155 * S), p0 = trail[0]; put(HEAD, k.x, p0.y + .06, k.z, k.a + (k.st === RING ? .35 : Math.sin(time * 16) * .06), k.st === HOME && k.v ? .3 : 0, S, k.st === RING ? -.25 : 0); let q = p0;
         P.forEach((p, j) => { const yaw = Math.atan2(q.x - p.x, q.z - p.z) || k.a, wob = Math.sin(time * 15 - j * .8) * .05 * (k.st === RING ? .5 : 1), H = j === 0 ? FORE : j === 8 ? TAIL : BODY[j]; put(H, p.x, Math.max(.13, p.y + wob), p.z, j === 8 ? cy : yaw, j === 8 ? -.3 : 0, S * (j === 8 ? .95 + g * .25 : 1 - j * .058), j === 8 ? time * (4 + g * 4) : 0); q = p; });
       }
-      if (k.st === RING) { disc.visible = true; disc.position.set(k.cx, .034, k.cz); disc.scale.setScalar(WIDE + .28); disc.u.uA.value.set(0, g, k.t / (LAP * LAPS)); }
-      const hot = k.st === HOME && (k.w || k.n > 1); if (hot) { const d = Math.hypot(k.x - me.x, k.z - me.z); aim.visible = true; aim.position.set(me.x, .04, me.z); aim.scale.setScalar(.75 + Math.min(4, d) * .42); aim.u.uA.value.set(1, 0, d < 2.2 ? 1 : 0); }
+      if (k.st === RING) { disc.visible = mind([[k.cx, k.cz]], WIDE + 1.4); disc.position.set(k.cx, .034, k.cz); disc.scale.setScalar(WIDE + .28); disc.u.uA.value.set(0, g, k.t / (LAP * LAPS)); }
+      const hot = k.st === HOME && (k.w || k.n > 1); if (hot && mind()) { const d = Math.hypot(k.x - me.x, k.z - me.z); aim.visible = true; aim.position.set(me.x, .04, me.z); aim.scale.setScalar(.75 + Math.min(4, d) * .42); aim.u.uA.value.set(1, 0, d < 2.2 ? 1 : 0); }
       if (up) { // ลูกศรบอกว่ามันจะพุ่งไปทางไหน กับวงเวลาที่เหลือก่อนมันสะบัด
         const m = k.t < MOUNT, l = m ? 1.4 + 2.2 * ease(clamp(k.t / MOUNT, 0, 1)) : 2 + g * .5; lane.visible = true; lane.position.set(me.x + Math.sin(k.a) * (l / 2 + .7), .036, me.z + Math.cos(k.a) * (l / 2 + .7)); lane.rotation.y = k.a; lane.scale.set(.55, 1, l / 2); lane.u.uA.value.set(l, g, m ? 1 : 0);
-        disc.visible = true; disc.position.set(me.x, .034, me.z); disc.scale.setScalar(.95); disc.u.uA.value.set(0, g, clamp(1 - (k.t - MOUNT) / TRIP, 0, 1)); dark.position.set(me.x, .028, me.z); dark.scale.setScalar(.8); return;
+        disc.visible = mind(); disc.position.set(me.x, .034, me.z); disc.scale.setScalar(.95); disc.u.uA.value.set(0, g, clamp(1 - (k.t - MOUNT) / TRIP, 0, 1)); dark.position.set(me.x, .028, me.z); dark.scale.setScalar(.8); return;
       }
       // สายดาวหย่อนตามระยะ
-      A.copy(hand); B.set(k.x, Math.max(.2, y), k.z); const L = A.distanceTo(B), sag = k.st === HOME ? .5 : Math.max(0, 1 - L / 5) * .5; cord.visible = L > .3; cord.u.uA.value.set(Math.max(4, L * 5), hot ? 2 : 0, 0);
+      A.copy(hand); B.set(k.x, Math.max(.2, y), k.z); const L = A.distanceTo(B), sag = k.st === HOME ? .5 : Math.max(0, 1 - L / 5) * .5; cord.visible = L > .3 && mind([[k.x, k.z]]); cord.u.uA.value.set(Math.max(4, L * 5), hot ? 2 : 0, 0);
       for (let j = 0; j < RN; j++) { const v = j / (RN - 1), x = A.x + (B.x - A.x) * v, yy = A.y + (B.y - A.y) * v - Math.sin(v * Math.PI) * sag + Math.sin(v * 9 + time * 12) * .03, z = A.z + (B.z - A.z) * v; side.set(cam.position.x - x, cam.position.y - yy, cam.position.z - z).cross(D.set(B.x - A.x, B.y - A.y, B.z - A.z)).normalize().multiplyScalar(.042); pos.set([x + side.x, Math.max(.03, yy + side.y), z + side.z, x - side.x, Math.max(.02, yy - side.y), z - side.z], j * 6); } rib.attributes.position.needsUpdate = true;
     } };
   },

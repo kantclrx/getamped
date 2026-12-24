@@ -315,7 +315,7 @@ export default {
     const all = [...shoes.flat(), ...shade, timing, path.m, rib.m, lady, cutin, inkF], hide = () => { for (const m of all) m.visible = false; }, off = new T.Vector3(), eye_ = new T.Vector3(), track = new Map(); let last = 0, tk = 0, rd = 0;
     return {
       hide() { hide(); me.up = me.want = me.hold = me.night = 0; track.clear(); dusk(); },
-      update(f, seen, { time, w, calm }) {
+      update(f, seen, { time, w, calm, mind = () => true }) {
         hide(); const dt = clamp(time - last, 0, .05), k = f.k, mv = f.st === 'atk' ? f.move : ''; last = time; if (w.tick < tk - 60 || w.round !== rd) { me.up = me.want = me.hold = 0; me.hot = {}; track.clear(); } tk = w.tick; rd = w.round; // ขึ้นยกใหม่ ท่านแม่กลับไปก่อน
         // ---------- ท่านแม่ขึ้นมาพร้อมกลางคืน ----------
         me.hold = Math.max(0, me.hold - dt); if (k.u > 0 || me.hold > 0 || mv === 'flip_u' && f.t > 24) me.want = Math.max(me.want, 1); if (mv === 'flip_h' && !k.go) me.want = Math.max(me.want, [.30, .56, .78, 1][k.c]);
@@ -346,7 +346,7 @@ export default {
         if (k.st === LOST && k.t > 78) put(shoes[7], f.x, 2.0 + (100 - k.t) * .16, f.z, time * 2, 0, 0, 1.4, Math.sin(time * 26) * .6);
         if (f.st === 'win') put(shoes[7], seen.x - Math.sin(f.face) * .02, .30, seen.z - Math.cos(f.face) * .02, f.face, 0, 0, 3.5, Math.sin(time * 2) * .10, .9, 1.05); // บัลลังก์ส้นสูง
         // วงบอกจังหวะรับ หดลงมาถึงตัวพอดีตอนรับได้
-        const s = w.shots.find(x => x.n === k.n && '134'.includes(x.move[6]) && x.move.startsWith('flip_f')); if (s && !s.hits.length) { const o = w.f.reduce((b, q) => q.id === s.by || q.out ? b : !b || Math.hypot(q.x - s.x, q.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? q : b, null), e = o ? Math.hypot(o.x - s.x, o.z - s.z) : 9, to = o && (o.x - s.x) * s.dx + (o.z - s.z) * s.dz > 0; if (to && e < 4.2) { timing.visible = true; timing.position.set(o.x, .036, o.z); timing.scale.setScalar(.62 + Math.max(0, e - REACH) * .58); timing.u.uA.value.set(1, 0, e < REACH + .7 ? 1 : 0); } }
+        const s = w.shots.find(x => x.n === k.n && '134'.includes(x.move[6]) && x.move.startsWith('flip_f')); if (s && !s.hits.length) { const o = w.f.reduce((b, q) => q.id === s.by || q.out ? b : !b || Math.hypot(q.x - s.x, q.z - s.z) < Math.hypot(b.x - s.x, b.z - s.z) ? q : b, null), e = o ? Math.hypot(o.x - s.x, o.z - s.z) : 9, to = o && (o.x - s.x) * s.dx + (o.z - s.z) * s.dz > 0; if (to && e < 4.2 && (!o.id || mind())) { timing.visible = true; timing.position.set(o.x, .036, o.z); timing.scale.setScalar(.62 + Math.max(0, e - REACH) * .58); timing.u.uA.value.set(1, 0, e < REACH + .7 ? 1 : 0); } }
         // เส้นกลุ่มดาวบอกทางที่จะเลี้ยวไป สูตรเดียวกับร่างเดิม
         const o = prey(w, f); if (o && !k.go && ((mv === 'flip_s' || mv === 'flip_r') && f.t < 17 && f.t > 3 || mv === 'flip_h')) { const big = k.c > 2, turn = big ? .095 : .050, v = (big ? 11.4 : 10.4) / 60, pts = []; let x = f.x, z = f.z, a = Math.atan2(o.x - x, o.z - z) + k.e * (mv === 'flip_r' ? 1.15 : .42); for (let q = 1; q < 80 && pts.length < 40; q++) { const d = Math.atan2(Math.sin(Math.atan2(o.x - x, o.z - z) - a), Math.cos(Math.atan2(o.x - x, o.z - z) - a)); a += clamp(d, -turn, turn); x += Math.sin(a) * v; z += Math.cos(a) * v; if (Math.hypot(o.x - x, o.z - z) < .5) break; if (q % 2 === 0) pts.push([x, .04, z]); } if (pts.length > 1) { lay(path, pts, big ? .28 : .22, big ? 1 : 0, true, j => j * v * 2); path.m.u.uA.value.x = f.t * 7 * v; } }
         flush(path);

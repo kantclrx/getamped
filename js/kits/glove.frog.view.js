@@ -315,7 +315,7 @@ export default {
     const tail = (m, A, B, w, sag, wob, late) => { m.visible = true; m.u.uA.value.set(...A); m.u.uB.value.set(...B); m.u.uK.value = w; m.u.uC.value.setRGB(sag, wob, late ? 1 : 0); };
     return {
       hide() { hide(); balls.clear(); if (FRAME.by === i) { FRAME.t = 0; FRAME.by = null; } me.sky = me.night = 0; me.eat = me.link = null; dusk(); },
-      update(f, seen, { time, w, seen: all_, calm }) {
+      update(f, seen, { time, w, seen: all_, calm, tidy = false }) {
         hide(); const dt = clamp(time - last, 0, .05), mv = f.st === 'atk' ? f.move : '', a = me.a, many = crowd(w); last = time; if (w.round !== rd || w.tick < tk - 60) { me.eat = me.link = null; me.hot = {}; me.sky = 0; balls.clear(); } rd = w.round; tk = w.tick;
         const face = (m, x, y, z, S = 1) => { m.visible = true; m.position.set(x, y, z); m.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z); m.scale.setScalar(S); };
         // ---------- พระจันทร์ที่กลิ้งอยู่: ไหลลื่นระหว่าง tick เหมือนตัวคน ----------
@@ -331,7 +331,7 @@ export default {
         if (me.link) { const q = me.link; q.t += dt; if (q.t > .24) me.link = null; else { const u = ease(q.t / .20); tail(link, q.b.map((v, k) => lerp(v, q.a[k], 1 - u * .02)), q.a.map((v, k) => lerp(v, q.b[k], u)), .07 * (1 - u * .4), -.35, 1); } } // ลิ้นดึงจากที่เก่าไปที่ใหม่ ให้ตามทันว่าใครไปไหน
         const K = f.fake; if (K && !f.out && K.t > 5 && K.len - K.t > 14) { const cx = cam.position.x - K.x, cz = cam.position.z - K.z, l = Math.hypot(cx, cz) || 1; face(pads, K.x + cx / l * .34, K.y + 1.0, K.z + cz / l * .34); }
         // ---------- ตราและเส้นโยง ----------
-        let c = 0; for (const o of w.f) if (o.mark > 0 && o.markBy === i && !o.out && !f.out) { const A = seen, B = all_[o.id], m = marks[c] ||= mark(), l = leash[c] ||= tongue({ depthTest: false }); c++; tail(l, [A.x, A.y + .95, A.z], [B.x, B.y + .95, B.z], .062, .16, 0, o.mark < 60); m.visible = true; m.u.uK.value = clamp(o.mark / 240, 0, 1); m.position.set(B.x, B.y + 2.15, B.z); m.quaternion.copy(cam.quaternion); }
+        let c = 0; for (const o of w.f) if (o.mark > 0 && o.markBy === i && !o.out && !f.out && (!tidy || !f.id || !o.id)) { const A = seen, B = all_[o.id], m = marks[c] ||= mark(), l = leash[c] ||= tongue({ depthTest: false }); c++; tail(l, [A.x, A.y + .95, A.z], [B.x, B.y + .95, B.z], .062, .16, 0, o.mark < 60); m.visible = true; m.u.uK.value = clamp(o.mark / 240, 0, 1); m.position.set(B.x, B.y + 2.15, B.z); m.quaternion.copy(cam.quaternion); }
         // ---------- ประตู = กบยักษ์สองตัว ใครเข้าปากนี้ออกปากโน้น ----------
         const g = w.gates; if (g && g.by === i) for (let k = 0; k < 2; k++) { const p = k ? g.b : g.a, m = gate[k], up = ease(g.t / 8) * (1 - ease((g.t - g.len + 16) / 15)), ch = clamp((g.t - me.chew[k]) / 14, 0, 1), sh = hump(ch), end = ease((g.t - g.len + 30) / 10); face(m, p[0], 1.30 - (1 - up) * 2.9 + .10 * Math.max(0, 1 - Math.abs(g.t - 9) / 5), p[1], 1); m.u.uA.value.set(clamp((.93 + .05 * Math.sin(time * 3 + k * 2)) * ease((g.t - 2) / 6) * (1 - .62 * sh) * (1 - end * .95), .02, 1), sh * .8 + end * .6, clamp(p[0] ? -Math.sign(p[0]) : 0, -1, 1)); }
         // ---------- กลืนคนตกฉาก ----------

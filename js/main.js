@@ -5,7 +5,7 @@ import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, verbOf
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js'; import { brawl, newCrowd } from './crowd.js'; import { Crew, WHO, chip, TILT } from './crew.js';
 import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF, AIDE } from './rig.js';
-import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, PITCH, LAW, CALM } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
+import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, lean, PITCH, LAW, CALM, MANY, CROWD } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
 import { Zones } from './zones.js'; import { Hung } from './hung.view.js';
 import { Loot } from './drops.view.js'; import { THINGS, WAVE } from './drops.js';
 import { FX } from './fx.js';
@@ -41,7 +41,7 @@ const skin = (look, item) => geos[look + item] ||= look < 0 ? dummyGeometry(item
 // ตะลุมบอน: ตัวคนอื่นใช้รูปทรงเหลี่ยมน้อยลง (ขอบเพี้ยนไม่เกิน 3 มม.) เงาบนพื้นหยาบกว่านั้นได้ ภาระรวมจึงใกล้เคียงสู้สองคน
 let fat = false; // เปิดไว้เทียบภาพตอนทดสอบ
 const lite = (i, item, tol) => fat ? geo(i, item) : geos[tol + '/' + looks[i] + item] ||= light(tol, () => looks[i] < 0 ? dummyGeometry(item, WHO[-looks[i]].color) : heroGeometry(item, looks[i]));
-const view = createWorldView(scene), acts = [new Actor(scene, geo(0, 'glove')), new Actor(scene, geo(1, 'umb'))], fx = new FX(scene, cam), ghosts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), cuts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), zones = new Zones(scene, cam), hung = new Hung(scene, zones, geo(0, 'glove')), loot = new Loot(scene, zones), crew = new Crew(zones), snd = new Sound();
+const view = createWorldView(scene), acts = [new Actor(scene, geo(0, 'glove')), new Actor(scene, geo(1, 'umb'))], fx = new FX(scene, cam), ghosts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), cuts = [0, 1].map(i => new Actor(scene, geo(i, 'cam'))), zones = new Zones(scene, cam), hung = new Hung(scene, zones, geo(0, 'glove')), loot = new Loot(scene, zones), crew = new Crew(zones), snd = new Sound(); zones.threat = (w, f) => crew.threat(w, f);
 // ตัวละครคนที่ 3-8 สร้างตอนเริ่มตะลุมบอนครั้งแรก กลับไปสู้สองคนก็แค่ซ่อน
 function grow(n) { hung.grow(n); for (let i = acts.length; i < n; i++) { acts.push(new Actor(scene, geo(i, 'umb'))); ghosts.push(new Actor(scene, geo(i, 'cam'))); cuts.push(new Actor(scene, geo(i, 'cam'))); fx.trails.push(fx.initTrail(fx.scene)); } for (let i = n; i < acts.length; i++) { for (const a of [acts[i], ghosts[i], cuts[i]]) a.show(false, false); fx.drawTrail(i, null); } }
 snd.on = opt.sound;
@@ -191,7 +191,7 @@ const JUMPS = { steal: 1, hit: 1, swap: 1, rift: 1, port: 1, grab: 1, reset: 1, 
 /* ---------- ป้ายบนจอ ---------- */
 let comboT, last_ = {};
 function pop(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-function count(e) { if (e.combo < 2) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
+function count(e) { if (e.combo < (LOOK ? 3 : 2)) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
 // คำเตือนที่เกี่ยวกับตัวเราโดยตรง (ฉากกำลังเล็งเรา) ชนะข้อความอื่นทั้งหมดครู่หนึ่ง ข้อความกลางจอรอขึ้นทีหลัง   จบยกแล้วไม่ต้องรอ
 let urgent = 0, later = null;
 function warn(e, text) { urgent = 0; word.t = 0; talk = true; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); tagT = urgent = 1.3; }
@@ -299,12 +299,13 @@ function plump() { if (!ease.was) return; fx.q = ease.was.q; if (ratio !== ease.
 let tick0 = 0, round0 = 0;
 function camera(dt, p, d) {
   // คนที่ตกหรือลอยสูง กล้องไม่ต้องตามจนอีกคนหลุดจอ
-  const lim = q => { const [x, z] = eyes.inside(w, q.x, q.z, -.8); return { x, y: clamp(q.y, -.6, 2.6), z }; }, many = ffa(), V_ = stage.v, up = V_?.lift || 0, back = (V_?.back || 0) + (w.storm ? 1.5 : 0), law = opt.calm || !playing ? CALM : LAW;
+  const ride = ffa() || demo ? null : w.f.map((f, i) => viewOf(f.item, i)?.lean?.(f, w)).find(Boolean), aboard = q => ride?.some(i => seen[i] === q), lim = q => { const [x, z] = eyes.inside(w, q.x, q.z, aboard(q) ? w.R * .32 : -.8); return { x, y: clamp(q.y, -.6, 2.6), z }; }, many = ffa(), V_ = stage.v, up = V_?.lift || 0, back = (V_?.back || 0) + (w.storm ? 1.5 : 0), law = opt.calm || !playing ? CALM : many ? w.f.length > 4 ? CROWD : MANY : LAW;
   p = lim(p); d = lim(d); if (w.f[0].out) p = { ...d }; if (w.f[1].out) d = { ...p };
-  let want, short; if (many) { cam.updateMatrixWorld(); want = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out, watching()); const tx = Math.tan(20 * Math.PI / 180) * cam.aspect, y = want.at.y; want = { at: { ...want.at, y: .9 }, dist: want.dist, y: (y - .9) / want.dist }; short = s => want.dist + Math.abs(s.x - want.at.x) / (tx * .92) + Math.abs(s.z - want.at.z) * 1.15; }
-  else { want = pair([p, d], cam.aspect, demo ? LAW : law); short = s => need({ ...s, y: want.at.y }, [p, d], cam.aspect); }
+  let want, short; if (many) { cam.updateMatrixWorld(); want = crew.frame(w, seen.map(lim), cam, document.body.classList.contains('touch') && !w.f[0].out, watching()); const tx = Math.tan(20 * Math.PI / 180) * cam.aspect, y = want.at.y; want = { at: { ...want.at, y: .9 }, dist: want.dist, y: (y - .9) / want.dist }; short = s => crew.room && s.d ? crew.holds(s, want.y, cam, w.f[0].out) ? 0 : 1e9 : want.dist + Math.abs(s.x - want.at.x) / (tx * .92) + Math.abs(s.z - want.at.z) * 1.15; }
+  else { if (ride) C.low = 1; const low = !!C.low; want = ride && rig.set ? lean([p, d], cam.aspect, rig.set) : pair([p, d], cam.aspect, demo ? LAW : law); short = s => need({ ...s, y: want.at.y }, [p, d], cam.aspect, 1, low); }
   if (w.tick < tick0 - 30 || w.round !== round0) rig.cut(); tick0 = w.tick; round0 = w.round; // เริ่มยกใหม่ = ตัดภาพ
-  want.dist += back; const rush = rig.now && (many ? crew.losing(seen[crew.eye || 0], cam) : short(rig.now) + back > rig.now.d * 1.04), n = rig.step(dt, want, q => short(q) + back, { law, tall: cam.aspect <= 1, rush, ...(many ? { slack: 1.05 } : {}), still: w.phase === 'over' });
+  if (!rig.set) C.low = 0; const spot = rig.set?.z; want.dist += back; const rush = rig.now && (many ? crew.losing(seen[crew.eye || 0], cam) : short(rig.now) + back > rig.now.d * 1.04), n = rig.step(dt, want, q => short(q) + back, { law, tall: cam.aspect <= 1, rush, still: w.phase === 'over' });
+  if (!ride && rig.set.z !== spot) C.low = 0; // จอดที่ใหม่แล้ว กลับไปใช้กรอบปกติ
   C.at.set(n.x, n.y + (want.y || 0) * n.d + up - (demo ? demo.low : 0), n.z); C.dist = n.d; C.yaw = 0; C.tilt = many ? TILT : PITCH;
   // น็อก: ขยับเข้าไปนิดเดียวแบบนุ่ม
   C.zoom = slow.hold > 0 || slow.wait > 0 ? C.zoom : Math.max(0, C.zoom - dt * 1.6); C.near = lerp(C.near || 0, C.zoom > .5 ? 1 : 0, damp(3.2, dt)); C.at.lerp(C.focus, C.near * .22); C.dist *= 1 - C.near * .12;

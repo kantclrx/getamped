@@ -233,8 +233,8 @@ export default {
     const all = [...body, string, ...rings, lane], show = v => { for (const m of all) m.visible = v; };
     return {
       hide: () => show(false),
-      update(f, seen, { time, w, seen: all_ }) {
-        const k = f.k, m = f.st === 'atk' ? f.move : '', dt = clamp(time - last, 0, .05); last = time; show(false); if (f.out) { was = 'hand'; return; }
+      update(f, seen, { time, w, seen: all_, mind = () => true }) {
+        const k = f.k, see_ = mind(k.st === 'up' ? [[k.x, k.z]] : []), m = f.st === 'atk' ? f.move : '', dt = clamp(time - last, 0, .05); last = time; show(false); if (f.out) { was = 'hand'; return; }
         const hang = m === 'kite_k' || f.st === 'win'; if (TIP[i]) hand.copy(TIP[i]); else hand.set(seen.x, seen.y + 1.7, seen.z);
         if (k.st !== 'hand' && !hang) {
           // จุดที่ว่าวควรอยู่ แล้วไหลตามไป จึงลื่นแม้กติกาเดินทีละก้าว
@@ -252,12 +252,12 @@ export default {
           see += (covers(cam, w, all_, at, sc * .95) - see) * (1 - Math.exp(-12 * dt)); X.setFromMatrixColumn(cam.matrixWorld, 0); const side = dt > 0 ? ((at.x - px) * X.x + (at.z - pz) * X.z) / dt : 0; roll += (clamp(side * .11, -.75, .75) - roll) * (1 - Math.exp(-9 * dt));
           Q.copy(cam.quaternion).multiply(q2.setFromEuler(E.set(k.st === 'dive' ? .55 : .20, Math.sin(time * 1.7) * .16, -roll + Math.sin(time * 2.1) * .06 + (k.st === 'lost' ? Math.sin(k.t * .11) * .9 : 0))));
           for (const b of body) { b.visible = true; b.position.copy(at); b.quaternion.copy(Q); b.scale.setScalar(sc * (1 - .42 * see)); } u.uSee.value = see * (i ? .72 : .5); u.uMood.value += (mood - u.uMood.value) * (1 - Math.exp(-14 * dt)); u.uHot.value = hot; u.uSway.value = clamp(side * .06, -.5, .5);
-          if (k.st !== 'lost') { string.visible = true; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
+          if (k.st !== 'lost') { string.visible = see_; string.u.uA.value.copy(hand); string.u.uB.value.copy(at); string.u.uK.value = steer || aiming ? 1 : 0; }
         }
         was = hang ? 'hand' : k.st;
         const put = (r, x, z, R, mode, prog, charge, dark) => { r.visible = true; r.position.set(x, .038 + i * .004, z); r.scale.setScalar(R); r.u.uA.value.set(mode, charge, dark); r.u.uK.value = prog; };
         if (k.st === 'up' && !hang && m !== 'kite_r' && m !== 'kite_u') {
-          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
+          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (see_) { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
         }
         k.m.slice(0, 3).forEach((p, j) => put(rings[j + 1], p[0], p[1], MOVES.kite_ub.r, p[2] > FUSE - 8 ? 3 : 2, clamp(p[2] / (FUSE - 8), 0, 1), 0, 0));
         if (m === 'kite_r' && f.t >= 2 && f.t < MOVES.kite_r.from && k.st !== 'lost') { lane.visible = true; lane.position.set(k.x, .046 + i * .003, k.z); lane.rotation.y = Math.atan2(k.dx, k.dz); lane.u.uK.value = clamp(f.t / 12, 0, 1); }
