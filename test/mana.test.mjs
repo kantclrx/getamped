@@ -15,13 +15,13 @@ test('ปิดอยู่: ไม่มีช่องใหม่ในโล
   assert.equal(S.pip(w, w.f[0], 1), 0); assert.equal(S.pips(w, w.f[0]), -1); assert.ok(!('mp' in w.f[0]));
 });
 test('เริ่มยกด้วยขีดตั้งต้น ยกใหม่ก็เริ่มใหม่ เติมเองถึงแค่ soft ขีดละ slow', () => {
-  for (const it of K) { const w = createWorld({ items: [it, 'umb'], mana: true }), f = w.f[0]; assert.equal(f.mp, num(it, 'start') * PIP); while (w.phase === 'ready') step(w, []); f.mp = 0; const n = num(it, 'slow'), top = num(it, 'soft') * PIP; for (let i = 0; i < n; i++) step(w, []); assert.ok(Math.abs(f.mp - PIP) <= 4 + PIP / n, it); for (let i = 0; i < n * 8; i++) if (w.phase === 'fight') step(w, []); assert.equal(f.mp, top); f.mp = top + PIP; step(w, []); assert.equal(f.mp, top + PIP); f.mp = 0; nextRound(w, [it, 'umb']); assert.equal(w.f[0].mp, num(it, 'start') * PIP); }
+  for (const it of K) { const w = createWorld({ items: [it, 'umb'], mana: true }), f = w.f[0]; assert.equal(f.mp, num(it, 'start') * PIP); while (w.phase === 'ready') step(w, []); f.mp = 0; const n = num(it, 'slow'), top = num(it, 'soft') * PIP; for (let i = 0; i < n; i++) step(w, []); assert.ok(Math.abs(f.mp - PIP) <= PIP * .05, `${it} ${f.mp}`); for (let i = 0; i < n * 8; i++) if (w.phase === 'fight') step(w, []); assert.equal(f.mp, top); f.mp = top + PIP; step(w, []); assert.equal(f.mp, top + PIP); f.mp = 0; nextRound(w, [it, 'umb']); assert.equal(w.f[0].mp, num(it, 'start') * PIP); }
 });
 test('ทุกชิ้น ทุกแบบกดสกิล: หักเท่าที่ bill บอก และพอดีขีดก็ยังออก', () => {
   let n = 0; for (const it of K) for (const how of Object.keys(PRESS)) {
     const w = stand(it, how, 5), f = w.f[0], b = bill(w, f, { ...NONE, ...PRESS[how] }), was = f.mp, seq = f.seq; const ev = run(w, 1, () => PRESS[how]); if (!b.id) continue; n++;
     const m = MOVES[b.id]; assert.equal(f.move, b.id, `${it} ${how}`); assert.equal(was - f.mp, b.n * PIP, `${it} ${how} ${b.id}`); assert.ok(b.n === 0 || b.how === how, `${it} ${how} ${b.how}`); assert.ok(f.seq !== seq && m && !ev.some(e => e.type === 'dry'));
-    if (b.n) { const q = stand(it, how, b.n); run(q, 1, () => PRESS[how]); assert.equal(q.f[0].move, b.id, it + ' พอดี'); assert.ok(q.f[0].mp <= PIP / num(it, 'slow'), `${it} ${how} ${b.id} พอดี`); }
+    if (b.n) { const q = stand(it, how, b.n); run(q, 1, () => PRESS[how]); assert.equal(q.f[0].move, b.id, it + ' พอดี'); assert.ok(q.f[0].mp <= Math.round(PIP / num(it, 'slow')), `${it} ${how} ${b.id} พอดี`); }
   } assert.ok(n > K.length * 3, n + '');
 });
 test('กดตอนขีดไม่พอ: ไม่มีท่า ไม่เสียจังหวะ ไม่โผล่ทีหลัง และโลกเหมือนไม่ได้กด', () => {
