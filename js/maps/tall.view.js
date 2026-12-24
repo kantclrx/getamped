@@ -56,7 +56,7 @@ export class View {
   }
   /* ---------- ยกทุกอย่างขึ้นตามความสูง ---------- */
   raise(w, dt, { acts, ghosts, cuts, seen, zones, loot, hung }) {
-    const at = (x, z) => high(x, z, w.time), up = (m, h) => { if (m.position.y === m.ly) return; m.position.y += h ?? at(m.position.x, m.position.z); m.ly = m.position.y; };
+    const at = (x, z) => high(x, z, w.time), up = m => { const p = m.position; if (p.y !== m.ly) m.lb = p.y; m.ly = p.y = m.lb + at(p.x, p.z); }; // lb = ความสูงก่อนยก ชิ้นที่ไม่ได้วางใหม่ในเฟรมนี้จึงไม่ถูกยกซ้ำ และชิ้นที่ค่าเดิมเป๊ะก็ยังขึ้นตามพื้นใหม่
     w.f.forEach((f, i) => { if (f.shade) ghosts[i].u.uBase.value = at(f.shade.x, f.shade.z); if (f.cut) cuts[i].u.uBase.value = at(f.cut.x, f.cut.z); });
     for (const m of zones.made) if (m.visible && !m.free) up(m); for (const k in loot.pool) for (const m of loot.pool[k]) if (m.visible && !zones.made.includes(m)) up(m);
     for (const q of hung.s) q.doll.u.uBase.value = at(q.doll.at.x, q.doll.at.z); const u = zones.tether.u; if (zones.tether.visible) for (const k of ['uA', 'uB']) u[k].value.y += at(u[k].value.x, u[k].value.z);
