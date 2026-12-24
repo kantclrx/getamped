@@ -6,7 +6,7 @@ import { DMath as Math } from './dmath.js'; import { mapOf } from './maps.js';
 const hyp = Math.hypot, HZ = 60, GRAV = 24, WIDE = .3, REACH = 1.3, HANG = 1.18, STAND = ['idle', 'walk', 'run', 'guard', 'lower'], ALOFT = ['jump', 'air', 'fall', 'spawn', 'ledge', 'climb'];
 export const CHASE = 52, LEAP = 17, KICKS = 3; // ตีใครลอยแล้วกดโดดตามได้อีกกี่ tick   พุ่งตามเร็วเท่าไร   ถีบกำแพงได้กี่ครั้งก่อนเท้าแตะพื้น
 export const POP = 6.5; // พุ่งตามเมื่อไร เขาลอยขึ้นอีกหน่อย จะได้ขึ้นไปตีกันกลางอากาศจริงๆ และกดช้าก็ยังทัน
-export const LEAP_MOVE = { id: 'lp', kind: 'skill', lv: 2, y: 1.15, side: .85, name: 'พุ่งตามไปตีซ้ำ', air: 1, from: 4, to: 30, next: 99, len: 34, dmg: 8, reach: 0, push: 8, up: 5, react: 'blast', land: 8, leap: 1 };
+export const LEAP_MOVE = { id: 'lp', kind: 'skill', lv: 2, y: 1.15, side: .85, name: 'พุ่งตามไปตีซ้ำ', air: 1, from: 4, to: 30, next: 99, len: 34, dmg: 5, reach: 0, push: 5, up: 5, react: 'blast', land: 8, leap: 1 };
 export const isTall = w => !!mapOf(w).tall;
 export const base = (w, x, z) => { const T = mapOf(w).tall; return T ? T.high(x, z, w.time) : 0; };
 const stand = (w, q) => q.h ?? base(w, q.x, q.z);
@@ -14,7 +14,7 @@ export const rise = (w, a, b) => isTall(w) ? stand(w, a) - stand(w, b) : 0; // �
 export const put = (w, f) => { if (isTall(w)) f.h = base(w, f.x, f.z); }; // ย้ายที่ทันที (สลับร่าง ประตู) = ไปยืนบนพื้นของที่ใหม่
 // มองเห็นกันไหม: ระหว่างทางไม่มียกพื้นสูงกว่าระดับอก
 export function see(w, a, b) { if (!isTall(w)) return true; const n = Math.ceil(hyp(b.x - a.x, b.z - a.z) / .4), top = Math.max(stand(w, a) + a.y, stand(w, b) + b.y) + 1.1; for (let i = 1; i < n; i++) if (base(w, a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n) > top) return false; return true; }
-export const setUp = f => Object.assign(f, { dj: 0, kicks: 0, wx: 0, wz: 0, wt: 0, wy: 0, bt: 0, lc: -1, lt: 0, mv: '', mt: 0, hold: null, sx: 0, sz: 0, by: -1, aim: -1, sm: 0, up: 0 });
+export const setUp = f => Object.assign(f, { dj: 0, kicks: 0, wx: 0, wz: 0, wt: 0, wy: 0, bt: 0, lc: -1, lt: 0, mv: '', mt: 0, hold: null, sx: 0, sz: 0, by: -1, aim: -1, sm: 0, up: 0, lr: 0 });
 const show = (f, k, n = 18) => { f.mv = k; f.mt = n; };
 
 /* ---------- ก่อนขยับ ---------- */
@@ -58,12 +58,16 @@ function haul(S, w, f) {
   if (f.t >= 12) { f.hold = null; f.y = 0; f.inv = 6; f.dj = f.kicks = 0; S.set(f, 'idle'); }
 }
 /* ---------- พุ่งตาม ---------- */
-export function launched(w, f, o, m) { if (isTall(w) && f.id !== o.id && !m.leap) { f.lc = o.id; f.lt = CHASE; } }
+// พักก่อนพุ่งตามครั้งใหม่ (tick)   หมัดปิดชุดของนวมไม่ซัดลอย ฉากนี้จึงให้ลอยเตี้ยๆ ไม่งั้นมีชิ้นเดียวที่แทบไม่ได้พุ่งตาม
+// วัดแล้ว: เดิมร่มได้พุ่งตาม 6 ครั้งต่อยก นวม 2 ครั้ง และตบส่งตกขอบด้วย ร่มจึงชนะ 72%   ตอนนี้ตบลงตรงๆ ไม่ส่งใครตกฉาก
+export const REST = 180, THIRD = 4, SLAM = 1.5;
+export const lift = (w, o, m) => m.up || (isTall(w) && m.id === 'g3' ? THIRD : 0);
+export function launched(w, f, o, m) { if (isTall(w) && f.id !== o.id && !m.leap && w.time >= f.lr) { f.lc = o.id; f.lt = CHASE; } }
 const open = (S, w, f) => { const o = w.f[f.lc]; return o && !o.out && o.st === 'air' && !S.safe(o) && (STAND.includes(f.st) || f.st === 'jump' || f.st === 'atk' && f.hits.length > 0) ? o : null; };
 export const canChase = (S, w, f) => isTall(w) && f.lt > 0 && !!open(S, w, f);
 function chase(S, w, f, q) {
   const o = open(S, w, f); if (!o || hyp(o.x - f.x, o.z - f.z) > 9) return false; const a = S.dirTo(f, o); if (hyp(q.x, q.z) > .3 && Math.abs(S.wrap(Math.atan2(q.x, q.z) - a)) > 1.9) return false; // ดันก้านหนีจากเขาชัดๆ เท่านั้นที่ไม่นับว่าจะตาม
-  f.buf.jump = 0; f.lt = 0; f.landed = false; o.vy = Math.max(o.vy, POP); S.start(w, f, 'lp', S.NONE); f.face = a; f.vx = f.vz = f.vy = 0; if (f.y <= 0) f.y = .06; show(f, 'leap', 30); S.emit(w, 'leap', { id: f.id, to: o.id, x: f.x, y: f.y, z: f.z, dx: Math.sin(a), dz: Math.cos(a) }); return true;
+  f.buf.jump = 0; f.lt = 0; f.lr = w.time + REST; f.landed = false; o.vy = Math.max(o.vy, POP); S.start(w, f, 'lp', S.NONE); f.face = a; f.vx = f.vz = f.vy = 0; if (f.y <= 0) f.y = .06; show(f, 'leap', 30); S.emit(w, 'leap', { id: f.id, to: o.id, x: f.x, y: f.y, z: f.z, dx: Math.sin(a), dz: Math.cos(a) }); return true;
 }
 function leap(S, w, f) {
   if (f.t < 4) return; const o = w.f[f.lc], m = S.MOVES.lp, done = v => { S.set(f, 'jump'); f.vy = v; f.vx *= .3; f.vz *= .3; f.dj = 0; f.mt = 0; };

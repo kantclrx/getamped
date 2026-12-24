@@ -72,3 +72,7 @@ test('ไม่มีใครวิ่งหนีได้ตลอดไป: 
   const { END, half, THIN } = await import('../js/maps/tall.js'); assert.equal(half(END), 5); assert.ok(Math.abs(half(END + 1200) - THIN) < 1e-9); const w = make(); w.time = END + 1200; assert.equal(base(w, 0, -6), 3.6); assert.equal(base(w, 2, -6), 0); assert.equal(base(w, 0, 2), 0);
   at(w, 0, 3, 2); at(w, 1, 0, 2); assert.ok(run(w, 90, []).includes('out')); // ยืนนอกแผ่นที่เหลือ = ตก
 });
+test('พุ่งตาม: มีเวลาพัก ตบลงตรงๆ ไม่ส่งใครตกฉาก และนวมก็เปิดทางพุ่งตามได้', async () => {
+  const { REST, lift, launched } = await import('../js/height.js'), { MOVES } = await import('../js/sim.js'), w = make(), f = w.f[0], o = w.f[1]; assert.ok(lift(w, o, MOVES.g3) > 0); assert.equal(lift(createWorld({ items: ['glove', 'umb'] }), o, MOVES.g3), 0);
+  at(w, 0, 0, 2); at(w, 1, 1.5, 2, { st: 'air', y: 1, vy: 4, vx: 6 }); launched(w, f, o, MOVES.u3); const ev = run(w, 40, { ...NONE, jump: true }); assert.ok(ev.includes('leap')); assert.ok(Math.abs(o.x) < 6, `ปลิวไป ${o.x}`); f.lt = 0; launched(w, f, o, MOVES.u3); assert.equal(f.lt, 0, 'ยังพักอยู่'); w.time += REST; launched(w, f, o, MOVES.u3); assert.ok(f.lt > 0);
+});
