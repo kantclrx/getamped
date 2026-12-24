@@ -86,8 +86,8 @@ export default {
     const V = T.Vector3, fwd = new V(.12, -.42, -.9).normalize(), at = k => [.17 + fwd.x * k, -.02 + fwd.y * k, .10 + fwd.z * k], H = { bone: 0, rot: new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), fwd)).toArray().slice(0, 3) };
     for (let i = 0; i < 6; i++) b.add(new T.BoxGeometry(.074, .125, .17 + i * .008), i % 2 ? PAPER : INK, { ...H, at: at(.08 + i * .12) }); b.add(ball, INK, { ...H, at: at(.76), scale: [.05, .08, .11] }); b.add(new T.BoxGeometry(.088, .05, .19), SUN, { ...H, at: at(.03) });
     // แผงคอ/กรงเล็บ: เจ็ดเล่มรอบหัวแมว สามเล่มหน้ายาวสุด
-    const K = { bone: 16 }, claw = (w, l) => { const L = [], Q = []; for (let i = 0; i <= 7; i++) { const u = i / 7, bx = -.16 * u * u, hw = w * (1 - u) ** .8 + .002; L.push([bx - hw, u * l]); Q.push([bx + hw, u * l]); } return [...L, ...Q.reverse()]; };
-    for (const [r, l, w] of [[.40, 1.0, .125], [0, 1.18, .135], [-.40, 1.0, .125], [1.02, .66, .115], [-1.02, .66, .115], [1.68, .50, .10], [-1.68, .50, .10]]) { const o = { ...K, at: [-Math.sin(r) * .10, Math.cos(r) * .10, 0], rot: [0, r < 0 ? Math.PI : 0, Math.abs(r)] }; ex(claw(w, l), .018, INK, o); ex(claw(w * .66, l * .90), .032, SUN, o); if (l > .9) ex(claw(w * .26, l * .66), .042, HOT, o); }
+    const K = { bone: 16 }, nail = (w, l) => { const L = [], Q = []; for (let i = 0; i <= 7; i++) { const u = i / 7, bx = -.16 * u * u, hw = w * (1 - u) ** .8 + .002; L.push([bx - hw, u * l]); Q.push([bx + hw, u * l]); } return [...L, ...Q.reverse()]; };
+    for (const [r, l, w] of [[.40, 1.0, .125], [0, 1.18, .135], [-.40, 1.0, .125], [1.02, .66, .115], [-1.02, .66, .115], [1.68, .50, .10], [-1.68, .50, .10]]) { const o = { ...K, at: [-Math.sin(r) * .10, Math.cos(r) * .10, 0], rot: [0, r < 0 ? Math.PI : 0, Math.abs(r)] }; ex(nail(w, l), .018, INK, o); ex(nail(w * .66, l * .90), .032, SUN, o); if (l > .9) ex(nail(w * .26, l * .66), .042, HOT, o); }
   },
   weapon(a, X) {
     const { T, P, R, M, k } = X, wo = P[35], w = a.sol ||= { g: new T.Vector3(), d: new T.Vector3(), x: new T.Vector3(), m: new T.Matrix4() }; base.weapon(a, X); const time = a.time || 0;
