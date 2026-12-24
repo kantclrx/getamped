@@ -3,7 +3,7 @@
 //
 // พื้น = แผ่นหลายแผ่นเรียงกัน วางทับหรือเจาะทิ้งทีละแผ่นตามลำดับ   แผ่นมีสองทรง: สี่เหลี่ยมมุมมน (วงกลมคือแผ่นที่มุมมนเท่าครึ่งกว้าง) กับลิ่ม
 // ของทุกชิ้นคิดแบบเดิมได้: r = rad(w, x, z) เทียบกับ w.R   r > w.R = ไม่มีพื้น   r > w.R - 2 = ห่างขอบไม่ถึงสองเมตร   ในลานกลม rad คือระยะจากกลางสนามเหมือนเดิมทุกบิต
-import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { cat } from './maps/cat.js'; import { pizza } from './maps/pizza.js'; import { makeWall } from './maps/wall.js'; import { TRY_MAP } from './kits/trial.js';
+import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { cat } from './maps/cat.js'; import { pizza } from './maps/pizza.js'; import { makeWall } from './maps/wall.js'; import { makeTall } from './maps/tall.js'; import { TRY_MAP } from './kits/trial.js';
 const { sin, cos, min, max, abs, floor, PI } = DMath, HZ = 60, hyp = DMath.hypot, mix = (a, b, u) => a + (b - a) * u;
 /* ---------- แผ่น ----------
    more: cut = เจาะทิ้ง   flow [x, z] = สายพาน พาคนไปกี่เมตรต่อวินาที   hot 0-1 = กำลังจะหาย (ภาพใช้)   tone = สีที่ภาพใช้   w <= 0 = ตอนนี้ไม่มีแผ่นนี้ */
@@ -28,7 +28,7 @@ export const MAPS = {
   pizza: pizza({ disc, wedge, cut, M: DMath }),
   cat,
 };
-if (TRY_MAP === 'wall') MAPS.wall = makeWall(MAPS.ring); // ฉากที่ยังไม่ปล่อย ดู js/kits/trial.js
+if (TRY_MAP === 'wall') MAPS.wall = makeWall(MAPS.ring); if (TRY_MAP === 'tall') MAPS.tall = makeTall(slab, mix); // ฉากที่ยังไม่ปล่อย ดู js/kits/trial.js
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;
 
