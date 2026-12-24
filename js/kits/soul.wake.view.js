@@ -134,7 +134,7 @@ export default {
     F.paw(V, vec(V, e.x + Math.sin(f) * .75, .06, e.z + Math.cos(f) * .75), 2.05, .85, { mode: 'ground', s: .5, z: 8, rot: -f, w: 2.05, h: 2.05 }); F.ash(V, vec(V, e.x, .3, e.z), { x: 0, z: 0 }, 5); V.shake(.3);
   },
   tick(V, f, a) {
-    link(V, f, a, false); const k = f.k, w = V.w, q = seat(f.id), S = V.snd; q.calm = !V.opt.flash; if (!k) return;
+    link(V, f, a, false); const k = f.k, w = V.w, q = seat(f.id), S = V.snd; q.calm = V.calm || !V.opt.flash; if (!k) return;
     if (w.phase === 'ready' && !w.practice) { // เปิดตัว: ตาดวงยักษ์ลืมข้างหลัง เจ้าของยืนเป็นรูม่านตา
       if (q.rd !== w.round + w.seed * 9) { q.rd = w.round + w.seed * 9; q.skip = 0; } q.long = w.round === 1; if (Object.values(f.buf).some(v => v > 0)) q.skip = 1; const t = q.in = q.skip ? -1 : w.pt;
       if (q.long) { if (t === 4) snd.purr(S, .2, .6); if (t === HIT) { snd.open(S, .7); snd.mrow(S, .5, .3, .06); V.shake(.3); V.hitAt.set(f.x, 1.7, f.z); } if (t === SHUT) hum.draw(S, .2); if (t === LANDS) { snd.gong(S); q.puff = 1; } } else if (t === 12) { q.puff = 1; snd.mrow(S, .8, .16); }
@@ -220,7 +220,7 @@ export default {
     // จุดหลังตัวละครเมื่อมองจากกล้อง
     const rear = (out, p, y, d) => { const dx = p.x - cam.position.x, dz = p.z - cam.position.z, l = Math.hypot(dx, dz) || 1; return out.set(p.x + dx / l * d, y, p.z + dz / l * d); };
     return {
-      hide, update(f, seen, { w, time, R, seen: all_ }) {
+      hide, update(f, seen, { w, time, R, seen: all_, calm }) {
         const k = f.k, src = look.acts?.[i]; if (FRAME.t > 0 && (FRAME.by ?? i) === i) { FRAME.by = i; inkF.visible = true; inkF.u.uA.value.x = span(w) + 2; if ((FRAME.t -= clamp(time - last, 0, .05)) <= 0) FRAME.by = null; } else inkF.visible = false;
         if (!k || f.out || !src || src.kind !== 'soul') { const t = FRAME.t, by = FRAME.by; hide(); FRAME.t = t; FRAME.by = by; last = time; return; }
         const rel = k.rel > 0, off = k.off > 0, m = f.st === 'atk' ? f.move : '', M = MV[m], s = Math.sin(f.face), c = Math.cos(f.face), dt = clamp(time - last, 0, .05), many = crowd(w), T0 = w.tick, live = me.of === w, e_ = cam.matrixWorld.elements, dir = s * e_[0] + c * e_[2] >= 0 ? 1 : -1; last = time; for (const q of [wheel, chase, iris, titan, loaf, slit]) q.visible = false;
@@ -253,7 +253,7 @@ export default {
         // ดาบลากเจ้าของ: ทางที่ผ่านมาเป็นตาเรียวยาวไล่หลัง
         if (m === 'soul_r' && f.t >= 13) { if (f.t < 15 || !run) run = { x: seen.x, z: seen.z }; const q = clamp((f.t - 38) / 8, 0, 1), d = Math.hypot(seen.x - run.x, seen.z - run.z), l = Math.min(3.0, d) * (1 - q); if (l > .3 && q < 1) { slit.visible = true; slit.u.uA.value.set(seen.x - s * l, .98, seen.z - c * l); slit.u.uB.value.set(seen.x + s * .5, .98, seen.z + c * .5); slit.u.uC.value.r = .46; slit.u.uC.value.g = .36 * (1 - q) * Math.min(1, l / 1.8); slit.u.uC.value.b = .5; slit.u.uK.value = 0; } } else run = null;
         // ---------- อัลติ: มืด มีตาคู่หนึ่งค่อยๆ ลืม พอกระดิ่งดัง ฟ้าเป็นตะวัน ถึงเห็นว่าอะไรนั่งดูอยู่ ----------
-        const sn = T0 - me.snap, dawn = live && m === 'soul_u' && me.big && me.n > 0 && sn >= 0 && sn < 30, dark = big && k.cut.t > 0 && f.t >= M.from, own = near(w, i) ? 1 : .12; me.night += ((dark || dawn ? 1 : 0) - me.night) * (1 - Math.exp(-(dark ? 6 : dawn ? 14 : 8) * dt)); if (me.night < .02) me.night = 0; me.own = own * (many ? .85 : .95); me.dawn = dawn && !me.calm ? 1 : 0; dusk();
+        const sn = T0 - me.snap, dawn = live && m === 'soul_u' && me.big && me.n > 0 && sn >= 0 && sn < 30, dark = big && k.cut.t > 0 && f.t >= M.from, own = near(w, i) ? 1 : .12; me.night += ((dark || dawn ? 1 : 0) - me.night) * (1 - Math.exp(-(dark ? 6 : dawn ? 14 : 8) * dt)); if (me.night < .02) me.night = 0; me.own = own * (many ? .85 : .95) * (calm ? .45 : 1); me.dawn = dawn && !me.calm ? 1 : 0; dusk();
         if (me.night > .04) {
           const yaw = Math.atan2(cam.position.x, cam.position.z), D = Math.max(12.4, span(w) + 5), p = titan.position; O.set(Math.cos(yaw), 0, -Math.sin(yaw)); p.set(-Math.sin(yaw) * D, 0, -Math.cos(yaw) * D); const far = p.distanceTo(cam.position), tan = far * Math.tan(cam.fov * Math.PI / 360), Z = tan * (many ? .42 : Math.min(.72, cam.aspect * .62)), sx = many ? [-.62, .62, -.24, .24][i % 4] : 0, sy = many ? .46 : .47; for (let q = 0; q < 2; q++) { eye.copy(p).project(cam); p.addScaledVector(O, (sx - eye.x) * tan * cam.aspect); p.y += (sy - eye.y) * tan; }
           const o = dawn ? back(sn / 4) * (1 - ease((sn - 24) / 5)) : dark ? ease((M.from + 2 + NIGHT - k.cut.t - 34) / (NIGHT - 12)) * .62 : 0; eye.set(seen.x, 1, seen.z).project(cam); stare += (clamp((eye.x - sx) * .10, -.07, .07) - stare) * (1 - Math.exp(-8 * dt)); titan.visible = true; titan.u.uB.value.set(Z * 1.5 * (dawn ? 1 + .06 * hump(sn / 10) : 1), Z * (dawn ? 1 + .06 * hump(sn / 10) : 1), 0); titan.u.uK.value = Math.max(0, o); titan.u.uA.value.set(dawn ? 1 : 0, stare, 0);
