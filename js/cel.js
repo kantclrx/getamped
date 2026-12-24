@@ -1,4 +1,4 @@
-// ลุคใหม่ (?look=new): งบความแรงของเอฟเฟกต์ กับรูปทรงแบบเซลอนิเมะ   ไม่เปิดลุคนี้ ไม่มีบรรทัดไหนในไฟล์นี้ทำงาน
+// ลุคปกติของเกม: งบความแรงของเอฟเฟกต์ กับรูปทรงแบบเซลอนิเมะ   เปิดด้วย ?look=old ไม่มีบรรทัดไหนในไฟล์นี้ทำงาน
 // กติกา: หนึ่งจังหวะมีรูปหลักรูปเดียว อยู่หลังคนโดนเสมอ   เบา = ขีดเล็กขีดเดียว  กลาง = รูปหลักกับเศษไม่กี่ชิ้น  หนัก/อัลติ = เต็มชุด (เส้นความเร็วสั้นๆ จอขาวดำ)
 // กันมึนหัว: ห้ามกะพริบถี่ ห้ามวาบเต็มจอตอนโดนธรรมดา ห้ามรูปใหญ่กวาดทั้งจอ
 // รูปทรง: ขอบคม สองสามสีแบน ขอบเข้มตัดกับพื้น   โผล่เต็มทันที ค้างสั้นๆ แล้วแตกเป็นเสี่ยงเร็วๆ
@@ -7,6 +7,7 @@
 // 1. ทุกชิ้นมีบรรทัดใน STYLE และรูปหลักของตัวเองใน SHAPES แล้ว (ห้ามใช้รูปซ้ำกัน test/look.test.mjs ตรวจ)   ของที่ยังไม่ปล่อย ใส่ cel: {...} ในไฟล์ภาพของมันเอง ห้ามเขียนชื่อที่นี่
 // 2. raw: 1 = ยังไม่ได้ตัดของแถม: ตอนโดน ฝุ่น ลงพื้น กัน สวน เป็นลุคใหม่แล้ว แต่ fx.add ที่ไฟล์ภาพของชิ้นนั้นสั่งเองยังวาดเหมือนเดิมทุกชิ้น
 // 3. ลบ raw แล้วทุก fx.add ในไฟล์ภาพจะผ่านงบ (ต่อหนึ่งเหตุการณ์หรือหนึ่ง tick ของหนึ่งคน): รูปนิ่งได้ 1 (หนัก/อัลติ 3)  เศษที่มี v หรือ g ได้ 3 (9)  ของบนพื้นอยู่ไม่เกิน .34 วิ
+//    ทุกอย่างหายในครึ่งวินาที ทั้งจอไม่เกิน CEIL ชิ้น คู่ที่เราไม่ได้สู้ด้วยเหลือคนละหนึ่งรูปกับหนึ่งวง (lay, other)
 //    ของที่เป็นคำเตือนหรือบอกระยะ ใส่ keep: 1 ใน fx.add ของมัน จะไม่โดนตัด ไม่โดนย่ออายุ   ลุคเดิมไม่สนใจค่านี้
 // 4. trail: สีเส้นตามอาวุธแบบใหม่ (wide = คูณความกว้าง)   '' = ไม่วาด   ไม่ใส่ = เส้นเดิม
 // 5. hitFx ของชิ้นนั้นไม่ถูกเรียกแล้ว ถ้ามันบอกข้อมูลจริง (เช่น ขั้ว) ให้ใส่ note(fx, e, p) ในไฟล์ภาพ วาดชิ้นเล็กๆ ได้ไม่เกินหนึ่งชิ้น
@@ -95,6 +96,9 @@ export const SHAPES = {
 export const TRAIL = `if (uK > 4.5) { float x = vU.x, yy = abs(vU.y - .5) * 2., n = max(.05, min(.86, uA)), w = 1. - x / n; w = w * (.55 + .45 * w); if (yy > w) discard; vec3 c = yy > w * .84 ? vec3(.12, .06, .14) : yy > w * .36 ? uC : vec3(1.); if (abs(uInk) > .5) c = vec3(yy > w * .5 ? 0. : 1.); gl_FragColor = vec4(c, 1.); return; }`;
 
 const MOVED = { smoke: 'cel_puff', shard: 'cel_bit' };
+// เพดานทั้งจอ: เกินนี้เศษเก่าสุดหายก่อน   รูปหลัก วงบอกระยะ และของที่ใส่ keep ไม่โดนตัด
+export const CEIL = 70;
+const TINY = new Set(['cel_tick', 'cel_shade', 'cel_puff', 'cel_bit', 'streak', 'shard', 'smoke', 'crack', 'cross']), small = o => !o.keep && (o.v && (o.life ?? .3) > .1 && !BIG.test(o.k) || !!o.g || TINY.has(o.k)), BIG = /^(cel_(?!tick|shade|puff|bit)|brush$|rift$)/;
 export const cel = Base => class extends Base {
   constructor(...a) { super(...a); this.struck = {}; this.now = 0; this.steady = true; this.hush = false; let v = 0; const F = this; Object.defineProperty(this.lines, 'v', { get: () => v, set(x) { if (x < v) v = x; else if (!F.hush && (F.full || !F.style)) v = F.style ? Math.min(x, .62) : x; } }); let fall = this.lines.fall; Object.defineProperty(this.lines, 'fall', { get: () => fall, set(x) { fall = F.style ? Math.max(x, 3.4) : x; } }); } // ลุคใหม่ เส้นความเร็วอยู่แค่ขอบจอ ไม่เกิน .2 วิ
   // เรื่องที่กำลังวาดเป็นของใคร (main.js บอกก่อนทุกเหตุการณ์และทุกท่า) งบเริ่มนับใหม่ทุกครั้ง
@@ -111,11 +115,32 @@ export const cel = Base => class extends Base {
   }
   // ของที่โค้ดเดิมสั่งวาดเอง: ผ่านงบก่อน รูปใหญ่ได้รูปเดียว ของพื้นได้หนึ่ง เศษได้ไม่กี่ชิ้น
   add(o) {
-    if (this.free || !this.style || this.style.raw || o.keep || o.k.startsWith('cel_')) return super.add(o);
-    const full = this.full, small = o.v || o.g || o.t < 0; if (o.t < 0 && !full) return;
-    if (small) { if (this.bits++ >= (full ? 9 : 3)) return; return super.add({ ...o, k: MOVED[o.k] || o.k, life: (o.life || .3) * .6 }); }
-    if (o.mode === 'ground') return super.add({ ...o, life: Math.min(o.life || .3, .34) });
-    if (this.shapes++ >= (full ? 3 : 1)) return; super.add(o.pull > 0 ? { ...o, p: this.back(o.p, .55), pull: 0 } : o);
+    if (this.soft) return this.other(o); if (this.free || !this.style || this.style.raw || o.keep || o.k.startsWith('cel_')) return this.lay(o);
+    const full = this.full; if (o.t < 0 && !full) return;
+    if (o.v || o.g || o.t < 0) { if (this.bits++ >= (full ? 9 : 3)) return; return this.lay({ ...o, k: MOVED[o.k] || o.k, life: (o.life || .3) * .6 }); }
+    if (o.mode === 'ground') return this.lay({ ...o, life: Math.min(o.life || .3, .34) });
+    if (this.shapes++ >= (full ? 3 : 1)) return; this.lay(o.pull > 0 ? { ...o, p: this.back(o.p, .55), pull: 0 } : o);
+  }
+  // ด่านสุดท้ายของทุกชิ้น: ไม่มีอะไรค้างเกินครึ่งวินาที (รอยแตก ฝุ่น ดาว รอยเท้า) และทั้งจอมีเพดาน
+  lay(o) {
+    const s = small(o), life = o.keep ? o.life : Math.min(o.life ?? .3, s ? .45 : .5), L = this.list;
+    if (L.length >= CEIL && s) { const i = L.findIndex(small); if (i < 0) return; L.splice(i, 1); }
+    super.add(this.settle(life === o.life ? o : { ...o, life }));
+  }
+  // กันมึนหัว: รูปใหญ่กว่าหนึ่งเมตรโผล่ตรงไหนอยู่ตรงนั้น หมุนได้ไม่เกินราวยี่สิบแปดองศา เลื่อนได้ไม่เกินครึ่งเมตร   โหมดภาพนิ่งไม่หมุน ไม่เลื่อน ไม่ขยาย (วงบอกระยะยังขยายตามจริง)
+  // ลูกที่ลอยมา (วาดใหม่ทุก tick) ไม่เกี่ยว มันต้องไปตามทางจริง
+  settle(o) {
+    const S = Math.max(o.w ?? 1, o.w1 || 0), life = o.life ?? .3; if (S < 1 || life <= .1 || small(o)) return o;
+    if (this.still) return { ...o, dr: 0, v: null, ...o.mode === 'ground' || o.w1 == null ? {} : { w: o.w1, h: o.h1 ?? o.h } };
+    const spin = Math.abs(o.dr || 0) * life, go = o.v ? o.v.length() * (o.drag ? (1 - Math.exp(-o.drag * life)) / o.drag : life) : 0; if (spin <= .5 && go <= .5) return o;
+    return { ...o, dr: spin > .5 ? o.dr * .5 / spin : o.dr, v: go > .5 ? o.v.clone().multiplyScalar(.5 / go) : o.v };
+  }
+  // คู่ที่เราไม่ได้สู้ด้วย: คนละหนึ่งรูปบนตัวกับหนึ่งวงบนพื้น ไม่มีเศษ ไม่มีฝุ่น   ลูกที่ลอยมา (วาดใหม่ทุก tick) กับของที่ใส่ keep อยู่ครบ ขนาดเท่าจริง
+  other(o) {
+    const at = this.src?.id ?? this.src?.a ?? -1, hit = this.src?.type === 'hit', floor = o.mode === 'ground', go = q => { this.soft = false; this.lay(q); this.soft = true; };
+    if (o.keep) return go(o); if (small(o) || o.t < 0) return; if (!hit && (o.life ?? .3) <= .1) return go(o); if (floor && hit) return;
+    const old = this.list.find(q => q.far === at && q.floor === floor && q.t < q.life * .6); if (old) { if (!hit || old.of === this.src) return; old.t = old.life; }
+    const k = floor ? 1 : .8; go({ ...o, far: at, floor, of: this.src, w: (o.w ?? 1) * k, h: (o.h ?? 1) * k, w1: o.w1 == null ? null : o.w1 * k, h1: o.h1 == null ? null : o.h1 * k });
   }
   put(o) { this.free = true; this.add(o); this.free = false; }
   // จุดที่อยู่ลึกกว่าคนโดน มองจากกล้อง: รูปหลักไปอยู่ตรงนั้น ตัวคนจึงบังรูป ไม่ใช่รูปบังตัวคน

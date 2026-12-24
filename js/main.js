@@ -194,8 +194,8 @@ function pop(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classL
 function count(e) { if (e.combo < 2) return; const c = $('combo'); $('n').textContent = e.combo; c.style.setProperty('--tilt', (Math.random() * 8 - 8).toFixed(1) + 'deg'); pop(c, 'pop'); clearTimeout(comboT); comboT = setTimeout(() => c.classList.remove('pop'), 1300); }
 // คำเตือนที่เกี่ยวกับตัวเราโดยตรง (ฉากกำลังเล็งเรา) ชนะข้อความอื่นทั้งหมดครู่หนึ่ง ข้อความกลางจอรอขึ้นทีหลัง   จบยกแล้วไม่ต้องรอ
 let urgent = 0, later = null;
-function warn(e, text) { urgent = 0; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); tagT = urgent = 1.3; }
-function call(text, small = 0, delay = 0) { if (urgent > 0 && w.phase === 'fight') { later = [text, small, delay]; return; } const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); word.t = 1.3 + delay / 1000; word.at = null; word.w = c.offsetWidth / 2; word.h = c.offsetHeight * .38;
+function warn(e, text) { urgent = 0; tag(e, text, 0); $('tag').style.animationDuration = '1.3s'; $('call').classList.remove('pop'); word.t = 0; tagT = urgent = 1.3; }
+function call(text, small = 0, delay = 0) { if (urgent > 0 && w.phase === 'fight') { later = [text, small, delay]; return; } if (LOOK && urgent <= 0) { tagT = 0; $('tag').classList.remove('pop'); } const c = $('call'); c.textContent = text; c.classList.toggle('small', !!small); c.style.animationDelay = delay + 'ms'; pop(c, 'pop'); word.t = 1.3 + delay / 1000; word.at = null; word.w = c.offsetWidth / 2; word.h = c.offsetHeight * .38;
   word.no = ['open', 'stick', 'atk', 'skill', 'guard', 'jump', 'ult', ...$('combo').classList.contains('pop') ? ['combo'] : []].map($).concat([...$('foes').children]).map(q => q.getBoundingClientRect()).filter(q => q.width); }
 // คำใหญ่กลางจอไม่บังคนสู้ ปุ่ม หรือป้ายพลัง: เลือกที่ว่างใกล้ที่เดิมที่สุด แล้วอยู่ตรงนั้นจนกว่าจะมีคนเดินมาชน
 const word = { t: 0, at: null, no: [], w: 0, h: 0 }, lap = (x, y, q, m = 0) => Math.max(0, Math.min(x + word.w, q.right + m) - Math.max(x - word.w, q.left - m)) * Math.max(0, Math.min(y + word.h, q.bottom + m) - Math.max(y - word.h, q.top - m));
@@ -213,7 +213,8 @@ function vacant(x, y, x0, x1, y0, y1) {
   const free = (a, b) => a >= x0 && a <= x1 && b >= y0 && b <= y1 && !keep.some(k => a > k[0] && a < k[1] && b > k[2] && b < k[3]); if (free(x, y)) return [x, y];
   let best = [x, y], far = 1e9; for (const a of [x, ...keep.flatMap(k => [k[0], k[1]])]) for (const b of [y, ...keep.flatMap(k => [k[2], k[3]])]) { const d = Math.hypot(a - x, b - y); if (d < far && free(a, b)) { far = d; best = [a, b]; } } return best;
 }
-function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight') return; $('tag').style.animationDuration = ''; tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = .75; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; keep = null; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
+// ลุคใหม่: บนสนามมีคำลอยทีละคำ (คำกลางจอขึ้นอยู่ คำลอยไม่ขึ้น คำเตือนชนะเสมอ) และหายในครึ่งวินาที   คำบอกปุ่มอยู่นานกว่าให้อ่านทัน
+function tag(e, text, good) { if (urgent > 0 && w.phase === 'fight' || LOOK && word.t > .15 && w.phase === 'fight') return; const len = LOOK ? /กด/.test(text) ? 1 : .55 : .75; $('tag').style.animationDuration = LOOK ? len + 's' : ''; tagP.set(e.x, (e.y || 1) + .75, e.z); tagT = len; const g = $('tag'); g.textContent = text; g.dataset.good = good; pop(g, 'pop'); tagW = g.offsetWidth * .62 + 8; keep = null; } // ครึ่งความกว้างเผื่อตอนเด้งใหญ่สุด
 // แตะหน้าเว็บเฉพาะตอนค่าเปลี่ยน
 const put = (k, v, fn) => { if (last_[k] !== v) { last_[k] = v; fn(v); } };
 function hud() {
@@ -417,7 +418,7 @@ function advance(dt, real = dt) {
   seat(dt); if (playing) hud();
 }
 // เส้นสปีดเต็มจอ: วาดครั้งเดียวแล้วจาง ไม่สุ่มใหม่ทุกภาพจนกะพริบ และไม่เข้มจนบังคน
-let lined = 0; function streaks() { const L = fx.lines; if (opt.calm || !opt.shake && !opt.flash) L.v = 0; L.v = Math.min(L.v, .75); L.fall = Math.max(L.fall, 2.4); if (lined > .02) L.f = Math.floor(time * 24); lined = L.v; }
+let lined = 0; function streaks() { const L = fx.lines; fx.still = opt.calm; if (opt.calm || !opt.shake && !opt.flash) L.v = 0; L.v = Math.min(L.v, .75); L.fall = Math.max(L.fall, 2.4); if (lined > .02) L.f = Math.floor(time * 24); lined = L.v; }
 function draw() { gl.render(scene, cam); }
 let manual = false;
 function loop(now) {
