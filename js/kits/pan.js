@@ -1,6 +1,6 @@
 // กระทะเพลิง: ผนึกเฮียฉ่า เจ้าของร้านตามสั่งที่เป็นอสูรไฟไว้ข้างใน   ไข่ในกระทะสุกเองไม่หยุด ดิบ -> สุกพอดี -> ไหม้ -> ลวกมือ แล้ววนใหม่
 // กฎเดียวของชิ้นนี้: เสิร์ฟตอนไหนได้ผลตอนนั้น   ดิบ = คราบไข่บนพื้น ลื่น และโดนไฟแล้วสุกเด้งใส่คนที่ยืนทับ   สุกพอดี = ตักเขาโยนแล้ววิ่งไปรับ   ไหม้ = แรงสุดแต่เราลวกมือ
-import { eyes } from '../maps.js';
+import { eyes } from '../maps.js'; import { PIP } from '../mana.js';
 export const RAW = 72, GOLD = 84, BURN = 84, END = RAW + GOLD + BURN, FAN = 2; // สุกช่วงละกี่ tick / เร่งไฟเร็วขึ้นอีกกี่เท่า
 export const WET = 330, SLICK = .85, CATCH = 1.2, LOW = 1.1, SOON = 1.95, POT = 2.1, DROP = 46, NOSE = 260, STEP = 34; // คราบไข่อยู่นานเท่าไร กว้างแค่ไหน / รัศมีรับ / รับได้ต่ำกว่านี้ / กดก่อนนี้คือเร็วไป / กระทะยักษ์ / ไข่ยักษ์ตกหลังโยนกี่ tick / จามแล้วจมูกชินนานเท่าไร / กดเหยียบก่อนถึงกระทะได้นานสุด
 export const stage = k => k.t < RAW ? 0 : k.t < RAW + GOLD ? 1 : 2;
@@ -147,6 +147,13 @@ const PAN = {
   bot: {
     near: 1.8, rush: .4,
     rest: me => stage(me.k) === 0, // ตะลุมบอน: ไข่ยังดิบ ถอยรอให้สุกก่อน
+    // ตะลุมบอน: วิ่งอยู่แล้วมีคนขวางหน้า หมุนตัวเสิร์ฟหรือไถตักเลย สองท่านี้โดนบ่อยสุดและไม่ต้องรอไข่สุก
+    chance({ w, me, q, b, R }) {
+      if (me.st !== 'run') return false; const o = w.f[b.eye], fx = Math.sin(me.face), fz = Math.cos(me.face); if (!o || eyes.rad(w, me.x + fx * 2.6, me.z + fz * 2.6) > w.R - .5) return false; // ไปต่อแล้วตก
+      const D = e => Math.hypot(e.x - me.x, e.z - me.z), up = e => e !== me && !e.out && !['down', 'rise', 'fall', 'ledge', 'climb', 'air'].includes(e.st), ahead = (e, k) => (e.x - me.x) * fx + (e.z - me.z) * fz > D(e) * k, n = w.f.filter(e => up(e) && D(e) < 2.6 && ahead(e, .3)).length;
+      const spin = n && me.mp >= 2 * PIP && stage(me.k) < 2 && R() < (n > 1 ? .3 : .1), scoop = !spin && up(o) && D(o) > 1.6 && D(o) < 3 && ahead(o, .85) && R() < .12; if (!spin && !scoop) return false;
+      q.x = fx; q.z = fz; q.run = true; q[spin ? 'skill' : 'atk'] = true; return true;
+    },
     think(c) {
       const { w, me, q, b, L, s, d, r, nx, nz, R, go, open, hx, hz, ux, uz } = c, k = me.k, g = stage(k), left = (g === 0 ? RAW : g === 1 ? RAW + GOLD : END) - k.t, down = ['down', 'air', 'rise'].includes(s.st); b.fan = 0;
       const slick = k.p.some(p => { const x = p[0] - me.x, z = p[1] - me.z, l = Math.hypot(x, z); return !p[3] && l < 1.7 && (x * nx + z * nz) > 0; }); // มีไข่ขวางทาง อย่าวิ่ง

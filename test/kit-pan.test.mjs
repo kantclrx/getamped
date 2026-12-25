@@ -99,3 +99,8 @@ test('บอตใช้ครบทุกท่า และมุกหลั�
   for (const id of ['pan_1', 'pan_2', 'pan_3', 'pan_e', 'pan_t', 'pan_b', 'pan_h', 'pan_c', 'pan_f', 'pan_d', 'pan_r', 'pan_j', 'pan_v', 'pan_g', 'pan_g2', 'pan_k', 'pan_k2', 'pan_ow', 'pan_u']) assert.ok(used.has(id), 'บอตไม่ใช้ ' + id);
   assert.ok((n['pan.ouch'] + n['pan.flare']) / rounds > 1.2); assert.ok(n['pan.catch'] / rounds > .5);
 });
+test('ตะลุมบอน: บอตวิ่งเข้าหาแล้วมีคนขวางหน้า ใช้หมุนตัวหรือไถตัก แต่ไม่ทำตอนใกล้ตกขอบ', async () => {
+  const { KITS } = await import('../js/kits/index.js'), chance = KITS.pan.bot.chance, w = createWorld({ items: ['pan', 'umb', 'glove'], seed: 3, mana: true }); w.phase = 'fight';
+  const at = (x, z, mp) => { w.f.forEach((f, i) => Object.assign(f, { x: [x, x + 2, x + 2][i], z: z + [0, 0, .8][i], st: 'idle', mp })); w.f[0].st = 'run'; w.f[0].face = Math.PI / 2; const q = {}; return [chance({ w, me: w.f[0], q, b: { eye: 1 }, R: () => 0 }), q]; };
+  assert.ok(at(0, 0, 3000)[1].skill); assert.ok(at(0, 0, 0)[1].atk); assert.equal(at(w.R - 2, 0, 3000)[0], false);
+});
