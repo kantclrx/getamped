@@ -15,11 +15,12 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 const BUTTONS = ['atk', 'skill', 'jump', 'ult'];
 export const NONE = { x: 0, z: 0, run: false, atk: false, skill: false, jump: false, ult: false, guard: false, skillHeld: false };
 
-const mk = (id, item) => ({
+// was = เลขที่ชิ้นนั้นฝากข้ามยก (keep) ไม่ค่อยมีใครใช้
+const mk = (id, item, was) => ({
   id, item, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, st: 'idle', t: 0, serial: 0, move: '', hits: [], stop: 0, hp: HP, ult: 0,
   buf: { atk: 0, skill: 0, jump: 0, ult: 0 }, held: false, guardT: 99, ctr: 0, blocked: 0, didBlock: false, charge: 0, mark: 0, markBy: -1,
   stun: 0, react: '', bounce: 0, combo: 0, comboDmg: 0, ledge: 0, out: false, inv: 0, gait: 0, port: 0, tx: 0, tz: 0, stormT: 0, seq: 0, dealt: 0, ran: 0, box: null,
-  film: FILM, shade: null, cut: null, fake: null, snap: null, once: 0, k: KITS[item]?.state?.() ?? null, // k = สถานะเฉพาะของของชิ้นนั้น
+  film: FILM, shade: null, cut: null, fake: null, snap: null, once: 0, k: KITS[item]?.state?.(was) ?? null, // k = สถานะเฉพาะของของชิ้นนั้น
 });
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
@@ -31,15 +32,16 @@ export function createWorld({ items = ['glove', 'umb'], practice = false, seed =
   if (mana) w.mana = 1; if (leap) w.leap = 1;
   place(w); return w;
 }
+const kept = f => f.k ? KITS[f.item]?.keep?.(f.k) : undefined;
 function place(w) {
   const n = w.f.length;
   if (many(w)) return placeMany(w, n);
-  w.f.forEach((f, i) => { const a = Math.PI * 2 * i / n - Math.PI / 2, keep = { ult: f.ult, dealt: f.dealt, serial: f.serial + 1 }; Object.assign(f, mk(i, f.item), keep, { x: Math.sin(a) * 2.1, z: Math.cos(a) * 2.1 }); settleIn(w, f, i, n); });
+  w.f.forEach((f, i) => { const a = Math.PI * 2 * i / n - Math.PI / 2, keep = { ult: f.ult, dealt: f.dealt, serial: f.serial + 1 }; Object.assign(f, mk(i, f.item, kept(f)), keep, { x: Math.sin(a) * 2.1, z: Math.cos(a) * 2.1 }); settleIn(w, f, i, n); });
   fresh(w);
 }
 const settleIn = (w, f, i, n) => { const p = spawn({ ...w, time: 0, practice: false, mem: memory(w) }, i, n); if (p) [f.x, f.z] = p; f.face = Math.atan2(-f.x, -f.z); if (w.leap) UP.setUp(f); }; // ฉากอื่นมีจุดเกิดของตัวเอง
 const fresh = w => { if (w.mana) w.f.forEach(fill); Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) }); if (w.drop) DROP.stock(S, w); return w; };
-export function nextRound(w, items) { items.forEach((it, i) => { w.f[i].item = it; }); w.round++; place(w); }
+export function nextRound(w, items) { items.forEach((it, i) => { if (w.f[i].item !== it) w.f[i].k = null; w.f[i].item = it; }); w.round++; place(w); }
 
 const KIT = f => KITS[f.item];
 // ร่างที่ไม่ใช่คน: ชิ้นที่แปลงร่างได้ให้ body(f) คืนตัวเลขของร่าง ช่องที่ไม่ใส่ใช้ของคน   r ตัวหนาครึ่งหนึ่ง  run walk เร็ว  grip ออกตัวไว  turn หันไว  guard: '' ยกการ์ดไม่ได้ หรือชื่อท่าที่ออกแทน   shrug(...) จริง = เจ็บแต่ไม่ชะงัก
@@ -54,7 +56,7 @@ function closest(w, f) { let b = null, d = 1e9; for (const o of foes(w, f)) { co
 // f.tg = คนที่เรากำลังเล็ง ล็อกไว้ตลอดท่า ของทุกชิ้นถามผ่าน nearest() จึงไม่เปลี่ยนเป้ากลางท่า
 export const many = w => w.f.length > 2;
 function placeMany(w, n) { // ผู้เล่นยืนใกล้กล้อง ทุกคนห่างกันเท่ากับตอนสู้สองคน
-  w.f.forEach((f, i) => { const a = Math.PI * 2 * i / n, R = 2.1 / Math.sin(Math.PI / n), keep = { ult: f.ult, dealt: f.dealt, serial: f.serial + 1 }; Object.assign(f, mk(i, f.item), keep, { x: Math.sin(a) * R, z: Math.cos(a) * R, tg: -1, pr: -1 }); settleIn(w, f, i, n); }); fresh(w);
+  w.f.forEach((f, i) => { const a = Math.PI * 2 * i / n, R = 2.1 / Math.sin(Math.PI / n), keep = { ult: f.ult, dealt: f.dealt, serial: f.serial + 1 }; Object.assign(f, mk(i, f.item, kept(f)), keep, { x: Math.sin(a) * R, z: Math.cos(a) * R, tg: -1, pr: -1 }); settleIn(w, f, i, n); }); fresh(w);
 }
 // ชี้ก้านไปทางใคร = คนนั้น   ไม่ชี้ใคร = คนใกล้ที่อยู่ข้างหน้า   คนเดิมได้เปรียบนิดหน่อย เป้าจะได้ไม่กระพริบ
 function choice(w, f, q, R = 99) {
@@ -654,7 +656,7 @@ function judge(w) {
   const alive = w.f.filter(f => !f.out);
   // คนที่พลังหมดแล้วแต่ยังลอยอยู่ถือว่าตกรอบแน่นอน รอแค่ให้ตกถึงพื้น
   if (alive.length > 1) return;
-  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) { f.shade = f.cut = f.fake = f.snap = null; f.k = KIT(f)?.state?.() ?? null; }
+  w.phase = 'over'; w.pt = 0; w.gates = w.storm = w.beat = w.photo = null; w.shots = []; for (const f of w.f) { f.shade = f.cut = f.fake = f.snap = null; f.k = KIT(f)?.over?.(f.k) ?? KIT(f)?.state?.() ?? null; }
   if (alive.length === 1) { w.winner = alive[0].id; w.wins[w.winner]++; emit(w, 'round', { winner: w.winner, match: w.wins[w.winner] >= 2 }); }
   else emit(w, 'round', { winner: -1, match: false });
 }
