@@ -1,12 +1,12 @@
 // บอตสู้กันเอง 3-4 ตัว: พังไหม ยกยาวแค่ไหน ของชิ้นไหนชนะบ่อย ใครโดนรุม   node tools/four.mjs <3|4> [ตา] [ระดับ] [เริ่มตาที่]
-import { createWorld, step, nextRound, matchOver, ITEMS } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js';
+import { step, nextRound, matchOver, ITEMS } from '../js/sim.js'; import { arena } from './world.mjs'; import { brawl, newCrowd } from '../js/crowd.js';
 const K = Object.keys(ITEMS), N = +process.argv[2] || 3, G = +process.argv[3] || 60, LV = process.argv[4] || 'mid', G0 = +process.argv[5] || 0;
 let sec = 0, rounds = 0, hits = 0, stuck = 0; const err = {}, S = Object.fromEntries(K.map(k => [k, { app: 0, win: 0, r: 0, rw: 0, dealt: 0, aimed: 0, aimT: 0, first: 0 }])), fall = { ko: 0, fall: 0 };
 let seed = 1; const R = n => (seed = seed * 48271 % 2147483647) % n;
 for (let g = G0 + 1; g <= G0 + G; g++) {
   seed = g * 7919; for (let i = 0; i < 5; i++) R(9); const pool = [...K], it = Array.from({ length: N }, () => pool.splice(R(pool.length), 1)[0]); // ของไม่ซ้ำกันในตาเดียว
   try {
-    const w = createWorld({ items: it, seed: g * 991 }), b = it.map(newCrowd); let t = 0, out = 0; const float = it.map(() => 0);
+    const w = arena({ items: it, seed: g * 991 }), b = it.map(newCrowd); let t = 0, out = 0; const float = it.map(() => 0);
     for (; t < 40000; t++) {
       step(w, w.f.map((f, i) => brawl(w, i, b[i], LV)));
       for (const e of w.events) { if (e.type === 'hit') { hits++; if (e.id >= 0) S[it[e.id]].dealt += e.dmg; if (e.id === e.to && e.move !== 'uu') throw Error('ตีตัวเอง ' + e.move); } if (e.type === 'out') { fall[e.how]++; if (!out++) S[it[e.id]].first++; } }

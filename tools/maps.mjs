@@ -1,8 +1,8 @@
 // ให้บอตเล่นฉากต่างๆ แล้วดูว่ายกจบกี่วินาที ใครตกเอง   node tools/maps.mjs <ฉาก> <คน> [กี่ยก] [ระดับ] [ของ = ชิ้นนี้ทุกคนเจอชิ้นอื่น]   ฉากทดลอง l_... ก็ได้
-import '../test/lib/labmaps.mjs'; import { createWorld, step, ITEMS } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js';
+import '../test/lib/labmaps.mjs'; import { createWorld, step, ITEMS } from '../js/sim.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { DROPS } from './world.mjs';
 const [map = 'ring', N = 4, rounds = 40, level = 'mid', only = ''] = process.argv.slice(2), K = Object.keys(ITEMS), len = [], S = {}; let late = 0, draw = 0, first = [];
 for (let r = 0; r < rounds; r++) {
-  let s = (r + 1) * 7919 % 2147483647; const pool = [...K], items = Array.from({ length: +N }, (_, i) => { if (!i && only) return pool.splice(pool.indexOf(only), 1)[0]; if (!pool.length) pool.push(...K); return pool.splice((s = s * 48271 % 2147483647) % pool.length, 1)[0]; }), w = createWorld({ items, seed: r * 31 + 7, map, salt: r }), B = items.map(newCrowd), touch = items.map(() => -999), by = items.map(() => -1); let t = 0;
+  let s = (r + 1) * 7919 % 2147483647; const pool = [...K], items = Array.from({ length: +N }, (_, i) => { if (!i && only) return pool.splice(pool.indexOf(only), 1)[0]; if (!pool.length) pool.push(...K); return pool.splice((s = s * 48271 % 2147483647) % pool.length, 1)[0]; }), w = createWorld({ items, seed: r * 31 + 7, map, salt: r, drops: DROPS }), B = items.map(newCrowd), touch = items.map(() => -999), by = items.map(() => -1); let t = 0;
   for (; t < 12000 && w.phase !== 'over'; t++) { const ev = step(w, w.f.map((f, i) => brawl(w, i, B[i], level))); for (const e of ev) { if (e.type === 'hit' && e.id !== e.to) { touch[e.to] = w.time; by[e.to] = e.id; } if (e.type === 'out') { const q = S[items[e.id]] ||= { n: 0, fall: 0, self: 0 }; if (first.length <= r) first.push(w.time / 60); if (e.how === 'fall') { q.fall++; if (w.time - touch[e.id] > 150) q.self++; } } } }
   items.forEach(k => { (S[k] ||= { n: 0, fall: 0, self: 0 }).n++; }); if (w.phase !== 'over') late++; if (w.winner < 0) draw++; len.push(w.time / 60);
 }

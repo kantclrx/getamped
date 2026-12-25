@@ -2,7 +2,7 @@
 // node tools/mash.mjs <mid|hard|easy> [ตา] [คนรัว,..|all] [บอต,..|all] [ส่วนที่/ทั้งหมด]   พิมพ์คู่ละบรรทัดเป็น JSON
 // node tools/mash.mjs show ไฟล์...   รวมทุกส่วนเป็นตาราง (แถว = คนรัว  ช่อง = บอตถืออะไร  ! = เกิน 25)
 import { readFileSync } from 'node:fs';
-import { createWorld, step, nextRound, matchOver, NONE, ITEMS } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js';
+import { step, nextRound, matchOver, NONE, ITEMS } from '../js/sim.js'; import { arena } from './world.mjs'; import { think, newBrain } from '../js/bot.js';
 const ALL = Object.keys(ITEMS), [,, lv = 'mid', ...rest] = process.argv;
 if (lv === 'show') {
   const P = rest.flatMap(f => readFileSync(f, 'utf8').split('\n').filter(l => l[0] === '{').map(l => JSON.parse(l))), A = ALL.filter(i => P.some(p => p.a === i)), D = ALL.filter(i => P.some(p => p.d === i)), get = (a, d) => P.find(p => p.a === a && p.d === d), avg = v => v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : 0;
@@ -15,7 +15,7 @@ if (lv === 'show') {
   for (const [a, d] of pairs) {
     const o = { a, d, win: 0, rounds: 0, hurt: 0, block: 0, ctr: 0, ctrHit: 0, at: {} };
     for (let s = 1; s <= +n; s++) {
-      const w = createWorld({ items: [a, d], seed: s * 77 }); let b = newBrain(), was = 'idle', free = -99; o.rounds++;
+      const w = arena({ items: [a, d], seed: s * 77 }); let b = newBrain(), was = 'idle', free = -99; o.rounds++;
       for (let t = 0; t < 30000; t++) {
         const me = w.f[1]; was = me.st === 'atk' ? me.move : me.st; const combo = ['hurt', 'air', 'down'].includes(me.st);
         for (const e of step(w, [{ ...NONE, atk: true }, think(w, 1, b, lv)])) {

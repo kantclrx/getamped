@@ -6,7 +6,7 @@
 // node tools/mana.mjs one   <ระดับ> [ตา] [ของ]                         ของชิ้นเดียวเจอทุกชิ้น เปิดอย่างเดียว ไว้หาเลขคู่กับ SET
 // node tools/mana.mjs show ไฟล์...
 import { readFileSync } from 'node:fs';
-import { createWorld, step, nextRound, matchOver, NONE, ITEMS, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { MANA, PIP, OWN } from '../js/mana.js'; import { KITS } from '../js/kits/index.js'; import { eyes, inland } from '../js/maps.js';
+import { step, nextRound, matchOver, NONE, ITEMS, MOVES } from '../js/sim.js'; import { arena } from './world.mjs'; import { think, newBrain } from '../js/bot.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { MANA, PIP, OWN } from '../js/mana.js'; import { KITS } from '../js/kits/index.js'; import { eyes, inland } from '../js/maps.js';
 for (const p of (process.env.SET || '').split(',').filter(Boolean)) { const [k, v] = p.split('='), [it, key, id] = k.split('.'); if (!key) { MANA[k] = +v; continue; } const o = KITS[it] ? KITS[it].mana ||= {} : OWN[it]; if (id) (o.cost ||= {})[id] = +v; else o[key] = +v; }
 const [,, what, ...A] = process.argv, ALL = Object.keys(ITEMS), avg = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, P = (v, n = 0) => (v * 100).toFixed(n) + '%', med = v => [...v].sort((a, b) => a - b)[v.length >> 1] ?? 0;
 const HOW = { tap: { skill: 1 }, hold: { skill: 1, skillHeld: 1 }, rskill: { run: 1, skill: 1 }, jskill: { jump: 1, skill: 1 }, gskill: { guard: 1, skill: 1 }, any: 0, push: { run: 1 }, wait: { guard: 1, wait: 1 }, once: { run: 1, skill: 1, every: 300 } }; // push = วิ่งใส่เฉยๆ ไม่กดอะไร   wait = กันค้าง กดสกิลเฉพาะตอนกันได้แล้ว (สองแบบนี้ไว้เทียบว่าชนะเพราะสกิลจริงไหม)
@@ -18,7 +18,7 @@ function masher(key) { let n = 0; const K = ['tap', 'rskill', 'jskill', 'hold'];
 function runner() { let n = 0; return w => { const f = w.f[0], o = w.f[1], dx = f.x - o.x, dz = f.z - o.z, d = Math.hypot(dx, dz) || 1, r = eyes.rad(w, f.x, f.z), [hx, hz] = inland(w, f.x, f.z), e = r > w.R - 2.6 ? 1.6 : 0; n++; let x = dx / d + hx * e + hz * (e ? .9 : 0), z = dz / d + hz * e - hx * (e ? .9 : 0); const l = Math.hypot(x, z) || 1;
   if (f.st === 'ledge') return { ...NONE, jump: n % 6 === 0 }; if (d > 2.6 && ['idle', 'walk', 'run'].includes(f.st) && (w.mana ? f.mp >= 1.9 * PIP : n % 150 < 3)) return { ...NONE, x: -dx / d * .4, z: -dz / d * .4, skill: true }; return { ...NONE, x: x / l, z: z / l, run: true }; }; }
 function play(items, lv, seed, mana, hand) {
-  const w = createWorld({ items, seed, mana }), T = { win: 0, sec: [], sk: [0, 0], all: [0, 0], run: [0, 0], zero: [0, 0], live: [0, 0], dry: [0, 0], ult: 0, dead: 0 }; let b = [newBrain(), newBrain()], last = ['', ''], n = [0, 0];
+  const w = arena({ items, seed, mana }), T = { win: 0, sec: [], sk: [0, 0], all: [0, 0], run: [0, 0], zero: [0, 0], live: [0, 0], dry: [0, 0], ult: 0, dead: 0 }; let b = [newBrain(), newBrain()], last = ['', ''], n = [0, 0];
   for (let t = 0; t < 30000; t++) {
     step(w, [hand ? hand(w) : think(w, 0, b[0], lv), think(w, 1, b[1], lv)]);
     if (w.phase === 'fight') w.f.forEach((f, i) => { T.live[i]++; if (mana && f.mp < PIP) T.zero[i]++; });
@@ -30,7 +30,7 @@ function play(items, lv, seed, mana, hand) {
 // ตะลุมบอน: ของสุ่มแต่ละเกม เทียบเปิดกับปิดด้วยของชุดเดียวกัน   ชนะ = ชนะยก
 function party(n, lv, seed, mana) {
   let h = seed * 7919; const bag = [...ALL], items = []; while (items.length < n) { h = (h * 1103515245 + 12345) % 2147483648; items.push(bag.splice(h % bag.length, 1)[0]); }
-  const w = createWorld({ items, seed, mana }), c = items.map(newCrowd), o = { k: 'crowd', m: +mana, items, sk: 0, all: 0, zero: items.map(() => 0), live: items.map(() => 0), dry: 0, ult: 0, win: -1, sec: 0 };
+  const w = arena({ items, seed, mana }), c = items.map(newCrowd), o = { k: 'crowd', m: +mana, items, sk: 0, all: 0, zero: items.map(() => 0), live: items.map(() => 0), dry: 0, ult: 0, win: -1, sec: 0 };
   for (let t = 0; t < 12000 && w.phase !== 'over'; t++) { step(w, items.map((_, i) => brawl(w, i, c[i], lv))); if (w.phase === 'fight') w.f.forEach((f, i) => { if (f.out) return; o.live[i]++; if (mana && f.mp < PIP) o.zero[i]++; }); for (const e of w.events) { if (e.type === 'dry') o.dry++; if (e.type === 'swing') { const m = MOVES[e.move], S = skills(items[e.id]); if (m.ult) o.ult++; else if (!m.sub || S.has(e.move)) { o.all++; if (S.has(e.move)) o.sk++; } } } }
   o.win = w.wins.findIndex(v => v > 0); o.sec = Math.round(w.time / 60); return o;
 }
