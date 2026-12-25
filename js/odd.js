@@ -37,10 +37,10 @@ export function turn(S, w, s) {
   const dx = f.x - s.x, dz = f.z - s.z, d = S.hyp(dx, dz) || 1; Object.assign(s, { echo: 1, t: 0, hits: [], dx: dx / d, dz: dz / d }); S.emit(w, 'odd.echo', { id: f.id, x: s.x, z: s.z, dx: s.dx, dz: s.dz }); return true;
 }
 /* ---------- ว่าวติดคน: เงาว่าวเกาะคนที่โดนตีล่าสุด ครบเวลาแล้วฟ้าผ่าเอง ---------- */
-export const CYCLE = 210, LOCK = 42, LEFT = 74, TAG = 95; // ผ่าทุกกี่ tick / หยุดนิ่งเตือนก่อนผ่ากี่ tick / เพิ่งเปลี่ยนคนแล้วอย่างน้อยต้องเหลือเท่านี้ จะได้หนีทัน / เราตีโดนเขาแล้วเหลือเท่านี้ ตีซ้ำก็เริ่มใหม่ที่ตรงนี้
+export const CYCLE = 210, LOCK = 42, RIPE = 48, LEFT = 74, TAG = 95; // ผ่าทุกกี่ tick / หยุดนิ่งเตือนก่อนผ่ากี่ tick / กดสกิลใน tick ท้ายเท่านี้ผ่าใหญ่ (เผื่อก่อนวงหยุดนิดเดียว รวมจังหวะเขาเพิ่งลุก) / เพิ่งเปลี่ยนคนแล้วอย่างน้อยต้องเหลือเท่านี้ จะได้หนีทัน / เราตีโดนเขาแล้วเหลือเท่านี้ ตีซ้ำก็เริ่มใหม่ที่ตรงนี้
 const strike = (S, w, f, x, z, m) => { bolt(S, w, f, m, x, z, false); if (S.hyp(f.x - x, f.z - z) < m.r && !S.safe(f) && f.y < .5) { S.cost(w, f, 4); f.landed = false; f.vx = f.vz = 0; S.set(f, 'hurt'); f.stun = 12; f.react = 'spin'; f.stop = 5; S.emit(w, 'kite.self', { id: f.id, x: f.x, z: f.z }); } }; // เจ้าของชินกับไฟ ชาสั้นกว่าว่าวปกติ
 export const holder = (w, f) => w.f[f.k.by ?? -1] || f; // by = -1 คือเจ้าของว่าวเอง
-export const late = k => k.ct >= CYCLE - LOCK, hold = (f, k) => f.st === 'atk' && ['kite_r', 'kite_k', 'kite_s'].includes(f.move) || f.st === 'atk' && f.move === 'kite_zap' && f.t >= 14;
+export const ripe = k => k.ct >= CYCLE - RIPE, late = k => k.ct >= CYCLE - LOCK, hold = (f, k) => f.st === 'atk' && ['kite_r', 'kite_k', 'kite_s'].includes(f.move) || f.st === 'atk' && f.move === 'kite_zap'; // กดสกิลปุ๊บเงาหยุดตรงนั้นเลย เขามีเวลาเต็มที่จะเดินออก
 function pass(S, w, f, by) { const k = f.k; k.go = 1; if ((k.by ?? -1) === by) { if (by >= 0) k.ct = S.Math.min(k.ct, CYCLE - TAG); return; } /* ตีซ้ำคนเดิม = นับใหม่ รัวไม่ช่วย ต้องแตะแล้วถอย */ k.by = by; k.ct = by < 0 ? S.Math.min(k.ct, CYCLE - LEFT) : S.Math.max(k.ct, CYCLE - TAG); S.emit(w, 'odd.pass', { id: f.id, to: by < 0 ? f.id : by }); }
 const okite = {
   ...kite, name: 'ว่าวติดคน', say: 'เงาว่าวเกาะคนที่โดนตีล่าสุด แล้วผ่าเอง', bad: 'เริ่มยกเงาอยู่บนหัวเรา และลากเองไม่ได้', use: 'ตีเขาหนึ่งที เงาจะย้ายไปหาเขา', use2: 'วงหยุดแล้วกดสกิล ผ่าแรงขึ้น', foe: 'เงาอยู่บนหัวใคร ฟ้าผ่าคนนั้น',
@@ -48,7 +48,7 @@ const okite = {
   hold: () => false,
   act(S, w, f, q, m, u) {
     if (f.move !== 'kite_zap') return kite.act(S, w, f, q, m, u); const k = f.k; if (k.st !== 'up') { if (f.t < m.from) { S.set(f, 'idle'); return true; } return; }
-    if (f.t === m.from) { const big = late(k); k.ct = 0; strike(S, w, f, k.x, k.z, S.MOVES[big ? 'kite_big' : 'kite_zap']); if (f.st !== 'atk') return true; } // กดเร่งได้ทุกเมื่อ แต่ถ้ากดตอนวงหยุดแล้วจะผ่าใหญ่
+    if (f.t === m.from) { const big = ripe(k); k.ct = 0; strike(S, w, f, k.x, k.z, S.MOVES[big ? 'kite_big' : 'kite_zap']); if (f.st !== 'atk') return true; } // กดเร่งได้ทุกเมื่อ แต่ถ้ากดตอนวงหยุดแล้วจะผ่าใหญ่
   },
   tick(S, w, f) {
     const k = f.k; if (k.by === undefined) Object.assign(k, { by: -1, ct: 0, d: -1, go: 0 });

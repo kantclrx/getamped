@@ -1,5 +1,5 @@
 // บอตกับของเพี้ยน: ถือเองให้ใช้กติกาแปลกเป็น และเจอคนถือให้แก้ทางเป็น   ไม่มีใครถือของเพี้ยน = ไม่ทำอะไรเลย ไม่สุ่มเพิ่มด้วย
-import { MOVES, rng, busy } from './sim.js'; import { eyes, inland } from './maps.js'; import { KITS } from './kits/index.js'; import { CYCLE, LOCK, holder } from './odd.js';
+import { MOVES, rng, busy } from './sim.js'; import { eyes, inland } from './maps.js'; import { KITS } from './kits/index.js'; import { CYCLE, LOCK, ripe, holder } from './odd.js';
 const FREE = ['idle', 'walk', 'run'], hyp = Math.hypot, off = (w, x, z) => eyes.rad(w, x, z) > w.R;
 const go = (q, x, z, run) => { const l = hyp(x, z) || 1; q.x = x / l; q.z = z / l; q.run = !!run; };
 const once = (w, b, name, key, p) => { const m = b.odd ||= {}; if (m[name]?.[0] !== key) m[name] = [key, rng(w) < p]; return m[name][1]; }; // ตัดสินใจครั้งเดียวต่อเรื่อง
@@ -31,7 +31,7 @@ const B = KITS.kite.bot, { think, atk, fear } = B; // ช่องเดิม�
 B.think = c => {
   if (!c.me.odd) return think(c); const { me, o, q, L, d, nx, nz, R, w, b, open } = c, k = me.k, mine = holder(w, me) === me; if (k.st === 'up' && near(c, k)) return true;
   const kd = hyp(k.x - o.x, k.z - o.z), own = hyp(k.x - me.x, k.z - me.z), low = ['down', 'rise', 'air', 'ledge', 'climb', 'fall'].includes(o.st);
-  if (k.st === 'up' && !mine && kd < .9 && own > 1.7 && !low && R() < L.rate * (k.ct >= CYCLE - LOCK ? 4 : open ? 1.5 : .5)) { q.skill = true; q.x = q.z = 0; return true; } // เงาทับเขาอยู่ เร่งให้ผ่า
+  if (k.st === 'up' && !mine && kd < .9 && own > 1.7 && !low && R() < L.rate * (ripe(k) ? 4 : open ? 1.5 : .5)) { q.skill = true; q.x = q.z = 0; return true; } // เงาทับเขาอยู่ เร่งให้ผ่า
   if (mine && d > 1.9 && !low) { go(q, nx, nz, true); if (me.st === 'run' && d < 3.4 && R() < .10) q[R() < .7 ? 'atk' : 'skill'] = true; return true; } // เงาอยู่บนหัวเรา รีบไปแตะเขา
   if (!mine && d < 2 && k.ct > CYCLE - LOCK - 30 && R() < .5) { go(q, -nx + c.hx * .6, -nz + c.hz * .6, false); return true; } // ใกล้ผ่าแล้ว ถอยออกมา
   return false;
