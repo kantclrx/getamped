@@ -1,6 +1,6 @@
 // ของเพี้ยน: กติกาแปลกทำงานตามที่บอก มีข้อเสียจริง และไม่ทิ้งร่องรอยในเกมปกติ
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createWorld, step, nextRound, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { hashWorld } from '../js/net.js'; import { ODDS, CYCLE, LOCK, TAG } from '../js/odd.js'; import { TRY_ODD, TRIAL } from '../js/kits/trial.js';
+import { createWorld, step, nextRound, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { hashWorld } from '../js/net.js'; import { ODDS, CYCLE, LOCK, RIPE, TAG } from '../js/odd.js'; import { TRY_ODD, TRIAL } from '../js/kits/trial.js';
 const place = (items, odd, d = 2.2, x = 0) => { const w = createWorld({ items, odd, practice: true, seed: 7 }), [f, o] = w.f; w.phase = 'fight'; w.practice = false; Object.assign(f, { x, z: 0, face: Math.PI / 2, st: 'idle', t: 0, mp: 3000 }); Object.assign(o, { x: x + d, z: 0, face: -Math.PI / 2, st: 'idle', t: 0, mp: 3000 }); return w; };
 const run = (w, n, q = () => NONE, r = () => NONE) => { const e = []; for (let i = 0; i < n; i++) e.push(...step(w, [{ ...NONE, ...q(i) }, { ...NONE, ...r(i) }])); return e; }, tap = k => i => i === 0 ? { [k]: true } : {};
 const match = (items, odd, seed, n = 2500) => { const w = createWorld({ items, seed, ...(odd && { odd }) }), b = [newBrain(), newBrain()]; let e = 0; for (let t = 0; t < n; t++) { e += step(w, [0, 1].map(i => think(w, i, b[i], 'mid'))).length; if (w.phase === 'over' && w.pt > 30) nextRound(w, items); } return [w, e]; };
@@ -41,4 +41,9 @@ test('ว่าว: กดค้างลากไม่ได้', () => { cons
 test('ว่าว: กดสกิลตอนวงหยุดผ่าแรงกว่าผ่าเอง   ตีซ้ำคนเดิมนับใหม่', () => {
   const w = kite(); run(w, 30, tap('atk')); const k = w.f[0].k; let n = 0; while (n++ < 300 && k.ct < CYCLE - LOCK + 2) run(w, 1); const e = run(w, 40, tap('skill')); assert.ok(e.some(x => x.type === 'kite.bolt' && x.lv === 3));
   const v = kite(); run(v, 30, tap('atk')); while (v.f[0].k.ct < CYCLE - 60) run(v, 1); Object.assign(v.f[1], { st: 'idle', t: 0, y: 0, vx: 0, vz: 0, x: v.f[0].x + 1.2, z: v.f[0].z }); run(v, 20, tap('atk')); assert.ok(v.f[0].k.ct <= CYCLE - TAG + 14, 'นับใหม่ ' + v.f[0].k.ct);
+});
+test('ว่าว: กดสกิลแล้วเงาหยุดทันที เดินออกจากวงทัน', () => {
+  const w = kite(); run(w, 30, tap('atk')); const k = w.f[0].k, o = w.f[1]; let n = 0; while (n++ < 300 && !(k.ct >= CYCLE - RIPE && o.st === 'idle')) run(w, 1); assert.ok(n < 300);
+  run(w, 1, tap('skill')); const at = [k.x, k.z], e = []; for (let i = 0; i < 30; i++) { e.push(...run(w, 1, undefined, () => ({ x: 1, z: 0, run: true }))); if (!e.some(x => x.type === 'kite.bolt')) assert.deepEqual([k.x, k.z], at, 'เงาขยับ ' + i); }
+  assert.ok(e.some(x => x.type === 'kite.bolt' && x.lv === 3)); assert.ok(!e.some(x => x.type === 'hit' && x.to === 1), 'ออกไม่ทัน');
 });
