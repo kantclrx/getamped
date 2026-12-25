@@ -154,15 +154,25 @@ function settle(w, me, b, level, q) {
   const o = w.f[b.eye] || nearest(w, me), s = b.log[Math.max(0, b.log.length - 1 - (LEVELS[level] || LEVELS.mid).see)]; if (!o || Math.hypot(o.x - me.x, o.z - me.z) <= 2.4 || s?.st === 'atk' && MOVES[s.move].reach) return q;
   q.atk = q.skill = false; return q;
 }
+// หันหลังถอยอยู่แล้วเขามายืนติด: ต่อยต้องต่อยไปทางเขา ไม่ใช่ทางที่หันอยู่   บอตง่ายยังหันผิดได้
+function turn(w, me, b, level, q) {
+  if (!me || !q.atk || q.guard || q.jump || !(LEVELS[level]?.learn === 1) || !['idle', 'walk', 'run'].includes(me.st)) return q; const o = w.f[b.eye] || nearest(w, me); if (!o || o.out) return q;
+  const x = o.x - me.x, z = o.z - me.z, d = Math.hypot(x, z) || 1, l = Math.hypot(q.x, q.z), X = l > .1 ? q.x / l : Math.sin(me.face), Z = l > .1 ? q.z / l : Math.cos(me.face);
+  if (d < 1.9 && X * x + Z * z < d * .35) { q.x = x / d * .3; q.z = z / d * .3; q.run = false; } return q;
+}
+
 // ลานกลม: กำลังวิ่งจะเลยขอบเองให้เลี้ยวกลับ และอยู่กลางอากาศอย่ากดท่าที่พาตัวเองออกนอกลาน   บอตง่ายยังพลาดได้เหมือนเดิม
 function brink(w, me, level, q) {
   if (!me || me.out || !isRound(w) || !(LEVELS[level]?.learn === 1)) return q;
-  if (me.st === 'jump') { KITS[me.item]?.bot?.mend?.({ w, me, q }); return q; } if (!['idle', 'walk', 'run'].includes(me.st) || q.jump) return q;
+  if (me.st === 'atk' && q.atk && MOVES[me.move].next === 99 && !MOVES[me.move].chain && eyes.rad(w, me.x, me.z) > w.R - 2.6) q.atk = false; // จบชุดแล้วริมขอบ: อย่ากดเผื่อไว้ โดนดีดตอนนั้นจะกลายเป็นเตะพุ่งออกนอกลาน
+  if (me.st === 'jump') { KITS[me.item]?.bot?.mend?.({ w, me, q });
+    const T = (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 48 * Math.max(0, me.y)))) / 24; if (eyes.rad(w, me.x, me.z) < w.R && eyes.rad(w, me.x + me.vx * T, me.z + me.vz * T) > w.R - .3) { q.atk = false; [q.x, q.z] = inland(w, me.x, me.z); q.run = true; } return q; } // โดนดีดหรือโดดไปทางขอบ: เอนกลับ อย่าเตะพุ่งออกไป
+  if (!['idle', 'walk', 'run'].includes(me.st) || q.jump) return q;
   const r = eyes.rad(w, me.x, me.z), [hx, hz] = inland(w, me.x, me.z), x = -hx, z = -hz, out = q.x * x + q.z * z, v = me.vx * x + me.vz * z; if (out <= 0 || r + Math.max(0, v) * .2 < w.R - .45) return q;
   q.x -= x * (out + .5); q.z -= z * (out + .5); const l = Math.hypot(q.x, q.z) || 1; q.x /= l; q.z /= l; return q;
 }
 
-export const think = (w, id, b, level) => tread(w, w.f[id], brink(w, w.f[id], level, settle(w, w.f[id], b, level, thrift(w, w.f[id], b, LEVELS[level], choose(w, id, b, level)))));
+export const think = (w, id, b, level) => tread(w, w.f[id], brink(w, w.f[id], level, turn(w, w.f[id], b, level, settle(w, w.f[id], b, level, thrift(w, w.f[id], b, LEVELS[level], choose(w, id, b, level))))));
 function choose(w, id, b, level) {
   const q = cool(w, id, b, level, plan(w, id, b, level)), me = w.f[id], k = w.f[b.eye]?.fake || nearest(w, me)?.fake; if (!k || !(q.atk || q.skill) || !LEVELS[level] || busy(me)) return q; const L = LEVELS[level], o = nearest(w, me); if (k.t < L.see || Math.abs(k.y - me.y) > 1.5) return q;
   const x = k.x - me.x, z = k.z - me.z, l = Math.hypot(x, z) || .01; if (l < 2 && l < Math.hypot(o.x - me.x, o.z - me.z) && smart(b, k, L, () => rng(w), w)) { q.atk = q.skill = false; q.x = -x / l * .6 - z / l * .5; q.z = -z / l * .6 + x / l * .5; } return q;
