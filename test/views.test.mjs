@@ -8,3 +8,7 @@ test('ตัวตรวจจับชื่อซ้ำได้จริง',
 export const four = s => [...s.matchAll(/\[0, 1, 2, 3\]\.map\(|= \[(null|0|\[\]|\{\}), \1, \1, \1\]|\(\{ length: 4 \}, \(\) => (?:\[\]|\(\{)|\bArray\(4\)/g)].map(m => m[0]);
 test('ภาพของทุกชิ้นมีช่องพอสำหรับแปดคน', () => assert.deepEqual(readdirSync(dir).filter(f => f.endsWith('.view.js')).flatMap(f => four(readFileSync(new URL(f, dir), 'utf8')).map(m => `${f}: ${m}`)), []));
 test('ตัวตรวจจับช่องสี่คนได้จริง', () => assert.equal(four('const hist = [[], [], [], []]; pins = [0, 1, 2, 3].map(() => 1); A = [null, null, null, null], B = [0, 0, 0, 0]').length, 4));
+test('ตลาดดาดฟ้า: ร้านกับป้ายอยู่นอกพื้นที่เดินทั้งหมด ไม่มีอะไรบังฝั่งกล้อง', async () => {
+  const { stalls, GAP, HALF } = await import('../js/maps/wide.view.js'), { ground } = await import('../js/maps.js'), { createWorld } = await import('../js/sim.js'), [b] = ground(createWorld({ items: ['glove', 'umb'], seed: 1, map: 'wide' })), P = stalls().attributes.position; assert.deepEqual(HALF, [b.w, b.h]);
+  let bad = 0; for (let i = 0; i < P.count; i++) if (P.getZ(i) > 4.01 || Math.abs(P.getX(i)) < HALF[0] + GAP && Math.abs(P.getZ(i)) < HALF[1] + GAP) bad++; assert.equal(bad, 0);
+});

@@ -1,5 +1,5 @@
 // วัดสิ่งที่ทำให้มึนหัว จากเกมจริงในเบราว์เซอร์ เล่นตามบทเดียวกันทุกครั้ง (บอตสู้บอต เวลาจำลอง 60 ภาพต่อวินาที)
-// node tools/sway.cjs <กี่คน 2|4|8> [tall] [calm] [ตา=4]   ROOT=โฟลเดอร์ ไว้เทียบกับรุ่นเก่า   ไม่ผ่านเกณฑ์จบด้วยรหัส 1 (รุ่นเก่าไม่ผ่าน)
+// node tools/sway.cjs <กี่คน 2|4|8> [tall] [calm] [ตา=4]   MAP=ฉาก   ROOT=โฟลเดอร์ ไว้เทียบกับรุ่นเก่า   ไม่ผ่านเกณฑ์จบด้วยรหัส 1 (รุ่นเก่าไม่ผ่าน)
 // node tools/sway.cjs menu [โฟลเดอร์ภาพ] = สวิตช์โหมดภาพนิ่ง: เจอง่ายไหม จำค่าไหม ค่าเดิมที่เคยตั้งไว้ยังอยู่ไหม
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = process.env.ROOT || path.join(__dirname, '..'), A = process.argv.slice(2), n = +A[0] || 2, tall = A.includes('tall'), calm = A.includes('calm'), games = +(A.find(a => a.startsWith('ตา='))?.slice(3) || 4);
 const srv = http.createServer((q, s) => { const f = path.join(root, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); s.end(d); }); }).listen(0);
@@ -37,7 +37,7 @@ const word = async only => {
 if (A[0] === 'word' || A[0] === 'behind') word(A[0] === 'behind').catch(e => { console.log('FAIL', e.stack.slice(0, 500)); process.exit(1); }); else if (A[0] === 'menu') menu().catch(e => { console.log('FAIL', e.stack.slice(0, 500)); process.exit(1); }); else (async () => {
   const b = await chromium.launch({ args }), p = await b.newPage({ viewport: tall ? { width: 390, height: 780 } : { width: 850, height: 390 }, hasTouch: true, isMobile: true }), er = []; p.setDefaultTimeout(100000);
   p.on('pageerror', e => er.push(e.stack.slice(0, 400))); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && er.push(m.text().slice(0, 300)));
-  await p.goto('http://localhost:' + srv.address().port); await p.waitForSelector('body.ready'); await p.evaluate(() => punchLab.manual(true));
+  await p.goto('http://localhost:' + srv.address().port + (process.env.MAP ? '/?map=' + process.env.MAP : '')); await p.waitForSelector('body.ready'); await p.evaluate(() => punchLab.manual(true));
   const r = await p.evaluate(async ([n, games, calm]) => {
     const { brawl, newCrowd } = await import('/js/crowd.js'), { think, newBrain } = await import('/js/bot.js'), { ITEMS } = await import('/js/sim.js'), K = Object.keys(ITEMS).slice(0, 18), P = punchLab, V = P.cam.position.constructor, W = innerWidth, H = innerHeight; let T = performance.now(); performance.now = () => T;
     if (calm) { P.opt.shake = P.opt.flash = false; P.opt.calm = true; } let c, nb; P.input.read = () => n > 2 ? brawl(P.w, 0, c, 'mid') : think(P.w, 0, nb, 'mid');
@@ -49,7 +49,7 @@ if (A[0] === 'word' || A[0] === 'behind') word(A[0] === 'behind').catch(e => { c
     const M = { all: [], turn: [], zoom: [], pan: [], bob: [], shake: [], deg: [], pct: [], tall: [], off: [] }; let fr = 0, dir = 0, flips = 0, moves = 0, was = 0, resting = 0, rollMax = 0, shakeOn = 0, bothIn = 0, meIn = 0, under = 0, hide = 0, lit = 0, lost = 0, liv = 0, lineOn = 0, seeds = 0, fovOn = 0, ink = [], inks = 0, inkMax = 0, inkGap = 1e9, strobe = 0, lastInk = null, dirAcc = 0;
     const pads = () => ['atk', 'skill', 'guard', 'jump', 'ult', 'stick'].map(i => document.getElementById(i).getBoundingClientRect()).filter(r => r.width);
     for (let g = 0; g < games; g++) {
-      c = newCrowd(); nb = newBrain(); P.brawl(Array.from({ length: n }, (_, i) => K[(g * 5 + i * 7 + 1) % K.length]), 40 + g); let prev = null, box = pads(), seed0 = -1, v0 = 0;
+      c = newCrowd(); nb = newBrain(); P.brawl(Array.from({ length: n }, (_, i) => K[(g * 5 + i * 7 + 1) % K.length]), 40 + g, new URLSearchParams(location.search).get('map') || undefined); let prev = null, box = pads(), seed0 = -1, v0 = 0;
       for (let i = 0; i < 3600 && !(P.w.phase === 'over' && P.w.over > 1); i++) {
         T += 1000 / 60; P.adv(1 / 60); const w = P.w, C = P.C; if (i === 150) box = pads(); const v = P.shared.uInk.value; if (v && v !== v0) { if (lastInk) { inkGap = Math.min(inkGap, T - lastInk[0]); if (lastInk[1] !== v && T - lastInk[0] < 200) strobe++; } lastInk = [T, v]; ink.push(T); inks++; } v0 = v; ink = ink.filter(t => T - t < 1000); inkMax = Math.max(inkMax, ink.length);
         if (w.phase === 'ready' || i < 150) { prev = null; continue; } if (w.phase === 'over' && i % 1 === 0 && !P.C) break; fr++;

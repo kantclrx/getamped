@@ -1,4 +1,4 @@
-// ของที่วางอยู่ตั้งแต่เริ่มยก (ลานกว้าง พิซซ่า): ที่วาง จำนวน อายุ และการเดินตรงกันทุกเครื่อง   node --test test/gifts.test.mjs
+// ของที่วางอยู่ตั้งแต่เริ่มยก (ตลาดดาดฟ้า พิซซ่า): ที่วาง จำนวน อายุ และการเดินตรงกันทุกเครื่อง   node --test test/gifts.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import './lib/labmaps.mjs';
 import { createWorld, nextRound, step, NONE, ITEMS } from '../js/sim.js'; import { OLD, FAR, EVEN, LOOSE, LOT, LIE, HOLD, THINGS, dropsKey } from '../js/drops.js'; import { MAPS, eyes, mapsKey } from '../js/maps.js';
 import { hashWorld, cloneWorld, stateText, readState, flipWorld, pack, unpack, Rollback, Duel } from '../js/net.js'; import { open, readCard, turnWorld } from '../js/party.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { think, newBrain } from '../js/bot.js';
@@ -6,7 +6,7 @@ const K = Object.keys(ITEMS), GIFT = Object.keys(MAPS).filter(k => MAPS[k].gifts
 const make = (map, n, salt, o = {}) => createWorld({ items: kit(n), map, salt, drops: true, ...o }), seed = (map, n, from = 1) => { for (let s = from; ; s++) if (make(map, n, s).drop.on.length) return s; };
 const each = f => { for (const map of GIFT) for (let n = MAPS[map].seats[0]; n <= MAPS[map].seats[1]; n++) f(map, n); };
 
-test('มีเฉพาะลานกว้างกับพิซซ่า   ลานกลมกับแมวไม่มีของวางไว้เลย', () => {
+test('มีเฉพาะตลาดดาดฟ้ากับพิซซ่า   ลานกลมกับแมวไม่มีของวางไว้เลย', () => {
   assert.deepEqual(GIFT, ['wide', 'pizza']); for (const map of ['ring', 'cat']) for (let s = 1; s < 150; s++) { const w = make(map, 4, s); assert.equal(w.drop.on.length, 0); nextRound(w, kit(4)); assert.equal(w.drop.on.length, 0); }
 });
 test('ปิดสวิตช์ ห้องซ้อม ห้องล่า: ไม่มีทั้งของตกและของที่วางไว้', () => { for (const map of GIFT) for (const o of [{ drops: false }, { practice: true }, { law: ['ice'] }]) for (let s = 1; s < 30; s++) assert.equal(make(map, 3, s, o).drop, undefined); });
