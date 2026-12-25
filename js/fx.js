@@ -95,8 +95,7 @@ class Base {
     this.scene = scene; this.trails = [this.initTrail(scene), this.initTrail(scene)]; this.initLines(scene);
   }
   // soft = เอฟเฟกต์ของคู่ที่เราไม่ได้สู้ด้วย: ประกายครึ่งเดียวและเล็กลง
-  // floor = ฉากที่มีความสูงบอกว่าพื้นตรงนั้นสูงเท่าไร   up = ยกเอฟเฟกต์ชุดนี้ขึ้นชั้นนี้ (ไม่บอก = ดูพื้นตรงจุดนั้น)
-  add(o) { if (this.floor) { const h = this.up ?? this.floor(o.p.x, o.p.z); if (h) { o = { ...o, p: o.p.clone(), base: h }; o.p.y += h; } } if (this.soft) { if ((o.v || o.g) && Math.random() < (this.thin || .5)) return; const k = .72; o = { ...o, w: (o.w ?? 1) * k, h: (o.h ?? 1) * k, w1: o.w1 == null ? null : o.w1 * k, h1: o.h1 == null ? null : o.h1 * k }; } if (this.list.length >= MAX) this.list.shift(); this.list.push({ t: 0, life: .3, s: rnd(), a: 1, w: 1, h: 1, w1: null, h1: null, drag: 0, g: 0, v: null, rot: 0, dr: 0, mode: 'face', z: 0, ...o, p: o.p.clone() }); }
+  add(o) { if (this.soft) { if ((o.v || o.g) && Math.random() < (this.thin || .5)) return; const k = .72; o = { ...o, w: (o.w ?? 1) * k, h: (o.h ?? 1) * k, w1: o.w1 == null ? null : o.w1 * k, h1: o.h1 == null ? null : o.h1 * k }; } if (this.list.length >= MAX) this.list.shift(); this.list.push({ t: 0, life: .3, s: rnd(), a: 1, w: 1, h: 1, w1: null, h1: null, drag: 0, g: 0, v: null, rot: 0, dr: 0, mode: 'face', z: 0, ...o, p: o.p.clone() }); }
 
   update(dt) {
     const cam = this.cam, R = t1.setFromMatrixColumn(cam.matrixWorld, 0).clone(), U = t2.setFromMatrixColumn(cam.matrixWorld, 1).clone(), F = t3.setFromMatrixColumn(cam.matrixWorld, 2).clone();
@@ -107,7 +106,7 @@ class Base {
     for (const q of this.list) {
       if (q.t < 0) continue;
       const raw = q.t / q.life, st = q.fps ? Math.min(.999, Math.floor(q.t * q.fps) / q.fps / q.life) : raw, e = outQ(st);
-      if (q.v) { q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-q.drag * dt)); q.v.y -= q.g * dt; if (q.g && q.p.y < .05 + (q.base || 0) && q.v.y < 0) { q.p.y = .05 + (q.base || 0); q.v.y *= -.45; q.v.x *= .6; q.v.z *= .6; q.dr *= .5; } }
+      if (q.v) { q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-q.drag * dt)); q.v.y -= q.g * dt; if (q.g && q.p.y < .05 && q.v.y < 0) { q.p.y = .05; q.v.y *= -.45; q.v.x *= .6; q.v.z *= .6; q.dr *= .5; } }
       q.rot += q.dr * dt;
       const w = q.w1 === null ? q.w : q.w + (q.w1 - q.w) * e, h = q.h1 === null ? q.h : q.h + (q.h1 - q.h) * e;
       p.copy(q.p);

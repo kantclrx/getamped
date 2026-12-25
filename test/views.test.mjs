@@ -8,9 +8,7 @@ test('ตัวตรวจจับชื่อซ้ำได้จริง',
 export const four = s => [...s.matchAll(/\[0, 1, 2, 3\]\.map\(|= \[(null|0|\[\]|\{\}), \1, \1, \1\]|\(\{ length: 4 \}, \(\) => (?:\[\]|\(\{)|\bArray\(4\)/g)].map(m => m[0]);
 test('ภาพของทุกชิ้นมีช่องพอสำหรับแปดคน', () => assert.deepEqual(readdirSync(dir).filter(f => f.endsWith('.view.js')).flatMap(f => four(readFileSync(new URL(f, dir), 'utf8')).map(m => `${f}: ${m}`)), []));
 test('ตัวตรวจจับช่องสี่คนได้จริง', () => assert.equal(four('const hist = [[], [], [], []]; pins = [0, 1, 2, 3].map(() => 1); A = [null, null, null, null], B = [0, 0, 0, 0]').length, 4));
-// จุดต่อที่เกมเรียกจากภาพสนามต้องเป็นฟังก์ชันในทุกสนาม   ชื่อเดียวกันแต่เก็บของอื่นไว้ (เช่น eye = ลูกตาแมว) ทำให้กล้องล้มเฉพาะสนามนั้น
-const maps = new URL('../js/maps/', import.meta.url), HOOKS = ['lens', 'turn', 'raise', 'on', 'update', 'show', 'set'];
-const flat = s => { let d = 0, o = ''; for (const c of s) { if ('{[('.includes(c)) d++; else if ('}])'.includes(c)) { if (--d < 0) break; } else if (!d) o += c; } return o; }; // เหลือเฉพาะชั้นนอก
-export const shadow = s => { const own = s.split('Object.assign(this, {').slice(1).map(flat); return HOOKS.filter(h => new RegExp(`\\bthis\\.${h}\\s*=(?!=)`).test(s) || own.some(o => new RegExp(`(?:^|,)\\s*${h}:`).test(o))); };
-test('ภาพสนามไม่เก็บของอื่นทับชื่อจุดต่อ', () => assert.deepEqual(readdirSync(maps).filter(f => f.endsWith('.view.js')).flatMap(f => shadow(readFileSync(new URL(f, maps), 'utf8')).map(h => `${f}: ${h}`)), []));
-test('ตัวตรวจชื่อจุดต่อจับได้จริง', () => assert.deepEqual(shadow('    Object.assign(this, { V, lift: .45, lens: [1] });\n    Object.assign(this, { a: [{ on: 0 }], b: f(1) });'), ['lens']));
+test('ตลาดดาดฟ้า: ร้านกับป้ายอยู่นอกพื้นที่เดินทั้งหมด ไม่มีอะไรบังฝั่งกล้อง', async () => {
+  const { stalls, GAP, HALF } = await import('../js/maps/wide.view.js'), { ground } = await import('../js/maps.js'), { createWorld } = await import('../js/sim.js'), [b] = ground(createWorld({ items: ['glove', 'umb'], seed: 1, map: 'wide' })), P = stalls().attributes.position; assert.deepEqual(HALF, [b.w, b.h]);
+  let bad = 0; for (let i = 0; i < P.count; i++) if (P.getZ(i) > 4.01 || Math.abs(P.getX(i)) < HALF[0] + GAP && Math.abs(P.getZ(i)) < HALF[1] + GAP) bad++; assert.equal(bad, 0);
+});

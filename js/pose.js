@@ -95,7 +95,6 @@ A.j3 = [[4, windR, 'out'], [M.j3.from, { ...heavyR, rs: 1.6 }, 'in'], [M.j3.to +
   A.dr_p = [[3, { h: [0, .74, -.24], hr: [.75, 0, 0], c: [.35, 0, 0], n: [-.6, 0, 0], R: [-.5, 1.35, .75], L: [.5, 1.35, .75], r: [-.24, .42, .72], l: [.24, .30, .78], rp: -.5, lp: -.5, W: [0, .5, 1] }, 'out'], [14, { h: [0, .78, -.24], hr: [.75, 0, .2], c: [.35, 0, .1], n: [-.6, .3, 0], R: [-.55, 1.55, .55], L: [.52, 1.15, .85], r: [-.24, .30, .78], l: [.24, .46, .68], rp: -.5, lp: -.5, W: [0, .5, 1] }, 'io'], [M.dr_p.to, { h: [0, .52, -.10], hr: [.3, 0, 0], c: [.5, 0, 0], n: [-.2, 0, 0], R: [-.45, .7, .3], L: [.45, .7, .3], r: [-.28, .09, .2], l: [.28, .09, .1], W: [0, 0, 1] }, 'io']];
 }
 const ATK = {};
-if (M.lp) A.lp = [[4, { h: [0, .50, -.10], hr: [.4, -.4, 0], c: [.3, -.3, 0], n: [-.5, .4, 0], R: [-.40, 1.0, -.45], L: [.30, 1.1, .35], r: [-.16, .12, -.30], l: [.16, .10, .24] }, 'out'], [8, { h: [0, .82, .1], hr: [.1, .4, 0], c: [.05, .5, 0], n: [-.8, -.6, 0], R: [-.02, 1.52, 1.10], L: [.42, 1.0, -.40], r: [-.12, .20, -.55], l: [.14, .42, -.20], rp: 1.3, lp: .9, rs: 1.9, rr: [.70, 0, 0] }, 'in'], [34, { h: [0, .82, .1], hr: [.1, .4, 0], c: [.05, .5, 0], n: [-.8, -.6, 0], R: [-.02, 1.52, 1.10], L: [.42, 1.0, -.40], r: [-.12, .20, -.55], l: [.14, .42, -.20], rp: 1.3, lp: .9, rs: 1.7, rr: [.70, 0, 0] }, 'io']]; // พุ่งตาม
 for (const id in A) { const rest = id[0] === 'u' ? umb : id[0] === 'c' ? cam : id[0] === 's' && id !== 'sr' ? amp : box; ATK[id] = A[id].map(([t, p, e]) => [t, P(p, rest), e]); if (!M[id].air) ATK[id].push([M[id].len, P({ rr: [0, ATK[id].at(-1)[1][29], 0] }, rest), 'io']); }
 // ร่างใหม่เก็บท่าแยกเป็น ร่าง:ท่า  ท่าไหนไม่ได้ทำใหม่ก็ใช้ของเดิม
 const own = (T, skin, k) => T[skin + ':' + k] || T[k];
@@ -121,8 +120,6 @@ let made = false; const make = () => { made = true;
 };
 const LOWER = P({ h: [.02, .62, .08], hr: [.25, .1, .05], c: [.45, .1, .08], n: [.25, 0, 0], R: [-.36, .82, .30], L: [.38, .80, .32], W: [0, -.3, .9], wo: .3 });
 const JUMP = P({ h: [0, .84, 0], hr: [.05, -.3, 0], c: [.05, 0, 0], n: [-.1, .3, 0], R: [-.42, 1.35, .10], L: [.42, 1.40, .15], r: [-.14, .42, -.12], l: [.14, .52, .22], rp: .7, lp: .2, W: [-.4, .8, .2] });
-// ท่าของสนามสูง: โดดซ้ำม้วนตัว / พุ่งตัวราบ / ถีบขาหลัง
-const TALL = { jump2: P({ h: [0, .80, 0], hr: [.5, 0, 0], c: [.45, 0, 0], n: [-.3, 0, 0], R: [-.24, .86, .40], L: [.24, .86, .40], r: [-.14, .52, .26], l: [.14, .52, .26], rp: .5, lp: .5 }), burst: P({ h: [0, .82, 0], hr: [.2, 0, 0], c: [.1, 0, 0], n: [-.7, 0, 0], R: [-.48, 1.10, -.42], L: [.48, 1.10, -.42], r: [-.12, .16, -.46], l: [.13, .52, -.02], rp: 1.2, lp: .7, rr: [.85, 0, 0] }), kick: P({ h: [0, .86, .05], hr: [.1, .2, 0], c: [.15, 0, 0], n: [-.3, 0, 0], R: [-.46, 1.62, .16], L: [.40, 1.40, .30], r: [-.14, .06, -.40], l: [.15, .66, .30], rp: 1.0, lp: .1 }) };
 const HANG = P({ h: [0, .66, .02], hr: [0, 0, 0], c: [-.1, 0, 0], n: [-.35, 0, 0], R: [-.24, 1.30, .34], L: [.24, 1.30, .34], r: [-.12, .05, -.05], l: [.12, .02, .05], rp: .9, lp: .9, W: [0, .4, 1] });
 const BOW = P({ h: [0, .74, -.16], hr: [.30, .1, 0], c: [.62, 0, 0], n: [.30, 0, .1], R: [.06, .92, .42], L: [.66, 1.02, -.10], r: [-.12, .09, -.24], l: [.15, .09, .26], rp: .2, rs: 1, W: [0, .1, 1] });
 const WIN = P({ h: [0, .80, 0], hr: [0, 0, 0], c: [-.18, 0, 0], n: [-.25, 0, 0], R: [-.24, 2.02, .10], L: [.36, .92, .08], r: [-.2, .09, 0], l: [.2, .09, 0], rp: 0, rs: 1.3, W: [0, 1, .1], wo: 1 });
@@ -160,8 +157,7 @@ export function poseFor(out, f, t, time, from, skin = f.item) { if (!made) make(
     case 'atk': if (f.landed) { out.set(own(KNEEL, mv, f.move) || RISE); idle(tmp, time, it); mix(out, out, tmp, EASE.io(Math.max(0, (t - M[f.move].len + 9) / 9))); return mix(out, from, out, Math.min(1, (t - M[f.move].len + f.stun) / 2 + .5)); } return attackPose(out, f.move, t, from, mv);
     case 'walk': stride(out, f.gait, false, it); break;
     case 'run': stride(out, f.gait, true, it); blend = 6; break;
-    case 'jump': if (f.mt > 0 && TALL[f.mv]) { out.set(TALL[f.mv]); if (f.mv === 'jump2') out[28] = Math.min(1, t / 16) * 6.283; blend = f.mv === 'jump2' ? 2 : 3; break; }
-      out.set(JUMP); out[18] -= .02; out[23] += Math.sin(t * .2) * .08; blend = 4; break;
+    case 'jump': out.set(JUMP); out[18] -= .02; out[23] += Math.sin(t * .2) * .08; blend = 4; break;
     case 'guard': out.set(GUARD[it]); if (it === 'umb') out[35] = Math.min(1, t / 3) * (1 + .12 * Math.max(0, 1 - Math.abs(t - 4) / 3)); blend = 3; break;
     case 'lower': idle(tmp, time, it); mix(out, LOWER, tmp, EASE.io(Math.max(0, (t - 5) / 6))); blend = 3; break;
     case 'hurt': { idle(tmp, time, it); mix(out, HURT[f.react] || HURT.headL, tmp, EASE.io(Math.min(1, Math.max(0, (t - f.stun * .35) / (f.stun * .65))))); if (f.react === 'spin') out[29] = -6.283 * EASE.out(Math.min(1, t / (f.stun * .7))); blend = 1.4; break; }
