@@ -4,9 +4,10 @@ import { NONE, MOVES, nearest, rng, busy, PULSE, HZ, BODY } from './sim.js';
 import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import { dropBot } from './drops.bot.js'; import { thrift } from './mana.bot.js'; import { mind } from './odd.bot.js';
 const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
 // learn = จับทางคนกดท่าเดิมซ้ำได้เร็วแค่ไหน บอตง่ายแทบไม่จับ มือใหม่จะได้รัวปุ่มสนุก
+// wise = ต้องเห็นคนรัวกี่ท่าถึงจะดูออก (walkin.bot.js) ปกติดูออกช้ากว่าเก่ง เพื่อนที่เพิ่งเล่นยังพอชนะได้
 export const LEVELS = {
   easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35, learn: .35, kind: .87 }, // kind = คนเล่นหมดขีดแล้ว ยอมไม่บุกบ่อยแค่ไหน
-  mid:  { name: 'ปกติ', see: 17, block: .45, parry: .24, rate: .06, combo: .85, spice: .6, learn: 1 },
+  mid:  { name: 'ปกติ', see: 17, block: .45, parry: .24, rate: .06, combo: .85, spice: .6, learn: 1, wise: 44 },
   hard: { name: 'เก่ง', see: 12, block: .68, parry: .46, rate: .10, combo: .97, spice: .8, learn: 1 },
 };
 export const newBrain = () => ({ log: [], plan: '', until: 0, strafe: 1, held: 0, seen: -1, react: '', jumpAt: 0, seq: 0, shot: 0, load: false, hp: 0, mad: 0, hab: null });

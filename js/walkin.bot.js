@@ -1,7 +1,7 @@
 // เจอคนเดินเข้ามากดรัวอย่างเดียว ไม่กัน ไม่ถอย ไม่เว้นจังหวะเลย: บอตใจเย็นลง ใช้แต่ของที่ทุกชิ้นมี กัน สวนหลังกัน ต่อยแทรกท่าช้า ก้าวหลบ
 // เห็นช้าเท่าคนเหมือนเดิม และต้องดูอยู่พักหนึ่งก่อนถึงจะรู้   บอตง่ายไม่มีข้อนี้ มือใหม่ยังรัวชนะได้   เขากัน ถอย หรือยืนรอจังหวะเมื่อไร บอตก็กลับไปสู้แบบปกติ
 import { MOVES } from './sim.js'; import { slotsOf } from './moves.js';
-export const NOTICE = { hits: 24, ticks: 480 }; // ต้องเห็นกดกี่ท่า และนานกี่ tick โดยไม่มีท่าทีระวังตัวเลย
+export const NOTICE = { hits: 24, ticks: 480 }; // บอตเก่งต้องเห็นกดกี่ท่า (บอตปกติดู wise ใน LEVELS) และนานกี่ tick โดยไม่มีท่าทีระวังตัวเลย
 const NEAR = 3.4, BACK = 5, WAIT = 20, FAST = .3;
 
 // จดว่าเขารัวมานานแค่ไหนแล้ว   ใช้แต่ภาพที่เห็นช้า (s) เทียบกับภาพก่อนหน้า ไม่สุ่มอะไร
@@ -15,7 +15,7 @@ export function notice(w, me, b, s) {
 }
 // วงใหญ่ไม่ใช้: ยืนรออยู่เฉยๆ กลับโดนคนอื่นรุม   โจรในห้องล่าก็ไม่ใช้ (w.law) ไม่งั้นมือใหม่ล่ายากขึ้น วัดแล้วชนะน้อยลงห้องละราว 5%
 export const minds = (w, L) => L.learn === 1 && w.f.length === 2 && !w.law;
-export const rushed = (w, b, L) => minds(w, L) && b.rush1?.n >= NOTICE.hits && w.tick - b.rush1.t > NOTICE.ticks;
+export const rushed = (w, b, L) => minds(w, L) && b.rush1?.n >= (L.wise || NOTICE.hits) && w.tick - b.rush1.t > NOTICE.ticks;
 
 // คืน true = ตัดสินใจแล้ว
 export function steady({ w, me, o, q, b, L, s, d, r, nx, nz, R, go, hx, hz }) {
