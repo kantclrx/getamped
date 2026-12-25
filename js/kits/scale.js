@@ -47,12 +47,12 @@ const SCALE = {
     say: [[(f, o, d) => !f.k.t && d > 1.8 && d < 4, ['scale_s'], 'จานเบาแค่นั้น ปาสกิลมาจะโยงฉันติดได้ยังไง'], [(f, o) => f.k.t > 60 && o.y < .1, ['scale_t', 'scale_h'], 'คานเส้นเดียว กดสกิลกระทืบไปฉันก็ไม่ลอยหรอก']] },
   moves: {
     scale_1: { light: 1, name: 'จานขวา', from: 8, to: 10, next: 15, len: 31, dmg: 5, reach: 1.55, side: .9, step: 3.2, push: 2.2, stun: 21, react: 'headL', chain: 'scale_2' },
-    scale_2: light({ name: 'จานซ้าย', from: 9, to: 11, next: 18, len: 33, dmg: 3, reach: 1.55, side: .9, step: 3.4, push: 2.2, stun: 24, react: 'headR', chain: 'scale_3' }),
+    scale_2: light({ name: 'จานซ้าย', from: 9, to: 11, next: 18, len: 33, dmg: 4, reach: 1.55, side: .9, step: 3.4, push: 2.2, stun: 24, react: 'headR', chain: 'scale_3' }),
     scale_3: light({ name: 'คานงัดคาง', from: 12, to: 15, next: 27, len: 45, dmg: 6, lv: 2, reach: 1.5, side: .8, step: 4, push: 3.5, up: 5.6, react: 'launch' }),
     // ---------- คานกับไม้กระดก ----------
     scale_s: { light: 1, name: 'โยนจานโยงคาน', lv: 2, from: 19, to: 19, next: 99, len: 43, dmg: 1, push: 1.5, stun: 24, react: 'gut', quiet: 1, shot: { v: 11.5, len: 26, r: .42, grow: 0, over: 1.1, own: 1 } },
     scale_t: { skill: 1, name: 'กระทืบคาน', lv: 2, from: 23, to: 25, next: 99, len: 50, dmg: 5, shape: 'round', reach: .75, push: 4, stun: 24, react: 'gut', hold: 'scale_h' },
-    scale_t2: heavy({ name: 'ดีดขึ้นฟ้า', lv: 3, dmg: 10, push: 1.4, up: 9.2, react: 'launch' }),
+    scale_t2: heavy({ name: 'ดีดขึ้นฟ้า', lv: 3, dmg: 12, push: 1.4, up: 9.2, react: 'launch' }),
     scale_h: heavy({ name: 'กดคานค้าง', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
     scale_h1: heavy({ name: 'ลอยขึ้นไป', dmg: 2, push: 0, stun: 20, react: 'launch' }),
     scale_h2: heavy({ name: 'ปล่อยคาน', lv: 3, dmg: 14, push: 0, up: 1, react: 'launch' }),

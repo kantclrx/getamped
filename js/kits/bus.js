@@ -86,12 +86,12 @@ const BUS = {
   moves: {
     bus_1: { light: 1, name: 'ฟาดเสาป้าย', from: 9, to: 11, next: 16, len: 33, dmg: 3, reach: 1.65, side: .8, step: 3, push: 2.4, stun: 21, react: 'headL', chain: 'bus_2' },
     bus_2: light({ name: 'ฟาดกลับ', from: 9, to: 11, next: 20, len: 34, dmg: 4, reach: 1.65, side: .8, step: 3.2, push: 2.2, stun: 25, react: 'headR', chain: 'bus_3' }),
-    bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 4, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 5, stun: 30, react: 'gut' }),
+    bus_3: light({ name: 'กดกริ่ง ติ๊ง!', from: 12, to: 14, next: 26, len: 44, dmg: 5, lv: 2, reach: 1.5, side: .9, step: 3.4, push: 5, stun: 30, react: 'gut' }),
     // ---------- ป้ายกับรถ ----------
     bus_s: { skill: 1, name: 'ปักป้าย', lv: 1, from: 19, to: 21, next: 99, len: 38, dmg: 6, reach: 1.7, side: .7, push: 3, stun: 22, react: 'gut', hold: 'bus_h', quiet: 1 },
     bus_h: heavy({ name: 'ปาป้ายเลือกเลน', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
     bus_p: heavy({ name: 'ชิดในหน่อย!', lv: 2, from: 19, to: 23, next: 99, len: 46, dmg: 6, shape: 'cone', reach: 1.9, ang: .8, push: 12, stun: 34, react: 'gut' }),
-    bus_in: heavy({ name: 'รถรับ', lv: 2, dmg: 8, push: 0, stun: 20, react: 'gut' }),
+    bus_in: heavy({ name: 'รถรับ', lv: 2, dmg: 9, push: 0, stun: 20, react: 'gut' }),
     bus_out: heavy({ name: 'ลงป้ายนี้', dmg: 4, push: 3, stun: 20, react: 'headR' }),
     bus_end: heavy({ name: 'สุดสายแล้ว', lv: 3, dmg: 17, push: 3, up: 6, react: 'launch' }),
     bus_b: light({ name: 'รถชน', lv: 2, dmg: 16, push: 6, up: 5, react: 'blast' }),
@@ -105,7 +105,7 @@ const BUS = {
     bus_g: { light: 1, name: 'ขอดูตั๋วค่ะ', parry: { win: 14, to: 'bus_g2' }, len: 44 },
     bus_g2: light({ name: 'แปะตั๋ว', lv: 2, from: 6, to: 9, next: 99, len: 34, dmg: 4, reach: 1.55, side: .85, step: 6, push: 4, stun: 40, react: 'headL' }),
     bus_k: { skill: 1, name: 'ป้ายบังตัว', parry: { win: 14, heavy: 1, to: 'bus_k2' }, len: 47, quiet: 1 },
-    bus_k2: heavy({ name: 'พลิกป้ายตบ', lv: 3, from: 9, to: 12, next: 99, len: 42, dmg: 11, reach: 1.75, side: .95, step: 6, push: 8, up: 5.4, react: 'blast' }),
+    bus_k2: heavy({ name: 'พลิกป้ายตบ', lv: 3, from: 9, to: 12, next: 99, len: 42, dmg: 13, reach: 1.75, side: .95, step: 6, push: 8, up: 5.4, react: 'blast' }),
     bus_u: { skill: 1, aim: 1, name: 'เที่ยวสุดท้าย นาทีที่ 61', lv: 3, from: 30, to: 30, next: 199, len: 66, dmg: 0, ult: 1, inv: [30, 40] },
     bus_u2: heavy({ name: 'ถึงปลายทางแล้ว', lv: 3, dmg: 21, push: 3, up: 7, react: 'launch' }),
   },

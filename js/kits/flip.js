@@ -47,7 +47,7 @@ const FLIP = {
   moves: {
     flip_1: { light: 1, name: 'แปะ', from: 5, to: 7, next: 11, len: 26, dmg: 5, reach: 1.32, side: .7, step: 3.2, push: 2.6, stun: 20, react: 'headR', chain: 'flip_2' },
     flip_2: { light: 1, sub: 1, name: 'แปะอีกที', from: 6, to: 8, next: 12, len: 28, dmg: 5, reach: 1.36, side: .7, step: 3.4, push: 2.6, stun: 24, react: 'headL', chain: 'flip_3' },
-    flip_3: { light: 1, sub: 1, name: 'ดีดแตะเสย', from: 10, to: 13, next: 99, len: 38, dmg: 8, lv: 2, reach: 1.5, step: 3.6, push: 6.5, up: 6, react: 'launch' },
+    flip_3: { light: 1, sub: 1, name: 'ดีดแตะเสย', from: 10, to: 13, next: 99, len: 38, dmg: 7, lv: 2, reach: 1.5, step: 3.6, push: 6.5, up: 6, react: 'launch' },
     flip_b: { light: 1, sub: 1, name: 'เตะเท้าเปล่า', from: 6, to: 8, next: 99, len: 27, dmg: 4, reach: 1.25, step: 2.6, push: 4, stun: 20, react: 'gut' },
     flip_s: { light: 1, aim: 1, name: 'ปาเลี้ยว', from: 17, to: 17, next: 99, len: 42, dmg: 0, hold: 'flip_h' },
     flip_h: { light: 1, sub: 1, aim: 1, name: 'นับหนึ่งถึงสาม', from: 17, to: 17, next: 199, len: 124, dmg: 0 },

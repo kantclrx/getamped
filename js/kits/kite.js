@@ -56,7 +56,7 @@ export default {
     kite_g: { light: 1, name: 'สายล่อฟ้า', parry: { win: 17, to: 'kite_g2' }, len: 42 },
     kite_g2: { light: 1, sub: 1, name: 'สายล่อฟ้า', lv: 2, from: 5, to: 9, next: 99, len: 32, dmg: 6, shape: 'round', reach: 2, push: 3, up: 7.5, react: 'launch' },
     kite_u: { skill: 1, name: 'ฟ้าไล่ผ่า', lv: 3, from: 28, to: 28, next: 99, len: 48, dmg: 0, ult: 1 },
-    kite_ub: { skill: 1, sub: 1, name: 'ฟ้าไล่ผ่า', lv: 2, dmg: 10, r: 1.35, push: 4, up: 6.5, react: 'launch' },
+    kite_ub: { skill: 1, sub: 1, name: 'ฟ้าไล่ผ่า', lv: 2, dmg: 9, r: 1.35, push: 4, up: 6.5, react: 'launch' },
   },
   // คำอธิบายให้คนเล่น กับฉากสาธิต (วิธีเขียนอยู่ใน docs/kits.md)
   guide: {

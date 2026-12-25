@@ -41,8 +41,8 @@ const POOL = {
     say: [[(f, o, d) => !f.k.r && d > 1.6 && d < 4, ['pool_s', 'pool_b'], 'ปลานั่นว่ายหงายท้อง ป่วยหรือเปล่า อย่ากดสกิลเทน้ำใส่ฉันนะ'], [(f, o, d, w) => f.k.r > 0 && !f.k.f && !f.k.c && wet(f.k, o) && Math.hypot(...mirror(f.k, o)) > w.R, ['pool_f'], 'บ่อตื้นแค่นี้ ฉันยืนแช่เท้าได้ทั้งวัน คุณไม่กล้าสั่งพลิกหรอก']] },
   moves: {
     pool_1: { light: 1, name: 'เคาะกระบวย', from: 7, to: 9, next: 15, len: 31, dmg: 5, reach: 1.45, side: .7, step: 2.8, push: 2.4, stun: 21, react: 'headL', chain: 'pool_2' },
-    pool_2: light({ name: 'ตบน้ำกระจาย', from: 8, to: 10, next: 17, len: 35, dmg: 4, reach: 1.45, side: .9, step: 3, push: 2.4, stun: 24, react: 'headR', chain: 'pool_3' }),
-    pool_3: light({ name: 'ตักหงายท้อง', from: 12, to: 15, next: 26, len: 46, dmg: 7, lv: 2, reach: 1.5, side: .8, step: 3.2, push: 5.6, up: 5.4, react: 'launch' }),
+    pool_2: light({ name: 'ตบน้ำกระจาย', from: 8, to: 10, next: 17, len: 35, dmg: 5, reach: 1.45, side: .9, step: 3, push: 2.4, stun: 24, react: 'headR', chain: 'pool_3' }),
+    pool_3: light({ name: 'ตักหงายท้อง', from: 12, to: 15, next: 26, len: 46, dmg: 8, lv: 2, reach: 1.5, side: .8, step: 3.2, push: 5.6, up: 5.4, react: 'launch' }),
     // ---------- บ่อ ----------
     pool_s: { light: 1, name: 'เทจันทร์', from: 17, to: 17, next: 26, len: 40, dmg: 0, hold: 'pool_b', quiet: 1 },
     pool_s1: light({ name: 'น้ำจันทร์สาด', dmg: 4, push: 1.2, stun: 24, react: 'gut' }),
