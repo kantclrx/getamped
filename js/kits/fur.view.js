@@ -1,7 +1,7 @@
 // ภาพของผ้าคลุมขนจันทร์   ร่างสัตว์สองตัวกับก้อนขนตอนลุ้นอยู่ใน fur.beast.js   จันทร์ที่ไหล่กับขีดในปากพุดเดิ้ลวาดใน field
 import { WHO } from '../crew.js'; import { beastOf, calm } from './fur.beast.js'; import { WOLF, POODLE, STAY, LEAP, RISE, SHOW, HANG } from './fur.js';
 const NO = { toArray() {} }, NIGHT = '#35459c', DEEP = '#1f2860', MOON = '#ffe7a6', rnd = (a, b) => a + Math.random() * (b - a);
-const base = { h: [0, .70, 0], hr: [0, .15, 0], c: [.12, .05, 0], n: [.0, -.2, 0], R: [-.36, .96, .26], L: [.14, 1.18, .24], W: [0, -1, .1], r: [-.22, .09, -.12], l: [.22, .09, .14] }, P = o => ({ ...base, ...o }), TAU = Math.PI * 2, lerp = (a, b, u) => a + (b - a) * u, sat = v => Math.max(0, Math.min(1, v)), io = u => u * u * (3 - 2 * u);
+const base = { h: [0, .70, 0], hr: [0, .15, 0], c: [.12, .05, 0], n: [.0, -.2, 0], R: [-.36, .96, .26], L: [.16, 1.06, .24], W: [0, -1, .1], r: [-.22, .09, -.12], l: [.22, .09, .14] }, P = o => ({ ...base, ...o }), TAU = Math.PI * 2, lerp = (a, b, u) => a + (b - a) * u, sat = v => Math.max(0, Math.min(1, v)), io = u => u * u * (3 - 2 * u);
 // ท่าทางเก็บเป็นชื่อ แล้วเรียงตามจังหวะ
 const A = P({ h: [0, .66, -.04], hr: [0, -.9, 0], c: [.1, -.5, 0], n: [0, 1.2, 0], R: [-.60, 1.20, -.24], L: [.30, 1.14, .30] }), B = P({ h: [0, .64, .16], hr: [.08, .7, 0], c: [.2, .7, 0], n: [-.1, -1.2, 0], R: [.24, 1.16, .92], L: [.46, 1.0, -.30], r: [-.2, .09, -.36], l: [.2, .09, .36] });
 const B2 = P({ h: [0, .64, .16], hr: [.08, -.7, 0], c: [.2, -.7, 0], n: [-.1, 1.2, 0], L: [-.24, 1.16, .92], R: [-.46, 1.0, -.30], r: [-.2, .09, .36], l: [.2, .09, -.36] }), HIGH = P({ h: [0, .82, 0], c: [-.2, 0, 0], n: [-.3, 0, 0], R: [-.40, 1.80, .10], L: [.40, 1.80, .10] }), CURL = P({ h: [0, .44, 0], hr: [.3, 0, 0], c: [.8, 0, 0], n: [.6, 0, 0], R: [.10, .80, .40], L: [-.10, .80, .40], r: [-.16, .09, -.08], l: [.16, .09, .12] });
@@ -73,7 +73,7 @@ const HOWLS = ['บรู๊วว', 'หอนนน', 'จันทร์จ�
 const say = (V, e, y, s) => V.tag({ x: e.x, y, z: e.z }, s, e.id ? 1 : 0);
 
 export default {
-  id: 'fur', colors: [MOON, NIGHT, '#ffc93c'], dark: DEEP, portrait: .5, poses, gear, weapon, reach: .3, trail: { width: .34, kind: 0 }, beast: beastOf,
+  id: 'fur', colors: [MOON, NIGHT, '#ffc93c'], dark: DEEP, portrait: 1.05, poses, gear, weapon, reach: .3, trail: { width: .34, kind: 0 }, beast: beastOf,
   tall: f => { const lie = ['down', 'rise'].includes(f.st); return f.k?.b === WOLF ? lie ? 1.45 : 1.98 + (f.move === 'fur_w2' && f.st === 'atk' && f.t > LEAP[0] && f.t < LEAP[1] ? Math.sin((f.t - LEAP[0]) / (LEAP[1] - LEAP[0]) * Math.PI) * .8 : 0) : f.k?.b === POODLE ? lie ? .9 : 1.18 : 2.12; }, // ป้ายชื่อลอยสูงเท่าไร
   cel: { a: MOON, b: NIGHT, g: '#ffc93c', trail: NIGHT, wide: .46, draw(fx, e, p, d, S, lv) {
     const id = e.move || '', w = id.startsWith('fur_w'), c = fx.cam.position, back = new p.constructor(p.x - c.x, 0, p.z - c.z).normalize().multiplyScalar(.7), sx = d.x < 0 ? -1 : 1;
@@ -147,10 +147,10 @@ export default {
       float lit = k * sqrt(max(0., 1. - m * m)) - l, cr = min(length(p - vec2(.34, .30)) - .15, min(length(p - vec2(.42, -.34)) - .20, length(p - vec2(-.30, -.10)) - .24)); vec3 c = mix(vec3(.17, .21, .48), mix(vec3(1., .91, .66), vec3(.95, .78, .50), smoothstep(e, -e, cr)), smoothstep(e, -e, lit)); c = mix(vec3(.09, .08, .20), c, smoothstep(e, -e, d)); float n = smoothstep(e, -e, d - .10); gl_FragColor = vec4(c, n * uA.x * mix(.72, 1., smoothstep(e, -e, lit))); }`); moon.renderOrder = 3;
     const pip = add(new T.PlaneGeometry(.30, .30), PLAIN, `varying vec2 vU; void main(){ if (abs(uInk) > .5) discard; vec2 p = vU * 2. - 1.; float d = abs(p.x - p.y * .22) * .9 + abs(p.y) * 1.05 - .62, e = fwidth(d) * 1.2; float k = smoothstep(e, -e, d - .20); if (k < .02) discard; gl_FragColor = vec4(mix(vec3(.10, .07, .16), mix(vec3(1., .88, .29), vec3(1.), step(.18, p.y - p.x)), smoothstep(e, -e, d)), k); }`); pip.renderOrder = 7;
     for (const m of [ring, tag]) m.u.uC.value.copy(own); const hide = () => { ring.visible = tag.visible = moon.visible = pip.visible = false; }, R = new T.Vector3(), F = new T.Vector3(), g = new T.Vector3(); let ph = 1, pop = 0, was = 1;
-    const sky = (f, seen, time, calm) => {
+    const sky = (f, seen, time, calm, many) => {
       const k = f.k, atk = f.st === 'atk', id = atk ? f.move : '', t = f.t; if (['down', 'fall', 'ledge', 'climb'].includes(f.st)) return; if (k.m !== was) { was = k.m; pop = 1; } pop *= .88; let to = k.m; if (id === 'fur_u') to = 2; ph += (to - ph) * .22; if (Math.abs(to - ph) < .01) ph = to;
       R.setFromMatrixColumn(cam.matrixWorld, 0); F.set(cam.position.x - seen.x, 0, cam.position.z - seen.z).normalize(); const dx = Math.sin(seen.face ?? f.face), dz = Math.cos(seen.face ?? f.face), side = dx * R.x + dz * R.z > 0 ? -1 : 1; // ลอยอยู่ฝั่งหลังไหล่ ไม่บังหน้า
-      let s = .20 + pop * .12, al = 1; g.set(seen.x, seen.y + 1.72 + (calm ? 0 : Math.sin(time * 2.2 + i) * .04), seen.z).addScaledVector(R, side * .50).addScaledVector(F, -.05);
+      let s = (many ? .27 : .20) + pop * .12, al = 1; g.set(seen.x, seen.y + 1.72 + (calm ? 0 : Math.sin(time * 2.2 + i) * .04), seen.z).addScaledVector(R, side * .50).addScaledVector(F, -.05);
       const go = (x, y, z, u) => { g.x = lerp(g.x, x, u); g.y = lerp(g.y, y, u); g.z = lerp(g.z, z, u); };
       if (id === 'fur_u') { const u = t < RISE ? io(sat(t / RISE)) : 1, end = sat((t - SHOW + 4) / 6); go(seen.x - F.x * .75, seen.y + lerp(.2, 1.05, u), seen.z - F.z * .75, 1); s = lerp(.25, 1.18, u) * (1 - end); al = .80; }
       else if (id === 'fur_c' || id === 'fur_s' || id === 'fur_f') { const from = { fur_c: 17, fur_s: 19, fur_f: 23 }[id], u = io(sat(t / 9)), big = id === 'fur_f'; if (t >= from) { const v = sat((t - from - 14) / 10); if (!v) return; s *= v; } else { if (big) go(seen.x + dx * .1, seen.y + 2.28, seen.z + dz * .1, u); else go(seen.x - dx * .52 + F.x * .4, seen.y + (id === 'fur_c' ? 1.02 : .42), seen.z - dz * .52 + F.z * .4, u); s = lerp(s, big ? .46 : .25, u); } }
@@ -160,7 +160,7 @@ export default {
       else if (f.st === 'guard') s *= .9;
       if (s < .02) return; moon.visible = true; moon.position.copy(g); moon.scale.setScalar(s); moon.quaternion.copy(cam.quaternion); moon.u.uK.value = ph; moon.u.uA.value.x = al;
     };
-    return { hide, update(f, seen, { w, time, calm, mind = () => true }) { hide(); const k = f.k, b = k?.b; if (f.out || !k) return; if (!b) { sky(f, seen, time, calm); return; } was = ph = k.m; const W = b === WOLF, r = .64;
+    return { hide, update(f, seen, { w, time, calm, mind = () => true }) { hide(); const k = f.k, b = k?.b; if (f.out || !k) return; if (!b) { sky(f, seen, time, calm, w.f.length > 2); return; } was = ph = k.m; const W = b === WOLF, r = .64;
       ring.visible = f.y > -.2 && mind(); ring.position.set(seen.x, .04 + i * .002, seen.z); ring.scale.set(r, 1, r); ring.u.uK.value = f.k.t / STAY[2];
       if (!W && k.mo > 0) { const m = beastOf(f)?.mouth; if (m) { pip.visible = true; pip.position.copy(m); pip.position.y += .02; F.set(cam.position.x - m.x, cam.position.y - m.y, cam.position.z - m.z).normalize(); pip.position.addScaledVector(F, .16); pip.scale.setScalar(k.mo > 62 ? 1 + (k.mo - 62) * .12 : Math.min(1, k.mo / 10)); pip.quaternion.copy(cam.quaternion); } }
       if (W || !i || w.f.length > 2) return; /* คนอื่นในวงใหญ่กับตัวเรามีป้ายของเกมอยู่แล้ว */ tag.visible = true; tag.position.set(seen.x, seen.y + 1.16 + Math.sin(time * 6) * .03, seen.z); tag.quaternion.copy(cam.quaternion); } };
