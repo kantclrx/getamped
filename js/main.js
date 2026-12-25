@@ -5,7 +5,7 @@ import { createWorld, nextRound, matchOver, step, NONE, HZ, MOVES, ITEMS, busy, 
 import { SLOTS, isBase, slotsOf, BEAT } from './moves.js';
 import { think, newBrain } from './bot.js'; import { brawl, newCrowd } from './crowd.js'; import { Crew, WHO, chip, TILT } from './crew.js';
 import { Actor, heroGeometry, dummyGeometry, light, LOOKS, THIEF, AIDE } from './rig.js';
-import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, lean, PITCH, LAW, CALM, MANY, CROWD } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
+import { createWorldView } from './world.js'; import { Steady, Blink, pair, need, lean, PITCH, LAW, CALM, MANY, CROWD } from './steady.js'; import { MAPS, HOME, suits, suited, mapOf, isMap, isRound, closing, nextClose, ground, eyes } from './maps.js'; import { span, crumb } from './ground.view.js'; import { MAP_VIEWS } from './maps/views.js';
 import { Zones } from './zones.js'; import { Hung } from './hung.view.js';
 import { Loot } from './drops.view.js'; import { THINGS, WAVE } from './drops.js';
 import { FX } from './fx.js';
@@ -230,7 +230,7 @@ function hud() { manaView.hud(w, put, ffa());
     put('ck' + i, f.item, v => { $('ch' + i).dataset.k = v; }); put('ch' + i, f.item === 'umb' ? f.charge : f.item === 'cam' ? f.film : viewOf(f.item, i)?.pips?.(f) ?? -1, v => { const c = $('ch' + i); c.hidden = v < 0; c.dataset.n = v; });
   });
   const V_ = verbOf(w, w.f[0]); put('verb', V_ ? V_.word : 'ตี', v => { pads.atk.textContent = v; pads.atk.dataset.thing = v === 'ตี' ? '' : V_.id === 'dr_g' ? 'near' : 'held'; });
-  put('clock', w.practice || closing(w)[0] > 36000 ? '' : mode === 'hunt' && room.cap ? Math.max(0, Math.ceil((room.cap - w.time) / HZ)) : w.time < closing(w)[0] ? Math.ceil((closing(w)[0] - w.time) / HZ) : 'แคบ', v => { $('clock').textContent = v; });
+  put('clock', w.practice || closing(w)[0] > 36000 ? '' : mode === 'hunt' && room.cap ? Math.max(0, Math.ceil((room.cap - w.time) / HZ)) : nextClose(w) ? Math.ceil((nextClose(w) - w.time) / HZ) : 'แคบ', v => { $('clock').textContent = v; });
 }
 
 /* ---------- โหมดฝึก ---------- */
@@ -377,7 +377,7 @@ function react(ev, by) {
   for (const s of w.shots) { const S = MOVES[s.move].shot; if (S.own) continue; if (S.ball) { const v = formBy(s.by); if (v?.ball) v.ball(VK, s, S.r); else fx.ball(s, S.r); } else fx.wave(s, S.r + S.grow * s.t / S.len, !!S.pierce); if (s.echo) back(fx, s, S.r); }
   if (w.beat && w.beat.t % BEAT === BEAT / 2) snd.hat(.22);
   if (w.f.some(f => f.item === 'amp' && !f.box) && w.tick % BEAT === 0) w.f.forEach((f, i) => { if (f.item === 'amp' && !f.box) acts[i].thump = Math.max(acts[i].thump, .45); });
-  const [from, long] = closing(w); if (w.time > from && w.time < from + long && w.phase === 'fight' && w.tick % 5 === 0) fx.crumble(...crumb(w));
+  const [from, long] = closing(w); if (!nextClose(w) && w.time < from + long && w.phase === 'fight' && w.tick % 5 === 0) fx.crumble(...crumb(w));
 }
 // real = เวลาจริงที่ผ่านไป   ภาพขยับไม่เกิน 0.1 วินาทีต่อครั้ง แต่ห้องหลายคนต้องเดินให้ทันเวลาจริงแม้วาดช้า ไม่งั้นบอตจะเล่นแทน (net.burst = เดินได้กี่ tick ต่อภาพ)
 function advance(dt, real = dt) {

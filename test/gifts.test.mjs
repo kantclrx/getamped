@@ -20,7 +20,7 @@ test('ที่วาง: ทุกคนไกลเท่ากัน ไม�
 }));
 test('เห็นตั้งแต่ก่อนเริ่มสู้ ไม่มีใครเก็บก็นอนอยู่จนพื้นหาย แล้วหายไปพร้อมพื้น', () => {
   const w = make('wide', 2, seed('wide', 2)), o = w.drop.on[0]; while (w.phase === 'ready') { assert.equal(w.drop.on[0].n, OLD); step(w, []); } w.drop.on = [{ ...o, x: 0, z: -5.1 }]; let gone = 0;
-  for (let t = 0; t < 4200 && !gone; t++) { for (const f of w.f) Object.assign(f, { x: f.id ? 1 : -1, z: 0, st: 'idle', hp: 100 }); const under = eyes.rad(w, 0, -5.1) <= w.R; step(w, []); if (!w.drop.on.some(x => x.n === OLD)) { gone = w.time; assert.ok(!under || eyes.rad(w, 0, -5.1) > w.R, 'หายก่อนพื้น'); } }
+  for (let t = 0; t < 6000 && !gone; t++) { for (const f of w.f) Object.assign(f, { x: f.id ? 1 : -1, z: 0, st: 'idle', hp: 100 }); const under = eyes.rad(w, 0, -5.1) <= w.R; step(w, []); if (!w.drop.on.some(x => x.n === OLD)) { gone = w.time; assert.ok(!under || eyes.rad(w, 0, -5.1) > w.R, 'หายก่อนพื้น'); } }
   assert.ok(gone > LIE * 3, String(gone));
 });
 test('เก็บแล้วกลับไปใช้อายุปกติ: ถือได้ไม่เกิน 5 วินาที', () => {
