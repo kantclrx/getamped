@@ -4,7 +4,7 @@
 // - หมึกไม่ได้หายไปไหน มันนอนอยู่บนพื้น: จระเข้กับมังกรโดนเขา ขีดกลับมาครบ (จิ้งจกตัวเล็ก หอบกลับไม่ไหว)   พลาด ตกเป็นลูกหมึกให้ใครก็ได้เก็บ   เส้นโดนตัด คนตัดได้ขีดไป   (หมึก = ขีดแรงท่า ดู js/mana.js)
 // - เส้นที่นอนอยู่ดูดของที่ยิงผ่านมันหมด วาดขวางไว้ = กำแพงกันของยิง   หมึกเพิ่งลงยังเปียกอยู่ DAMP tick ตัดไม่ขาด วาดต่อก็เปียกใหม่ เส้นที่โดนตัดคือเส้นที่ทิ้งไว้นาน
 // - สัตว์ในหมึกไม่สนว่าใครวาด เจ้าของยืนขวางเส้นตัวเองก็โดนหางตบ
-import { PIP } from '../mana.js';
+import { PIP } from '../mana.js'; import { eyes } from '../maps.js';
 export const SEG = 3, GROW = 8, LIFE = 660, WET = .34, LEAP = [0, 1.7, 2.5, 3.3], SPEED = [0, 9.5, 13.5, 19], RISE = [0, 9, 7, 5], TURN = .9, LOCK = 1.1, FAT = [0, .55, .65, .8], BALL = 330, NEARBY = .85, COIL = 2.3, UNROLL = 13, RINGS = 24, RUSH = 17, DAMP = 110; // หนึ่งขีดยาว / วาดกี่ tick / เส้นแห้ง / เส้นกว้าง / กระโจนต่อ / เร็ว / ลุกจากพื้น / เลี้ยวได้แค่ไหน / ล็อกทางก่อนถึงปลายกี่เมตร / ตัวหนา / ลูกหมึกอยู่นาน / เก็บได้ใกล้แค่ไหน / ขดกว้าง / คลายกี่ tick / จุดบนวงไพ่ตาย / ไพ่ตายเร็ว / หมึกเปียกอยู่กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FLAT = ['idle', 'walk', 'run', 'guard', 'lower', 'atk', 'hurt', 'stun'], BITES = ['idle', 'walk', 'guard', 'lower'];
@@ -194,6 +194,17 @@ function run(S, w, f) {
   if (W.u >= L) W.big ? (k.w = null, ev(S, w, 'done', f)) : drop(S, w, f);
 }
 for (const m of Object.values(LOONG.moves)) if (!/_(1|2|3|d|g2)$/.test('' + Object.keys(LOONG.moves).find(k => LOONG.moves[k] === m))) m.notrail = 1;
+// บอตวาดขีดนี้ไปทางไหน: ปกติวาดตรงไปหาเขา (เขาขยับตลอด เส้นจึงหักเอง)   ถ้าปลายจะตกขอบ ข้ามช่องว่าง หรือเส้นผ่านตัวเอง หักหามุมใกล้สุดที่ไม่เป็น   คืนมุม หรือ null = วาดตรง
+// เคยลองให้คิดล่วงหน้า วาดอ้อมแล้วหักเข้าหา: ดูฉลาดกว่าแต่แพ้บ่อยขึ้น เพราะปลายพู่กันไม่สาดโดนเขา
+const TRY_ = [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4];
+export function plan(w, me, s) {
+  const M = Math, n = me.k.ln, x = n ? n.x.at(-1) : me.x + M.sin(me.face) * .7, z = n ? n.z.at(-1) : me.z + M.cos(me.face) * .7, base = M.atan2(s.x - x, s.z - z), d = M.hypot(s.x - x, s.z - z);
+  for (const off of TRY_) {
+    const a = base + off, l = off ? SEG : M.max(1.5, M.min(SEG, d - .2)), X = x + M.sin(a) * l, Z = z + M.cos(a) * l, own = n && near(M, { x: [x, X], z: [z, Z] }, me.x, me.z).d < .8;
+    if (!own && eyes.rad(w, X, Z) < w.R - .4 && eyes.rad(w, (x + X) / 2, (z + Z) / 2) < w.R) return off ? a : null;
+  }
+  return null;
+}
 LOONG.bot = {
   near: 1.6, range: true, rush: .12, three: .42, one: .14, flee: 3.1, // three/one = อยากวาดสามขีด/ขีดเดียวบ่อยแค่ไหน   flee = ใกล้กว่านี้ถอยไปหาที่วาด
   think(c) {
@@ -218,7 +229,9 @@ LOONG.bot = {
     if (d < 6.5) { if (R() < .012) b.os = -side; const e = r > w.R - 2.4 ? .8 : 0, a = d > 5 ? .5 : 0; go(nz * side * .6 + nx * a + hx * e, -nx * side * .6 + nz * a + hz * e); return true; } // เดินวนรอ
     return false;
   },
-  atk({ me, q, b }) { if (me.move === 'loong_s') q.skillHeld = !!b.dot; },
+  atk({ w, me, s, q, b, go }) {
+    if (me.move !== 'loong_s') return; q.skillHeld = !!b.dot; if (b.dot) return; if (b.ps !== me.seq && me.t > 8) { b.ps = me.seq; b.pa = plan(w, me, s); } if (b.ps === me.seq && b.pa !== null && me.t > 8) go(Math.sin(b.pa), Math.cos(b.pa));
+  },
   air({ w, me, q, d, L, R }) { if (me.t > 6 && d < 2.6 && R() < .3 * L.spice) { q[(!w.mana || me.mp >= 2 * PIP) && R() < .5 ? 'skill' : 'atk'] = true; return true; } return false; },
   // คนที่สู้กับพู่กัน: ฟาดเส้นให้ขาด โดดข้าม หรืออ้อมเข้าไป   b.force = บังคับคำตอบ (ใช้วัดผล)
   fear(c) {
