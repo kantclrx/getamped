@@ -147,7 +147,7 @@ export const cel = Base => class extends Base {
   update(dt) { this.now += dt; super.update(dt); this.hush = false; }
 
   hit(e) {
-    const y = e.move?.startsWith('dr_') ? null : this.styleAt(e.id); this.hush = false; this.pale = 1; if (!y) { const s = this.style; this.style = null; delete this.struck[e.to]; super.hit(e); this.style = s; return; }
+    const y = e.move?.startsWith('dr_') ? null : this.styleAt(MOVES[e.move]?.own ? e.to : e.id); this.hush = false; this.pale = 1; if (!y) { const s = this.style; this.style = null; delete this.struck[e.to]; super.hit(e); this.style = s; return; }
     const lv = e.lv, up = e.react === 'launch', p = new V(e.x, e.y, e.z), d = up ? new V(e.dx * .6, .8, e.dz * .6).normalize() : new V(e.dx, .10, e.dz).normalize(), S = [0, .60, 1.22, 1.75, 2.2][lv], q = this.q;
     this.struck[e.to] = { at: this.now, style: y }; this.shapes = 1; this.hush = lv < 3; this.pale = [1, .6, .5, 1, 1][lv];
     if (lv > 1) for (const o of this.list) if (o.sw || o.k.endsWith('_arc')) o.t = Math.max(o.t, o.life * .72); // เส้นฟันส่งไม้ต่อให้รูปตอนโดน ไม่ซ้อนกันสองรูป

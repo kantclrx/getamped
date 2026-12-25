@@ -65,7 +65,7 @@ test('เลขรุ่นที่คิดทีละท่อนเท่�
 function hall({ delay = 80, seed = 1 } = {}) {
   let t = 0, seq = 0; const q = [], subs = [], R = rand(seed * 977 + 5), later = (f, ms) => q.push({ at: t + Math.max(0, ms), n: seq++, f }), tables = [];
   const run = async ms => { const end = t + ms; for (;;) { for (let i = 0; i < 6; i++) await null; let b = -1; q.forEach((x, i) => { if (x.at <= end && (b < 0 || x.at < q[b].at || (x.at === q[b].at && x.n < q[b].n))) b = i; }); if (b < 0) break; const [x] = q.splice(b, 1); t = Math.max(t, x.at); x.f(); } t = end; };
-  const add = (id, room = 'duel-1') => { const mine = []; subs.push(mine); const api = makeRoom({ id, delay, jitter: 20, drop: .05, now: () => t, later, random: R, wire: { post: d => { if (mine.dead) return; for (const s of subs) if (s !== mine && !s.dead) for (const f of s) f(d); }, listen: f => mine.push(f) } });
+  const add = (id, room = 'duel-1') => { const mine = []; subs.push(mine); const api = makeRoom({ id, delay, jitter: 20, drop: .05, now: () => t, later, random: R, wire: { send: d => { if (mine.dead) return; for (const s of subs) if (s !== mine && !s.dead) for (const f of s) f(d); }, listen: f => mine.push(f) } });
     const T = new Table(api, room, { now: () => t, onpair: me => { T.me = me; T.pairs = (T.pairs || 0) + 1; } }); T.id = id; T.kill = () => { mine.dead = true; T.dead = true; T.look = () => {}; }; const poll = () => { if (!T.dead) { T.look(); later(poll, 100); } }; T.open(); later(poll, 0); tables.push(T); return T; };
   return { add, run, tables, get t() { return t; } };
 }
