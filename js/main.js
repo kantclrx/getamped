@@ -12,7 +12,7 @@ import { FX } from './fx.js';
 import { Sound } from './sound.js';
 import { Input } from './input.js';
 import { Online } from './online.js'; import { Gang } from './gang.js'; import { SEATS } from './party.js';
-import { KITS } from './kits/index.js'; import { TRY, TRIAL } from './kits/trial.js'; import { ManaView } from './mana.view.js'; import { brim } from './mana.js';
+import { KITS } from './kits/index.js'; import { TRY, TRY_LEAP, TRIAL } from './kits/trial.js'; import { ManaView } from './mana.view.js'; import { brim } from './mana.js';
 import { Hunt } from './hunt.js'; import { receive } from './bet.js';
 import { phone, fullTip, keepTip } from './phone.js'; import { inClaude } from './room.js'; import { LAWS } from './loot.js'; import * as Move from './move.js';
 import { Portraits } from './portrait.js';
@@ -27,8 +27,8 @@ const turn = (a, b, u) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * u;
 const rest = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opt = { calm: rest, flash: !rest, shake: !rest, sound: true, buzz: true, drops: true, all: false, slow: false, lag: 0, item: 'glove', look: 0, level: 'mid', map: HOME, count: 2, mp: 0, pad: {}, form: {} }; // form = ร่างของแต่ละชิ้นที่เลือกไว้ { ของ: ร่าง }
 try { const o = JSON.parse(localStorage.getItem('punch-lab') || '{}'); for (const k in opt) if (typeof o[k] === typeof opt[k] && o[k] !== null) opt[k] = o[k]; if (o.calm === undefined && o.flash === false && o.shake === false) opt.calm = true; opt.slow = false; if (!isMap(opt.map) || !MAPS[opt.map].open) opt.map = HOME; if (!ITEMS[opt.item]) opt.item = 'glove'; if (!LOOKS[opt.look]) opt.look = 0; if (!['easy', 'mid', 'hard'].includes(opt.level)) opt.level = 'mid'; if (![2, 3, 4, 5, 6, 7, 8].includes(opt.count)) opt.count = 2; if (![0, 60, 100, 150].includes(opt.lag)) opt.lag = 0; } catch { /* ใช้ค่าเริ่มต้น */ }
-if (TRIAL) { if (TRY) opt.item = TRY; for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของ = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
-const linked = new URLSearchParams(location.search).get('map'), arena = () => isMap(linked) ? linked : opt.map; // ?map=ชื่อฉาก = ลองฉากที่ยังไม่เปิดให้เลือก ใช้กับสู้บอตและซ้อมเท่านั้น
+if (TRIAL) { if (TRY) opt.item = TRY; if (TRY_LEAP) opt.count = Math.min(opt.count, 4); for (const k of ['hunting', 'friend']) $(k).hidden = true; } // ?try=ชื่อของ = ลองของที่ยังไม่ปล่อย กับบอตเท่านั้น ไม่จำค่า
+const linked = TRY_LEAP ? 'wide' : new URLSearchParams(location.search).get('map'), arena = () => isMap(linked) ? linked : opt.map; // ?map=ชื่อฉาก = ลองฉากที่ยังไม่เปิดให้เลือก ใช้กับสู้บอตและซ้อมเท่านั้น
 const save = () => { if (TRIAL) return; try { localStorage.setItem('punch-lab', JSON.stringify(opt)); } catch { /* เล่นได้ปกติ แค่ไม่จำค่า */ } };
 
 /* ---------- ฉาก ---------- */
@@ -437,7 +437,7 @@ const cards = box => { const all = Object.entries(ITEMS), rest = all.filter(([k]
 const lent = k => !opt.all && !hunt.owns(k) && formsOf(k).length > 0;
 const myForm = k => lent(k) ? formsOf(k)[0].id : skinFor(k, opt.form[k]);
 const wear = () => mode === 'hunt' ? opt.form : { ...opt.form, ...Object.fromEntries(Object.keys(ITEMS).filter(lent).map(k => [k, myForm(k)])) };
-const have = k => k === TRY || opt.all || hunt.owns(k) || lent(k);
+const have = k => k === TRY || TRY_LEAP || opt.all || hunt.owns(k) || lent(k);
 function recard() { for (const k in opt.form) if (isWake(opt.form[k]) && !opt.all && !hunt.woke.includes(k)) delete opt.form[k]; if (!have(opt.item)) opt.item = 'glove'; for (const b of KITS_) cards($(b)); choose(); }
 // เลื่อนแถวให้เห็นชิ้นที่เลือกอยู่ (ทำได้เฉพาะตอนแถวแสดงบนจอ)
 function reveal(id) { const b = $(id), c = b.querySelector('input:checked')?.parentElement; if (c && b.clientWidth) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
@@ -561,7 +561,7 @@ const sync = () => { for (const k in ctl) ctl[k].checked = opt[k]; still_(); $('
 const still_ = () => { document.body.classList.toggle('calm', opt.calm); for (const k of ['flash', 'shake']) ctl[k].disabled = opt.calm; };
 for (const k in ctl) ctl[k].onchange = () => { opt[k] = ctl[k].checked; if (k === 'calm') still_(); if (k === 'drops' && gang.party) gang.party.drops = opt.drops; if (k === 'sound') snd.mute(!opt.sound); if (k === 'all') recard(); save(); };
 for (const r of document.querySelectorAll('[name=lag]')) r.onchange = () => { opt.lag = +r.value; input.lag = net.on ? 0 : opt.lag; save(); sync(); task(); };
-function places() { const l = suited(opt.count), box = $('maps'), on = suits(opt.map, opt.count); box.hidden = l.length < 2; box.innerHTML = l.map(k => `<label><input type="radio" name="map" id="map-${k}" value="${k}"${k === on ? ' checked' : ''}><span>${MAPS[k].name}</span></label>`).join(''); } // มีฉากเดียวก็ไม่ต้องถาม
+function places() { const l = suited(opt.count), box = $('maps'), on = suits(opt.map, opt.count); box.hidden = l.length < 2 || TRY_LEAP; if (TRY_LEAP) for (const o of $('n-of').options) o.hidden = o.disabled = +o.value > 4; box.innerHTML = l.map(k => `<label><input type="radio" name="map" id="map-${k}" value="${k}"${k === on ? ' checked' : ''}><span>${MAPS[k].name}</span></label>`).join(''); } // มีฉากเดียวก็ไม่ต้องถาม
 places(); $('maps').onchange = e => { opt.map = e.target.value; save(); };
 $('n-of').onchange = e => { opt.count = +e.target.value; save(); places(); }; $('skip').onclick = skip; addEventListener('pointerdown', e => { for (const d of document.querySelectorAll('.box[open]')) if (!d.contains(e.target)) d.open = false; }, true);
 for (const [id, go] of [['rooms', 'r-go'], ['gang', 'p-go']]) $(id).addEventListener('keydown', e => { if (e.code === 'Enter' && e.target.matches('input[type=radio]')) { e.preventDefault(); if (!$(go).hidden) $(go).click(); } });

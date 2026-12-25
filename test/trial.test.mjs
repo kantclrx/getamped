@@ -22,3 +22,10 @@ test('ลิงก์เก่าของฉากลอง (?try=wall ?try=tal
 test('แรงท่า: ?try=nomana ปิดได้เฉพาะสู้กับบอต ออนไลน์ไม่ได้   ลิงก์เก่า ?try=mana คือเกมปกติ', () => {
   const M = LOOK.replace('TRY, T,', 'TRY, T, mana: createWorld().mana || 0,'), off = open('?try=nomana', M), on = open('?try=mana', M); assert.deepEqual([off.TRY, off.items, off.mana, off.room], ['', [], 0, null]); assert.notEqual(off.v, none.v); assert.deepEqual([on.mana, on.v], [1, none.v]); assert.deepEqual(on.room, none.room);
 });
+test('ตัวลองโดดซ้ำ (?try=leap): เปิดเฉพาะลิงก์นั้น เข้าห้องออนไลน์ไม่ได้', () => {
+  const L = LOOK.replace('TRY, T,', 'TRY, T, leap: createWorld().leap || 0,'), on = open('?try=leap', L), off = open('', L); assert.deepEqual([on.TRY, on.items, on.room, on.leap], ['', [], null, 1]); assert.equal(off.leap, 0); assert.notEqual(on.v, none.v);
+});
+test('โดดซ้ำ: ได้ครั้งเดียวต่อการลอย ข้ามไปได้ไกลกว่าโดดเดียว เกมปกติกดแล้วไม่มีผล', async () => {
+  const { createWorld, step, NONE } = await import('../js/sim.js'), go = leap => { const w = createWorld({ items: ['glove', 'umb'], map: 'wide', seed: 3, leap, practice: true }), f = w.f[0]; Object.assign(f, { x: -8, z: 0 }); let n = 0, top = 0; for (let t = 0; t < 90; t++) { step(w, [{ ...NONE, x: 1, run: true, jump: t % 12 === 11 }, NONE]); n += w.events.filter(e => e.type === 'jump2').length; top = Math.max(top, f.y); if (n && f.st !== 'jump') break; } return [n, top]; };
+  const [a, h] = go(true), [b, l] = go(false); assert.equal(a, 1); assert.equal(b, 0); assert.ok(h > l);
+});
