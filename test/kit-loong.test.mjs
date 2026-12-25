@@ -1,7 +1,7 @@
 // กติกาของพู่กันมังกร: เส้นคือทางวิ่ง ปลายเส้นคือหัวรบ   เหยียบโดนงับ วิ่งผ่านขาดแต่ลื่น ฟาดขาดสะอาด   หมึกไม่หาย แค่ย้ายที่
 import './lib/try-loong.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
 import LOONG, { INK, SEG, segs, long, near, out, FILL } from '../js/kits/loong.js'; import { createWorld, step, NONE } from '../js/sim.js'; import { MAPS, slab, rules } from '../js/maps.js'; import { cloneWorld, hashWorld, flipWorld } from '../js/net.js';
-const world = (items = ['loong', 'glove'], at = [[-3, 0], [3, 0]], map) => { const w = createWorld({ items, seed: 5, ...(map ? { map } : {}) }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: at[i][0], z: at[i][1], y: 0, vx: 0, vz: 0, st: 'idle', t: 0, inv: 0, face: Math.atan2(-at[i][0], -at[i][1]) })); return w; };
+const world = (items = ['loong', 'glove'], at = [[-3, 0], [3, 0]], map) => { const w = createWorld({ items, mana: false, seed: 5, ...(map ? { map } : {}) }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: at[i][0], z: at[i][1], y: 0, vx: 0, vz: 0, st: 'idle', t: 0, inv: 0, face: Math.atan2(-at[i][0], -at[i][1]) })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((_, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const line = (w, s, x, z) => { w.f[s].k.ln = { x, z, g: 99, t: 60 }; w.f[s].k.n = INK - x.length + 1; return w; };
 const tap = (key, ...at) => i => ({ [key]: at.includes(i) }), dot = (at = 0) => i => ({ skill: i === at, skillHeld: i >= at && i < at + 16 }), of = (ev, t) => ev.filter(e => e.type === 'loong.' + t), hits = (ev, id = 0) => ev.filter(e => e.type === 'hit' && e.id === id).map(e => e.move);

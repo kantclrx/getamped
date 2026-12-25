@@ -1,7 +1,7 @@
 // กติกาของโซ่ล่ามคู่: ล่ามแล้วซวยได้ทั้งสองคน ตาป้าวาวกดกันหลุด วิ่งให้โซ่ตึงได้ ใครตกอีกคนโดนลาก
 import test from 'node:test'; import assert from 'node:assert/strict';
 import HOOK_KIT, { LINK, LEN, SHINE, HANG } from '../js/kits/hook.js'; import { createWorld, step, nextRound, matchOver, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js';
-const world = (gap = 2, items = ['hook', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
+const world = (gap = 2, items = ['hook', 'glove']) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const linked = (gap = 2, items, own = 0) => { const w = world(gap, items); Object.assign(w.f[own].k, { on: 1, t: LINK, len: LEN }); return w; };
 const run = (w, n, A = () => ({}), B = () => ({})) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, [{ ...NONE, ...A(i, w) }, { ...NONE, ...B(i, w) }])) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === 'hook.' + type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });

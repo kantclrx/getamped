@@ -1,7 +1,7 @@
 // กติกาของกระทะเพลิง: เสิร์ฟตอนไข่สุกแค่ไหนได้ผลตอนนั้น โยนแล้วต้องวิ่งไปรับ คนโดนโยนเหยียบกลับได้ ไหม้แล้วลวกมือตัวเอง
 import test from 'node:test'; import assert from 'node:assert/strict'; import { bite } from '../js/pace.js';
 import PAN, { RAW, GOLD, END, DROP, WET, SIZZ, stage } from '../js/kits/pan.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
-const world = (gap = 2, cook = 0, items = ['pan', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); if (w.f[0].k) w.f[0].k.t = cook; return w; };
+const world = (gap = 2, cook = 0, items = ['pan', 'glove']) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); if (w.f[0].k) w.f[0].k.t = cook; return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });
 // คนถือกระทะ: ตักแล้ววิ่งตามคนที่ลอย กดรับตอนใกล้ถึง

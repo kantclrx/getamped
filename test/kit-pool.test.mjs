@@ -1,7 +1,7 @@
 // กติกาของกระบวยจันทร์กลับด้าน: เทบ่อ สั่งพลิก ทุกคนในบ่อไปโผล่ฝั่งตรงข้าม เตะบ่อเลื่อนเงาสองเท่า กระโดดหรือยืนกลางบ่อไม่โดน   ห้ามพึ่งลำดับคนเล่นและเล่นได้ถึงสี่คน
 import test from 'node:test'; import assert from 'node:assert/strict';
 import POOL, { WIDE, BIGW, LIFE, WARN, KICK, SLIDE, REST, FULL, MOON, CORE, mirror } from '../js/kits/pool.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
-const world = (gap = 3, items = ['pool', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
+const world = (gap = 3, items = ['pool', 'glove']) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (...at) => i => ({ skill: at.includes(i) }), near = (a, b, d = .05) => assert.ok(Math.abs(a - b) < d, `${a} ควรใกล้ ${b}`);
 const put = (w, i, x, z) => Object.assign(w.f[i], { x, z }), lake = (w, x = 0, z = 0, more = {}) => { Object.assign(w.f[0].k, { x, z, r: WIDE, t: 5, ...more }); return w; };

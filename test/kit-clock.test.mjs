@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js';
 import { FULL, PAST, PINNED, WIND, EMPTY, KEEP, ghost } from '../js/kits/clock.js'; import CLOCK from '../js/kits/clock.js';
-const mk = (gap = 1.6, foe = 'glove') => { const w = createWorld({ items: ['clock', foe] }); w.phase = 'fight'; w.f[0].x = -gap / 2; w.f[1].x = gap / 2; w.f[0].z = w.f[1].z = 0; w.f[0].face = Math.PI / 2; w.f[1].face = -Math.PI / 2; return w; };
+const mk = (gap = 1.6, foe = 'glove') => { const w = createWorld({ items: ['clock', foe], mana: false }); w.phase = 'fight'; w.f[0].x = -gap / 2; w.f[1].x = gap / 2; w.f[0].z = w.f[1].z = 0; w.f[0].face = Math.PI / 2; w.f[1].face = -Math.PI / 2; return w; };
 const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(w, [{ ...NONE, ...a(i, w.f[0]) }, { ...NONE, ...b(i, w.f[1]) }]).map(e => ({ ...e, tick: i }))); return ev; };
 const near = (a, b, d, m) => assert.ok(Math.abs(a - b) < d, `${m || ''} ${a} ~ ${b}`), D = (f, x, z) => Math.hypot(f.x - x, f.z - z);
 const HOLD = n => i => ({ skill: i === n, skillHeld: i >= n && i < n + 20 });

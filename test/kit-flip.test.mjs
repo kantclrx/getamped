@@ -1,7 +1,7 @@
 // กติกาเฉพาะของรองเท้าแตะแม่
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { KITS } from '../js/kits/index.js'; import { bare, FOOT, OUT, FLOOR, FOE, LOST, CATCH, HOME, NEW } from '../js/kits/flip.js';
-const mk = (items = ['flip', 'glove'], gap = 5, o = {}) => { const w = createWorld({ items, practice: true, seed: 5, ...o }); w.phase = 'fight'; w.f.forEach((f, i) => { f.x = (i ? 1 : -1) * gap / 2; f.z = 0; f.y = 0; f.vy = 0; f.st = 'idle'; f.t = 0; f.inv = 0; f.face = i ? -Math.PI / 2 : Math.PI / 2; }); return w; };
+const mk = (items = ['flip', 'glove'], gap = 5, o = {}) => { const w = createWorld({ items, practice: true, mana: false, seed: 5, ...o }); w.phase = 'fight'; w.f.forEach((f, i) => { f.x = (i ? 1 : -1) * gap / 2; f.z = 0; f.y = 0; f.vy = 0; f.st = 'idle'; f.t = 0; f.inv = 0; f.face = i ? -Math.PI / 2 : Math.PI / 2; }); return w; };
 const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) for (const e of step(w, [{ ...NONE, ...a(i, w.f[0], w) }, { ...NONE, ...b(i, w.f[1], w) }])) ev.push({ ...e, i }); return ev; };
 const has = (ev, t, id) => ev.find(e => e.type === t && (id === undefined || e.id === id)), hits = (ev, move) => ev.filter(e => e.type === 'hit' && (!move || e.move === move)), tap = at => i => ({ skill: i === at });
 const near = (me, w, r = 1.6) => { const s = w.shots.find(x => x.by !== me.id); return !!s && Math.hypot(s.x - me.x, s.z - me.z) < r && (me.x - s.x) * s.dx + (me.z - s.z) * s.dz > 0; };

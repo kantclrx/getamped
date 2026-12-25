@@ -7,7 +7,7 @@ import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hu
 import { open, at as inSolid, pelt } from './solid.js'; // กำแพงกับเสาของฉากที่มี ฉากอื่นตอบทันทีว่าไม่มีอะไรขวาง
 import * as UP from './height.js'; const { rise } = UP; // ความสูงของพื้น ฉากที่ไม่มีตอบ 0 เสมอ
 import { fill, rest, earn, give, pips, price, know, PIP } from './mana.js'; know(KITS); // แรงท่า: ทำงานเฉพาะโลกที่มี w.mana
-import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
+import { NO_MANA } from './kits/trial.js'; import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
 export const STOP_MS = { 1: 35, 2: 62, 3: 90, 4: 130 };
 const BUFFER = 11, GRAV = 24, MAX_COMBO = 4;
@@ -25,7 +25,7 @@ const mk = (id, item) => ({
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
 
-export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false, mana = false } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
+export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false, mana = !NO_MANA } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
   const w = { tick: 0, seed, map: isMap(map) ? map : HOME, salt, mem: null, events: [], practice, R: ARENA, time: 0, phase: 'ready', pt: 0, round: 1, wins: items.map(() => 0), winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], shotN: 0, f: items.map((it, i) => mk(i, it)) };
   if (law) Object.assign(w, { law, gust: null, rocks: [], sly: 0 }); // มีเฉพาะห้องล่า
   if (drops && !practice && !law) w.drop = DROP.freshDrop(salt || seed);

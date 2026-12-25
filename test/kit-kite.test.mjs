@@ -1,7 +1,7 @@
 // กติกาเฉพาะของว่าวสายฟ้า
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, NONE, MOVES, ITEMS } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { KITS } from '../js/kits/index.js'; import { FULL, BACK, LINE } from '../js/kits/kite.js';
-const mk = (items = ['kite', 'glove'], gap = 4, o = {}) => { const w = createWorld({ items, practice: true, seed: 5, ...o }); w.phase = 'fight'; w.f.forEach((f, i) => { f.x = (i ? 1 : -1) * gap / 2; f.z = 0; f.y = 0; f.vy = 0; f.st = 'idle'; f.t = 0; f.inv = 0; f.face = i ? -Math.PI / 2 : Math.PI / 2; }); return w; };
+const mk = (items = ['kite', 'glove'], gap = 4, o = {}) => { const w = createWorld({ items, practice: true, mana: false, seed: 5, ...o }); w.phase = 'fight'; w.f.forEach((f, i) => { f.x = (i ? 1 : -1) * gap / 2; f.z = 0; f.y = 0; f.vy = 0; f.st = 'idle'; f.t = 0; f.inv = 0; f.face = i ? -Math.PI / 2 : Math.PI / 2; }); return w; };
 const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) for (const e of step(w, [{ ...NONE, ...a(i, w.f[0]) }, { ...NONE, ...b(i, w.f[1]) }])) ev.push({ ...e, i }); return ev; };
 const up = (w, x, z, i = 0) => Object.assign(w.f[i].k, { st: 'up', t: 40, x, z, vx: 0, vz: 0 }), has = (ev, t, id) => ev.find(e => e.type === t && (id === undefined || e.id === id));
 const tap = at => i => ({ skill: i === at }), hold = (n, x = 0) => i => ({ skill: i === 0, skillHeld: i < n, x: i > 14 ? x : 0 });

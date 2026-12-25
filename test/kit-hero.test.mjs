@@ -1,7 +1,7 @@
 // กติกาของเข็มขัดฮีโร่: ฉากนับเมื่อมีคนดู ระเบิดอยู่ข้างหลังเสมอ โดนเตะกลางโพสต้องถ่ายใหม่
 import test from 'node:test'; import assert from 'node:assert/strict';
 import HERO_KIT from '../js/kits/hero.js'; import { createWorld, step, nextRound, matchOver, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { SCENE, HERO } from '../js/kits/hero.js';
-const world = (gap = 2, foe = 'glove', items = ['hero', foe]) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
+const world = (gap = 2, foe = 'glove', items = ['hero', foe]) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, A = () => ({}), B = () => ({})) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, [{ ...NONE, ...A(i) }, { ...NONE, ...B(i) }])) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), hold = i => ({ skill: i === 0, skillHeld: i < 110 }), tap = (key, at = 0) => i => ({ [key]: i === at });
 const heroic = (w, n = 0) => { Object.assign(w.f[0].k, { h: 1, t: 390, n, ft: n ? 300 : 0 }); return w; };
@@ -49,7 +49,7 @@ test('บอตใช้ครบทุกท่า และแปลงร่�
   for (const id of ['hero_1', 'hero_2', 'hero_3', 'hero_s', 'hero_h', 'hero_d', 'hero_j', 'hero_r', 'hero_v', 'hero_g', 'hero_k', 'hero_a1', 'hero_a2', 'hero_a3', 'hero_e', 'hero_jh', 'hero_x', 'hero_u']) assert.ok(used.has(id), 'บอตไม่ใช้ ' + id); assert.ok(change > rounds * .5, 'แปลงร่างน้อยไป'); assert.ok(cut > rounds * .3, 'โพสฟรีไป');
 });
 test('ระเบิดหลังฉากทำให้ซาลาเปาแตกและระฆังหลุด หมัดเบายังเด้งออก', () => {
-  const go = (k, A) => { const w = createWorld({ items: ['hero', 'glove'], seed: 5, drops: true }), p = world(1.6); w.phase = 'fight'; w.f = p.f; w.drop.n = 900; w.drop.fx = [{ k, by: 1, t: 60, s: 0, hits: [] }]; const ev = run(w, 40, A); return [ev, w.drop.fx.filter(x => x.k === k).length]; };
+  const go = (k, A) => { const w = createWorld({ items: ['hero', 'glove'], mana: false, seed: 5, drops: true }), p = world(1.6); w.phase = 'fight'; w.f = p.f; w.drop.n = 900; w.drop.fx = [{ k, by: 1, t: 60, s: 0, hits: [] }]; const ev = run(w, 40, A); return [ev, w.drop.fx.filter(x => x.k === k).length]; };
   const [a, n] = go('bun', tap('skill')); assert.equal(of(a, 'dropburst').length, 1); assert.equal(n, 0); assert.equal(go('bell', tap('skill'))[1], 0);
   const [b, m] = go('bun', tap('atk')); assert.equal(of(b, 'dropburst').length, 0); assert.equal(m, 1);
 });
