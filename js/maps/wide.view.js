@@ -1,6 +1,6 @@
 // ภาพตลาดดาดฟ้า (ฉาก wide): เวทีเรียบล้วน ร้าน ป้าย ถังน้ำ ไฟราว อยู่บนดาดฟ้าตึกข้างๆ ข้ามช่องว่างไป ไม่มีอะไรอยู่ในพื้นที่เดิน
 //   ห้ามวางของที่ z > 4 (ฝั่งกล้อง) หรือใกล้ขอบเวทีกว่า GAP เมตร   ช่องว่างมืดๆ รอบเวทีคือสิ่งที่บอกว่าตกตรงไหน   ทุกอย่างนิ่ง และหม่นกว่าคน
-import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js';
+import * as T from '../../vendor/three.module.min.js'; import { Build } from '../rig.js'; import { INK, SHADE, LIGHT, shared } from '../look.js'; import { SKINS } from '../ground.view.js'; import { TRY_LEAP } from '../kits/trial.js';
 export const GAP = 4, HALF = [11, 9];
 // พื้น: ลานทาสีแบบสนามกีฬาบนดาดฟ้า สนามในเขียวน้ำทะเล ขอบนอกสีทราย (สีอุ่น จะได้แยกจากหมอกน้ำเงินรอบตึก) เส้นครีม   กลางลานเป็นร่มตลาดมองจากข้างบน   ลายอยู่กับที่ มีแต่แถบเตือนที่ขยับตามขอบ
 SKINS.wide = {
@@ -47,7 +47,7 @@ export function stalls(big = false) {
 const FADE = `vec3 far(vec3 c, vec3 w){ c = mix(c, vec3(.30, .44, .68), .16 + .30 * smoothstep(20., 46., length(cameraPosition - w))); return mix(c, vec3(.17, .33, .62), smoothstep(-.9, -5., w.y)); }`;
 export class View {
   constructor(V) {
-    this.lift = this.back = 0; this.sky = V.scene.getObjectByName('sky'); const u = { ...shared }, mesh = (g, side, vs, fs, more) => { const m = new T.Mesh(g, new T.ShaderMaterial({ side, uniforms: { ...u, ...more }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk; ${INK}${SHADE}${FADE}${fs}` })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; V.scene.add(m); return m; }, g = stalls(), G = stalls(true);
+    this.lift = this.back = 0; this.sky = V.scene.getObjectByName('sky'); if (TRY_LEAP) import('../leap.view.js').then(m => { this.leap = new m.LeapView(V); }); const u = { ...shared }, mesh = (g, side, vs, fs, more) => { const m = new T.Mesh(g, new T.ShaderMaterial({ side, uniforms: { ...u, ...more }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk; ${INK}${SHADE}${FADE}${fs}` })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; V.scene.add(m); return m; }, g = stalls(), G = stalls(true);
     this.m = [
       mesh(g, T.FrontSide, 'attribute vec3 color; attribute float bone; varying vec3 vN, vC, vW; varying float vG; void main(){ vN = normal; vC = color; vG = bone; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', `varying vec3 vN, vC, vW; varying float vG; void main(){ float d = dot(normalize(vN), ${LIGHT}); if (abs(uInk) > .5) { float k = inkWorld(); gl_FragColor = vec4(vec3(uInk > 0. ? 1. - k * .96 : k), 1.); return; } vec3 c = mix(vC * vec3(.66, .66, .86), vC, step(.12, d)); c = vG > .5 ? vC : far(c, vW); gl_FragColor = vec4(mood(c, .85), 1.); }`),
       mesh(G, T.BackSide, 'attribute vec3 sn; varying vec3 vW; uniform vec2 uRes; void main(){ vW = position; vec4 p = projectionMatrix * viewMatrix * vec4(position, 1.); vec2 d = (projectionMatrix * viewMatrix * vec4(sn, 0.)).xy; p.xy += normalize(d + 1e-5) * 1.8 / uRes * 2. * min(p.w, 20.); gl_Position = p; }', 'varying vec3 vW; void main(){ gl_FragColor = vec4(abs(uInk) > .5 ? vec3(uInk > 0. ? 0. : 1.) : mood(far(vec3(.13, .09, .22), vW), .85), 1.); }'),
@@ -59,7 +59,7 @@ export class View {
     const draw = () => { for (const [text, bg, ink, x, y, w, h] of SIGNS) { g.fillStyle = bg; g.fillRect(x, y, w, h); g.strokeStyle = '#2a1a36'; g.lineWidth = 12; g.strokeRect(x + 5, y + 5, w - 10, h - 10); g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(x + 20, y + 20, w - 40, h - 40); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = h * .6; do g.font = `800 ${s -= 4}px Kanit, sans-serif`; while (g.measureText(text).width > w - 76); g.fillText(text, x + w / 2, y + h / 2 + h * .03); } t.needsUpdate = true; };
     draw(); document.fonts?.load('800 100px Kanit', SIGNS.map(s => s[0]).join('')).then(draw).catch(() => {}); return t;
   }
-  on() {}
-  update() {}
+  on(e, w) { this.leap?.on(e, w); }
+  update(w, prev, a, time, dt) { this.leap?.update(w, dt); }
   show(on) { for (const m of this.m) m.visible = on; if (this.sky) this.sky.renderOrder = on ? 5 : -10; } // ฉากนี้บังฟ้าเกือบหมด วาดฟ้าทีหลังสุด เครื่องจึงไม่ต้องระบายฟ้าส่วนที่มองไม่เห็น
 }
