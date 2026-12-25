@@ -1,5 +1,5 @@
 // ภาพของว่าวสายฟ้า: ว่าวจุฬาหน้ากวน สายไฟฟ้า ป้ายเหลืองดำไฟแรงสูง และโครงกระดูกตอนโดนช็อต
-import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js'; import { LOOK } from '../style.js'; import { CYCLE, late } from '../odd.js';
+import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js'; import { LOOK } from '../style.js'; import { CYCLE, ripe } from '../odd.js';
 const Y = '#ffe92e', K = '#17141f', W = '#fffbe6', SKY = 2.7; // SKY = ว่าวลอยสูงเท่านี้
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 export const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
@@ -257,7 +257,7 @@ export default {
         was = hang ? 'hand' : k.st;
         const put = (r, x, z, R, mode, prog, charge, dark) => { r.visible = true; r.position.set(x, .038 + i * .004, z); r.scale.setScalar(R); r.u.uA.value.set(mode, charge, dark); r.u.uK.value = prog; };
         if (k.st === 'up' && !hang && m !== 'kite_r' && m !== 'kite_u') {
-          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, f.odd && late(k) ? MOVES.kite_big.r : M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (f.odd) put(rings[0], k.x, k.z, MOVES.kite_zap.r, k.ct < CYCLE - 90 ? 0 : k.ct < CYCLE - 9 ? 2 : 3, Math.min(1, (k.ct - CYCLE + 90) / 81), 0, Math.min(1, k.t / 14)); // วงหดเข้ามา ชนขอบเมื่อไรผ่า
+          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, f.odd && ripe(k) ? MOVES.kite_big.r : M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (f.odd) put(rings[0], k.x, k.z, MOVES.kite_zap.r, k.ct < CYCLE - 90 ? 0 : k.ct < CYCLE - 9 ? 2 : 3, Math.min(1, (k.ct - CYCLE + 90) / 81), 0, Math.min(1, k.t / 14)); // วงหดเข้ามา ชนขอบเมื่อไรผ่า
           else if (see_) { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
         }
         k.m.slice(0, 3).forEach((p, j) => put(rings[j + 1], p[0], p[1], MOVES.kite_ub.r, p[2] > FUSE - 8 ? 3 : 2, clamp(p[2] / (FUSE - 8), 0, 1), 0, 0));

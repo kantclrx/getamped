@@ -1,7 +1,7 @@
 // ร่างสัตว์สองตัวของผ้าคลุมขนจันทร์: หมาป่าแผงคอเป็นวงจันทร์เสี้ยว กับพุดเดิ้ลที่ปุยขนเป็นจันทร์ดวงเล็กๆ   ใช้กระดูก 17 ชิ้นเดิมของตัวละคร
 // กระดูก: 0 ก้น 1 อก 2 หัว   3-5 ขาหน้าขวา 6-8 หน้าซ้าย 9-11 หลังขวา 12-14 หลังซ้าย (ท่อนบน ท่อนล่าง เท้า)   15 หาง 16 กราม
 // ท่าทางคิดเองทั้งหมดจากสถานะ ไม่ได้ใช้ท่าคน   +z หน้า +y ขึ้น +x ซ้ายของตัว
-import * as T from '../../vendor/three.module.min.js'; import { WHO } from '../crew.js'; import { WOLF, POODLE, LEAP, DIVE } from './fur.js';
+import * as T from '../../vendor/three.module.min.js'; import { WHO } from '../crew.js'; import { WOLF, POODLE, LEAP, DIVE, RISE, SHOW } from './fur.js';
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mixN = (a, b, u) => a + (b - a) * u;
 // H สูงถึงโคนขา  L อกถึงก้น  w ขาห่างกัน  at เลื่อนทั้งตัวให้จุดศูนย์อยู่ใต้ไหล่   F ขาหน้า B ขาหลัง: [ท่อนบน ท่อนล่าง ข้อเท้าสูง ข้อเท้าเยื้องหลัง]
 const DIM = [null,
@@ -142,8 +142,8 @@ function pose(q, b, f, t, time) {
     case 'jump': { q.fill(0); const v = clamp((f.vy || 0) / 8.4, -1.1, 1); q[2] = -v * (W ? .42 : .55); q[3] = W ? .1 - .25 * Math.abs(v) : .2; q[6] = v * .2; q[7] = v * .2; q[11] = v * .6; const k = W ? 1 : .36; q[14] = q[17] = (.30 + .20 * v) * k; q[15] = q[18] = .24 * k; q[20] = q[23] = .22 * k; q[21] = q[24] = -.30 * v * k; q[10] = W ? .1 : .5; bl = 4; break; }
     case 'atk': {
       idle(a1, W, time, f.id); const id = f.move;
-      if (id === 'fur_u') { const u = clamp((t - 20) / 14, 0, 1); blend(q, WAKEUP[b - 1], a1, EASE.io(u ** 2)); q[29] = u < .3 ? -.55 + .70 * u / .3 : .15 * (1 - EASE.out((u - .3) / .7)); if (!W) q[26] = -TAU * (1 - EASE.out(u)); return q; }
-      if (id === 'fur_ps') { track([[4, SIT, 'out'], [30, SIT, 'li'], [44, null, 'io']], t, q, a1); if (t > 3 && t < 34) { q[12] = sin(time * 24) * .6; q[9] = .26; q[14] += .035 * sin(time * 16); q[17] -= .035 * sin(time * 16); if (t > 16) { q[6] += .3; q[9] = 0; q[10] = 0; q[8] = sin(t * .5) * .3; } } bl = 2; break; }
+      if (id === 'fur_u') { const u = clamp((t - SHOW) / 14, 0, 1); blend(q, WAKEUP[b - 1], a1, EASE.io(u ** 2)); q[29] = u < .3 ? -.55 + .70 * u / .3 : .15 * (1 - EASE.out((u - .3) / .7)); if (!W) q[26] = -TAU * (1 - EASE.out(u)); return q; }
+      if (id === 'fur_ps') { track([[4, SIT, 'out'], [24, SIT, 'io'], [32, null, 'io']], t, q, a1); if (t > 3 && t < 26) { q[12] = sin(time * 24) * .6; q[9] = .26; q[14] += .035 * sin(time * 16); q[17] -= .035 * sin(time * 16); if (t > 13) { q[6] += .3; q[9] = 0; q[10] = 0; q[8] = sin(t * .5) * .3; } } bl = 2; break; }
       if (id === 'fur_p2') { // แบนราบ ขาถี่ๆ มุดผ่าน แล้วไถลกลับตัวเห่า
         if (t < DIVE[0]) track([[DIVE[0], Q({ y: -.13, z: -.06, p: .16, fl: .25, np: .3, hp: -.4, tp: -.3 }), 'out']], t, q, a1);
         else if (t <= DIVE[1] + 1) { run(q, false, t * 1.7); q[28] = 0; q[0] = -.13; q[2] = .06 * sin(t * 1.3); q[6] = .75; q[7] = -.75; q[11] = -.9; q[10] = 0; q[3] *= .5; }
@@ -195,5 +195,21 @@ function solve(A, f, t, time, dt) {
   }
   this.mouth.set(0, 0, W ? .45 : .20).applyMatrix4(M[2]); (A.mouth ||= new T.Vector3()).copy(this.mouth);
 }
-const bag = {}, make = (b, id) => ({ b, mouth: new T.Vector3(), solve, geo: (K, f, lod) => bag[b + '/' + id + '/' + lod] ||= (b === WOLF ? wolf : poodle)(K, id) }), forms = {};
-export const beastOf = f => { const b = f.item === 'fur' && f.k?.b; return b ? forms[b + '/' + f.id] ||= make(b, f.id) : null; };
+// ก้อนขนตอนลุ้น: ตัวไหนก็หน้าตาเหมือนกัน   กระดูก 0 ก้อน 1 หูแหลม 2 หูฟู 16 ตา   หูผลัดกันโผล่ตามเวลา ไม่ได้ดูดวง
+export const BALL = 3, calm = { on: false };
+function ball(K) {
+  const { b } = K, n = K.lod ? 16 : 34; b.add(blob, DEEP, { scale: [.45, .42, .45] }); // ขนหนาหวีลงข้าง ปลายงอนออก
+  for (let j = 0; j < n; j++) { const y = .96 - 1.75 * (j + .5) / n, q = Math.sqrt(1 - y * y), a = j * 2.4, X = cos(a), Z = sin(a), at = (r, h) => [X * r, h, Z * r]; tuft(b, K, [at(q * .36, y * .40 + .05), at(q * .44 + .05, y * .42 - .02), at(q * .47 + .10, y * .42 - .13), at(q * .47 + .17, y * .42 - .17)], .165, j % 4 === 1 ? NIGHT : DEEP, { up: [Z, 0, -X] }); }
+  each(s => { b.add(spike, NIGHT, { bone: 1, at: [s * .21, .30, 0], rot: [0, 0, -s * .28], scale: [.165, .46, .09] }).add(spike, '#e58ba6', { bone: 1, at: [s * .212, .31, .035], rot: [0, 0, -s * .28], scale: [.09, .32, .07], line: 0 }); puff(b, K, NIGHT, 2, [s * .47, .16, .06], .21, () => .3, [.8, 1.3, .9]); b.add(blob, MOON, { bone: 16, at: [s * .16, .05, .535], rot: [0, s * .3, 0], scale: [.062, .088, .035], line: .8 }); });
+  puff(b, K, NIGHT, 2, [0, .47, 0], .19, () => .2); return b.done();
+}
+function roll(A, f, t, time) {
+  const M = A.m, u = clamp((t - RISE) / (SHOW - RISE), 0, 1), k = .55 + .45 * EASE.out(clamp((t - RISE) / 7, 0, 1)) + .10 * u, sh = calm.on ? 0 : sin(t * 1.9) * (.02 + .07 * u * u), yaw = A.eye ? Math.atan2(A.eye.x - A.at.x, A.eye.z - A.at.z) : A.face, y = .50 + (calm.on ? 0 : Math.abs(sin(t * .32)) * .10);
+  R.compose(v.copy(A.at).add(s3.set(0, y, 0)), qb.setFromEuler(e.set(sh * .6, yaw + sh, sh * 1.4)), s3.set(k * (1 + sh * .5), k * (1 - sh * .5), k * (1 + sh * .5)));
+  for (let i = 0; i < M.length; i++) M[i].makeScale(0, 0, 0).setPosition(A.at.x, A.at.y + .4, A.at.z);
+  const p = (t - RISE) / 11, w = calm.on ? 0 : Math.max(0, sin((p % 1) * PI)) ** .5 * (p < 3 ? 1 : 0), sharp = Math.floor(p) % 2 === 0; // แหลม ฟู แหลม แล้วหด
+  M[0].copy(R); rel(M[1], R, 0, 0, 0, 0, 0, 0).scale(s3.setScalar(sharp ? .02 + w : .02)); rel(M[2], R, 0, 0, 0, 0, 0, 0).scale(s3.setScalar(sharp ? .02 : .02 + w)); rel(M[16], R, 0, 0, 0, 0, 0, 0).scale(s3.set(1, t % 23 < 3 ? .12 : 1, 1));
+  (A.mouth ||= new T.Vector3()).copy(A.at).setY(A.at.y + .5); A.bs = null;
+}
+const bag = {}, MAKE = [null, wolf, poodle, ball], make = (b, id) => ({ b, mouth: new T.Vector3(), solve: b === BALL ? roll : solve, geo: (K, f, lod) => bag[b + '/' + id + '/' + lod] ||= MAKE[b](K, id) }), forms = {};
+export const beastOf = f => { const b = f.item === 'fur' && f.k ? f.k.b || (f.st === 'atk' && f.move === 'fur_u' && f.t >= RISE && f.t < SHOW ? BALL : 0) : 0; return b ? forms[b + '/' + f.id] ||= make(b, f.id) : null; };

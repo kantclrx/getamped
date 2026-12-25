@@ -59,7 +59,7 @@ test('ขีดเป็นศูนย์ตลอด ของไม่หา�
     const w = createWorld({ items: [it, K[Math.floor(R() * K.length)]], practice: true, seed: 3 + n, mana: true }); let away = 0, worst = 0, c = {};
     for (let t = 0; t < 7000; t++) { const f = w.f[0], o = w.f[1]; if (t >= 1200) f.mp = Math.min(f.mp, 0); f.hp = o.hp = 100; // ช่วงแรกมีขีด ปล่อยของออกไปก่อน
       if (t % 7 === 0) { const a = R() * 6.3, mv = R() < .7 ? 1 : 0; c = { x: Math.sin(a) * mv, z: Math.cos(a) * mv, run: R() < .4, atk: R() < .3, skill: R() < .4, jump: R() < .1, guard: R() < .1, skillHeld: R() < .3 }; } else c = { ...c, atk: false, skill: false, jump: false };
-      step(w, [{ ...NONE, ...c }, NONE]); const same = slotsOf(f).skill === ITEMS[it].slots.skill && slotsOf(f).atk === ITEMS[it].slots.atk || it === 'kite' && f.k.st === 'up'; away = t > 1200 && !same ? away + 1 : 0; worst = Math.max(worst, away); }
+      step(w, [{ ...NONE, ...c }, NONE]); const same = slotsOf(f).skill === ITEMS[it].slots.skill && slotsOf(f).atk === ITEMS[it].slots.atk || it === 'kite' && f.k.st === 'up' || it === 'fur' && !f.k.b; /* จันทร์ของผ้าคลุมมีสามรูปเท่ากันหมด เปลี่ยนด้วยหมัดฟรี ไม่ใช่ของหาย นับแค่ตอนเป็นสัตว์ */ away = t > 1200 && !same ? away + 1 : 0; worst = Math.max(worst, away); }
     assert.ok(worst < 3000, `${it} ค้างอยู่ในสภาพอื่น ${worst} tick`);
   }
 });
