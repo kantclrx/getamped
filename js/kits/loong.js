@@ -174,6 +174,8 @@ function asleep(S, w, f) {
     else if (BITES.includes(o.st)) { k.hits.push(o.id); const v = S.hyp(o.vx, o.vz), dx = v > .4 ? -o.vx / v : (o.x - p.x) / (p.d || 1), dz = v > .4 ? -o.vz / v : (o.z - p.z) / (p.d || 1), l = S.hyp(dx, dz) || 1; ev(S, w, 'nip', f, { to: o.id, cx: p.x, cz: p.z }); S.touchHit(w, f, o, S.MOVES.loong_z, o.x, o.z, dx / l, dz / l); } // เดินเหยียบ: ละเมองับ ดันกลับทางเดิม
   }
 }
+// เกินสองคน: ตัวในหมึกจางลง โดนแล้วเจ็บน้อยลง (กระเด็นเท่าเดิม)   ตะลุมบอนไม่มีใครตามเล่นงานคนวาดตลอด เขาจึงได้วาดสบายกว่าตอนสู้สองคน   สู้สองคนไม่เปลี่ยน
+const THIN = .4, beast = (S, w, b) => { const m = S.MOVES[BEAST[b]]; return S.many(w) ? { ...m, dmg: m.dmg * THIN } : m; };
 // ตัวที่ตื่นแล้ว
 function run(S, w, f) {
   const k = f.k, M = S.Math, W = k.w, at = spot(M, W, W.u); if (S.still(w, f, at.x, at.z)) return; W.t++; if (W.t <= RISE[W.b] || W.t <= 0) { if (W.t === 0 && W.big) ev(S, w, 'open', f, { cx: W.x[0], cz: W.z[0] }); return; }
@@ -187,7 +189,7 @@ function run(S, w, f) {
   for (const o of w.f) {
     if (o.out || W.hits.includes(o.id) || o.y > (W.big ? 1.5 : W.b > 2 ? 1.1 : .75) || near(M, W, o.x, o.z, M.max(0, u0 - .35), W.u).d > fat || S.safe(o)) continue; W.hits.push(o.id);
     if (o === own) { if (W.big || W.u < 1 || !FLAT.includes(o.st) || o.st === 'atk' && o.move === 'loong_r') continue; S.cost(w, o, 3); S.set(o, 'hurt'); o.stun = 26; o.react = 'spin'; o.vx = p.dx * 4; o.vz = p.dz * 4; o.y = 0; ev(S, w, 'self', f, { to: o.id, cx: o.x, cz: o.z, n: W.b }); continue; } // ไม่สนว่าใครวาด
-    const r = S.touchHit(w, own, o, S.MOVES[W.big ? 'loong_uc' : BEAST[W.b]], p.x, p.z, p.dx, p.dz);
+    const r = S.touchHit(w, own, o, W.big ? S.MOVES.loong_uc : beast(S, w, W.b), p.x, p.z, p.dx, p.dz);
     if (W.big) continue; if (r === 'reflect') { back(S, w, f, o); return; } if (r === 'absorb') { ink.steal(S, w, o, W.n); ev(S, w, 'take', f, { to: o.id, cx: p.x, cz: p.z, n: W.n }); k.w = null; return; } if (r === 'block') { drop(S, w, f, p.x - p.dx * .9, p.z - p.dz * .9); return; }
     if (r === 'hit' && !W.ok) { W.ok = 1; if (own === f && W.b > 1) ink.give(S, w, f, W.n); W.n = 0; ev(S, w, 'home', f, { to: o.id, cx: p.x, cz: p.z, n: W.b }); }
   }
