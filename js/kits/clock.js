@@ -86,8 +86,8 @@ const CLOCK = {
     slots: { atk: 'clock_1', skill: 'clock_s', hold: 'clock_r', dash: 'clock_d', rskill: 'clock_a', jatk: 'clock_j', jskill: 'clock_v', gatk: 'clock_p', gskill: 'clock_k', ult: 'clock_u' } },
   moves: {
     clock_1: { light: 1, name: 'เข็มสั้นปัด', from: 8, to: 10, next: 15, len: 31, dmg: 3, reach: 1.42, side: .9, step: 3, push: 3, stun: 22, react: 'headR', chain: 'clock_2' },
-    clock_2: { light: 1, name: 'เข็มยาวกวาด', sub: 1, from: 8, to: 11, next: 16, len: 34, dmg: 5, reach: 1.55, side: 1.0, step: 3.2, push: 3, stun: 31, react: 'headL', chain: 'clock_3' },
-    clock_3: { light: 1, name: 'ตีบอกเวลา', sub: 1, from: 12, to: 15, next: 99, len: 42, dmg: 4, lv: 2, reach: 1.5, step: 3.6, push: 5, up: 4.4, react: 'launch' },
+    clock_2: { light: 1, name: 'เข็มยาวกวาด', sub: 1, from: 8, to: 11, next: 16, len: 34, dmg: 5, reach: 1.55, side: 1.0, step: 3.2, push: 2, stun: 31, react: 'headL', chain: 'clock_3' },
+    clock_3: { light: 1, name: 'ตีบอกเวลา', sub: 1, from: 12, to: 15, next: 99, len: 42, dmg: 5, lv: 2, reach: 1.5, step: 3.6, push: 3.4, up: 4.4, react: 'launch' },
     // ท่าหนัก: ช้า เห็นง่าย แต่ตัวอดีตจะฟันซ้ำที่เดิมให้อีกครั้ง
     clock_s: { skill: 1, name: 'ฟันเที่ยงตรง', from: 23, to: 26, next: 40, len: 60, dmg: 8, reach: 2.2, side: .72, step: 5, push: 4, up: 6.5, react: 'launch', hold: 'clock_r' },
     // อดีตยังฟันไม่ถึงคิว แล้วฟันซ้อนอีก: เข็มฝืด ช้ามากและไม่มีครั้งที่สอง
