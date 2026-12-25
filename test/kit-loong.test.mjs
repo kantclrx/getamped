@@ -1,5 +1,5 @@
 // กติกาของพู่กันมังกร: เส้นคือทางวิ่ง ปลายเส้นคือหัวรบ   เหยียบโดนงับ วิ่งผ่านขาดแต่ลื่น ฟาดขาดสะอาด   หมึกไม่หาย แค่ย้ายที่
-import './lib/try-loong.mjs'; import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict';
 import LOONG, { SEG, DAMP, segs, long, near } from '../js/kits/loong.js'; import { createWorld, step, NONE, MOVES } from '../js/sim.js'; import { PIP, capOf } from '../js/mana.js'; import { bill } from '../js/sim.js'; import { MAPS, slab, rules } from '../js/maps.js'; import { cloneWorld, hashWorld, flipWorld } from '../js/net.js';
 const world = (items = ['loong', 'glove'], at = [[-3, 0], [3, 0]], map) => { const w = createWorld({ items, seed: 5, ...(map ? { map } : {}) }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: at[i][0], z: at[i][1], y: 0, vx: 0, vz: 0, st: 'idle', t: 0, inv: 0, face: Math.atan2(-at[i][0], -at[i][1]) })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((_, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };

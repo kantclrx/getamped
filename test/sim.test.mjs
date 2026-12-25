@@ -19,6 +19,7 @@ for (const item of Object.keys(ITEMS)) test(`${item}: ทุกวิธีก�
   };
   for (const [slot] of SLOTS) {
     if (slot === 'hold') continue; const w = mk([item, 'glove'], 8); if (['dash', 'rskill'].includes(slot)) w.f[0].x = -7; w.f[0].ult = 100;
+    if (S[slot] === 'loong_r') { assert.equal(run(mk([item, 'glove'], 8), 40, how[slot]).find(e => e.type === 'swing').move, 'loong_s'); w.f[0].k.ln = { x: [-6, -3], z: [0, 0], g: 99, t: 0 }; } // ไถลไปบนเส้นต้องมีเส้นก่อน ยังไม่มีเส้น = วาดเส้น
     assert.equal(run(w, 40, how[slot]).find(e => e.type === 'swing')?.move, S[slot], slot);
   }
 });
