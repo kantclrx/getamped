@@ -37,11 +37,11 @@ const FUR = {
     fur_2: light({ name: 'สะบัดกลับ', sub: 1, from: 7, to: 9, next: 15, len: 31, dmg: 4, reach: 1.45, side: .9, step: 3, push: 1.8, stun: 27, react: 'headR', chain: 'fur_3' }),
     fur_3: light({ name: 'จันทร์โขก', sub: 1, from: 11, to: 14, next: 99, len: 42, dmg: 7, lv: 2, reach: 1.55, side: .9, step: 3.4, push: 7, up: 4.4, react: 'launch' }),
     // สกิลสามรูปตามจันทร์   กดค้าง = หอน
-    fur_c: heavy({ name: 'จันทร์เสี้ยวแทงยาว', from: 18, to: 21, next: 99, len: 46, dmg: 11, lv: 2, reach: 2.65, side: .5, step: 3, push: 6, stun: 32, react: 'gut', hold: 'fur_h' }),
-    fur_s: heavy({ name: 'จันทร์ครึ่งกวาด', from: 20, to: 24, next: 99, len: 50, dmg: 12, lv: 2, shape: 'cone', ang: 1.05, reach: 2.1, step: 4, push: 7, up: 4.6, react: 'launch', hold: 'fur_h' }),
-    fur_f: heavy({ name: 'จันทร์เต็มทุบรอบตัว', from: 24, to: 28, next: 99, len: 58, dmg: 16, lv: 3, shape: 'round', reach: 1.75, push: 10, up: 5.4, react: 'blast', hold: 'fur_h' }),
+    fur_c: heavy({ name: 'จันทร์เสี้ยวแทงยาว', from: 18, to: 21, next: 99, len: 46, dmg: 11, lv: 2, reach: 2.65, side: .5, step: 3, push: 6, stun: 32, react: 'gut', hold: 'fur_h', notrail: 1 }),
+    fur_s: heavy({ name: 'จันทร์ครึ่งกวาด', from: 20, to: 24, next: 99, len: 50, dmg: 12, lv: 2, shape: 'cone', ang: 1.05, reach: 2.1, step: 4, push: 7, up: 4.6, react: 'launch', hold: 'fur_h', notrail: 1 }),
+    fur_f: heavy({ name: 'จันทร์เต็มทุบรอบตัว', from: 24, to: 28, next: 99, len: 58, dmg: 16, lv: 3, shape: 'round', reach: 1.75, push: 10, up: 5.4, react: 'blast', hold: 'fur_h', notrail: 1 }),
     fur_h: light({ name: 'หอนเรียกจันทร์', sub: 1, from: 22, to: 25, next: 99, len: 48, dmg: 3, shape: 'round', reach: 1.9, push: 6.5, stun: 22, react: 'gut', quiet: 1, notrail: 1 }),
-    fur_d: light({ name: 'ม้วนผ้ากวาดขา', from: 8, to: 15, next: 99, len: 40, dmg: 8, lv: 2, shape: 'round', reach: 1.25, step: 9.5, push: 6, up: 5, react: 'launch' }),
+    fur_d: light({ name: 'ม้วนผ้ากวาดขา', from: 8, to: 15, next: 99, len: 40, dmg: 8, lv: 2, shape: 'round', reach: 1.25, step: 9.5, push: 6, up: 5, react: 'launch', notrail: 1 }),
     fur_r: heavy({ name: 'สี่ขามุดหลัง', aim: 1, from: 9, to: 22, next: 99, len: 44, dmg: 8, reach: .8, side: .8, push: 1, stun: 34, react: 'spin', inv: [8, 20], quiet: 1, notrail: 1 }),
     fur_ja: light({ name: 'ตีลังกาตบผ้า', air: 1, from: 6, to: 22, next: 99, len: 60, dmg: 7, lv: 2, shape: 'round', reach: 1.1, push: 5, up: 3.4, react: 'launch', land: 9 }),
     fur_j: heavy({ name: 'เหยียบจันทร์', air: 1, from: HANG, to: 90, next: 99, len: 110, dmg: 12, lv: 2, reach: .95, side: .8, push: 8, up: 4.6, react: 'launch', land: 16, quiet: 1, notrail: 1 }),
@@ -80,7 +80,7 @@ const FUR = {
       fur_q: ['ฮู้ดงับแขนเขา แล้วเหวี่ยงข้ามไปข้างหลังเรา รับท่าหนักได้', 'หลังชนขอบแล้วกดทัน เขาตกแทนเรา'],
       fur_u: ['จันทร์ขึ้นแล้วลุ้น ได้หมาป่าหรือพุดเดิ้ลเท่าๆ กัน', 'กดตอนเขาอยู่ห่าง ช่วงแรกโดนตีแล้วไม้ตายหาย'],
       fur_w1: ['หมาป่างับแรงๆ ทีเดียว', 'ใช้ตอนเขาอยู่ตรงหน้า หมาป่าหันช้า'], fur_wd: ['วิ่งแล้วงับจนกระเด็น', 'ใช้ตอนวิ่งไล่ทัน'], fur_w2: ['หมอบแล้วกระโจนตะครุบ ทะลุกัน', 'ใช้ตอนเขาอยู่ห่างราวสี่ก้าว พลาดแล้วไถลยาว'], fur_wj: ['โดดแล้วทิ้งตัวกระแทกพื้น', 'ใช้ตอนเขายืนอยู่ใต้ตัว'],
-      fur_p1: ['งับข้อเท้าแล้วเด้งถอยเอง', 'ใช้แหย่ได้เรื่อยๆ แต่ถ้าเขากันได้ เราจะมึน'], fur_p2: ['ลอดขาแล้วคาบขีดสกิลเขามาเป็นของเรา ตีเราไม่โดน', 'ร่างละสามที ใช้ตอนเขามีขีดหรือกำลังง้าง'], fur_pj: ['เหยียบหัวเขาแล้วเด้งขึ้นไปใหม่', 'ใช้ตอนโดดอยู่เหนือหัวเขา'], fur_ps: ['นั่งสวยรอ เขาตีมาเราหลบไปข้างหลัง', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้'],
+      fur_p1: ['งับข้อเท้าแล้วเด้งถอยเอง', 'ใช้แหย่ได้เรื่อยๆ แต่ถ้าเขากันได้ เราจะมึน'], fur_p2: ['ลอดขาแล้วคาบขีดสกิลเขามาเป็นของเรา ตีเราไม่โดน', 'ร่างละสามที ตีมันตอนยังคาบอยู่ ได้ขีดคืน'], fur_pj: ['เหยียบหัวเขาแล้วเด้งขึ้นไปใหม่', 'ใช้ตอนโดดอยู่เหนือหัวเขา'], fur_ps: ['นั่งสวยรอ เขาตีมาเราหลบไปข้างหลัง', 'ใช้ตอนเขาเข้ามาตี รับท่าหนักไม่ได้'],
     },
     forms: [
       { name: 'ตอนจันทร์เสี้ยว', how: 'กันได้หนึ่งที จันทร์ผอมลงหนึ่งขั้น', gap: 2.6, set(f) { f.k.m = 0; } }, { name: 'ตอนจันทร์เต็ม', how: 'ตีครบชุดสามที จันทร์อ้วนขึ้นหนึ่งขั้น', gap: 1.5, set(f) { f.k.m = 2; } },
@@ -95,7 +95,7 @@ const FUR = {
   slots: f => f.k?.b === WOLF ? WS : f.k?.b === POODLE ? PS : MOONS[f.k?.m ?? 1],
   body: f => f.k?.gd && f.k.b === POODLE ? SAT : FORM[f.k?.b || 0],
   shrug(S, w, f, o, m) { const k = o.k; if (k.b !== WOLF || k.sh || m.kind !== 'light' || o.st === 'air' || o.y > .1 || k.d + m.dmg >= TOUGH) return false; k.sh = SHRUG; return true; },
-  hurt(S, w, o, f, m, { ko, dmg }) { const k = o.k; if (!k.b) return; k.d += k.b === WOLF ? dmg : m.kind === 'light' && (m.lv || 1) < 3 ? 1 : 2; if (ko || k.d >= (k.b === WOLF ? TOUGH : FRAIL)) off(S, w, o, 'hurt'); },
+  hurt(S, w, o, f, m, { ko, dmg }) { const k = o.k; if (!k.b) return; if (k.mo > 0 && !ko) { const v = S.pips(w, o) > 0 ? -S.pip(w, o, -1) : 0; k.mo = 0; if (v > 0) { S.pip(w, f, v); ev(S, w, 'drop', o, { to: f.id }); } } /* โดนตีตอนยังคาบอยู่ คายคืนคนตี */ k.d += k.b === WOLF ? dmg : m.kind === 'light' && (m.lv || 1) < 3 ? 1 : 2; if (ko || k.d >= (k.b === WOLF ? TOUGH : FRAIL)) off(S, w, o, 'hurt'); },
   cast(S, w, f) { const k = f.k, b = k.n || draw(S, w, f); Object.assign(k, { b, n: 0, t: STAY[k.m], d: 0, sh: 0, gd: 1, lo: 0, mo: 0, r: b === k.last ? k.r + 1 : 1, last: b, c: k.c + 1 }); ev(S, w, 'on', f, { was: b }); k.m = 0; },
   hit(S, w, f, o, m, { ko }) {
     const k = f.k; if (m.id === 'fur_3' && k.m < 2) fat(S, w, f, k.m + 1);
