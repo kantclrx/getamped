@@ -73,3 +73,7 @@ test('ขีดเป็นศูนย์ก็เปลี่ยนรูป�
   const w = ring(); w.f[0].k.m = 0; let top = 0; for (let t = 0; t < 400; t++) { const f = w.f[0], o = w.f[1]; f.mp = 0; o.hp = 100; if (o.st === 'idle') { o.x = f.x; o.z = f.z + 1; f.face = 0; } step(w, [{ ...NONE, atk: t % 5 === 0 }, NONE]); top = Math.max(top, f.k.m); } assert.ok(top > 0);
   const { price } = await import('../js/mana.js'); assert.equal(new Set(['fur_c', 'fur_s', 'fur_f'].map(m => price(w.f[0], m, 'skill', FUR.slots({ k: { b: 0, m: ['fur_c', 'fur_s', 'fur_f'].indexOf(m) } }) || ITEMS.fur.slots))).size, 1);
 });
+test('เกินสี่คน ร่างอยู่สั้นลงและโดนน้อยทีกว่าก็หลุด สี่คนลงไปเท่าเดิม', () => {
+  const life = n => { const w = ring(['fur', 'glove', 'umb', 'amp', 'cam', 'kite', 'seal', 'soul'].slice(0, n)); w.f.slice(1).forEach((f, i) => { f.x = 3 + i % 3; f.z = i - 3; }); w.f[0].ult = 100; let t = 0; for (let i = 0; i < 700; i++) { step(w, w.f.map((_, j) => ({ ...NONE, ult: !j && i === 0 }))); w.f.forEach(f => { f.hp = 100; }); if (w.f[0].k.b) t++; } return t; };
+  assert.ok(Math.abs(life(2) - STAY[1]) < 20, life(2) + ''); assert.equal(life(4), life(2)); assert.ok(life(5) < life(2) * .75 && life(8) === life(5), `${life(5)} ${life(8)}`);
+});

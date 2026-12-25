@@ -4,6 +4,8 @@
 // - พุดเดิ้ล: เล็ก เร็ว หันทันใจ ขนฟูซับแรง งับแล้วเด้งหนี ลอดขาแล้วคาบขีดสกิลเขามาเป็นของเรา   ปุ่มกัน = นั่งสวย ใครตีจังหวะนั้นตีวืด
 // ดวงออกตั้งแต่กดไม้ตาย มาจากเลขประจำตา ทุกเครื่องจึงได้ร่างเดียวกันและย้อนเวลาได้   ตัวเดิมติดกันได้ไม่เกินสองครั้ง นับข้ามยกด้วย   บอตไม่อ่าน k.n
 export const WOLF = 1, POODLE = 2, STAY = [300, 360, 420], TOUGH = 17, FRAIL = 4, SHRUG = 50, LOOT = 2, FLUFF = .6, THIN = 60; // อยู่ได้กี่ tick ตามรูปจันทร์ / หมาป่าทนได้กี่แต้ม / พุดเดิ้ลโดนได้กี่ที / สะบัดแล้วรอกี่ tick / คาบขีดได้กี่ทีต่อการแปลงหนึ่งครั้ง / ขนฟูซับแรงได้กี่ส่วน / กันแล้วจันทร์ผอมได้ถี่แค่ไหน
+// เกินสี่คน: ชุลมุนแล้วหลอดไม้ตายเต็มไว แปลงร่างได้ทุกยกและหนีรอดง่าย ร่างจึงอยู่สั้นลงและบางลง (วัดแปดคน ชนะยก 19% เหลือ 13% ส่วนแบ่งเท่ากันคือ 12.5%)
+export const packed = w => w.f.length > 4, LESS = { stay: .65, fluff: .3, tough: .75 };
 export const RISE = 15, SHOW = 52; // จันทร์ขึ้น (โดนขัดได้) ถึง tick ไหน / เฉลยตอน tick ไหน
 export const HANG = 34; // ยืนบนจันทร์ได้นานสุดถึง tick ไหนแล้วพุ่งลง
 const light = o => ({ light: 1, ...o }), heavy = o => ({ skill: 1, ...o });
@@ -29,7 +31,7 @@ const FUR = {
   weak: [
     { text: 'ตีไกลสุดแค่สองก้าวครึ่ง ยืนห่างไว้ แล้วใช้ของไกล', on: ['fur_c', 'fur_s', 'fur_f'], cue: 'ถอยออก!' },
     { text: 'หมาป่าหันช้า เฉหลบตอนมันหมอบ แล้วตีจากข้างหลัง', on: ['fur_w2'], cue: 'เฉออก!' },
-    { text: 'ยกการ์ดรับพุดเดิ้ล งับโดนการ์ดแล้วมันมึนเอง โดนสี่ทีก็คืนร่าง', on: ['fur_p1'], cue: 'ยกการ์ด!' },
+    { text: 'ยกการ์ดรับพุดเดิ้ล งับโดนการ์ดแล้วมันมึนเอง โดนไม่กี่ทีก็คืนร่าง', on: ['fur_p1'], cue: 'ยกการ์ด!' },
   ],
   mana: { cost: { fur_u: 0, fur_e: 0, fur_w1: 0, fur_wd: 0, fur_w2: 0, fur_wj: 0, fur_p1: 0, fur_p2: 0, fur_pj: 0, fur_ps: 0 } }, // ร่างสัตว์จ่ายด้วยเวลาแล้ว
   moves: {
@@ -95,8 +97,8 @@ const FUR = {
   slots: f => f.k?.b === WOLF ? WS : f.k?.b === POODLE ? PS : MOONS[f.k?.m ?? 1],
   body: f => f.k?.gd && f.k.b === POODLE ? SAT : FORM[f.k?.b || 0],
   shrug(S, w, f, o, m) { const k = o.k; if (k.b !== WOLF || k.sh || m.kind !== 'light' || o.st === 'air' || o.y > .1 || k.d + m.dmg >= TOUGH) return false; k.sh = SHRUG; return true; },
-  hurt(S, w, o, f, m, { ko, dmg }) { const k = o.k; if (!k.b) return; if (k.mo > 0 && !ko) { const v = S.pips(w, o) > 0 ? -S.pip(w, o, -1) : 0; k.mo = 0; if (v > 0) { S.pip(w, f, v); ev(S, w, 'drop', o, { to: f.id }); } } /* โดนตีตอนยังคาบอยู่ คายคืนคนตี */ if (k.b === POODLE && !ko && o.hp > 0) o.hp = S.Math.min(S.HP, o.hp + dmg * FLUFF * S.bite(w)); /* ขนฟูซับแรง */ k.d += k.b === WOLF ? dmg : m.kind === 'light' && (m.lv || 1) < 3 ? 1 : 2; if (ko || k.d >= (k.b === WOLF ? TOUGH : FRAIL)) off(S, w, o, 'hurt'); },
-  cast(S, w, f) { const k = f.k, b = k.n || draw(S, w, f); Object.assign(k, { b, n: 0, t: STAY[k.m], d: 0, sh: 0, gd: 1, lo: 0, mo: 0, r: b === k.last ? k.r + 1 : 1, last: b, c: k.c + 1 }); ev(S, w, 'on', f, { was: b }); k.m = 0; },
+  hurt(S, w, o, f, m, { ko, dmg }) { const k = o.k; if (!k.b) return; if (k.mo > 0 && !ko) { const v = S.pips(w, o) > 0 ? -S.pip(w, o, -1) : 0; k.mo = 0; if (v > 0) { S.pip(w, f, v); ev(S, w, 'drop', o, { to: f.id }); } } /* โดนตีตอนยังคาบอยู่ คายคืนคนตี */ if (k.b === POODLE && !ko && o.hp > 0) o.hp = S.Math.min(S.HP, o.hp + dmg * (packed(w) ? LESS.fluff : FLUFF) * S.bite(w)); /* ขนฟูซับแรง */ k.d += k.b === WOLF ? dmg : m.kind === 'light' && (m.lv || 1) < 3 ? 1 : 2; if (ko || k.d >= (k.b === WOLF ? TOUGH : FRAIL) * (packed(w) ? LESS.tough : 1)) off(S, w, o, 'hurt'); },
+  cast(S, w, f) { const k = f.k, b = k.n || draw(S, w, f); Object.assign(k, { b, n: 0, t: packed(w) ? S.Math.round(STAY[k.m] * LESS.stay) : STAY[k.m], d: 0, sh: 0, gd: 1, lo: 0, mo: 0, r: b === k.last ? k.r + 1 : 1, last: b, c: k.c + 1 }); ev(S, w, 'on', f, { was: b }); k.m = 0; },
   hit(S, w, f, o, m, { ko }) {
     const k = f.k; if (m.id === 'fur_3' && k.m < 2) fat(S, w, f, k.m + 1);
     if (m.id === 'fur_p2') { f.stop = 0; if (ko) return; const v = k.lo < LOOT && S.pips(w, o) > 1 /* ขีดสุดท้ายไม่เอา เขาต้องมีสกิลใช้เสมอ */ ? -S.pip(w, o, -1) : 0; if (v > 0) { k.lo++; k.mo = 70; k.d = S.Math.max(0, k.d - 1); k.t = S.Math.min(STAY[2], k.t + 60); /* ได้กินแล้วหายเจ็บหนึ่งที อยู่ต่ออีกหนึ่งวิ */ S.pip(w, f, v); ev(S, w, 'steal', f, { to: o.id, n: v, left: LOOT - k.lo }); } else ev(S, w, 'under', f, { to: o.id }); }
