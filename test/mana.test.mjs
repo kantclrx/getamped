@@ -1,6 +1,6 @@
 // แรงท่า: ราคา การเติม การกดตอนหมด ของที่ต้องไม่ติด และย้อนเวลา: node --test test/mana.test.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { createWorld, step, nextRound, bill, NONE, MOVES, ITEMS } from '../js/sim.js'; import { MANA, OWN, PIP, capOf, give } from '../js/mana.js'; import { slotsOf } from '../js/moves.js'; import { KITS } from '../js/kits/index.js'; import { think, newBrain } from '../js/bot.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { hashWorld, cloneWorld, pack, unpack } from '../js/net.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs';
+import { createWorld, step, nextRound, bill, NONE, MOVES, ITEMS } from '../js/sim.js'; import { MANA, OWN, PIP, capOf, give } from '../js/mana.js'; import { slotsOf } from '../js/moves.js'; import { KITS } from '../js/kits/index.js'; import { think, newBrain } from '../js/bot.js'; import { brawl, newCrowd } from '../js/crowd.js'; import { hashWorld, cloneWorld, pack, unpack, flipWorld, stateText, readState } from '../js/net.js'; import { open, turnWorld } from '../js/party.js'; import { stage } from '../js/guide.js';
 const K = Object.keys(ITEMS), rules = it => KITS[it]?.mana || OWN[it] || {}, num = (it, k) => rules(it)[k] ?? MANA[k], S = await new Promise(ok => { const w = createWorld({ mana: true, items: [K.find(k => KITS[k]?.pick), 'umb'], practice: true }), k = KITS[w.f[0].item], was = k.pick; k.pick = (S, ...a) => { ok(S); k.pick = was; return was.call(k, S, ...a); }; step(w, [{ ...NONE, skill: true }, NONE]); });
 const mk = (it, o = {}) => { const w = createWorld({ items: [it, 'glove'], practice: true, seed: 5, mana: true, ...o }), [a, b] = w.f; Object.assign(a, { x: -1.5, z: 0, face: Math.PI / 2 }); Object.assign(b, { x: 1.5, z: 0 }); return w; };
 const run = (w, n, f = () => ({}), g = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(w, [{ ...NONE, ...f(i, w) }, { ...NONE, ...g(i, w) }]).map(e => ({ ...e, at: i }))); return ev; };
@@ -11,7 +11,7 @@ function stand(it, how, mp, form) {
 }
 
 test('ปิดอยู่: ไม่มีช่องใหม่ในโลก บอตไม่กินเลขสุ่มเพิ่ม และ S.pip ไม่ทำอะไร', () => {
-  const w = createWorld({ items: ['amp', 'cam'] }); assert.ok(!('mana' in w) && !('mp' in w.f[0]) && !('pl' in w.f[0])); const b = [newBrain(), newBrain()]; for (let i = 0; i < 900; i++) step(w, [0, 1].map(k => think(w, k, b[k], 'hard'))); assert.ok(!('mp' in w.f[0]) && !('pl' in w.f[0]));
+  const w = createWorld({ items: ['amp', 'cam'], mana: false }); assert.ok(!('mana' in w) && !('mp' in w.f[0]) && !('pl' in w.f[0])); const b = [newBrain(), newBrain()]; for (let i = 0; i < 900; i++) step(w, [0, 1].map(k => think(w, k, b[k], 'hard'))); assert.ok(!('mp' in w.f[0]) && !('pl' in w.f[0]));
   assert.equal(S.pip(w, w.f[0], 1), 0); assert.equal(S.pips(w, w.f[0]), -1); assert.ok(!('mp' in w.f[0]));
 });
 test('เริ่มยกด้วยขีดตั้งต้น ยกใหม่ก็เริ่มใหม่ เติมเองถึงแค่ soft ขีดละ slow', () => {
@@ -74,4 +74,13 @@ test('ย้อนเวลา: เดินจากสำเนาตอนไ
     const y = cloneWorld(w); y.f[0].mp ^= 1; assert.notEqual(hashWorld(y), hashWorld(w), 'ขีดต้องอยู่ในลายนิ้วมือโลก');
   }
 });
-test('เข้าได้ทางลิงก์ลองเท่านั้น', () => { const m = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), all = [...m.matchAll(/mana: ([^,} ]+)/g)].map(x => x[1]); assert.ok(all.length >= 3 && all.every(v => v === 'TRY_MANA')); for (const f of ['online.js', 'net.js', 'party.js', 'hunt.js', 'room.js']) assert.ok(!/mana:|\.mana\b/.test(readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')), f); });
+test('เปิดทุกโหมด: ไม่มีไฟล์ไหนในเกมสั่งเปิดปิดเอง ทุกโลกที่สร้างใหม่มีขีดเหมือนกันหมด', () => {
+  assert.equal(createWorld().mana, 1); assert.ok(open({ n: 1, round: 1, items: ['glove', 'umb', 'amp'], wins: [0, 0, 0], ult: [0, 0, 0], dealt: [0, 0, 0] }).f.every(f => f.mp === num(f.item, 'start') * PIP)); assert.ok(createWorld({ law: ['ice'] }).mana); assert.ok(stage('glove', { gap: 2, vs: 'umb' }).f.every(f => f.mp === capOf(f) * PIP));
+  const dir = new URL('../js/', import.meta.url); for (const f of readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'sim.js')) assert.ok(!/\bmana: (true|false|!)/.test(readFileSync(new URL(f, dir), 'utf8')), f);
+});
+test('ออนไลน์: ขีดไปกับโลกทั้งใบที่ส่งมาซ่อม และตามเจ้าของเมื่อสลับมุมมอง   ขีดปลอมไม่รับ', () => {
+  const w = createWorld({ items: ['umb', 'cam'], seed: 4 }), b = [newBrain(), newBrain()]; for (let t = 0; t < 700; t++) step(w, [0, 1].map(i => think(w, i, b[i], 'hard'))); w.f[0].mp = 777; w.f[1].mp = 1234; w.f[1].pl = 1;
+  const r = readState(stateText(w)); assert.equal(hashWorld(r), hashWorld({ ...w, events: [] })); assert.deepEqual(r.f.map(f => [f.mp, f.pl]), w.f.map(f => [f.mp, f.pl])); assert.deepEqual(flipWorld(w).f.map(f => f.mp), [1234, 777]);
+  for (const v of [-1, 1.5, 99999, null, 'x']) { const z = cloneWorld(w); z.f[1].mp = v; assert.equal(readState(stateText(z)), null, String(v)); } const old = cloneWorld(w); delete old.mana; for (const f of old.f) { delete f.mp; delete f.pl; } assert.equal(readState(stateText(old)), null, 'โลกของรุ่นก่อน');
+  const p = open({ n: 1, round: 1, items: ['glove', 'umb', 'amp', 'cam'], wins: [0, 0, 0, 0], ult: [0, 0, 0, 0], dealt: [0, 0, 0, 0] }); p.f.forEach((f, i) => { f.mp = i + 1; }); assert.equal(turnWorld(p, 2).f[0].mp, 3);
+});

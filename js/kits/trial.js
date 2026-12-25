@@ -3,6 +3,6 @@
 export const TRIALS = ['claw', 'loong', 'fur'];
 const asked = new URLSearchParams(globalThis.location?.search || '').get('try') || globalThis.process?.env?.TRY || '';
 export const TRY = TRIALS.find(id => id === asked) || '';
-// กติกาลอง: ?try=mana สู้กับบอต 2-4 คน ของชิ้นไหนก็ได้ที่มี สกิลใช้ขีด ดู js/mana.js
+// ทางถอยของแรงท่า (js/mana.js) หนึ่งรุ่น: ?try=nomana สู้กับบอตแบบเดิมที่สกิลไม่ใช้ขีด ออนไลน์ไม่ได้   ?try=mana ลิงก์เก่า = เกมปกติ   ไม่ต้องใช้แล้วลบ NO_MANA ทิ้ง
 // TRIAL = กำลังลองอะไรอยู่สักอย่าง
-export const TRY_MANA = asked === 'mana', TRY_LEAP = asked === 'leap', TRIAL = TRY || (TRY_MANA ? 'mana' : TRY_LEAP ? 'leap' : ''); // leap = โดดซ้ำในตลาดดาดฟ้า ดู js/leap.js
+export const NO_MANA = asked === 'nomana', TRY_LEAP = asked === 'leap', TRY_ODD = asked === 'odd', TRIAL = TRY || (NO_MANA || TRY_LEAP || TRY_ODD ? asked : ''); // leap = โดดซ้ำในตลาดดาดฟ้า ดู js/leap.js   odd = ของเพี้ยนสามชิ้น สู้กับบอตสองคน ดู js/odd.js

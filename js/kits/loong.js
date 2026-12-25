@@ -3,7 +3,6 @@
 // - ปลายเส้นคือหัวรบ: วิ่งสุดเส้นแล้วกระโจนต่ออีกช่วงหนึ่ง เลี้ยวหาเป้าได้นิดเดียวจากทางของขีดสุดท้าย   ขีดเยอะ = เร็วกว่า ไกลกว่า แรงกว่า
 // - หมึกไม่ได้หายไปไหน มันนอนอยู่บนพื้น: โดนเขา หมึกกลับขวด   พลาด ตกเป็นลูกหมึกให้ใครก็ได้เก็บ   เส้นโดนตัด คนตัดได้หมึกไป
 // - สัตว์ในหมึกไม่สนว่าใครวาด เจ้าของยืนขวางเส้นตัวเองก็โดนหางตบ
-import { at as solidAt, pelt } from '../solid.js';
 export const INK = 3, SEG = 3, GROW = 8, LIFE = 660, FILL = 190, WET = .34, LEAP = [0, 1.7, 2.5, 3.3], SPEED = [0, 9.5, 13.5, 19], RISE = [0, 9, 7, 5], TURN = .9, LOCK = 1.1, FAT = [0, .55, .65, .8], BALL = 330, NEARBY = .85, COIL = 2.3, UNROLL = 13, RINGS = 24, RUSH = 17, DAMP = 40; // หมึกเต็มขวด / หนึ่งขีดยาว / วาดกี่ tick / เส้นแห้ง / หมึกซึมคืนหนึ่งหยด / เส้นกว้าง / กระโจนต่อ / เร็ว / ลุกจากพื้น / เลี้ยวได้แค่ไหน / ล็อกทางก่อนถึงปลายกี่เมตร / ตัวหนา / ลูกหมึกอยู่นาน / เก็บได้ใกล้แค่ไหน / ขดกว้าง / คลายกี่ tick / จุดบนวงไพ่ตาย / ไพ่ตายเร็ว / หมึกเปียกอยู่กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FLAT = ['idle', 'walk', 'run', 'guard', 'lower', 'atk', 'hurt', 'stun'], BITES = ['idle', 'walk', 'guard', 'lower'];
@@ -26,7 +25,7 @@ export const out = f => segs(f.k.ln) + (f.k.w ? f.k.w.n : 0) + f.k.pr.reduce((a,
 const ev = (S, w, type, f, more) => S.emit(w, 'loong.' + type, { id: f.id, x: f.x, z: f.z, ...more });
 
 /* ---------- วาด ---------- */
-const reach = (S, w, x, z, a, l) => { const s = S.Math.sin(a), c = S.Math.cos(a); for (let u = .3; u <= l; u += .2) if (solidAt(w, x + s * u, z + c * u) >= 0) { l = S.Math.max(.3, u - .3); break; } return S.inside(w, x + s * l, z + c * l, .3); }; // กำแพงกั้นเส้น   ข้ามช่องว่างได้ แต่ปลายต้องมีพื้น
+const reach = (S, w, x, z, a, l) => S.inside(w, x + S.Math.sin(a) * l, z + S.Math.cos(a) * l, .3); // ข้ามช่องว่างได้ แต่ปลายต้องมีพื้น
 function stroke(S, w, f, o = {}) {
   const k = f.k, M = S.Math, T = S.prey(w, f) || S.nearest(w, f); let n = k.ln; if (n && segs(n) >= 3) return false;
   let x = o.x ?? (n ? n.x.at(-1) : f.x + M.sin(f.face) * .7), z = o.z ?? (n ? n.z.at(-1) : f.z + M.cos(f.face) * .7); if (!n) [x, z] = S.inside(w, x, z, .3);
@@ -181,7 +180,6 @@ function run(S, w, f) {
     W.x = [...W.x, e.x + M.sin(a) * l]; W.z = [...W.z, e.z + M.cos(a) * l]; W.c = L; ev(S, w, 'leap', f, { cx: e.x, cz: e.z, dir: a, l, n: W.b }); L += l;
   }
   const u0 = W.u; W.u = M.min(L, W.u + (W.big ? RUSH : SPEED[W.b]) / S.HZ); const p = spot(M, W, W.u); W.px = p.x; W.pz = p.z; const fat = W.big ? .95 : FAT[W.b]; if (W.big && W.lk === 1 && W.u > W.c) { W.lk = 2; W.hits = []; ev(S, w, 'cross', f, { cx: p.x, cz: p.z, dx: p.dx, dz: p.dz }); }
-  const g = W.big ? -1 : solidAt(w, p.x, p.z); if (g >= 0) { pelt(S, w, g, p.dx, p.dz, W.b > 1); drop(S, w, f, p.x - p.dx * .7, p.z - p.dz * .7); return; } // ชนกำแพง
   swallow(S, w, f, W.by, p, fat + .5); // กินของที่ยิงสวนมา
   for (const o of w.f) {
     if (o.out || W.hits.includes(o.id) || o.y > (W.big ? 1.5 : W.b > 2 ? 1.1 : .75) || near(M, W, o.x, o.z, M.max(0, u0 - .35), W.u).d > fat || S.safe(o)) continue; W.hits.push(o.id);

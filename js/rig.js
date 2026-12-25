@@ -438,7 +438,8 @@ export class Actor {
     this.own ||= this.parts.map(p => p.geometry); this.wild = B; if (!B) { this.parts.forEach((p, i) => { p.geometry = this.own[i]; }); this.own = null; return; }
     const K = kit(this.dressed), g = this.own[0] !== this.own[2] ? light(.01, () => B.geo(K, f, 1)) : B.geo(K, f, 0); for (const p of this.parts) p.geometry = g;
   }
-  wear(geo, item, skin = item, shade = geo) { this.wild = this.own = null; this.kind = item; this.skin = skin; for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
+  wear(geo, item, skin = item, shade = geo) { this.wild = this.own = null; this.kind = item; this.odd = skin.endsWith('~'); this.skin = this.odd ? item : skin; // ~ = ของเพี้ยน (odd.view.js)
+    for (const p of this.parts) p.geometry = geo; this.parts[0].geometry = shade; }
   show(v, shadow = true) { this.parts[0].visible = v && shadow; this.parts[1].visible = this.parts[2].visible = v; }
   // เห็นตัวเองทะลุของที่บังอยู่ (ตะลุมบอน): ลายเส้นสีเดียว วาดเฉพาะจุดที่มีอย่างอื่นบัง   บิต 128 ของ stencil = จุดที่เห็นตัวเองอยู่แล้ว
   xray(on, color) {
@@ -512,6 +513,7 @@ export class Actor {
     const r = .075 + .72 * o, h = .68 - .36 * Math.min(1, o); this.spinA = (this.spinA || 0) + (this.twirl || 0) * this.dt * 60;
     const c = Math.cos(this.spinA), s = Math.sin(this.spinA), ax = bx.clone().multiplyScalar(c).addScaledVector(bz, s), az = bz.clone().multiplyScalar(c).addScaledVector(bx, -s);
     M[16].makeBasis(ax.multiplyScalar(r), by.clone().multiplyScalar(h), az.multiplyScalar(r)).setPosition(v1.copy(g).addScaledVector(d, .94));
+    if (this.odd) M[16].makeBasis(ax, by.clone().multiplyScalar(-h), az.negate()).setPosition(v1.copy(g).addScaledVector(d, .94 - h)); // ร่มเพี้ยนพลิกกลับด้าน บานออกเหมือนถ้วย
     this.tip = (this.tip || new T.Vector3()).copy(g).addScaledVector(d, .9);
   }
   // ของรุ่นใหม่: กระดูก 15 อยู่ที่มือขวา แกน y ชี้ตาม W กระดูก 16 ให้ไฟล์ของชิ้นนั้นวางเอง

@@ -9,7 +9,7 @@ const steering = f => f.st === 'atk' && f.move === 'kite_fly', aiming = f => f.s
 // ให้ว่าวอยู่ไม่เกินความยาวสาย และไม่หลุดออกนอกสนาม
 function tie(S, w, f) { const k = f.k, dx = k.x - f.x, dz = k.z - f.z, d = S.hyp(dx, dz); if (d > LINE) { k.x = f.x + dx / d * LINE; k.z = f.z + dz / d * LINE; } [k.x, k.z] = S.inside(w, k.x, k.z, .1); }
 function drift(S, w, f, wx, wz, k_) { const k = f.k; k.vx += (wx - k.vx) * k_; k.vz += (wz - k.vz) * k_; k.x += k.vx / S.HZ; k.z += k.vz / S.HZ; tie(S, w, f); }
-function launch(S, w, f, at = 1.8) { const k = f.k; Object.assign(k, { st: 'up', t: 0, vx: S.Math.sin(f.face) * 5, vz: S.Math.cos(f.face) * 5, x: f.x + S.Math.sin(f.face) * at, z: f.z + S.Math.cos(f.face) * at }); tie(S, w, f); S.emit(w, 'kite.up', { id: f.id, x: k.x, z: k.z }); }
+export function launch(S, w, f, at = 1.8) { const k = f.k; Object.assign(k, { st: 'up', t: 0, vx: S.Math.sin(f.face) * 5, vz: S.Math.cos(f.face) * 5, x: f.x + S.Math.sin(f.face) * at, z: f.z + S.Math.cos(f.face) * at }); tie(S, w, f); S.emit(w, 'kite.up', { id: f.id, x: k.x, z: k.z }); }
 function lose(S, w, f, by, how) { const k = f.k; if (k.st !== 'up' && k.st !== 'dive') return; Object.assign(k, { st: 'lost', t: 0, lag: 0, vx: 0, vz: 0, hits: [] }); S.emit(w, how, { id: f.id, to: by, x: k.x, z: k.z }); }
 // ไฟดูดเจ้าของเอง: เจ็บนิดเดียวแต่เสียจังหวะ และไม่ทำให้น็อก
 function shock(S, w, f, dmg = 4) {
@@ -17,7 +17,7 @@ function shock(S, w, f, dmg = 4) {
 }
 // ไฟฟ้าสลายคลื่นที่คู่ต่อสู้ยิงมา ถ้าผ่านเข้ามาในระยะ
 function zapShots(S, w, f, x, z, r) { if (!w.shots.length) return; w.shots = w.shots.filter(s => { if (s.by === f.id || S.hyp(s.x - x, s.z - z) > r) return true; S.emit(w, 'kite.fizz', { id: f.id, x: s.x, z: s.z }); return false; }); }
-function bolt(S, w, f, m, x, z, own = true) {
+export function bolt(S, w, f, m, x, z, own = true) {
   S.emit(w, 'kite.bolt', { id: f.id, x, z, r: m.r, lv: m.lv }); let me = own && S.hyp(f.x - x, f.z - z) < m.r;
   for (const o of S.foes(w, f)) {
     if (S.hyp(o.x - x, o.z - z) > m.r + .2 || o.y > .5 || S.safe(o)) continue;
@@ -30,7 +30,7 @@ function bolt(S, w, f, m, x, z, own = true) {
 }
 
 export default {
-  mana: { slow: 90, cost: { kite_w: 0, kite_up: 0, kite_fly: 0, kite_r: 1, kite_s: 1 } }, // เล่นด้วยสกิลเกือบทั้งหมดและแทบไม่ได้ต่อย จึงเติมเองเร็วกว่า   ปล่อยว่าว เก็บว่าว และยืนลาก ไม่คิด
+  mana: { soft: 3, slow: 90, combo: 1, cost: { kite_w: 0, kite_up: 0, kite_fly: 0, kite_r: 1, kite_s: 1 } }, // เล่นด้วยสกิลเกือบทั้งหมดและแทบไม่ได้ต่อย จึงเติมเองเร็วกว่า   ปล่อยว่าว เก็บว่าว และยืนลาก ไม่คิด
   id: 'kite',
   item: {
     name: 'ว่าวสายฟ้า', style: 'สายล่อเป้า', range: 'ไกล', quirk: 'กดสกิลค้างลากว่าว ปล่อยแล้วฟ้าผ่าตรงเงา ใครยืนพื้นในวงโดนหมด แม้แต่คนเล่นว่าว',
@@ -50,13 +50,13 @@ export default {
     kite_big: { skill: 1, sub: 1, name: 'ฟ้าผ่าเต็มแรง', lv: 3, from: 17, to: 17, next: 99, len: 38, dmg: 17, r: 1.6, push: 9, up: 6.5, react: 'launch' },
     kite_w: { light: 1, sub: 1, name: 'กรอสายเก็บว่าว', from: 26, to: 26, next: 99, len: 36, dmg: 0, quiet: 1 },
     kite_d: { light: 1, name: 'สไลด์เกี่ยวขา', from: 8, to: 17, next: 99, len: 42, dmg: 7, lv: 2, reach: 1.15, y: .5, step: 10, push: 4, up: 5.6, react: 'launch' },
-    kite_r: { skill: 1, name: 'ว่าวโฉบ', from: 19, to: 19, next: 99, len: 38, dmg: 11, push: 9, up: 5, react: 'blast' },
+    kite_r: { skill: 1, name: 'ว่าวโฉบ', from: 19, to: 19, next: 99, len: 38, dmg: 13, push: 9, up: 5, react: 'blast' },
     kite_k: { light: 1, air: 1, name: 'โหนว่าวถีบ', from: 7, to: 38, next: 99, len: 70, dmg: 7, lv: 2, reach: 1.1, push: 8, up: 3.4, react: 'blast', land: 12 },
     kite_s: { light: 1, air: 1, name: 'เรียกฟ้าใส่ใต้เท้า', lv: 2, from: 20, to: 20, next: 99, len: 90, dmg: 9, r: 1.75, push: 7, up: 6, react: 'launch', land: 16 },
     kite_g: { light: 1, name: 'สายล่อฟ้า', parry: { win: 17, to: 'kite_g2' }, len: 42 },
     kite_g2: { light: 1, sub: 1, name: 'สายล่อฟ้า', lv: 2, from: 5, to: 9, next: 99, len: 32, dmg: 6, shape: 'round', reach: 2, push: 3, up: 7.5, react: 'launch' },
     kite_u: { skill: 1, name: 'ฟ้าไล่ผ่า', lv: 3, from: 28, to: 28, next: 99, len: 48, dmg: 0, ult: 1 },
-    kite_ub: { skill: 1, sub: 1, name: 'ฟ้าไล่ผ่า', lv: 2, dmg: 8, r: 1.35, push: 4, up: 6.5, react: 'launch' },
+    kite_ub: { skill: 1, sub: 1, name: 'ฟ้าไล่ผ่า', lv: 2, dmg: 10, r: 1.35, push: 4, up: 6.5, react: 'launch' },
   },
   // คำอธิบายให้คนเล่น กับฉากสาธิต (วิธีเขียนอยู่ใน docs/kits.md)
   guide: {

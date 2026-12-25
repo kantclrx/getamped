@@ -37,8 +37,8 @@ const RING = {
     // ไฟที่พ่นออกไป ขั้นสามทำลายกัน
     ring_f0: { light: 1, sub: 1, name: 'ไฟหอบ', dmg: 2, push: 1.5, stun: 14, react: 'gut', shot: shot(0) },
     ring_f1: { light: 1, sub: 1, name: 'พ่นหัวโขก', dmg: 6, push: 5, stun: 24, react: 'gut', shot: shot(1) },
-    ring_f2: { light: 1, sub: 1, name: 'พ่นหัวโขกดังๆ', lv: 2, dmg: 8, push: 8, up: 4, react: 'blast', shot: shot(2) },
-    ring_f3: { skill: 1, sub: 1, name: 'พ่นหัวโขกสุดเสียง', lv: 3, dmg: 10, push: 11, up: 5, react: 'blast', shot: shot(3) },
+    ring_f2: { light: 1, sub: 1, name: 'พ่นหัวโขกดังๆ', lv: 2, dmg: 9, push: 8, up: 4, react: 'blast', shot: shot(2) },
+    ring_f3: { skill: 1, sub: 1, name: 'พ่นหัวโขกสุดเสียง', lv: 3, dmg: 12, push: 11, up: 5, react: 'blast', shot: shot(3) },
     ring_d: { light: 1, name: 'วิ่งขวิด', from: 9, to: 15, next: 99, len: 40, dmg: 8, lv: 2, reach: 1.25, step: 10, push: 7, up: 4.4, react: 'launch' },
     ring_r: { skill: 1, name: 'เบรกหงายท้อง', from: 17, to: 20, next: 99, len: 60, dmg: 9, shape: 'cone', reach: 2.3, ang: .8, push: 9, up: 4.4, react: 'blast' },
     ring_j: { light: 1, name: 'ทิ้งตัวขวิด', air: 1, lv: 2, from: 11, to: 60, next: 99, len: 90, dmg: 7, shape: 'round', reach: 1.45, push: 6, up: 5, react: 'launch', drop: 1, land: 25 },

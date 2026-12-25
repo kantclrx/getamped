@@ -1,6 +1,6 @@
 // คำอธิบายท่าให้คนเล่น และฉากสั้นๆ ที่เล่นท่านั้นให้ดูด้วยกติกาจริง   ไม่มีเรื่องภาพในไฟล์นี้ จึงทดสอบได้ใน node
 // ข้อความอยู่คู่กับท่า: ของรุ่นใหม่อยู่ที่ guide ใน js/kits/<ชิ้น>.js   สี่ชิ้นแรกกับท่าพื้นฐานอยู่ที่ GUIDE ใน js/moves.js (วิธีเขียนอยู่ใน docs/kits.md)
-import { createWorld, step, NONE, MOVES, ITEMS } from './sim.js'; import { SLOTS, GUIDE, slotsOf, isBase } from './moves.js'; import { KITS } from './kits/index.js';
+import { createWorld, step, NONE, MOVES, ITEMS } from './sim.js'; import { SLOTS, GUIDE, slotsOf, isBase } from './moves.js'; import { KITS } from './kits/index.js'; import { PIP, brim } from './mana.js';
 export const MAX = [56, 56]; // ยาวสุดกี่ตัวอักษรที่กินที่ (ทำอะไร, ใช้ตอนไหน) สระบนล่างกับวรรณยุกต์ไม่นับ
 export const wide = t => [...t.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g, '')].length;
 export const guideOf = item => KITS[item]?.guide || GUIDE[item], tipOf = (item, id, form) => form?.tips?.[id] || guideOf(item)?.tips[id] || GUIDE.base.tips[id];
@@ -33,7 +33,7 @@ export function sceneOf(item, row) {
 }
 export function stage(item, scene) {
   const w = createWorld({ items: [item, scene.vs], practice: true, seed: 11 }), [f, o] = w.f, at = scene.at || [-scene.gap / 2, scene.gap / 2];
-  Object.assign(f, { x: at[0], y: 0, z: 0, face: Math.PI / 2, ult: 100 }); Object.assign(o, { x: at[1], y: 0, z: 0, face: -Math.PI / 2 }); scene.set?.(f, o, w);
+  Object.assign(f, { x: at[0], y: 0, z: 0, face: Math.PI / 2, ult: 100 }); Object.assign(o, { x: at[1], y: 0, z: 0, face: -Math.PI / 2 }); if (w.mana) w.f.forEach(brim); scene.set?.(f, o, w);
   return w;
 }
 const REST = ['idle', 'walk', 'run'];
@@ -65,6 +65,13 @@ export function groups(item) {
   for (const G of out) for (const r of G.rows) { r.name = MOVES[r.id].name; [r.what, r.when] = tipOf(item, r.id, r.form) || []; }
   return memo[item] = out;
 }
+// ท่านี้กินกี่ขีด: เล่นฉากของมันในกติกาจริงแล้วดูว่าขีดหายไปเท่าไร จึงตรงกับเกมเสมอ   กดค้าง = รวมที่จ่ายตอนแตะ   undefined = ไม่มีแรงท่า
+export function priceOf(item, row) {
+  if (row.cost !== undefined) return row.cost; const s = new Show(item, row); if (!s.w.mana) return undefined; let all = 0;
+  while (!s.done) { const f = s.w.f[0], was = f.mp; if (f.st !== 'atk') all = 0; const ev = s.tick(), n = Math.max(0, Math.round((was - s.w.f[0].mp) / PIP * 4) / 4); all += n; if (ev.some(e => e.type === 'swing' && e.id === 0 && e.move === row.id)) return row.cost = row.slot === 'hold' ? all : n; }
+  return row.cost = 0;
+}
+export const slotCost = (item, k) => { const r = groups(item).flatMap(g => g.rows).find(r => !r.form && r.id === ITEMS[item].slots[k]); return r && priceOf(item, r); };
 const tipOwn = (item, id, F) => F?.tips?.[id] || guideOf(item).tips[id];
 export const slotTip = (item, k) => tipOf(item, ITEMS[item].slots[k]); // ข้อความของช่องนั้นในสภาพปกติ ใช้ในไล่ลองท่า
 export const slotName = k => slot[k];
