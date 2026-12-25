@@ -5,7 +5,7 @@ import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.j
 const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
 // learn = จับทางคนกดท่าเดิมซ้ำได้เร็วแค่ไหน บอตง่ายแทบไม่จับ มือใหม่จะได้รัวปุ่มสนุก
 export const LEVELS = {
-  easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35, learn: .35 },
+  easy: { name: 'ง่าย', see: 24, block: .22, parry: .08, rate: .035, combo: .55, spice: .35, learn: .35, kind: .87 }, // kind = คนเล่นหมดขีดแล้ว ยอมไม่บุกบ่อยแค่ไหน
   mid:  { name: 'ปกติ', see: 17, block: .45, parry: .24, rate: .06, combo: .85, spice: .6, learn: 1 },
   hard: { name: 'เก่ง', see: 12, block: .68, parry: .46, rate: .10, combo: .97, spice: .8, learn: 1 },
 };
