@@ -3,7 +3,7 @@
 // - หมาป่า: ใหญ่ หนัก หันช้า กัดแรง กระโจนทะลุกัน ตีเบาทีเดียวไม่ชะงัก   ยกการ์ดไม่ได้
 // - พุดเดิ้ล: เล็ก เร็ว หันทันใจ ขนฟูซับแรง งับแล้วเด้งหนี ลอดขาแล้วคาบขีดสกิลเขามาเป็นของเรา   ปุ่มกัน = นั่งสวย ใครตีจังหวะนั้นตีวืด
 // ดวงออกตั้งแต่กดไม้ตาย มาจากเลขประจำตา ทุกเครื่องจึงได้ร่างเดียวกันและย้อนเวลาได้   ตัวเดิมติดกันได้ไม่เกินสองครั้ง นับข้ามยกด้วย   บอตไม่อ่าน k.n
-export const WOLF = 1, POODLE = 2, STAY = [300, 360, 420], TOUGH = 17, FRAIL = 4, SHRUG = 50, LOOT = 3, FLUFF = .6, THIN = 60; // อยู่ได้กี่ tick ตามรูปจันทร์ / หมาป่าทนได้กี่แต้ม / พุดเดิ้ลโดนได้กี่ที / สะบัดแล้วรอกี่ tick / คาบขีดได้กี่ทีต่อการแปลงหนึ่งครั้ง / ขนฟูซับแรงได้กี่ส่วน / กันแล้วจันทร์ผอมได้ถี่แค่ไหน
+export const WOLF = 1, POODLE = 2, STAY = [300, 360, 420], TOUGH = 17, FRAIL = 4, SHRUG = 50, LOOT = 2, FLUFF = .6, THIN = 60; // อยู่ได้กี่ tick ตามรูปจันทร์ / หมาป่าทนได้กี่แต้ม / พุดเดิ้ลโดนได้กี่ที / สะบัดแล้วรอกี่ tick / คาบขีดได้กี่ทีต่อการแปลงหนึ่งครั้ง / ขนฟูซับแรงได้กี่ส่วน / กันแล้วจันทร์ผอมได้ถี่แค่ไหน
 export const RISE = 15, SHOW = 52; // จันทร์ขึ้น (โดนขัดได้) ถึง tick ไหน / เฉลยตอน tick ไหน
 export const HANG = 34; // ยืนบนจันทร์ได้นานสุดถึง tick ไหนแล้วพุ่งลง
 const light = o => ({ light: 1, ...o }), heavy = o => ({ skill: 1, ...o });
@@ -37,17 +37,17 @@ const FUR = {
     fur_2: light({ name: 'สะบัดกลับ', sub: 1, from: 7, to: 9, next: 15, len: 31, dmg: 4, reach: 1.45, side: .9, step: 3, push: 1.8, stun: 27, react: 'headR', chain: 'fur_3' }),
     fur_3: light({ name: 'จันทร์โขก', sub: 1, from: 11, to: 14, next: 99, len: 42, dmg: 6, lv: 2, reach: 1.55, side: .9, step: 3.4, push: 7, up: 4.4, react: 'launch' }),
     // สกิลสามรูปตามจันทร์   กดค้าง = หอน
-    fur_c: heavy({ name: 'จันทร์เสี้ยวแทงยาว', from: 18, to: 21, next: 99, len: 46, dmg: 11, lv: 2, reach: 2.65, side: .5, step: 3, push: 6, stun: 32, react: 'gut', hold: 'fur_h', notrail: 1 }),
-    fur_s: heavy({ name: 'จันทร์ครึ่งกวาด', from: 20, to: 24, next: 99, len: 50, dmg: 12, lv: 2, shape: 'cone', ang: 1.05, reach: 2.1, step: 4, push: 7, up: 4.6, react: 'launch', hold: 'fur_h', notrail: 1 }),
+    fur_c: heavy({ name: 'จันทร์เสี้ยวแทงยาว', from: 18, to: 21, next: 99, len: 50, dmg: 11, lv: 2, reach: 2.65, side: .5, step: 3, push: 6, stun: 32, react: 'gut', hold: 'fur_h', notrail: 1 }),
+    fur_s: heavy({ name: 'จันทร์ครึ่งกวาด', from: 20, to: 24, next: 99, len: 57, dmg: 10, lv: 2, shape: 'cone', ang: .95, reach: 2.0, step: 2, push: 7, up: 4.6, react: 'launch', hold: 'fur_h', notrail: 1 }),
     fur_f: heavy({ name: 'จันทร์เต็มทุบรอบตัว', from: 24, to: 28, next: 99, len: 58, dmg: 16, lv: 3, shape: 'round', reach: 1.75, push: 10, up: 5.4, react: 'blast', hold: 'fur_h', notrail: 1 }),
     fur_h: light({ name: 'หอนเรียกจันทร์', sub: 1, from: 22, to: 25, next: 99, len: 48, dmg: 3, shape: 'round', reach: 1.9, push: 6.5, stun: 22, react: 'gut', quiet: 1, notrail: 1 }),
-    fur_d: light({ name: 'ม้วนผ้ากวาดขา', from: 8, to: 15, next: 99, len: 40, dmg: 8, lv: 2, shape: 'round', reach: 1.25, step: 9.5, push: 6, up: 5, react: 'launch', notrail: 1 }),
+    fur_d: light({ name: 'ม้วนผ้ากวาดขา', from: 8, to: 15, next: 99, len: 46, dmg: 8, lv: 2, shape: 'round', reach: 1.25, step: 9.5, push: 6, up: 5, react: 'launch', notrail: 1 }),
     fur_r: heavy({ name: 'สี่ขามุดหลัง', aim: 1, from: 9, to: 22, next: 99, len: 44, dmg: 8, reach: .8, side: .8, push: 1, stun: 34, react: 'spin', inv: [8, 20], quiet: 1, notrail: 1 }),
-    fur_ja: light({ name: 'ตีลังกาตบผ้า', air: 1, from: 6, to: 22, next: 99, len: 60, dmg: 7, lv: 2, shape: 'round', reach: 1.1, push: 5, up: 3.4, react: 'launch', land: 9 }),
+    fur_ja: light({ name: 'ตีลังกาตบผ้า', air: 1, from: 6, to: 22, next: 99, len: 60, dmg: 7, lv: 2, shape: 'round', reach: 1.1, push: 5, up: 3.4, react: 'launch', land: 16 }),
     fur_j: heavy({ name: 'เหยียบจันทร์', air: 1, from: HANG, to: 90, next: 99, len: 110, dmg: 12, lv: 2, reach: .95, side: .8, push: 8, up: 4.6, react: 'launch', land: 16, quiet: 1, notrail: 1 }),
     fur_g: light({ name: 'ผ้ากลืนหมัด', parry: { win: 15, to: 'fur_g2' }, len: 38 }),
     fur_g2: light({ name: 'กระแทกไหล่คืน', sub: 1, lv: 2, from: 6, to: 9, next: 99, len: 30, dmg: 10, reach: 1.35, step: 8, push: 9, up: 4.2, react: 'launch' }),
-    fur_q: heavy({ name: 'ฮู้ดงับแขน', parry: { win: 14, heavy: 1, to: 'fur_q2' }, len: 46 }),
+    fur_q: heavy({ name: 'ฮู้ดงับแขน', parry: { win: 14, heavy: 1, to: 'fur_q2' }, len: 52 }),
     fur_q2: heavy({ name: 'เหวี่ยงข้ามหลัง', sub: 1, lv: 3, from: 12, to: 12, next: 99, len: 40, dmg: 14, push: 11, up: 6, react: 'blast', quiet: 1, notrail: 1 }),
     fur_u: heavy({ name: 'คืนนี้เป็นตัวอะไร', aim: 1, lv: 3, from: SHOW, to: SHOW, next: 99, len: SHOW + 14, dmg: 0, ult: 1, inv: [RISE, SHOW + 14], quiet: 1, notrail: 1 }),
     fur_e: heavy({ name: 'คืนร่าง', sub: 1, from: 1, to: 1, next: 99, len: 22, dmg: 0, quiet: 1, notrail: 1 }),
@@ -99,7 +99,7 @@ const FUR = {
   cast(S, w, f) { const k = f.k, b = k.n || draw(S, w, f); Object.assign(k, { b, n: 0, t: STAY[k.m], d: 0, sh: 0, gd: 1, lo: 0, mo: 0, r: b === k.last ? k.r + 1 : 1, last: b, c: k.c + 1 }); ev(S, w, 'on', f, { was: b }); k.m = 0; },
   hit(S, w, f, o, m, { ko }) {
     const k = f.k; if (m.id === 'fur_3' && k.m < 2) fat(S, w, f, k.m + 1);
-    if (m.id === 'fur_p2') { f.stop = 0; if (ko) return; const v = k.lo < LOOT && S.pips(w, o) > 0 ? -S.pip(w, o, -1) : 0; if (v > 0) { k.lo++; k.mo = 70; k.d = S.Math.max(0, k.d - 1); k.t = S.Math.min(STAY[2], k.t + 60); /* ได้กินแล้วหายเจ็บหนึ่งที อยู่ต่ออีกหนึ่งวิ */ S.pip(w, f, v); ev(S, w, 'steal', f, { to: o.id, n: v, left: LOOT - k.lo }); } else ev(S, w, 'under', f, { to: o.id }); }
+    if (m.id === 'fur_p2') { f.stop = 0; if (ko) return; const v = k.lo < LOOT && S.pips(w, o) > 1 /* ขีดสุดท้ายไม่เอา เขาต้องมีสกิลใช้เสมอ */ ? -S.pip(w, o, -1) : 0; if (v > 0) { k.lo++; k.mo = 70; k.d = S.Math.max(0, k.d - 1); k.t = S.Math.min(STAY[2], k.t + 60); /* ได้กินแล้วหายเจ็บหนึ่งที อยู่ต่ออีกหนึ่งวิ */ S.pip(w, f, v); ev(S, w, 'steal', f, { to: o.id, n: v, left: LOOT - k.lo }); } else ev(S, w, 'under', f, { to: o.id }); }
   },
   block(S, w, o) { const k = o.k; if (k.b || k.th || k.m < 1) return; k.th = THIN; fat(S, w, o, k.m - 1); },
   parried(S, w, o, f) { if (o.move !== 'fur_ps') return; const k = o.k, M = S.Math, dx = f.x - o.x, dz = f.z - o.z, d = M.hypot(dx, dz) || 1, [x, z] = S.inside(w, f.x + dx / d * 1.25, f.z + dz / d * 1.25, .5); k.tx = x; k.tz = z; ev(S, w, 'slip', o, { to: f.id }); },
@@ -154,7 +154,7 @@ const FUR = {
     if (w.phase === 'fight' && k.t > 0) k.t--; if (!k.t && FREE.includes(f.st) && f.y <= 0) { off(S, w, f, 'time'); S.start(w, f, 'fur_e', S.NONE); }
   },
   gone(S, w, f) { f.k.b = 0; },
-  chase: { foes: ['umb', 'glove', 'cam'], laws: ['ice', 'moon'], hp: [50, 42], say: [[(f, o, d) => f.k.m === 2 && d < 2, ['fur_f'], 'จันทร์เต็มดวงแล้ว... อย่าเข้ามาใกล้นะ'], [(f, o, d) => f.ult >= 100 && d > 2.4, ['fur_u'], 'ลุ้นไหม คืนนี้เป็นตัวอะไร']], back: 'ผ้าคลุมหอนเรียกเจ้าของ แล้ววิ่งสี่ขากลับมาเอง' },
+  chase: { foes: ['umb', 'glove', 'cam', 'kite', 'hook'], laws: ['ice', 'moon', 'wind', 'glass'], hp: [50, 42], say: [[(f, o, d) => f.k.m === 2 && d < 2, ['fur_f'], 'จันทร์เต็มดวงแล้ว... อย่าเข้ามาใกล้นะ'], [(f, o, d) => f.ult >= 100 && d > 2.4, ['fur_u'], 'ลุ้นไหม คืนนี้เป็นตัวอะไร']], back: 'ผ้าคลุมหอนเรียกเจ้าของ แล้ววิ่งสี่ขากลับมาเอง' },
   bot: {
     near: 1.6,
     think(c) {
@@ -170,7 +170,7 @@ const FUR = {
         return false;
       }
       if (body === WOLF) { if (open && off < .5 && d > 2.2 && d < 4.4 && R() < L.rate * 1.2) { q.skill = true; return true; } if (open && off < .7 && d < 2 && R() < L.rate * 3) { q.atk = true; go(nx, nz); return true; } if (d > 1.4 && r < w.R - .6) { go(nx, nz, true); return true; } go(nx * .7, nz * .7); return true; }
-      const mad = s.st === 'atk' && s.t < 20, loot = w.mana && k.lo < LOOT && o.mp >= 600, tired = s.st === 'stun' || s.st === 'lower' || s.st === 'hurt'; if (tired && d < 1.2 && R() < .5) { q.atk = true; go(nx, nz); return true; } if (tired && d < 3) { go(nx, nz, d > 1.2); return true; } if (mad && d < 2.4 && R() < L.parry * .4) { if (R() < .5) q.guard = true; else q.skill = true; return true; }
+      const mad = s.st === 'atk' && s.t < 20, loot = w.mana && k.lo < LOOT && o.mp >= 1200, tired = s.st === 'stun' || s.st === 'lower' || s.st === 'hurt'; if (tired && d < 1.2 && R() < .5) { q.atk = true; go(nx, nz); return true; } if (tired && d < 3) { go(nx, nz, d > 1.2); return true; } if (mad && d < 2.4 && R() < L.parry * .4) { if (R() < .5) q.guard = true; else q.skill = true; return true; }
       if (open && loot && d < 3 && d > .7 && r < w.R - 1 && R() < L.rate * 2.4) { q.skill = true; go(nx, nz); return true; }
       if (open && s.st !== 'guard' && d < 1.1 && R() < L.rate * 4) { q.atk = true; go(nx, nz); return true; } if (open && d < 3 && d > 1.2 && R() < L.rate * .5) { q.skill = true; go(nx, nz); return true; }
       if (d > 1) { go(nx, nz, d > 1.8); return true; } go(nz * .8, -nx * .8); return true;
@@ -180,6 +180,7 @@ const FUR = {
     fear({ w, me, o, q, b, L, s, d, r, nx, nz, R, go }) {
       if (s.st !== 'atk') { if (o.k.b === POODLE && d < 1.7 && !(b.held > 0) && R() < L.block * .045) { b.held = 16; q.guard = true; return true; } return false; }
       if (s.move === 'fur_u' && s.t > 4) { if (d < 3.4 && r < w.R - 2) { go(-nx, -nz); return true; } return false; } // กำลังลุ้นอยู่ ตีไม่โดน ถอยไปตั้งหลัก
+      if (s.move === 'fur_s' && b.hab?.slow > 2 && s.t < 20) { if (b.fan !== s.seq) { b.fan = s.seq; b.wide = R() < L.block + .25; } if (b.wide) { if (d < 1.1 && s.t < 9) { q.atk = true; go(nx, nz); } else go(-nx, -nz, true); return true; } } // กวาดซ้ำๆ: ถอยพ้นระยะแล้วค่อยสวน
       if (s.move === 'fur_w2' && s.t < LEAP[0]) { if (b.crouch !== s.seq) { b.crouch = s.seq; b.side = R() < L.block + .1 ? R() < .5 ? 1 : -1 : 0; } if (b.side) { go(nz * b.side, -nx * b.side, true); return true; } }
       return false;
     },

@@ -143,7 +143,7 @@ function pose(q, b, f, t, time) {
     case 'atk': {
       idle(a1, W, time, f.id); const id = f.move;
       if (id === 'fur_u') { const u = clamp((t - SHOW) / 14, 0, 1); blend(q, WAKEUP[b - 1], a1, EASE.io(u ** 2)); q[29] = u < .3 ? -.55 + .70 * u / .3 : .15 * (1 - EASE.out((u - .3) / .7)); if (!W) q[26] = -TAU * (1 - EASE.out(u)); return q; }
-      if (id === 'fur_ps') { track([[4, SIT, 'out'], [30, SIT, 'li'], [44, null, 'io']], t, q, a1); if (t > 3 && t < 34) { q[12] = sin(time * 24) * .6; q[9] = .26; q[14] += .035 * sin(time * 16); q[17] -= .035 * sin(time * 16); if (t > 16) { q[6] += .3; q[9] = 0; q[10] = 0; q[8] = sin(t * .5) * .3; } } bl = 2; break; }
+      if (id === 'fur_ps') { track([[4, SIT, 'out'], [24, SIT, 'io'], [32, null, 'io']], t, q, a1); if (t > 3 && t < 26) { q[12] = sin(time * 24) * .6; q[9] = .26; q[14] += .035 * sin(time * 16); q[17] -= .035 * sin(time * 16); if (t > 13) { q[6] += .3; q[9] = 0; q[10] = 0; q[8] = sin(t * .5) * .3; } } bl = 2; break; }
       if (id === 'fur_p2') { // แบนราบ ขาถี่ๆ มุดผ่าน แล้วไถลกลับตัวเห่า
         if (t < DIVE[0]) track([[DIVE[0], Q({ y: -.13, z: -.06, p: .16, fl: .25, np: .3, hp: -.4, tp: -.3 }), 'out']], t, q, a1);
         else if (t <= DIVE[1] + 1) { run(q, false, t * 1.7); q[28] = 0; q[0] = -.13; q[2] = .06 * sin(t * 1.3); q[6] = .75; q[7] = -.75; q[11] = -.9; q[10] = 0; q[3] *= .5; }

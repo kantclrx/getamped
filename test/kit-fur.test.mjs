@@ -1,6 +1,6 @@
 // ผ้าคลุมขนจันทร์: แปลงร่างแล้วย้อนเวลาได้ ดวงยุติธรรมไม่ซ้ำสามครั้ง บอตไม่รู้ผลก่อนเฉลย ขีดที่ขโมยไม่งอกเอง ไม่มีร่างไหนโดนตีค้าง
 process.env.TRY = 'fur'; import test from 'node:test'; import assert from 'node:assert/strict';
-const { createWorld, step, NONE, nextRound } = await import('../js/sim.js'), { think, newBrain } = await import('../js/bot.js'), { cloneWorld, hashWorld } = await import('../js/net.js'), { default: FUR, WOLF, POODLE, STAY, SHOW, RISE, LOOT, draw } = await import('../js/kits/fur.js'), { open, readCard } = await import('../js/party.js');
+const { createWorld, step, NONE, nextRound, ITEMS, MOVES } = await import('../js/sim.js'), { think, newBrain } = await import('../js/bot.js'), { cloneWorld, hashWorld } = await import('../js/net.js'), { default: FUR, WOLF, POODLE, STAY, SHOW, RISE, LOOT, draw } = await import('../js/kits/fur.js'), { open, readCard } = await import('../js/party.js');
 const rand = s => () => (s = s * 48271 % 2147483647) / 2147483647, S = { Math };
 const fight = (items, s, each, max = 4000) => { const w = createWorld({ items, seed: s * 101 + 3, salt: s }), B = items.map(newBrain); for (let t = 0; t < max && w.phase !== 'done'; t++) { const q = items.map((_, i) => w.phase === 'fight' && !w.f[i].out ? think(w, i, B[i], 'mid') : NONE); each(w, q, step(w, q)); } return w; };
 const ring = (items = ['fur', 'glove'], o = {}) => { const w = createWorld({ items, mana: true, ...o }); for (let t = 0; t < 300 && (w.phase !== 'fight' || w.f.some(f => f.st !== 'idle')); t++) step(w, items.map(() => NONE)); w.f.forEach((f, i) => { f.x = 0; f.z = i * 1.5; f.y = 0; f.vx = f.vz = 0; f.face = i ? Math.PI : 0; }); return w; };
@@ -46,11 +46,12 @@ test('ท่าของคน: มุดไปโผล่หลัง เห�
   w = ring(); w.f[1].z = 1.2; ev = run(w, 70, t => ({ ...NONE, guard: t >= 2 && t < 5, skill: t === 4 }), tap('atk')); assert.ok(ev.some(e => e.type === 'fur.toss'), 'เหวี่ยง'); assert.ok(w.f[1].z < w.f[0].z - .6, 'เขาไปอยู่ข้างหลังเรา');
   for (const held of [1, 60]) for (const x of [0, 1]) { w = ring(); run(w, 130, t => ({ ...NONE, x, jump: t === 0, skill: t === 8, skillHeld: t >= 8 && t < 8 + held })); assert.ok(w.f[0].move !== 'fur_j' || w.f[0].st !== 'atk', `ค้าง ${held} ${x}`); }
 });
-test('พุดเดิ้ลคาบขีด: ขีดรวมไม่งอก ได้ไม่เกินสามที หมาป่าไม่ได้ขีด', () => {
+test('พุดเดิ้ลคาบขีด: ขีดรวมไม่งอก ได้ไม่เกินสองที ไม่เอาขีดสุดท้าย หมาป่าไม่ได้ขีด', () => {
   const w = ring(), f = w.f[0], o = w.f[1]; Object.assign(f.k, { b: POODLE, t: 400, gd: 1 }); let got = 0;
   for (let i = 0; i < 5; i++) { f.x = o.x = 0; f.z = 0; o.z = 1.4; f.face = 0; f.st = o.st = 'idle'; f.y = o.y = 0; o.inv = 0; f.k.t = 400; f.mp = 600; o.mp = 1800; for (const e of run(w, 30, tap('skill'))) if (e.type === 'fur.steal') { got += e.n; assert.ok(f.mp <= 1200 + 60 && o.mp <= 1200 + 60, `${f.mp} ${o.mp}`); } }
   assert.equal(got, LOOT);
   const z = ring(); z.f[0].k.b = POODLE; z.f[0].k.t = 400; z.f[1].mp = 0; assert.ok(!run(z, 30, tap('skill')).some(e => e.type === 'fur.steal'), 'เขาไม่มีขีดก็ไม่ได้อะไร');
+  for (const mp of [600, 1000]) { const y = ring(); y.f[0].k.b = POODLE; y.f[0].k.t = 400; y.f[1].mp = mp; const e = run(y, 30, tap('skill')); assert.ok(e.some(q => q.type === 'hit') && !e.some(q => q.type === 'fur.steal'), 'ขีดสุดท้ายไม่เอา'); }
   const v = ring(['fur', 'glove'], { mana: false }); v.f[0].k.b = POODLE; v.f[0].k.t = 400; assert.ok(!run(v, 30, tap('skill')).some(e => e.type === 'fur.steal'), 'ปิดระบบขีด');
 });
 test('ร่างอยู่ไม่เกินเวลา และหลุดเมื่อเจ็บครบ', () => {
@@ -61,4 +62,10 @@ for (const items of [['fur', 'glove'], ['fur', 'umb', 'glove', 'amp']]) test(`�
   const took = [0, 0, 0], gave = [0, 0, 0], time = [0, 0, 0]; let worst = 0;
   for (let s = 1; s <= 10; s++) { let lock = 0, b = 0, n = 0; fight(items, s, (w, q, ev) => { const f = w.f[0]; if (n++ === 200) f.ult = 100; if (w.phase === 'fight') { time[b]++; for (const e of ev) if (e.type === 'hit') { if (e.to === 0) took[b]++; if (e.id === 0) gave[b]++; } } b = f.k.b; lock = b && ['hurt', 'stun', 'air', 'down'].includes(f.st) ? lock + 1 : 0; worst = Math.max(worst, lock); }, 2500); }
   if (process.env.SAY) console.log(items.length, { took, gave, time, worst }); for (const b of [WOLF, POODLE]) assert.ok(took[b] > 1 && gave[b] > 2, `ร่าง ${b}: โดน ${took[b]} ให้ ${gave[b]}`); assert.ok(worst < 130, `ค้างอยู่ ${worst}`);
+});
+test('ไม้ตายไม่ใช่ทางหนีฟรี: โดนชุดตีของชิ้นไหนอยู่ กดรัวก็ไม่หลุดกลางชุด และช่วงแรกโดนตีแล้วไม้ตายหาย', () => {
+  const chain = (it, mash) => { const w = ring(['fur', it]), f = w.f[0]; w.f[1].z = .9; w.f[1].face = Math.PI; let n = 0, first = 0; for (let t = 0; t < 110; t++) { f.ult = 100; for (const e of step(w, [{ ...NONE, ult: mash && first > 0 }, { ...NONE, atk: t % 4 === 0 }])) if (e.type === 'hit' && e.to === 0) { n++; first ||= t + 1; } } return n; };
+  for (const it of Object.keys(ITEMS)) if (it !== 'fur') assert.ok(chain(it, true) >= Math.min(chain(it, false), 3) , `${it} ${chain(it, true)} ${chain(it, false)}`);
+  const hitAt = at => { const w = ring(), f = w.f[0], o = w.f[1]; o.z = 1; f.ult = 100; let lost = false; for (let t = 0; t < 90; t++) { const swing = (MOVES[ITEMS.glove.slots.atk].from) + 1; for (const e of step(w, [{ ...NONE, ult: t === 20 }, { ...NONE, atk: t === 20 + at - swing }])) if (e.type === 'hit' && e.to === 0) lost = true; } return [lost, f.k.b]; };
+  assert.deepEqual(hitAt(8), [true, 0]); assert.equal(hitAt(24)[0], false); assert.ok(hitAt(24)[1] > 0);
 });
