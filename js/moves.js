@@ -47,7 +47,7 @@ export const MOVES = {
   // shot = ยิงคลื่นออกไป (v เร็ว, len อยู่นานกี่ tick, r กว้าง, over = กระโดดสูงเท่านี้ถึงพ้น)
   s1: { ...L, name: 'ฟาดกล่อง', from: 8, to: 11, next: 17, len: 34, dmg: 5, reach: 1.5, side: .95, step: 2.6, push: 3.6, stun: 29, react: 'headR', chain: 's2' },
   s2: { ...L, name: 'ผลักด้วยกล่อง', sub: 1, from: 10, to: 13, next: 99, len: 42, dmg: 6, lv: 2, reach: 1.55, step: 3.2, push: 10, up: 3.6, react: 'blast' },
-  ss: { ...L, name: 'ยิงเบส', lv: 2, from: 17, to: 17, next: 99, len: 40, dmg: 8, push: 6, stun: 23, react: 'gut', shot: { v: 13, len: 32, r: .65, grow: .35, over: .55 }, hold: 'sh' },
+  ss: { ...L, name: 'ยิงเบส', lv: 2, from: 17, to: 17, next: 99, len: 40, dmg: 7, push: 6, stun: 23, react: 'gut', shot: { v: 13, len: 32, r: .65, grow: .35, over: .55 }, hold: 'sh' },
   sh: { ...S, name: 'อัดเบสเต็มลำ', lv: 3, from: 46, to: 46, next: 99, len: 78, dmg: 12, push: 12, up: 4.2, react: 'blast', shot: { v: 11.5, len: 44, r: 1.05, grow: .5, over: .95, pierce: 1 } },
   st: { ...S, name: 'ทิ้งลำโพง', from: 13, to: 13, next: 99, len: 38, dmg: 9, push: 4, up: 5, react: 'launch', toss: 1 },
   sr: { ...L, name: 'เรียกลำโพงกลับ', lv: 2, from: 9, to: 9, next: 99, len: 38, dmg: 9, push: 7, up: 6, react: 'launch', recall: 1 },

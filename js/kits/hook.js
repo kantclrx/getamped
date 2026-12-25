@@ -47,7 +47,7 @@ const HOOK_KIT = {
     // ยังไม่ล่าม
     hook_1: { light: 1, name: 'ฟาดโซ่', from: 5, to: 7, next: 11, len: 26, dmg: 4, reach: 1.75, side: .7, step: 2.4, push: 2.4, stun: 21, react: 'headL', chain: 'hook_2' },
     hook_2: light({ name: 'ฟาดกลับ', from: 7, to: 9, next: 13, len: 29, dmg: 4, reach: 1.55, side: .8, step: 2.6, push: 2.4, stun: 24, react: 'headR', chain: 'hook_3' }),
-    hook_3: light({ name: 'ทุ่มป้าใส่', from: 11, to: 14, next: 22, len: 40, dmg: 5, lv: 2, reach: 1.7, step: 2.6, push: 6, up: 5.2, react: 'launch' }),
+    hook_3: light({ name: 'ทุ่มป้าใส่', from: 11, to: 14, next: 22, len: 40, dmg: 6, lv: 2, reach: 1.7, step: 2.6, push: 6, up: 5.2, react: 'launch' }),
     hook_s: { skill: 1, aim: 1, name: 'ปากุญแจ', from: 17, to: 17, next: 99, len: 44, dmg: 0, hold: 'hook_h', quiet: 1 },
     hook_h: heavy({ aim: 1, name: 'ควงแล้วปาไกล', from: 30, to: 30, next: 99, len: 62, dmg: 0, quiet: 1 }),
     hook_sb: light({ name: 'ล่ามติดแล้ว', dmg: 4, push: 1, stun: 30, react: 'gut' }),
