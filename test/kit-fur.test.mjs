@@ -69,3 +69,7 @@ test('ไม้ตายไม่ใช่ทางหนีฟรี: โดน
   const hitAt = at => { const w = ring(), f = w.f[0], o = w.f[1]; o.z = 1; f.ult = 100; let lost = false; for (let t = 0; t < 90; t++) { const swing = (MOVES[ITEMS.glove.slots.atk].from) + 1; for (const e of step(w, [{ ...NONE, ult: t === 20 }, { ...NONE, atk: t === 20 + at - swing }])) if (e.type === 'hit' && e.to === 0) lost = true; } return [lost, f.k.b]; };
   assert.deepEqual(hitAt(8), [true, 0]); assert.equal(hitAt(24)[0], false); assert.ok(hitAt(24)[1] > 0);
 });
+test('ขีดเป็นศูนย์ก็เปลี่ยนรูปจันทร์ได้ด้วยหมัดฟรี และทุกรูปใช้ขีดเท่ากัน', async () => {
+  const w = ring(); w.f[0].k.m = 0; let top = 0; for (let t = 0; t < 400; t++) { const f = w.f[0], o = w.f[1]; f.mp = 0; o.hp = 100; if (o.st === 'idle') { o.x = f.x; o.z = f.z + 1; f.face = 0; } step(w, [{ ...NONE, atk: t % 5 === 0 }, NONE]); top = Math.max(top, f.k.m); } assert.ok(top > 0);
+  const { price } = await import('../js/mana.js'); assert.equal(new Set(['fur_c', 'fur_s', 'fur_f'].map(m => price(w.f[0], m, 'skill', FUR.slots({ k: { b: 0, m: ['fur_c', 'fur_s', 'fur_f'].indexOf(m) } }) || ITEMS.fur.slots))).size, 1);
+});
