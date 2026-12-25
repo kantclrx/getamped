@@ -67,7 +67,7 @@ export function groups(item) {
 }
 // ท่านี้กินกี่ขีด: เล่นฉากของมันในกติกาจริงแล้วดูว่าขีดหายไปเท่าไร จึงตรงกับเกมเสมอ   กดค้าง = รวมที่จ่ายตอนแตะ   undefined = ไม่มีแรงท่า
 export function priceOf(item, row) {
-  if (row.cost !== undefined) return row.cost; const s = new Show(item, row); if (!s.w.mana) return undefined; let all = 0;
+  if (row.cost !== undefined) return row.cost; const s = new Show(item, row); if (!s.w.mana) return undefined; let all = 0; const late = guideOf(item).late?.[row.id]; if (late !== undefined) return row.cost = late; // จ่ายกลางท่า ไม่ใช่ตอนกด
   while (!s.done) { const f = s.w.f[0], was = f.mp; if (f.st !== 'atk') all = 0; const ev = s.tick(), n = Math.max(0, Math.round((was - s.w.f[0].mp) / PIP * 4) / 4); all += n; if (ev.some(e => e.type === 'swing' && e.id === 0 && e.move === row.id)) return row.cost = row.slot === 'hold' ? all : n; }
   return row.cost = 0;
 }

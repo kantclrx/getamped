@@ -19,7 +19,7 @@ const poses = {
   kneel: { loong_j: DOT, loong_v: DOT }, side: { loong_r: 'F' },
   moves: {
     loong_1: hitAt(5, 7, 18), loong_2: hitAt(6, 9, 20, SWEEP, P({ ...JAB, hr: [.05, -.6, 0], c: [.1, -.5, 0], n: [0, .9, 0], R: [-.66, 1.24, .60], W: [-.8, .1, .6] })), loong_3: hitAt(9, 13, 28, LIFT, SWEEP), loong_d: hitAt(8, 11, 30, DRAW, SWEEP), loong_g2: hitAt(8, 11, 24, LIFT, SWEEP), loong_k2: hitAt(11, 15, 30, DRAW, LIFT),
-    loong_s: [[9, LIFT, 'out'], [13, SWEEP, 'in'], [20, SWEEP, 'out']], loong_e: [[4, LIFT, 'out'], [10, POINT, 'out'], [14, DOT, 'in'], [26, DOT, 'out']], loong_n: [[8, LIFT, 'out'], [14, SWEEP, 'io'], [22, LIFT, 'io'], [30, base, 'io']],
+    loong_s: [[9, LIFT, 'out'], [13, SWEEP, 'in'], [20, SWEEP, 'out']], loong_e: [[4, LIFT, 'out'], [10, POINT, 'out'], [14, DOT, 'in'], [26, DOT, 'out']],
     loong_r: [[8, DRAW, 'out'], [13, SWEEP, 'in'], [70, SWEEP, 'out']], loong_j: [[9, POINT, 'out'], [13, DOT, 'in'], [60, DOT, 'out']], loong_v: [[8, DRAW, 'out'], [13, SWEEP, 'io'], [17, DOT, 'in'], [70, DOT, 'out']],
     loong_g: [[4, P({ R: [-.02, 1.20, .56], W: [.7, .7, .1] }), 'out'], [16, P({ R: [-.02, 1.20, .54], W: [.7, .7, .1] }), 'out']], loong_k: [[4, P({ h: [0, .5, 0], R: [-.1, .86, .50], W: [.95, 0, .3] }), 'out'], [18, P({ h: [0, .5, 0], R: [-.3, .86, .30], W: [.95, 0, .3] }), 'io']],
     loong_u: [[8, DRAW, 'out'], [20, POINT, 'io'], [26, { ...POINT, h: [0, .92, -.1] }, 'io'], [30, DOT, 'in'], [50, DOT, 'out']],
@@ -62,11 +62,10 @@ export default {
     loong_dash: `float k2 = max(0., (t - .36) / .64), u = (p.x + 1.) * .5, y = p.y - .16 * sin(u * 3.6 - .5) + .06, w = mix(.13, .44, smoothstep(0., .62, u)) * sqrt(max(0., 1. - pow(max(0., (u - .66) / .32), 2.))) + .015 * sin(u * 31. + s * 9.); float hair = abs(fract(y * 6.5 + s) - .5) * .30, dry = hair - (.60 - u) * (u < .60 ? .21 : .7); float e = max(abs(y) - w, u - .98); e = max(e, -dry); e = max(e, k2 * 1.35 - u - hair * 1.6); float dr = min(min(length(p - vec2(.86, .44)) - .085, length(p - vec2(.70, -.56)) - .065), length(p - vec2(.36, .66)) - .05) + k2 * .12; e = min(e, dr); a = sm(e); c = mix(vec3(1., .955, .86), vec3(.09, .075, .12), sm(e + .05)); c = mix(c, vec3(.44, .40, .56), sm(max(abs(y - w * .45) - .028, max(.42 - u, u - .84))));`,
     loong_ink: `float d = length(p * vec2(1., .8 + s * .3)) - .62; a = sm(d); c = d > -.20 ? vec3(1., .95, .84) : vec3(.10, .08, .13);`, loong_blot: `float n = 11., u = (an / 6.28318 + .5) * n, i = floor(u), f = abs(fract(u) - .5) * 2., d = r - mix(.50, .66 + .30 * hash(i + s), pow(1. - f, 1.6)); d = max(d, (t * 1.5 - .7) - r); a = sm(d); c = d > -.07 ? vec3(1., .95, .84) : vec3(.10, .08, .13);` },
   slam(V, e) { snd(V, wet); V.snd.land(7); splat(V, e.x, e.z, 8, 1); if (e.move === 'loong_j') V.fx.add({ k: 'loong_blot', ca: NO, cb: NO, p: new V.T.Vector3(e.x, .05, e.z), mode: 'ground', w: 1.1, h: 1.1, w1: 1.9, h1: 1.9, life: .34, s: rnd(0, 1), z: 1.4 }); },
-  pips: f => f.k?.n ?? 0,
   move(V, f, m, t) { if (f.move === 'loong_s' && t === 1) V.snd.swing(1); if (f.move === 'loong_e' && t === 4) snd(V, s => s.tone(660, 1320, .16, .14, { type: 'triangle', dirty: false, wet: .4 })); if (f.move === 'loong_u' && t === 6) snd(V, s => s.tone(110, 440, .4, .2, { type: 'triangle', dirty: false, wet: .6, a: .2 })); },
   ev: {
     draw(V, e) { snd(V, s => { s.noise(500, 1900 + e.n * 500, .16, .4, { q: 1.2, a: .02 }); s.tone([0, 392, 494, 587][e.n] || 392, 380 + e.n * 90, .14, .18, { type: 'triangle', dirty: false, wet: .3 }); }); splat(V, e.cx, e.cz, 3, .5); },
-    dry(V, e) { snd(V, s => s.noise(2400, 1600, .10, .2)); tag(V, e.x, e.z, 'หมึกแห้ง', { id: e.id }, 2); }, shake(V, e) { snd(V, wet); splat(V, e.x, e.z, 6, .8, 1); },
+    dry(V, e) { snd(V, s => s.noise(2400, 1600, .10, .2)); tag(V, e.x, e.z, 'หมึกแห้ง', { id: e.id }, 2); },
     wake(V, e) { snd(V, ROAR[e.n]); V.shake([0, .10, .22, .4][e.n]); tag(V, e.cx, e.cz, YELL[e.n], { id: e.id }); splat(V, e.cx, e.cz, 3 + e.n * 3, .5 + e.n * .25); },
     leap(V, e) { snd(V, s => s.noise(300, 1500, .16, .3 + e.n * .12, { q: .9, a: .03 })); splat(V, e.cx, e.cz, 2 + e.n * 2, .7); },
     home(V, e) { splat(V, e.cx, e.cz, 4 + e.n * 5, 1 + e.n * .25, .6); V.shake([0, .15, .35, .7][e.n]); snd(V, wet); }, sleep(V, e) { splat(V, e.cx, e.cz, 3, .6); },
