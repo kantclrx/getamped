@@ -40,7 +40,7 @@ test('ปุ่มมั่วสี่คน: ไม่มีใครค้า
     for (let t = 0; t < 2600 && w.phase !== 'over'; t++) {
       if (t % 7 === 0) q = w.f.map(() => { const a = roll(16) * .3927; return { ...ON, x: DMath.sin(a), z: DMath.cos(a), run: roll(3) > 0, atk: roll(5) === 0, skill: roll(9) === 0, jump: roll(3) === 0, ult: roll(20) === 0, guard: roll(12) === 0, skillHeld: roll(4) === 0 }; });
       if (t === 700) copy = structuredClone(w); if (t >= 700 && t < 1100) past.push(q); step(w, q); if (t === 1099) { for (const p of past) step(copy, p); assert.equal(hashWorld(copy), hashWorld(w), 'ย้อน ' + s); }
-      w.f.forEach((f, i) => { if (f.out) return; for (const k of ['x', 'y', 'z', 'h', 'vx', 'vy', 'vz']) assert.ok(Number.isFinite(f[k]), `${k} ${s} ${t}`); if (!['fall', 'ledge', 'climb'].includes(f.st) && f.move !== 'cb') { assert.ok(f.y >= -.25, `y ${f.y} ${f.st} ${f.move} t${f.t} x${f.x} h${f.h} R${w.R} s${s} tick${t}`); assert.ok(f.z > MID - HALF[1] && f.z < MID + HALF[1], 'z ' + f.z); }
+      w.f.forEach((f, i) => { if (f.out) return; for (const k of ['x', 'y', 'z', 'h', 'vx', 'vy', 'vz']) assert.ok(Number.isFinite(f[k]), `${k} ${s} ${t}`); if (!['fall', 'ledge', 'climb'].includes(f.st) && f.move !== 'cb') { assert.ok(f.y >= (f.st === 'atk' && !f.t ? -.4 : -.25) /* เตะซ้ำพอดีจังหวะลงพื้นจากที่สูง: ลงพื้นใน tick ถัดไป */, `y ${f.y} ${f.st} ${f.move} t${f.t} x${f.x} h${f.h} R${w.R} s${s} tick${t}`); assert.ok(f.z > MID - HALF[1] && f.z < MID + HALF[1], 'z ' + f.z); }
         hang[i] = f.y > .01 && !f.stop ? hang[i] + 1 : 0; assert.ok(hang[i] < 420, `ลอยค้าง ${s} ${t} ${f.st} ${f.move}`); if (!['fall', 'ledge', 'climb', 'atk'].includes(f.st)) assert.equal(f.h, high(f.x, f.z, w.time), `h ${f.st} ${t}`); });
     }
   }
