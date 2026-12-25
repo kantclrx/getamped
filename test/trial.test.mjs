@@ -20,3 +20,10 @@ test('ไม่มีไฟล์ไหนเขียนชื่อของ�
 test('หน้าที่เปิดด้วยลิงก์ลอง ซ่อนปุ่มล่าของกับสู้กับเพื่อน และไม่เขียนค่าที่จำไว้', () => { const m = read('js/main.js'); assert.match(m, /if \(TRIAL\) \{ if \(TRY\) opt\.item = TRY;[^\n]*for \(const k of \['hunting', 'friend'\]\) \$\(k\)\.hidden = true; \}/); assert.match(m, /const save = \(\) => \{ if \(TRIAL\) return;/); });
 test('ลิงก์เก่าของฉากลอง (?try=wall ?try=tall) = เกมปกติทุกอย่าง', () => { for (const q of ['wall', 'tall']) assert.deepEqual(open('?try=' + q, LOOK), none); });
 test('ลิงก์ลองแรงท่า: ไม่มีของเพิ่ม เข้าห้องออนไลน์ไม่ได้', () => { const r = open('?try=mana', LOOK); assert.deepEqual([r.TRY, r.items, r.room], ['', [], null]); });
+test('ตัวลองโดดซ้ำ (?try=leap): เปิดเฉพาะลิงก์นั้น เข้าห้องออนไลน์ไม่ได้', () => {
+  const L = LOOK.replace('TRY, T,', 'TRY, T, leap: createWorld().leap || 0,'), on = open('?try=leap', L), off = open('', L); assert.deepEqual([on.TRY, on.items, on.room, on.leap], ['', [], null, 1]); assert.equal(off.leap, 0); assert.notEqual(on.v, none.v);
+});
+test('โดดซ้ำ: ได้ครั้งเดียวต่อการลอย ข้ามไปได้ไกลกว่าโดดเดียว เกมปกติกดแล้วไม่มีผล', async () => {
+  const { createWorld, step, NONE } = await import('../js/sim.js'), go = leap => { const w = createWorld({ items: ['glove', 'umb'], map: 'wide', seed: 3, leap, practice: true }), f = w.f[0]; Object.assign(f, { x: -8, z: 0 }); let n = 0, top = 0; for (let t = 0; t < 90; t++) { step(w, [{ ...NONE, x: 1, run: true, jump: t % 12 === 11 }, NONE]); n += w.events.filter(e => e.type === 'jump2').length; top = Math.max(top, f.y); if (n && f.st !== 'jump') break; } return [n, top]; };
+  const [a, h] = go(true), [b, l] = go(false); assert.equal(a, 1); assert.equal(b, 0); assert.ok(h > l);
+});

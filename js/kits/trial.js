@@ -5,4 +5,4 @@ const asked = new URLSearchParams(globalThis.location?.search || '').get('try') 
 export const TRY = TRIALS.find(id => id === asked) || '';
 // กติกาลอง: ?try=mana สู้กับบอต 2-4 คน ของชิ้นไหนก็ได้ที่มี สกิลใช้ขีด ดู js/mana.js
 // TRIAL = กำลังลองอะไรอยู่สักอย่าง
-export const TRY_MANA = asked === 'mana', TRIAL = TRY || (TRY_MANA ? 'mana' : '');
+export const TRY_MANA = asked === 'mana', TRY_LEAP = asked === 'leap', TRIAL = TRY || (TRY_MANA ? 'mana' : TRY_LEAP ? 'leap' : ''); // leap = โดดซ้ำในตลาดดาดฟ้า ดู js/leap.js
