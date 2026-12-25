@@ -26,12 +26,12 @@ const PAN = {
     { text: 'เขาสะบัดมือร้อง ร้อนๆๆ กระทะลอยหลุดมืออยู่ รีบเข้าไปตีเลย', on: ['pan_ow'], cue: 'ตีเลย!' },
   ],
   moves: {
-    pan_1: { light: 1, name: 'โป๊ก', from: 7, to: 9, next: 14, len: 30, dmg: 5, reach: 1.32, side: .8, step: 3.2, push: 2.6, stun: 21, react: 'headL', chain: 'pan_2' },
+    pan_1: { light: 1, name: 'โป๊ก', from: 7, to: 9, next: 14, len: 30, dmg: 6, reach: 1.32, side: .8, step: 3.2, push: 2.6, stun: 21, react: 'headL', chain: 'pan_2' },
     pan_2: light({ name: 'โป๊กกลับ', from: 8, to: 10, next: 16, len: 32, dmg: 5, reach: 1.32, side: .8, step: 3.2, push: 2.6, stun: 25, react: 'headR', chain: 'pan_3' }),
     pan_3: light({ name: 'ตบเสิร์ฟ', from: 11, to: 14, next: 24, len: 46, dmg: 6, lv: 2, reach: 1.5, side: .9, step: 3.6, push: 5, up: 5.4, react: 'launch' }),
     // ---------- ปุ่มสกิล: ท่าเปลี่ยนตามไข่ ----------
-    pan_e: { skill: 1, name: 'ตอกไข่ลงพื้น', from: 17, to: 17, next: 99, len: 36, dmg: 9, push: 3, up: 3.6, react: 'launch', hold: 'pan_h', quiet: 1 },
-    pan_t: heavy({ name: 'ตักโยน', from: 18, to: 21, next: 99, len: 46, dmg: 6, reach: 1.76, side: .92, step: 6.4, push: .8, up: 11.2, react: 'launch', hold: 'pan_h', quiet: 1 }),
+    pan_e: { skill: 1, name: 'ตอกไข่ลงพื้น', from: 17, to: 17, next: 99, len: 36, dmg: 12, push: 3, up: 3.6, react: 'launch', hold: 'pan_h', quiet: 1 },
+    pan_t: heavy({ name: 'ตักโยน', from: 18, to: 21, next: 99, len: 46, dmg: 8, reach: 1.76, side: .92, step: 6.4, push: .8, up: 11.2, react: 'launch', hold: 'pan_h', quiet: 1 }),
     pan_b: heavy({ name: 'ผัดไฟแดง', lv: 3, from: 20, to: 24, next: 99, len: 40, dmg: 16, shape: 'cone', reach: 2.8, ang: .8, push: 9.5, up: 5.2, react: 'blast', hold: 'pan_h', quiet: 1 }),
     pan_h: heavy({ name: 'เร่งไฟ', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
     // ---------- โยนแล้ววิ่งรับ ----------

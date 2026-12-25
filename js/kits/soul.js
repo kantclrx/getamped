@@ -34,10 +34,10 @@ const SOUL = {
   moves: {
     soul_1: { light: 1, name: 'ตวัดแรก', from: 7, to: 9, next: 14, len: 30, dmg: 4, reach: 1.5, side: .95, step: 3, push: 3, stun: 27, react: 'headR', chain: 'soul_2' },
     soul_2: { light: 1, name: 'ตวัดกลับ', sub: 1, from: 8, to: 11, next: 16, len: 33, dmg: 4, reach: 1.55, side: 1, step: 3.2, push: 3, stun: 30, react: 'headL', chain: 'soul_3' },
-    soul_3: { light: 1, name: 'แทงจบ', sub: 1, from: 12, to: 15, next: 99, len: 43, dmg: 6, lv: 2, reach: 1.85, side: .6, step: 4, push: 7, up: 4.5, react: 'blast' },
+    soul_3: { light: 1, name: 'แทงจบ', sub: 1, from: 12, to: 15, next: 99, len: 43, dmg: 7, lv: 2, reach: 1.85, side: .6, step: 4, push: 7, up: 4.5, react: 'blast' },
     soul_s: { skill: 1, name: 'ข่วนฟ้า', from: 24, to: 27, next: 40, len: 60, dmg: 11, reach: 1.95, side: .75, step: 5, push: 7, up: 5.5, react: 'launch', hold: 'soul_c' },
     soul_c: { skill: 1, name: 'เรียกแมวออกมา', from: CALL, to: CALL, next: 99, len: 60, dmg: 0, quiet: 1 },
-    soul_d: { light: 1, name: 'พุ่งตะครุบ', from: 9, to: 14, next: 99, len: 41, dmg: 6, lv: 2, reach: 1.9, side: .55, step: 9.5, push: 7, up: 4, react: 'blast' },
+    soul_d: { light: 1, name: 'พุ่งตะครุบ', from: 9, to: 14, next: 99, len: 41, dmg: 7, lv: 2, reach: 1.9, side: .55, step: 9.5, push: 7, up: 4, react: 'blast' },
     soul_r: { skill: 1, name: 'ดาบลากเจ้าของ', from: 14, to: 36, next: 99, len: 62, dmg: 7, reach: 1.35, side: .7, push: 6, up: 6, react: 'launch' },
     soul_j: { light: 1, name: 'แมวม้วนตัว', air: 1, from: 6, to: 22, next: 99, len: 60, dmg: 6, shape: 'round', reach: 1.4, push: 4, stun: 28, react: 'headL', land: 10 },
     soul_v: { skill: 1, name: 'ขี่ดาบเด้ง', air: 1, from: 14, to: 60, next: 99, len: 90, dmg: 7, shape: 'round', reach: 1.25, push: 4, up: 5, react: 'launch', drop: 1, land: 30 },

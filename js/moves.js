@@ -32,15 +32,15 @@ export const MOVES = {
   // ร่มพายุ: สายคุมพื้นที่
   u1: { ...L, name: 'ฟาดร่ม', from: 9, to: 12, next: 18, len: 34, dmg: 4, reach: 1.75, side: 1.1, step: 2.8, push: 4, stun: 28, react: 'headR', chain: 'u2' },
   u2: { ...L, name: 'ฟาดร่ม', sub: 1, from: 9, to: 12, next: 19, len: 36, dmg: 5, reach: 1.9, side: 1.1, step: 3, push: 4, stun: 31, react: 'headL', chain: 'u3' },
-  u3: { ...L, name: 'ฟาดเสยร่ม', sub: 1, from: 12, to: 15, next: 99, len: 44, dmg: 7, lv: 2, reach: 1.95, side: 1, step: 3.4, push: 5, up: 8, react: 'launch' },
+  u3: { ...L, name: 'ฟาดเสยร่ม', sub: 1, from: 12, to: 15, next: 99, len: 44, dmg: 6, lv: 2, reach: 1.95, side: 1, step: 3.4, push: 5, up: 8, react: 'launch' },
   us: { ...S, name: 'กางร่มเป่า', from: 27, to: 31, next: 99, len: 54, dmg: 9, shape: 'cone', reach: 3.9, ang: .75, push: 11.5, up: 2.6, react: 'blast', wind: 1 },
   uS: { ...S, name: 'เป่ารอบตัว', sub: 1, lv: 3, from: 20, to: 24, next: 99, len: 50, dmg: 11, shape: 'round', reach: 3.7, push: 14, up: 4.5, react: 'blast', wind: 2 },
-  ud: { ...L, name: 'แทงร่มพุ่ง', from: 9, to: 16, next: 99, len: 42, dmg: 8, lv: 2, reach: 2.05, step: 10.5, push: 8, up: 3.6, react: 'blast' },
+  ud: { ...L, name: 'แทงร่มพุ่ง', from: 9, to: 16, next: 99, len: 42, dmg: 7, lv: 2, reach: 2.05, step: 10.5, push: 8, up: 3.6, react: 'blast' },
   ur: { ...S, name: 'ขี่ร่มไถล', from: 12, to: 50, next: 99, len: 66, dmg: 8, reach: .95, side: .9, push: 9, up: 7, react: 'launch', ride: 9.5 },
   uj: { ...L, name: 'ปักร่ม', air: 1, from: 10, to: 60, next: 99, len: 90, dmg: 9, lv: 2, shape: 'round', reach: 1.6, push: 6, up: 6, react: 'launch', drop: 1, land: 25 },
   uf: { ...S, name: 'ลอยตัวเป่าลม', air: 1, from: 12, to: 70, next: 99, len: 74, dmg: 3, lv: 1, shape: 'round', reach: 1.7, push: 7, stun: 18, react: 'gut', float: 1, multi: 18, land: 8 },
   up: { ...L, name: 'หมุนร่มสวน', parry: { win: 18, to: 'up2' }, len: 40 },
-  up2: { ...L, name: 'หมุนร่มสวน', sub: 1, lv: 2, from: 5, to: 12, next: 99, len: 30, dmg: 9, shape: 'round', reach: 2.1, step: 2, push: 11, up: 4, react: 'blast', wind: 2 },
+  up2: { ...L, name: 'หมุนร่มสวน', sub: 1, lv: 2, from: 5, to: 12, next: 99, len: 30, dmg: 7, shape: 'round', reach: 2.1, step: 2, push: 11, up: 4, react: 'blast', wind: 2 },
   uu: { ...S, name: 'พายุกลางสนาม', lv: 3, from: 28, to: 28, next: 99, len: 48, dmg: 0, ult: 'storm' },
 
   // ลำโพงระเบิดเบส: สายจังหวะ ยิงคลื่นได้ และทิ้งลำโพงไว้ในสนามได้
@@ -60,9 +60,9 @@ export const MOVES = {
   sB: { ...S, name: 'คอนเสิร์ตเบส', sub: 1, lv: 3, dmg: 12, push: 8, up: 9, react: 'launch' },
   // กล้องหยุดเงา: สายไกล แฟลชโดนแล้วเงาค้างอยู่ตรงนั้น ดึงเจ้าตัวกลับไปที่เงาได้ แต่ฟิล์มมีจำกัด
   // flash = แสงพุ่งตรงถึงทันที (w กว้างตอนต้น k บานออกต่อเมตร over = กระโดดสูงเท่านี้ถึงพ้น)   shade = เงาค้างกี่ tick
-  c1: { ...L, name: 'เหวี่ยงกล้อง', from: 8, to: 11, next: 16, len: 33, dmg: 5, reach: 1.5, side: 1, step: 3, push: 3, stun: 28, react: 'headR', chain: 'c2' },
+  c1: { ...L, name: 'เหวี่ยงกล้อง', from: 8, to: 11, next: 16, len: 33, dmg: 6, reach: 1.5, side: 1, step: 3, push: 3, stun: 28, react: 'headR', chain: 'c2' },
   c2: { ...L, name: 'กรอฟิล์มกระแทก', sub: 1, from: 10, to: 13, next: 99, len: 42, dmg: 5, lv: 2, reach: 1.5, step: 3.2, push: 10, up: 3.4, react: 'blast', film: 1 },
-  cs: { ...L, name: 'แฟลชหยุดเงา', lv: 2, from: 22, to: 22, next: 99, len: 44, dmg: 11, push: 6, stun: 27, react: 'headL', flash: { len: 6.8, w: .34, k: .06, over: .5 }, shade: 240, hold: 'ch' },
+  cs: { ...L, name: 'แฟลชหยุดเงา', lv: 2, from: 22, to: 22, next: 99, len: 44, dmg: 12, push: 6, stun: 27, react: 'headL', flash: { len: 6.8, w: .34, k: .06, over: .5 }, shade: 240, hold: 'ch' },
   ch: { ...S, name: 'ดึงกลับเข้าเงา', from: 18, to: 18, next: 24, len: 32, dmg: 6, pull: 1 },
   cl: { ...L, name: 'เปลี่ยนฟิล์ม', sub: 1, from: 26, to: 26, next: 99, len: 36, dmg: 0, reload: 1, hold: 'ch' },
   cd: { ...S, name: 'ทิ้งป้ายหลอก', from: 10, to: 10, next: 99, len: 38, dmg: 0, cut: 1, glide: 9 },
@@ -72,7 +72,7 @@ export const MOVES = {
   cb: { ...L, name: 'กลับเข้าภาพ', sub: 1, air: 1, from: 16, to: 16, next: 99, len: 40, dmg: 0, reel: 1, inv: [1, 16], notrail: 1 },
   cf: { ...L, name: 'เบียดตกเฟรม', sub: 1, lv: 2, dmg: 7, push: 7, stun: 30, react: 'gut', shade: 240 },
   cp: { ...L, name: 'แฟลชสวน', parry: { win: 17, to: 'cp2' }, len: 40 },
-  cp2: { ...L, name: 'แฟลชสวน', sub: 1, lv: 2, from: 5, to: 8, next: 24, len: 34, dmg: 6, shape: 'round', reach: 2.1, push: 3, stun: 38, react: 'spin', shade: 240 },
+  cp2: { ...L, name: 'แฟลชสวน', sub: 1, lv: 2, from: 5, to: 8, next: 24, len: 34, dmg: 8, shape: 'round', reach: 2.1, push: 3, stun: 38, react: 'spin', shade: 240 },
   cu: { ...S, name: 'ภาพหมู่ 3 2 1', lv: 3, from: 28, to: 28, next: 99, len: 46, dmg: 0, ult: 'photo' },
   cu2: { ...S, name: 'ภาพหมู่ 3 2 1', sub: 1, lv: 3, dmg: 20, push: 5, up: 9, react: 'launch' },
   // มือเปล่าระหว่างที่ลำโพงอยู่ในสนาม
