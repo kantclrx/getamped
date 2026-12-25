@@ -15,7 +15,9 @@ test('ลิงก์ถูก: มีชิ้นนั้นครบ แต�
 // ล่า เดิมพัน ชิงคืน และบอตทุกโหมดหยิบของจาก ITEMS ที่เดียว ถ้าไฟล์ไหนเขียนชื่อของที่ยังไม่ปล่อยไว้เอง ประตูนี้จะรั่ว
 test('ไม่มีไฟล์ไหนเขียนชื่อของที่ยังไม่ปล่อยไว้เอง', () => {
   const files = ['js/', 'js/kits/', 'js/maps/'].flatMap(d => readdirSync(new URL(d, root)).filter(f => f.endsWith('.js')).map(f => d + f)).concat('index.html');
-  for (const id of none.T) assert.deepEqual(files.filter(f => !/^js\/kits\/(index|views|trial)\.js$/.test(f) && !f.startsWith(`js/kits/${id}.`) && new RegExp(`\\b${id}(_\\w+)?\\b`).test(read(f))), []);
+  // bow เป็นคำอังกฤษทั่วไป (ก้มหัว ลูกย้อน) ที่มีอยู่ก่อนแล้วในไฟล์เหล่านี้เท่านั้น   ไฟล์อื่นหรือชื่อท่า bow_... ยังโดนจับเหมือนเดิม
+  const WORD = { bow: ['js/bet.view.js', 'js/chase.view.js', 'js/pose.js', 'js/kits/clock.view.js', 'js/kits/hook.view.js', 'js/kits/soul.js', 'js/kits/soul.view.js', 'js/kits/soul.wake.view.js', 'index.html'] };
+  for (const id of none.T) assert.deepEqual(files.filter(f => !/^js\/kits\/(index|views|trial)\.js$/.test(f) && !f.startsWith(`js/kits/${id}.`) && new RegExp(WORD[id]?.includes(f) ? `\\b${id}_\\w+\\b` : `\\b${id}(_\\w+)?\\b`).test(read(f))), []);
 });
 test('หน้าที่เปิดด้วยลิงก์ลอง ซ่อนปุ่มล่าของกับสู้กับเพื่อน และไม่เขียนค่าที่จำไว้', () => { const m = read('js/main.js'); assert.match(m, /if \(TRIAL\) \{ if \(TRY\) opt\.item = TRY;[^\n]*for \(const k of \['hunting', 'friend'\]\) \$\(k\)\.hidden = true; \}/); assert.match(m, /const save = \(\) => \{ if \(TRIAL\) return;/); });
 test('ลิงก์เก่าของฉากลอง (?try=wall ?try=tall) = เกมปกติทุกอย่าง', () => { for (const q of ['wall', 'tall']) assert.deepEqual(open('?try=' + q, LOOK), none); });
