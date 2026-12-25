@@ -60,7 +60,7 @@ export const MOVES = {
   sB: { ...S, name: 'คอนเสิร์ตเบส', sub: 1, lv: 3, dmg: 12, push: 8, up: 9, react: 'launch' },
   // กล้องหยุดเงา: สายไกล แฟลชโดนแล้วเงาค้างอยู่ตรงนั้น ดึงเจ้าตัวกลับไปที่เงาได้ แต่ฟิล์มมีจำกัด
   // flash = แสงพุ่งตรงถึงทันที (w กว้างตอนต้น k บานออกต่อเมตร over = กระโดดสูงเท่านี้ถึงพ้น)   shade = เงาค้างกี่ tick
-  c1: { ...L, name: 'เหวี่ยงกล้อง', from: 8, to: 11, next: 16, len: 33, dmg: 5, reach: 1.5, side: 1, step: 3, push: 3, stun: 28, react: 'headR', chain: 'c2' },
+  c1: { ...L, name: 'เหวี่ยงกล้อง', from: 8, to: 11, next: 16, len: 33, dmg: 6, reach: 1.5, side: 1, step: 3, push: 3, stun: 28, react: 'headR', chain: 'c2' },
   c2: { ...L, name: 'กรอฟิล์มกระแทก', sub: 1, from: 10, to: 13, next: 99, len: 42, dmg: 5, lv: 2, reach: 1.5, step: 3.2, push: 10, up: 3.4, react: 'blast', film: 1 },
   cs: { ...L, name: 'แฟลชหยุดเงา', lv: 2, from: 22, to: 22, next: 99, len: 44, dmg: 12, push: 6, stun: 27, react: 'headL', flash: { len: 6.8, w: .34, k: .06, over: .5 }, shade: 240, hold: 'ch' },
   ch: { ...S, name: 'ดึงกลับเข้าเงา', from: 18, to: 18, next: 24, len: 32, dmg: 6, pull: 1 },
@@ -72,7 +72,7 @@ export const MOVES = {
   cb: { ...L, name: 'กลับเข้าภาพ', sub: 1, air: 1, from: 16, to: 16, next: 99, len: 40, dmg: 0, reel: 1, inv: [1, 16], notrail: 1 },
   cf: { ...L, name: 'เบียดตกเฟรม', sub: 1, lv: 2, dmg: 7, push: 7, stun: 30, react: 'gut', shade: 240 },
   cp: { ...L, name: 'แฟลชสวน', parry: { win: 17, to: 'cp2' }, len: 40 },
-  cp2: { ...L, name: 'แฟลชสวน', sub: 1, lv: 2, from: 5, to: 8, next: 24, len: 34, dmg: 6, shape: 'round', reach: 2.1, push: 3, stun: 38, react: 'spin', shade: 240 },
+  cp2: { ...L, name: 'แฟลชสวน', sub: 1, lv: 2, from: 5, to: 8, next: 24, len: 34, dmg: 8, shape: 'round', reach: 2.1, push: 3, stun: 38, react: 'spin', shade: 240 },
   cu: { ...S, name: 'ภาพหมู่ 3 2 1', lv: 3, from: 28, to: 28, next: 99, len: 46, dmg: 0, ult: 'photo' },
   cu2: { ...S, name: 'ภาพหมู่ 3 2 1', sub: 1, lv: 3, dmg: 20, push: 5, up: 9, react: 'launch' },
   // มือเปล่าระหว่างที่ลำโพงอยู่ในสนาม

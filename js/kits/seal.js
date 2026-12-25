@@ -57,8 +57,8 @@ export default {
   ],
   moves: {
     seal_1: { light: 1, name: 'กรีดไว', from: 4, to: 6, next: 9, len: 23, dmg: 4, reach: 1.18, step: 3.6, push: 2.2, stun: 24, react: 'headL', chain: 'seal_2' },
-    seal_2: { light: 1, sub: 1, name: 'กรีดกลับ', from: 5, to: 7, next: 11, len: 24, dmg: 7, reach: 1.2, step: 3.6, push: 2.4, stun: 26, react: 'headR', chain: 'seal_3' },
-    seal_3: { light: 1, sub: 1, name: 'หมุนตัวแทง', from: 8, to: 11, next: 99, len: 38, dmg: 8, lv: 2, reach: 1.4, step: 5, push: 9, up: 3.6, react: 'blast' },
+    seal_2: { light: 1, sub: 1, name: 'กรีดกลับ', from: 5, to: 7, next: 11, len: 24, dmg: 6, reach: 1.2, step: 3.6, push: 2.4, stun: 26, react: 'headR', chain: 'seal_3' },
+    seal_3: { light: 1, sub: 1, name: 'หมุนตัวแทง', from: 8, to: 11, next: 99, len: 38, dmg: 9, lv: 2, reach: 1.4, step: 5, push: 9, up: 3.6, react: 'blast' },
     seal_t: { light: 1, name: 'ปักมีดตรา', from: 15, to: 15, next: 99, len: 39, dmg: 8, push: 2.5, stun: 22, react: 'gut', aim: 1, hold: 'seal_w' },
     seal_c: { skill: 1, name: 'แปะยันต์ใส่หน้า', lv: 2, from: 20, to: 23, next: 99, len: 52, dmg: 9, reach: 1.3, step: 3, push: 7, up: 3, react: 'headL', hold: 'seal_w' },
     seal_w: { light: 1, name: 'วาร์ปไปหามีด', lv: 2, from: 18, to: 18, next: 99, len: 36, dmg: 13, push: 5, up: 4.4, react: 'launch' },

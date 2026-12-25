@@ -131,7 +131,7 @@ const COMET = {
     comet_k: { skill: 1, name: 'ขดเป็นโล่', parry: { win: 14, heavy: 1, to: 'comet_k2' }, len: 47, quiet: 1 },
     comet_k2: heavy({ name: 'ปั่นลูกข่าง', lv: 3, from: 9, to: 12, next: 99, len: 42, dmg: 10, reach: 1.8, side: .9, step: 6, push: 8, up: 5.6, react: 'spin' }),
     // ---------- มือเปล่า ----------
-    comet_k1: light({ name: 'เตะเก้อ', from: 7, to: 9, next: 15, len: 30, dmg: 4, reach: 1.25, step: 2.8, push: 3, stun: 20, react: 'gut', chain: 'comet_k3', notrail: 1 }),
+    comet_k1: light({ name: 'เตะเก้อ', from: 7, to: 9, next: 15, len: 30, dmg: 3, reach: 1.25, step: 2.8, push: 3, stun: 20, react: 'gut', chain: 'comet_k3', notrail: 1 }),
     comet_k3: light({ name: 'เข่าเก้อ', from: 9, to: 11, next: 99, len: 36, dmg: 5, reach: 1.3, step: 3, push: 5, up: 4.6, react: 'launch', notrail: 1 }),
     comet_z: light({ name: 'ไถลเก็บมังกร', from: 10, to: 17, next: 99, len: 42, dmg: 6, reach: 1.2, step: 10, push: 4, stun: 26, react: 'gut', notrail: 1 }),
     comet_q: light({ name: 'เตะจากฟ้า', air: 1, lv: 2, from: 12, to: 60, next: 99, len: 90, dmg: 6, shape: 'round', reach: 1.3, push: 5, up: 4.4, react: 'launch', drop: 1, land: 24, notrail: 1 }),
