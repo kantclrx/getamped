@@ -57,7 +57,7 @@ const LOONG = {
     slots: { atk: 'loong_1', skill: 'loong_s', hold: 'loong_e', dash: 'loong_d', rskill: 'loong_r', jatk: 'loong_j', jskill: 'loong_v', gatk: 'loong_g', gskill: 'loong_k', ult: 'loong_u' } },
   weak: [
     { text: 'รอหมึกหมดเงาวาวแล้วตีเส้นให้ขาด ได้ขีดเขามาด้วย   วิ่งผ่านก็ขาดแต่ลื่น', on: ['loong_s'], cue: 'ตัดเส้น!' },
-    { text: 'พอเขาชูพู่กันแต้มตา ออกห่างจากปลายเส้น หรือยกการ์ด', on: ['loong_e'], cue: 'ออกข้าง!' },
+    { text: 'พอเขาชูพู่กันแต้มตา ออกข้างปลายเส้น ยกการ์ดกันมังกรไม่อยู่', on: ['loong_e'], cue: 'ออกข้าง!' },
     { text: 'พลาดแล้วมีลูกหมึกตก รีบเก็บก่อนเขา', on: [] },
   ],
   moves: {
