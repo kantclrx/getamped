@@ -221,7 +221,8 @@ export class Party {
       if (hold) break; b.add(row);
     }
     const was = this.away; this.away = seats.map((id, s) => s).filter(s => seats[s] && s !== b.seat && !b.outs[s] && (this.gone(s) || !this.peers.has(seats[s])));
-    for (const s of this.away) if (!was.includes(s)) { this.trial[s] = null; this.need[s] = this.now() - (this.backAt[s] ?? -1e9) < 10000 ? Math.min(1400, (this.need[s] || BACK) * 2) : BACK; }
+    // เขาบอกมาเองว่าสลับไปแอปอื่น (hid) = รู้สาเหตุแล้ว ไม่ใช่เครื่องสะดุดซ้ำ ไม่ต้องพิสูจน์นานขึ้น
+    for (const s of this.away) if (!was.includes(s)) { this.trial[s] = null; this.need[s] = !this.peers.get(seats[s])?.hid && this.now() - (this.backAt[s] ?? -1e9) < 10000 ? Math.min(1400, (this.need[s] || BACK) * 2) : BACK; }
   }
 
   /* ---------- เรียกจากลูปเกม ---------- */
@@ -253,9 +254,9 @@ export class Party {
     const L = m.L = { r: this.r, e: {} }; for (const [id, p] of this.peers) L.e[id] = echo(p); if ([...this.peers.values()].some(p => p.r !== this.r || p.ep !== this.ep)) L.S = { o: this.order, z: this.size, m: this.map, c: this.card }; if (this.endAt) L.t = Math.max(0, Math.round(this.endAt - t));
     if (!b) return m; if (this.bases.length) L.b = this.bases.slice(-30); if (this.away.length) L.a = this.away;
     const at = [...this.peers.values()].filter(p => t - p.heard < 5000).map(p => { const a = p.n !== this.n ? b.base : p.ep === this.ep ? p.a : Math.min(p.a, ...this.bases.filter(x => x[0] > p.ep).map(x => x[1])); return Math.max(b.base, a); }), edge = b.fc - near_(b.N), near = at.filter(a => a >= edge), far = at.filter(a => a < edge);
-    if (near.length && Math.min(...near) < b.fc) { const k = Math.min(...near) + 1; L.g = [k, b.rows(k, b.fc)]; } if (far.length) { const k = Math.min(...far) + 1; L.w = [k, b.rows(k, k + far_(b.N))]; }
+    if (near.length && Math.min(...near) < b.fc) { const k = Math.min(...near) + 1; L.g = [k, b.rows(k, b.fc)]; } if (far.length) { const k = Math.min(...far) + 1; L.w = [k, b.rows(k, k + far_(b.N) + (near.length ? 0 : near_(b.N)))]; } // ไม่มีใครตามใกล้ ที่ว่างของ g ยกให้คนที่เพิ่งกลับมา จะได้ตามทันในรอบเดียว
     const x = { k: b.fc + 1 }; let some = false; this.card.seats.forEach((id, s) => { if (!id && b.top[s] > b.fc) { x[s] = toText(b.seen[s].slice(b.fc + 1, b.top[s] + 1).slice(0, b.N > 4 ? 30 : 60).map(v => v ?? REST)); some = true; } }); if (some) L.x = x;
-    const h = b.cf - b.cf % MARK; if (b.hashes[h] !== undefined) L.h = [h, b.hashes[h]]; if (L.w && JSON.stringify(m).length > 3600) delete L.w; return m; // เกินที่ตัวส่งต่อรับ: คนที่ตามอยู่ไกลรอรอบหน้า
+    const h = b.cf - b.cf % MARK; if (b.hashes[h] !== undefined) L.h = [h, b.hashes[h]]; if (L.w && JSON.stringify(m).length > 3600) { L.w[1] = b.rows(L.w[0], L.w[0] + far_(b.N)); if (JSON.stringify(m).length > 3600) delete L.w; } return m; // เกินที่ตัวส่งต่อรับ: คนที่ตามอยู่ไกลรอรอบหน้า
   }
   stats() { const s = this.book?.stats, l = s ? [...s.back].sort((x, y) => x - y) : []; return { rtt: Math.round(this.rtt), ep: this.ep, avg: l.length ? l.reduce((x, y) => x + y, 0) / l.length : 0, p95: l[Math.floor(l.length * .95)] || 0, stalls: s?.stalls || 0, stallTicks: s?.stallTicks || 0, drift: this.book?.drift || 0, lag: this.book ? this.book.cur - this.book.fc : 0, ahead: +this.ahead.toFixed(1) }; }
 }
