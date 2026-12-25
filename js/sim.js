@@ -4,7 +4,7 @@ import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } 
 export { MOVES, ITEMS };
 import * as UP from './leap.js'; import * as ODD from './odd.js'; // ของเพี้ยน มีเฉพาะโลกที่สร้างด้วย odd
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
-import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
+import { HOME, mapOf, isMap, isRound, closing, nextClose, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
 import { fill, rest, earn, give, pips, price, know, PIP } from './mana.js'; know(KITS); // แรงท่า: ทำงานเฉพาะโลกที่มี w.mana
 import { NO_MANA, TRY_LEAP } from './kits/trial.js'; import { bite, fly } from './pace.js'; // ยกยาวแค่ไหน ปรับในไฟล์นั้น
 export const HZ = 60, ARENA = 8.6, BODY = .42, HP = 100;
@@ -141,8 +141,7 @@ export function step(w, inputs) {
   const live = w.phase === 'fight', M = mapOf(w), was = live && !M.round && ground(w);
   if (w.phase === 'over' && w.pt > 45) for (const f of w.f) if (!f.out && f.st === 'idle') set(f, 'win');
   if (live && !w.practice) {
-    w.time++;
-    const at = closing(w)[0]; if (w.time === at) emit(w, 'shrink', {});
+    const at = closing(w)[0], due = nextClose(w) === w.time + 1; w.time++; if (due) emit(w, 'shrink', {});
     if (w.time > at) w.R = radius(w);
   }
   if (was) carried(w, was, true);
