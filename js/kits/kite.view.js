@@ -1,5 +1,5 @@
 // ภาพของว่าวสายฟ้า: ว่าวจุฬาหน้ากวน สายไฟฟ้า ป้ายเหลืองดำไฟแรงสูง และโครงกระดูกตอนโดนช็อต
-import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js'; import { LOOK } from '../style.js';
+import { covers } from '../crew.js'; import { SHADE, LIGHT } from '../look.js'; import { Build } from '../rig.js'; import { FULL, FUSE, BACK } from './kite.js'; import { MOVES } from '../moves.js'; import { LOOK } from '../style.js'; import { CYCLE, late } from '../odd.js';
 const Y = '#ffe92e', K = '#17141f', W = '#fffbe6', SKY = 2.7; // SKY = ว่าวลอยสูงเท่านี้
 const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), ease = u => u * u * (3 - 2 * u);
 export const MISS = []; // ฟ้าผ่าครั้งล่าสุดไม่โดนใคร
@@ -148,10 +148,10 @@ export default {
     up(V, e) { flap(V.snd, 6, .4); if (V.snd.ready()) V.snd.noise(420, 1900, .26, .35, { a: .08, q: 1.2 }); V.fx.dust(e.x, e.z, 3, 2, .16); const f = V.w.f[e.id]; for (let i = 0; i < 6 * V.fx.q; i++) V.fx.add({ k: 'streak', p: vec(V, lerp(f.x, e.x, Math.random()), rnd(1, 2), lerp(f.z, e.z, Math.random())), v: vec(V, 0, rnd(5, 9), 0), drag: 5, w: rnd(.2, .4), h: .025, life: .22, mode: 'along', ca: paint(V).w, cb: paint(V).y, z: 5 }); },
     bolt(V, e) {
       const o = V.w.f[e.id], end = e.r === MOVES.kite_ub.r && !o.k.n && !o.k.m.length, big = e.lv > 2 || end, me = V.w.f[0]; MISS[e.id] = !V.w.f.some(p => p !== o && p.st === 'hurt' && p.t < 3) && o.st === 'atk'; strike(V, e.x, e.z, e.r, big); thunder(V.snd, big); V.shake(big ? .62 : .34); if (Math.hypot(me.x - e.x, me.z - e.z) < 3) V.buzz(big ? 45 : 18);
-      if (big) { V.hitAt.set(e.x, .8, e.z); V.lines(1, 2.6); V.flash([[-1, 42]]); }
+      if (big && !o.odd) { V.hitAt.set(e.x, .8, e.z); V.lines(1, 2.6); V.flash([[-1, 42]]); } // ว่าวเพี้ยนผ่าบ่อย ไม่กะพริบจอ
     },
     fizz(V, e) { crack(V, vec(V, e.x, 1, e.z), 6, .5, 8); crackle(V.snd, 6, .4); V.fx.add({ k: 'ring', p: vec(V, e.x, 1, e.z), mode: 'face', w: .7, h: .7, w1: .2, h1: .2, life: .18, ca: paint(V).w, cb: paint(V).y, z: 7 }); },
-    self(V, e) { const a = V.acts[e.id]; a.zap = 26; a.flash = 1; buzz(V.snd, .34, .3); V.shake(.3); sign(V, e.x, 2.1, e.z, .34); V.tag({ x: e.x, y: 1.5, z: e.z }, e.id ? 'ช็อตตัวเอง!' : 'โดนฟ้าตัวเอง!', e.id ? 1 : 0); if (!e.id) V.buzz(40); },
+    self(V, e) { const a = V.acts[e.id]; a.zap = 26; a.flash = 1; buzz(V.snd, .34, .3); V.shake(.3); sign(V, e.x, 2.1, e.z, .34); if (!V.w.f[e.id].odd) V.tag({ x: e.x, y: 1.5, z: e.z }, e.id ? 'ช็อตตัวเอง!' : 'โดนฟ้าตัวเอง!', e.id ? 1 : 0); if (!e.id) V.buzz(40); },
     cut(V, e) { crack(V, vec(V, e.x, SKY, e.z), 5, .5); if (V.snd.ready()) { V.snd.tone(980, 240, .12, .3, { type: 'triangle', dirty: false }); V.snd.noise(3000, 800, .06, .5); } flap(V.snd, 7, .3); const f = V.w.f[e.id]; V.tag({ x: f.x, y: 1.6, z: f.z }, 'สายขาด!', e.id ? 1 : 0); },
     swat(V, e) { const y = V.w.f[e.to]?.y > .3 ? 2.2 : 1; V.fx.hit({ x: e.x, y, z: e.z, dx: 0, dz: 0, id: e.to, to: e.id, move: 'kite_1', lv: 2, react: 'launch' }); V.snd.hit(1); flap(V.snd, 8, .4); V.tag({ x: e.x, y: y - .4, z: e.z }, 'ตบว่าวร่วง!', e.id ? 1 : 0); },
     home(V, e) { flap(V.snd, 3, .35); V.snd.grab(); const f = V.w.f[e.id]; V.acts[e.id].thump = 1; crack(V, vec(V, f.x, 1.3, f.z), 3, .3); },
@@ -257,7 +257,8 @@ export default {
         was = hang ? 'hand' : k.st;
         const put = (r, x, z, R, mode, prog, charge, dark) => { r.visible = true; r.position.set(x, .038 + i * .004, z); r.scale.setScalar(R); r.u.uA.value.set(mode, charge, dark); r.u.uK.value = prog; };
         if (k.st === 'up' && !hang && m !== 'kite_r' && m !== 'kite_u') {
-          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (see_) { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
+          const M = MOVES[m], strike = m === 'kite_zap' || m === 'kite_big' || m === 'kite_s'; if (strike && f.t < M.from) put(rings[0], k.x, k.z, f.odd && late(k) ? MOVES.kite_big.r : M.r, f.t >= M.from - 9 ? 3 : 2, clamp(f.t / (M.from - 9), 0, 1), 0, 1); else if (f.odd) put(rings[0], k.x, k.z, MOVES.kite_zap.r, k.ct < CYCLE - 90 ? 0 : k.ct < CYCLE - 9 ? 2 : 3, Math.min(1, (k.ct - CYCLE + 90) / 81), 0, Math.min(1, k.t / 14)); // วงหดเข้ามา ชนขอบเมื่อไรผ่า
+          else if (see_) { const q = m === 'kite_fly' ? clamp(k.c / FULL, 0, 1) : 0; put(rings[0], k.x, k.z, q >= 1 ? MOVES.kite_big.r : MOVES.kite_zap.r, m === 'kite_fly' ? 1 : 0, 0, q, Math.min(1, k.t / 14)); }
         }
         k.m.slice(0, 3).forEach((p, j) => put(rings[j + 1], p[0], p[1], MOVES.kite_ub.r, p[2] > FUSE - 8 ? 3 : 2, clamp(p[2] / (FUSE - 8), 0, 1), 0, 0));
         if (m === 'kite_r' && f.t >= 2 && f.t < MOVES.kite_r.from && k.st !== 'lost') { lane.visible = true; lane.position.set(k.x, .046 + i * .003, k.z); lane.rotation.y = Math.atan2(k.dx, k.dz); lane.u.uK.value = clamp(f.t / 12, 0, 1); }
