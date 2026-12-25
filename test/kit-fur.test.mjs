@@ -1,5 +1,5 @@
 // ผ้าคลุมขนจันทร์: แปลงร่างแล้วย้อนเวลาได้ ดวงยุติธรรมไม่ซ้ำสามครั้ง บอตไม่รู้ผลก่อนเฉลย ขีดที่ขโมยไม่งอกเอง ไม่มีร่างไหนโดนตีค้าง
-process.env.TRY = 'fur'; import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict';
 const { createWorld, step, NONE, nextRound, ITEMS, MOVES } = await import('../js/sim.js'), { think, newBrain } = await import('../js/bot.js'), { cloneWorld, hashWorld } = await import('../js/net.js'), { default: FUR, WOLF, POODLE, STAY, SHOW, RISE, LOOT, draw } = await import('../js/kits/fur.js'), { open, readCard } = await import('../js/party.js');
 const rand = s => () => (s = s * 48271 % 2147483647) / 2147483647, S = { Math };
 const fight = (items, s, each, max = 4000) => { const w = createWorld({ items, seed: s * 101 + 3, salt: s }), B = items.map(newBrain); for (let t = 0; t < max && w.phase !== 'done'; t++) { const q = items.map((_, i) => w.phase === 'fight' && !w.f[i].out ? think(w, i, B[i], 'mid') : NONE); each(w, q, step(w, q)); } return w; };

@@ -32,10 +32,10 @@ const list = [
   bus,
   mag,
   scale,
+  fur,
 ];
 const trial = [
   claw,
   loong,
-  fur,
 ]; // ของที่ยังไม่ปล่อย ดู trial.js
 export const VIEWS = Object.fromEntries([...list, ...trial.filter(v => v.id === TRY)].map(v => [v.id, v]));
