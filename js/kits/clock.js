@@ -87,7 +87,7 @@ const CLOCK = {
   moves: {
     clock_1: { light: 1, name: 'เข็มสั้นปัด', from: 8, to: 10, next: 15, len: 31, dmg: 3, reach: 1.42, side: .9, step: 3, push: 3, stun: 22, react: 'headR', chain: 'clock_2' },
     clock_2: { light: 1, name: 'เข็มยาวกวาด', sub: 1, from: 8, to: 11, next: 16, len: 34, dmg: 5, reach: 1.55, side: 1.0, step: 3.2, push: 3, stun: 31, react: 'headL', chain: 'clock_3' },
-    clock_3: { light: 1, name: 'ตีบอกเวลา', sub: 1, from: 12, to: 15, next: 99, len: 42, dmg: 5, lv: 2, reach: 1.5, step: 3.6, push: 5, up: 4.4, react: 'launch' },
+    clock_3: { light: 1, name: 'ตีบอกเวลา', sub: 1, from: 12, to: 15, next: 99, len: 42, dmg: 4, lv: 2, reach: 1.5, step: 3.6, push: 5, up: 4.4, react: 'launch' },
     // ท่าหนัก: ช้า เห็นง่าย แต่ตัวอดีตจะฟันซ้ำที่เดิมให้อีกครั้ง
     clock_s: { skill: 1, name: 'ฟันเที่ยงตรง', from: 23, to: 26, next: 40, len: 60, dmg: 8, reach: 2.2, side: .72, step: 5, push: 4, up: 6.5, react: 'launch', hold: 'clock_r' },
     // อดีตยังฟันไม่ถึงคิว แล้วฟันซ้อนอีก: เข็มฝืด ช้ามากและไม่มีครั้งที่สอง
@@ -96,7 +96,7 @@ const CLOCK = {
     clock_m: { light: 1, name: 'อดีตฟันซ้ำ', sub: 1, dmg: 3, push: 3, stun: 22, react: 'gut' },
     clock_f: { light: 1, name: 'อดีตฟันต่อ', sub: 1, dmg: 3, push: 3, stun: 26, react: 'gut' },
     clock_r: { light: 1, name: 'ย้อนรอยเดิม', from: 6, to: 19, next: 99, len: 33, dmg: 7, lv: 2, push: 6, up: 4.6, react: 'launch', inv: [1, 19], quiet: 1, notrail: 1 },
-    clock_d: { light: 1, name: 'ฟันผ่านวินาที', snip: 1, from: 11, to: 20, next: 99, len: 42, dmg: 5, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
+    clock_d: { light: 1, name: 'ฟันผ่านวินาที', snip: 1, from: 11, to: 20, next: 99, len: 42, dmg: 6, reach: .95, side: .85, push: 8, up: 4, react: 'launch', inv: [14, 18] },
     clock_a: { skill: 1, name: 'ปักเวลาไว้', snip: 1, from: 11, to: 22, next: 99, len: 40, dmg: 6, reach: 1.0, side: .8, push: 4, up: 5, react: 'launch' },
     clock_j: { light: 1, name: 'ลูกตุ้มติ๊กต็อก', air: 1, from: 7, to: 32, next: 99, len: 70, dmg: 4, shape: 'round', reach: 1.35, push: 3, stun: 25, react: 'headR', land: 10 },
     clock_v: { skill: 1, name: 'เวลาหยุดเดิน', air: 1, from: WIND, to: WIND + EMPTY, next: 99, len: 140, dmg: 0, land: 30 },

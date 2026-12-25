@@ -52,7 +52,7 @@ const SCALE = {
     // ---------- คานกับไม้กระดก ----------
     scale_s: { light: 1, name: 'โยนจานโยงคาน', lv: 2, from: 19, to: 19, next: 99, len: 43, dmg: 1, push: 1.5, stun: 24, react: 'gut', quiet: 1, shot: { v: 11.5, len: 26, r: .42, grow: 0, over: 1.1, own: 1 } },
     scale_t: { skill: 1, name: 'กระทืบคาน', lv: 2, from: 23, to: 25, next: 99, len: 50, dmg: 5, shape: 'round', reach: .75, push: 4, stun: 24, react: 'gut', hold: 'scale_h' },
-    scale_t2: heavy({ name: 'ดีดขึ้นฟ้า', lv: 3, dmg: 12, push: 1.4, up: 9.2, react: 'launch' }),
+    scale_t2: heavy({ name: 'ดีดขึ้นฟ้า', lv: 3, dmg: 10, push: 1.4, up: 9.2, react: 'launch' }),
     scale_h: heavy({ name: 'กดคานค้าง', from: 199, to: 199, next: 199, len: 200, dmg: 0, quiet: 1 }),
     scale_h1: heavy({ name: 'ลอยขึ้นไป', dmg: 2, push: 0, stun: 20, react: 'launch' }),
     scale_h2: heavy({ name: 'ปล่อยคาน', lv: 3, dmg: 14, push: 0, up: 1, react: 'launch' }),
@@ -68,7 +68,7 @@ const SCALE = {
     scale_k2: heavy({ name: 'ฟ้ากดหัว', lv: 3, from: 11, to: 14, next: 99, len: 44, dmg: 14, reach: 1.9, side: 1, step: 5, push: 1, stun: 34, react: 'gut' }),
     scale_u: { skill: 1, aim: 1, name: 'ผู้แบกฟ้าชั่งใหม่', lv: 3, from: 26, to: 26, next: 199, len: 48, dmg: 0, ult: 1, inv: [26, 34] },
     scale_u1: heavy({ name: 'ฝ่ามือดาวหุบ', lv: 2, dmg: 5, push: 0, stun: 20, react: 'launch' }),
-    scale_u2: heavy({ name: 'ฟ้ากับดินเท่ากัน', lv: 3, dmg: 20, push: 2, up: 2, react: 'launch' }),
+    scale_u2: heavy({ name: 'ฟ้ากับดินเท่ากัน', lv: 3, dmg: 17, push: 2, up: 2, react: 'launch' }),
   },
   guide: {
     rule: 'โยงเขาไว้ปลายคาน แล้วใครเท้ากระแทกพื้น อีกคนโดนดีดขึ้นฟ้า ใช้ได้ทั้งสองฝ่าย',

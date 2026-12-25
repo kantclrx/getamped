@@ -30,7 +30,7 @@ function bolt(S, w, f, m, x, z, own = true) {
 }
 
 export default {
-  mana: { slow: 90, cost: { kite_w: 0, kite_up: 0, kite_fly: 0, kite_r: 1, kite_s: 1 } }, // เล่นด้วยสกิลเกือบทั้งหมดและแทบไม่ได้ต่อย จึงเติมเองเร็วกว่า   ปล่อยว่าว เก็บว่าว และยืนลาก ไม่คิด
+  mana: { soft: 3, slow: 90, combo: 1, cost: { kite_w: 0, kite_up: 0, kite_fly: 0, kite_r: 1, kite_s: 1 } }, // เล่นด้วยสกิลเกือบทั้งหมดและแทบไม่ได้ต่อย จึงเติมเองเร็วกว่า   ปล่อยว่าว เก็บว่าว และยืนลาก ไม่คิด
   id: 'kite',
   item: {
     name: 'ว่าวสายฟ้า', style: 'สายล่อเป้า', range: 'ไกล', quirk: 'กดสกิลค้างลากว่าว ปล่อยแล้วฟ้าผ่าตรงเงา ใครยืนพื้นในวงโดนหมด แม้แต่คนเล่นว่าว',
@@ -50,13 +50,13 @@ export default {
     kite_big: { skill: 1, sub: 1, name: 'ฟ้าผ่าเต็มแรง', lv: 3, from: 17, to: 17, next: 99, len: 38, dmg: 17, r: 1.6, push: 9, up: 6.5, react: 'launch' },
     kite_w: { light: 1, sub: 1, name: 'กรอสายเก็บว่าว', from: 26, to: 26, next: 99, len: 36, dmg: 0, quiet: 1 },
     kite_d: { light: 1, name: 'สไลด์เกี่ยวขา', from: 8, to: 17, next: 99, len: 42, dmg: 7, lv: 2, reach: 1.15, y: .5, step: 10, push: 4, up: 5.6, react: 'launch' },
-    kite_r: { skill: 1, name: 'ว่าวโฉบ', from: 19, to: 19, next: 99, len: 38, dmg: 11, push: 9, up: 5, react: 'blast' },
+    kite_r: { skill: 1, name: 'ว่าวโฉบ', from: 19, to: 19, next: 99, len: 38, dmg: 13, push: 9, up: 5, react: 'blast' },
     kite_k: { light: 1, air: 1, name: 'โหนว่าวถีบ', from: 7, to: 38, next: 99, len: 70, dmg: 7, lv: 2, reach: 1.1, push: 8, up: 3.4, react: 'blast', land: 12 },
     kite_s: { light: 1, air: 1, name: 'เรียกฟ้าใส่ใต้เท้า', lv: 2, from: 20, to: 20, next: 99, len: 90, dmg: 9, r: 1.75, push: 7, up: 6, react: 'launch', land: 16 },
     kite_g: { light: 1, name: 'สายล่อฟ้า', parry: { win: 17, to: 'kite_g2' }, len: 42 },
     kite_g2: { light: 1, sub: 1, name: 'สายล่อฟ้า', lv: 2, from: 5, to: 9, next: 99, len: 32, dmg: 6, shape: 'round', reach: 2, push: 3, up: 7.5, react: 'launch' },
     kite_u: { skill: 1, name: 'ฟ้าไล่ผ่า', lv: 3, from: 28, to: 28, next: 99, len: 48, dmg: 0, ult: 1 },
-    kite_ub: { skill: 1, sub: 1, name: 'ฟ้าไล่ผ่า', lv: 2, dmg: 8, r: 1.35, push: 4, up: 6.5, react: 'launch' },
+    kite_ub: { skill: 1, sub: 1, name: 'ฟ้าไล่ผ่า', lv: 2, dmg: 10, r: 1.35, push: 4, up: 6.5, react: 'launch' },
   },
   // คำอธิบายให้คนเล่น กับฉากสาธิต (วิธีเขียนอยู่ใน docs/kits.md)
   guide: {
