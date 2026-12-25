@@ -2,7 +2,7 @@
 // แยกไว้เพื่อให้ทดสอบอัตโนมัติได้ และย้ายไปรันบนเซิร์ฟเวอร์ได้ในด่าน 2
 import { MOVES, ITEMS, BEAT, FILM, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import * as DROP from './drops.js';
 export { MOVES, ITEMS };
-import * as UP from './leap.js'; 
+import * as UP from './leap.js'; import * as ODD from './odd.js'; // ของเพี้ยน มีเฉพาะโลกที่สร้างด้วย odd
 import { DMath as Math } from './dmath.js'; // ใช้แทน Math ทั้งไฟล์ ให้ทุกเครื่องได้ผลเท่ากันทุกบิต
 import { HOME, mapOf, isMap, isRound, closing, radius, memory, ground, rules, hug, spawn, ride } from './maps.js'; const { rad, out, home, inside, rim, hot } = rules; // พื้นสนามทุกคำถามอยู่ในไฟล์นั้น
 import { fill, rest, earn, give, pips, price, know, PIP } from './mana.js'; know(KITS); // แรงท่า: ทำงานเฉพาะโลกที่มี w.mana
@@ -25,11 +25,11 @@ const mk = (id, item, was) => ({
 // ท่าที่ตัดสินด้วยดวงไม่มีในกติกา ค่าสุ่มมีไว้ให้บอตเท่านั้น
 export function rng(w) { w.seed = (w.seed * 48271) % 2147483647; return w.seed / 2147483647; }
 
-export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false, mana = !NO_MANA, leap = TRY_LEAP } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
+export function createWorld({ items = ['glove', 'umb'], practice = false, seed = 7, law = null, map = HOME, salt = 0, drops = false, mana = !NO_MANA, leap = TRY_LEAP, odd = null } = {}) { // drops = มีของตกในสนาม  map = ฉาก  salt = เลขประจำตา ใช้สุ่มของในฉากให้ทุกเครื่องได้ตรงกัน
   const w = { tick: 0, seed, map: isMap(map) ? map : HOME, salt, mem: null, events: [], practice, R: ARENA, time: 0, phase: 'ready', pt: 0, round: 1, wins: items.map(() => 0), winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], shotN: 0, f: items.map((it, i) => mk(i, it)) };
   if (law) Object.assign(w, { law, gust: null, rocks: [], sly: 0 }); // มีเฉพาะห้องล่า
   if (drops && !practice && !law) w.drop = DROP.freshDrop(salt || seed);
-  if (mana) w.mana = 1; if (leap) w.leap = 1;
+  if (mana) w.mana = 1; if (leap) w.leap = 1; if (odd) w.odd = [...odd];
   place(w); return w;
 }
 const kept = f => f.k ? KITS[f.item]?.keep?.(f.k) : undefined;
@@ -40,10 +40,10 @@ function place(w) {
   fresh(w);
 }
 const settleIn = (w, f, i, n) => { const p = spawn({ ...w, time: 0, practice: false, mem: memory(w) }, i, n); if (p) [f.x, f.z] = p; f.face = Math.atan2(-f.x, -f.z); if (w.leap) UP.setUp(f); }; // ฉากอื่นมีจุดเกิดของตัวเอง
-const fresh = w => { if (w.mana) w.f.forEach(fill); Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) }); if (w.drop) DROP.stock(S, w); return w; };
+const fresh = w => { if (w.odd) ODD.wear(w); if (w.mana) w.f.forEach(fill); Object.assign(w, { mem: memory(w), R: radius({ ...w, time: 0 }), time: 0, phase: w.practice ? 'fight' : 'ready', pt: 0, winner: -1, gates: null, storm: null, beat: null, photo: null, shots: [], ...(w.drop ? { drop: DROP.freshDrop(w.drop.s) } : {}) }); if (w.drop) DROP.stock(S, w); return w; };
 export function nextRound(w, items) { items.forEach((it, i) => { if (w.f[i].item !== it) w.f[i].k = null; w.f[i].item = it; }); w.round++; place(w); }
 
-const KIT = f => KITS[f.item];
+const KIT = f => f.odd ? ODD.ODDS[f.item] : KITS[f.item], turn = (w, s) => ODD.turn(S, w, s);
 // ร่างที่ไม่ใช่คน: ชิ้นที่แปลงร่างได้ให้ body(f) คืนตัวเลขของร่าง ช่องที่ไม่ใส่ใช้ของคน   r ตัวหนาครึ่งหนึ่ง  run walk เร็ว  grip ออกตัวไว  turn หันไว  guard: '' ยกการ์ดไม่ได้ หรือชื่อท่าที่ออกแทน   shrug(...) จริง = เจ็บแต่ไม่ชะงัก
 const MAN = { r: BODY, run: 7, walk: 1, grip: 1, turn: .3 }, frame = f => { const b = KIT(f)?.body?.(f); return b ? { ...MAN, ...b } : MAN; }, size = f => frame(f).r;
 const set = (f, st) => { f.st = st; f.t = 0; f.serial++; };
@@ -414,7 +414,7 @@ function tryHit(w, f, m) {
 }
 // far = โดนจากของที่ปล่อยไว้ (คลื่น ลำโพง จังหวะ) คนปล่อยจึงไม่หยุดและไม่กระเด้ง
 function land(w, f, o, m, dx, dz, far) {
-  if (m.kit) m = KITS[m.kit].tune?.(S, w, f, o, m) || m;
+  if (m.kit) m = KITS[m.kit].tune?.(S, w, f, o, m) || m; if (f.odd) m = KIT(f).bend?.(S, w, f, o, m) || m;
   const front = Math.abs(wrap(Math.atan2(-dx, -dz) - o.face)) < 1.75, P = o.st === 'atk' && MOVES[o.move].parry;
   const at = { x: o.x - dx * .28, y: Math.max(.5, o.y + m.y), z: o.z - dz * .28, dx, dz, id: f.id, to: o.id, move: m.id };
   if (!far && P && o.t <= P.win && front && (m.kind === 'light' || P.heavy)) {
@@ -555,9 +555,9 @@ export const PULSE = 2.3; // รัศมีที่ลำโพงกระแ
 const grounded = o => o.y < .25 && !safe(o) && o.st !== 'air';
 function things(w) {
   w.shots = w.shots.filter(s => {
-    const m = MOVES[s.move], S = m.shot, v = S.v * s.k / HZ; if (++s.t > S.len) return false;
+    const m = MOVES[s.move], S = m.shot, v = S.v * s.k / HZ; if (++s.t > S.len && !turn(w, s)) return false;
     // ชนกำแพง: ลูกวาร์ปค้างอยู่ตรงนั้น ยังกดสลับไปหาได้   คลื่นดับ
-    s.x += s.dx * v; s.z += s.dz * v; if (s.port > 0) s.port--; if (rad(w, s.x, s.z) > w.R + 2) return false;
+    s.x += s.dx * v; s.z += s.dz * v; if (s.port > 0) s.port--; if (rad(w, s.x, s.z) > w.R + 2 && !turn(w, s)) return false;
     if (w.gates && !s.port) for (const [p, q] of [[w.gates.a, w.gates.b], [w.gates.b, w.gates.a]]) if (hyp(s.x - p[0], s.z - p[1]) < .7) { s.x = q[0]; s.z = q[1]; s.port = 30; emit(w, 'port', { id: -1, x: p[0], z: p[1], x2: q[0], z2: q[1] }); break; }
     const r = S.r + S.grow * s.t / S.len;
     for (const o of w.f) {

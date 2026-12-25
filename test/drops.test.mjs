@@ -78,7 +78,7 @@ test('บอตสู้ก่อนเก็บ: เขายืนอยู่
   assert.ok(walks(3, 'idle') <= 3, 'ใกล้'); assert.ok(walks(7, 'idle') >= 10, 'ไกล'); assert.ok(walks(3, 'down') >= 10, 'ล้มอยู่');
 });
 test('บอตทุกชิ้นสู้กับของตกได้ครบทุกแบบ ไม่พัง และสถานะถูกรูปทุก tick (2 และ 4 คน)', () => {
-  const seen = new Set(); for (let g = 0; g < K.length; g++) for (const n of [2, 4]) { if (n === 4 && g % 3) continue; const it = Array.from({ length: n }, (_, i) => K[(g + i * 4) % K.length]), w = createWorld({ items: it, seed: g + 1, salt: g * 7 + 1, drops: true }), B = it.map(() => n > 2 ? newCrowd() : newBrain());
+  const seen = new Set(); for (let g = 0; g < K.length * 2; g++) for (const n of [2, 4]) { if (n === 4 && g % 3) continue; const it = Array.from({ length: n }, (_, i) => K[(g + i * 4) % K.length]), w = createWorld({ items: it, seed: g + 1, salt: g * 7 + 1, drops: true }), B = it.map(() => n > 2 ? newCrowd() : newBrain());
     for (let t = 0; t < 2600 && w.phase !== 'over'; t++) { step(w, w.f.map((f, i) => n > 2 ? brawl(w, i, B[i], 'hard') : think(w, i, B[i], 'mid'))); for (const e of w.events) if (e.type.startsWith('drop')) seen.add(e.type); for (const f of w.f) assert.ok(Number.isFinite(f.x + f.y + f.z), it.join()); if (t % 7 === 0) assert.ok(fitsDrop(JSON.parse(JSON.stringify(w.drop)), n), JSON.stringify(w.drop)); } }
   for (const e of ['dropget', 'droplost', 'dropthrow', 'dropcover', 'dropring', 'dropeat', 'dropboing', 'dropleak', 'dropsong', 'dropstop', 'dropseat']) assert.ok(seen.has(e), e);
 });

@@ -10,7 +10,8 @@ export const newCrowd = () => ({ b: newBrain(), eye: -1, mem: {}, sore: {}, unti
 function worth(w, me, o, c, L) {
   const d = Math.hypot(o.x - me.x, o.z - me.z), all = w.f.filter(x => !x.out), avg = all.reduce((a, x) => a + x.hp, 0) / all.length;
   const on = all.filter(x => x !== me && x !== o && x.tg === o.id).length;
-  return d * .55 + on * 1.9 - (o.hp - avg) * .035 - Math.min(3, (c.sore[o.id] || 0) * .12) - (o.id === c.main ? 1 : 0) + (GONE.includes(o.st) ? 1.5 : 0) + (habit(me).taste?.(w, me, o) || 0) + (mapOf(w).taste?.(w, me, o, L) || 0);
+  const free = all.every(x => x === o || Math.hypot(x.x - o.x, x.z - o.z) > 2.6); // ไม่มีใครอยู่ใกล้เขาเลย ยืนยิงสบาย
+  return d * .25 - (free && !GONE.includes(o.st) ? 2.4 : 0) + on * 1.9 - (o.hp - avg) * .06 - Math.min(3, (c.sore[o.id] || 0) * .12) - (o.id === c.main ? 1 : 0) + (GONE.includes(o.st) ? 1.5 : 0) + (habit(me).taste?.(w, me, o) || 0) + (mapOf(w).taste?.(w, me, o, L) || 0);
 }
 function pick(w, me, c, L) {
   const foes = w.f.filter(o => o !== me && !o.out); if (!foes.length) return -1;

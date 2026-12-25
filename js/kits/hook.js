@@ -65,7 +65,7 @@ const HOOK_KIT = {
     // ล่ามอยู่
     hook_c1: { light: 1, aim: 1, name: 'ดึงมาตบ', from: 7, to: 9, next: 13, len: 28, dmg: 4, reach: 1.35, side: .8, step: 2.4, push: 1.2, stun: 23, react: 'headL', chain: 'hook_c2' },
     hook_c2: light({ name: 'ดึงมาตบอีกที', from: 7, to: 9, next: 13, len: 29, dmg: 4, reach: 1.45, side: .8, step: 2.8, push: 1.2, stun: 25, react: 'headR', chain: 'hook_c3' }),
-    hook_c3: light({ name: 'ผลักให้สุดโซ่', from: 11, to: 14, next: 99, len: 42, dmg: 7, lv: 2, reach: 1.6, step: 3, push: 7, up: 4.8, react: 'launch' }),
+    hook_c3: light({ name: 'ผลักให้สุดโซ่', from: 11, to: 14, next: 99, len: 42, dmg: 6, lv: 2, reach: 1.6, step: 3, push: 7, up: 4.8, react: 'launch' }),
     hook_y: { skill: 1, aim: 1, name: 'กระชาก', from: 26, to: 26, next: 99, len: 54, dmg: 0, hold: 'hook_w', quiet: 1 },
     hook_w: heavy({ aim: 1, name: 'เหวี่ยงคู่', from: 27, to: 27, next: 199, len: 110, dmg: 0, quiet: 1 }),
     hook_yb: heavy({ name: 'มานี่!', dmg: 10, lv: 2, push: .5, stun: 30, react: 'gut' }),
