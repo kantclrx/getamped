@@ -553,7 +553,7 @@ if (tips) { document.body.classList.add('ip'); $('v-ios').textContent = keepTip(
 // หมุนจอหรือปิดแป้นพิมพ์แล้ว Safari อาจทิ้งหน้าไว้เลื่อนค้างครึ่งจอ
 if (P_.touchy) for (const t of ['resize', 'orientationchange', 'focusout']) addEventListener(t, () => setTimeout(() => { if (scrollY || scrollX) scrollTo(0, 0); }, 60));
 const canShow = () => !net.on && !net.open && (!playing || w.practice && !!drill); // ดูท่าจริงได้จากหน้าแรกกับตอนซ้อม ที่อื่นมีโลกที่กำลังเดินอยู่ ห้ามแตะ
-const list = item => { if (!$('menu').hidden) drawList(item, canShow()); };
+const list = item => { if (!$('menu').hidden) { drawList(item, canShow()); if (TRY_ODD && odd[item]) $('l-quirk').innerHTML = oddLine(item); } };
 document.head.append(Object.assign(document.createElement('style'), { textContent: Object.entries(SKINS).map(([k, v]) => `.card[data-k=${k}]{--c:${v.colors[1]}}.card[data-k=${k}] input:checked+span{background:${v.dark || v.colors[1]}}.chg[data-k=${k}]:not([data-n="0"]) u{--pip:${v.colors[0]}}`).join('') }));
 if (TRY_ODD) document.head.append(Object.assign(document.createElement('style'), { textContent: ODD_CSS })), $('more').hidden = true;
 recard();
