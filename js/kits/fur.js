@@ -20,7 +20,7 @@ const BASE = { atk: 'fur_1', skill: 'fur_s', hold: 'fur_h', dash: 'fur_d', rskil
 // ออกตัวไหน: ครึ่งต่อครึ่ง เว้นแต่เพิ่งได้ตัวเดิมมาสองครั้งติด
 const { imul } = Math; // คูณเลขเต็ม 32 บิต ได้เท่ากันทุกเครื่อง
 export function draw(S, w, f) {
-  const k = f.k; if (k.r >= 2) return 3 - k.last; let h = w.salt || w.seed; // คลุกให้ทั่ว เลขตาติดๆ กันจะได้ไม่ออกตัวเดิมหมด
+  const k = f.k; if (k.r >= 2) return 3 - k.last; let h = w.salt || k.z || w.seed; // คลุกให้ทั่ว เลขตาติดๆ กันจะได้ไม่ออกตัวเดิมหมด
   for (const v of [w.round, f.id + 1, k.c + 1]) { h = imul(h ^ v * 40503, 73244475); h = imul(h ^ h >>> 16, 73244475); h ^= h >>> 15; } return h >>> 7 & 1 ? WOLF : POODLE;
 }
 
@@ -90,10 +90,10 @@ const FUR = {
     show: { fur_u: { gap: 3, len: 150 }, fur_c: { gap: 2.6 }, fur_h: { gap: 1.7 } },
   },
   // b = ร่างตอนนี้ (0 คน)  t = เหลือกี่ tick  n = ดวงที่ออกแล้วแต่ยังไม่เฉลย  m = รูปจันทร์ 0-2  th = รอผอมได้อีก  d = เจ็บไปเท่าไร  sh = รอสะบัดได้อีก  gd = กดนั่งค้างไว้  tx tz = จุดที่จะไปโผล่
-  // lo = คาบไปแล้วกี่ที  mo = ยังคาบอยู่ในปากอีกกี่ tick (ภาพ)  last r c = ครั้งล่าสุดได้ตัวไหน ติดกันกี่ครั้ง แปลงไปกี่ครั้ง (สามช่องนี้อยู่ข้ามยก)
-  state: (v = 0) => ({ b: 0, t: 0, n: 0, m: 1, th: 0, d: 0, sh: 0, gd: 0, tx: 0, tz: 0, lo: 0, mo: 0, last: v ? v % 2 + 1 : 0, r: v ? (v >> 1) % 2 + 1 : 0, c: v >> 2 }),
+  // z = เลขดวงของยกนี้  lo = คาบไปแล้วกี่ที  mo = ยังคาบอยู่ในปากอีกกี่ tick (ภาพ)  last r c = ครั้งล่าสุดได้ตัวไหน ติดกันกี่ครั้ง แปลงไปกี่ครั้ง (สามช่องนี้อยู่ข้ามยก)
+  state: (v = 0) => ({ b: 0, t: 0, n: 0, m: 1, th: 0, d: 0, sh: 0, gd: 0, tx: 0, tz: 0, lo: 0, mo: 0, z: 0, last: v ? v % 2 + 1 : 0, r: v ? (v >> 1) % 2 + 1 : 0, c: v >> 2 }),
   keep: k => k.c > 0 ? k.c * 4 + (S_min(k.r, 2) - 1) * 2 + k.last - 1 : 0,
-  over: k => ({ ...FUR.state(FUR.keep(k)), b: k.b, t: k.t, m: k.m }), // จบยกแล้วคนชนะยังเป็นสัตว์อยู่
+  over: k => ({ ...FUR.state(FUR.keep(k)), b: k.b, t: k.t, m: k.m, z: k.z }), // จบยกแล้วคนชนะยังเป็นสัตว์อยู่
   slots: f => f.k?.b === WOLF ? WS : f.k?.b === POODLE ? PS : MOONS[f.k?.m ?? 1],
   body: f => f.k?.gd && f.k.b === POODLE ? SAT : FORM[f.k?.b || 0],
   shrug(S, w, f, o, m) { const k = o.k; if (k.b !== WOLF || k.sh || m.kind !== 'light' || o.st === 'air' || o.y > .1 || k.d + m.dmg >= TOUGH) return false; k.sh = SHRUG; return true; },
@@ -150,6 +150,7 @@ const FUR = {
     if (m.id === 'fur_e') { u.drag(.7); u.move(); u.clampEdge(); return end(); }
   },
   tick(S, w, f) {
+    if (!f.k.z) f.k.z = w.salt || w.seed; // จดเลขดวงไว้ตั้งแต่ต้นยก: ตาที่ไม่มีเลขประจำตา บอตขยับ w.seed ไปเรื่อยๆ ย้อนเวลาแล้วจะได้คนละตัว
     const k = f.k; if (k.th > 0) k.th--; if (k.mo > 0) k.mo--; if (f.guardT > 0) k.gd = 0; if (k.sh > 0) k.sh--; if (!k.b) return;
     f.ult = 0; if (k.b === WOLF) f.pl = 0; // เป็นสัตว์อยู่ หลอดไม้ตายไม่เดิน   ขีดสกิลเป็นเรื่องของพุดเดิ้ล หมาป่าไม่ได้
     if (w.phase !== 'over' && OFF.includes(f.st) || f.hp <= 0) { off(S, w, f, 'fall'); return; }

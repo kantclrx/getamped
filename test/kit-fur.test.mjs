@@ -77,3 +77,7 @@ test('เกินสี่คน ร่างอยู่สั้นลงแ�
   const life = n => { const w = ring(['fur', 'glove', 'umb', 'amp', 'cam', 'kite', 'seal', 'soul'].slice(0, n)); w.f.slice(1).forEach((f, i) => { f.x = 3 + i % 3; f.z = i - 3; }); w.f[0].ult = 100; let t = 0; for (let i = 0; i < 700; i++) { step(w, w.f.map((_, j) => ({ ...NONE, ult: !j && i === 0 }))); w.f.forEach(f => { f.hp = 100; }); if (w.f[0].k.b) t++; } return t; };
   assert.ok(Math.abs(life(2) - STAY[1]) < 20, life(2) + ''); assert.equal(life(4), life(2)); assert.ok(life(5) < life(2) * .75 && life(8) === life(5), `${life(5)} ${life(8)}`);
 });
+test('ตาที่ไม่มีเลขประจำตา: บอตขยับเลขสุ่มไปแค่ไหน ย้อนเวลาแล้วก็ได้สัตว์ตัวเดิม', () => {
+  const got = new Set(); for (let seed = 1; seed <= 12; seed++) { const w = createWorld({ items: ['fur', 'glove'], seed: seed * 991 }); for (let t = 0; t < 120; t++) step(w, [NONE, NONE]); w.f[0].x = -4; w.f[1].x = 4;
+    const out = [0, 777, 123456].map(add => { const z = cloneWorld(w); z.f[0].ult = 100; z.seed = w.seed + add; for (let t = 0; t < 60; t++) step(z, [{ ...NONE, ult: t === 0 }, NONE]); return z.f[0].k.b; }); assert.ok(out[0] > 0 && out.every(b => b === out[0]), out.join()); got.add(out[0]); } assert.equal(got.size, 2);
+});
