@@ -35,10 +35,10 @@ const list = [
   mag,
   scale,
   fur,
+  loong,
 ];
 const trial = [
   claw,
-  loong,
   post,
   bow,
 ]; // ของที่ยังไม่ปล่อย ดู trial.js
