@@ -1,10 +1,11 @@
 // พู่กันมังกรยังไม่มีตา: ตวัดหมึกทีละขีดลงพื้น แล้วแต้มตาให้มันตื่นวิ่งไปตามเส้นที่วาด   หนึ่งขีดได้จิ้งจก สองได้จระเข้ สามได้มังกร
 // - เส้นที่หลับอยู่ก็เฝ้าทางให้: เดินเหยียบมันละเมองับ   วิ่งผ่านเส้นขาด แต่ลื่นไถล   ฟาดเส้นขาดสะอาด   กระโดดข้ามไม่มีอะไรเกิดขึ้น
 // - ปลายเส้นคือหัวรบ: วิ่งสุดเส้นแล้วกระโจนต่ออีกช่วงหนึ่ง เลี้ยวหาเป้าได้นิดเดียวจากทางของขีดสุดท้าย   ขีดเยอะ = เร็วกว่า ไกลกว่า แรงกว่า
-// - หมึกไม่ได้หายไปไหน มันนอนอยู่บนพื้น: โดนเขา ขีดกลับมา   พลาด ตกเป็นลูกหมึกให้ใครก็ได้เก็บ   เส้นโดนตัด คนตัดได้ขีดไป   (หมึก = ขีดแรงท่า ดู js/mana.js)
+// - หมึกไม่ได้หายไปไหน มันนอนอยู่บนพื้น: จระเข้กับมังกรโดนเขา ขีดกลับมาครบ (จิ้งจกตัวเล็ก หอบกลับไม่ไหว)   พลาด ตกเป็นลูกหมึกให้ใครก็ได้เก็บ   เส้นโดนตัด คนตัดได้ขีดไป   (หมึก = ขีดแรงท่า ดู js/mana.js)
+// - เส้นที่นอนอยู่ดูดของที่ยิงผ่านมันหมด วาดขวางไว้ = กำแพงกันของยิง   หมึกเพิ่งลงยังเปียกอยู่ DAMP tick ตัดไม่ขาด วาดต่อก็เปียกใหม่ เส้นที่โดนตัดคือเส้นที่ทิ้งไว้นาน
 // - สัตว์ในหมึกไม่สนว่าใครวาด เจ้าของยืนขวางเส้นตัวเองก็โดนหางตบ
 import { PIP } from '../mana.js';
-export const SEG = 3, GROW = 8, LIFE = 660, WET = .34, LEAP = [0, 1.7, 2.5, 3.3], SPEED = [0, 9.5, 13.5, 19], RISE = [0, 9, 7, 5], TURN = .9, LOCK = 1.1, FAT = [0, .55, .65, .8], BALL = 330, NEARBY = .85, COIL = 2.3, UNROLL = 13, RINGS = 24, RUSH = 17, DAMP = 40; // หนึ่งขีดยาว / วาดกี่ tick / เส้นแห้ง / เส้นกว้าง / กระโจนต่อ / เร็ว / ลุกจากพื้น / เลี้ยวได้แค่ไหน / ล็อกทางก่อนถึงปลายกี่เมตร / ตัวหนา / ลูกหมึกอยู่นาน / เก็บได้ใกล้แค่ไหน / ขดกว้าง / คลายกี่ tick / จุดบนวงไพ่ตาย / ไพ่ตายเร็ว / หมึกเปียกอยู่กี่ tick
+export const SEG = 3, GROW = 8, LIFE = 660, WET = .34, LEAP = [0, 1.7, 2.5, 3.3], SPEED = [0, 9.5, 13.5, 19], RISE = [0, 9, 7, 5], TURN = .9, LOCK = 1.1, FAT = [0, .55, .65, .8], BALL = 330, NEARBY = .85, COIL = 2.3, UNROLL = 13, RINGS = 24, RUSH = 17, DAMP = 110; // หนึ่งขีดยาว / วาดกี่ tick / เส้นแห้ง / เส้นกว้าง / กระโจนต่อ / เร็ว / ลุกจากพื้น / เลี้ยวได้แค่ไหน / ล็อกทางก่อนถึงปลายกี่เมตร / ตัวหนา / ลูกหมึกอยู่นาน / เก็บได้ใกล้แค่ไหน / ขดกว้าง / คลายกี่ tick / จุดบนวงไพ่ตาย / ไพ่ตายเร็ว / หมึกเปียกอยู่กี่ tick
 const light = o => ({ light: 1, sub: 1, ...o }), heavy = o => ({ skill: 1, sub: 1, ...o });
 const FLAT = ['idle', 'walk', 'run', 'guard', 'lower', 'atk', 'hurt', 'stun'], BITES = ['idle', 'walk', 'guard', 'lower'];
 export const BEAST = ['', 'loong_a', 'loong_b', 'loong_c'], CALL = ['', 'จิ้งจก', 'จระเข้', 'มังกร'];
@@ -37,9 +38,9 @@ function wake(S, w, f) {
   const k = f.k, n = k.ln; if (!n) return; if (k.w) drop(S, w, f); const b = S.Math.min(3, segs(n));
   k.w = { x: n.x, z: n.z, px: n.x[0], pz: n.z[0], u: 0, t: 0, b, n: b, by: f.id, hits: [], lk: 0, ok: 0, big: 0 }; k.ln = null; ev(S, w, 'wake', f, { cx: n.x[0], cz: n.z[0], n: b });
 }
-// จบทาง: ไม่โดนใคร หมึกกลิ้งย้อนกลับมาครึ่งทาง เป็นลูกให้ใครก็ได้เก็บ   ลอยอยู่เหนือช่องว่าง = หมึกหายไปเลย
+// จบทาง: ไม่โดนใคร หมึกกลิ้งย้อนกลับมาเกือบถึงต้นเส้น เป็นลูกให้ใครก็ได้เก็บ   ลอยอยู่เหนือช่องว่าง = หมึกหายไปเลย
 function drop(S, w, f, x, z) {
-  const k = f.k, W = k.w; k.w = null; if (!W || W.big) return; const p = spot(S.Math, W, S.Math.min(W.u, (W.c ?? W.u) * .5)); x ??= p.x; z ??= p.z; if (W.ok) { ev(S, w, 'sleep', f, { cx: x, cz: z, n: W.b }); return; }
+  const k = f.k, W = k.w; k.w = null; if (!W || W.big) return; const p = spot(S.Math, W, S.Math.min(W.u, (W.c ?? W.u) * .15)); x ??= p.x; z ??= p.z; if (W.ok) { ev(S, w, 'sleep', f, { cx: x, cz: z, n: W.b }); return; }
   if (S.rad(w, x, z) > w.R - .1) { ev(S, w, 'lost', f, { cx: x, cz: z, n: W.n }); return; } k.pr = [...k.pr.slice(-1), { x, z, n: W.n, t: 0 }]; ev(S, w, 'pearl', f, { cx: x, cz: z, n: W.n, x2: W.px, z2: W.pz });
 }
 // ตัดเส้นที่หลับอยู่: เหลือแค่ฝั่งต้นเส้น คนตัดได้หมึกของขีดที่ขาดไป
@@ -66,6 +67,7 @@ const LOONG = {
     loong_s: { skill: 1, aim: 1, name: 'หนึ่งขีด', from: 13, to: 13, next: 99, len: 24, dmg: 0, hold: 'loong_e', quiet: 1 },
     loong_dry: { skill: 1, name: 'หมึกแห้ง', from: 9, to: 9, next: 99, len: 16, dmg: 0, quiet: 1 }, // ไม่มีวันออก ดู pick
     loong_t: light({ name: 'ปลายพู่กันเฉี่ยว', dmg: 3, push: 2.8, stun: 22, react: 'gut' }),
+    loong_t1: light({ name: 'หมึกซ้ำรอย', dmg: 1, push: 3, stun: 9, react: 'gut' }),
     loong_z: light({ name: 'ละเมองับ', dmg: 3, push: 4.5, stun: 24, react: 'headL' }),
     loong_e: { skill: 1, name: 'แต้มตา', from: 14, to: 14, next: 99, len: 30, dmg: 0 },
     loong_a: light({ name: 'จิ้งจกหมึก', dmg: 8, lv: 1, push: 4, stun: 30, react: 'spin' }),
@@ -84,8 +86,8 @@ const LOONG = {
     loong_uc: heavy({ name: 'มังกรลืมตา', dmg: 13, lv: 3, push: 5.4, up: 6, react: 'blast' }),
   },
   // ln = เส้นที่หลับ { x z จุดหัก  g วาดไปกี่ tick  t อายุ }   w = ตัวที่ตื่น { x z ทาง  u ไปถึงไหน  b ขนาด  n หมึกในท้อง  by ของใคร  lk ล็อกทางกระโจนแล้ว  ok โดนใครแล้ว }
-  // pr = ลูกหมึก   hits = คนที่กำลังเหยียบเส้น (งับไปแล้ว)   cut = คนที่เพิ่งตัด กับท่าของเขา   co = ขดใต้ตัว   sf = เส้นที่กำลังไถล   to = คนที่จะสวน   dry = เส้นหมดอายุ
-  state: () => ({ ln: null, w: null, pr: [], hits: [], cut: null, co: null, cv: 0, sf: null, to: null }),
+  // ik = คนที่เพิ่งโดนหมึกสาด { by t } สาดซ้ำด้วยเส้นใหม่แทบไม่สะดุ้ง (กันกดวาดกับแต้มตาวนรัวๆ)   pr = ลูกหมึก   hits = คนที่กำลังเหยียบเส้น (งับไปแล้ว)   cut = คนที่เพิ่งตัด กับท่าของเขา   co = ขดใต้ตัว   sf = เส้นที่กำลังไถล   to = คนที่จะสวน   dry = เส้นหมดอายุ
+  state: () => ({ ik: [], ln: null, w: null, pr: [], hits: [], cut: null, co: null, cv: 0, sf: null, to: null }),
   gone(S, w, f) { Object.assign(f.k, { ln: null, w: null, pr: [], hits: [], co: null, sf: null }); },
   // วาดจ่ายขีดตอนหมึกลงพื้น (โดนตีก่อนไม่เสีย) แต้มตาฟรี   ไถลกับม้วนเก็บจ่ายถูกกว่าสกิลวิ่งกับกันทั่วไป เพราะเสียเส้นหรือแค่เก็บของเดิม
   mana: { cost: { loong_s: 0, loong_e: 0, loong_dry: 1, loong_r: 1, loong_k: 1 } },
@@ -128,6 +130,7 @@ const LOONG = {
   carry(S, w, f, move) { const k = f.k, all = p => { if (!p) return; const x = [], z = []; for (let i = 0; i < p.x.length; i++) { const q = { x: p.x[i], z: p.z[i] }; move(q, .3); x.push(q.x); z.push(q.z); } p.x = x; p.z = z; }; all(k.ln); if (!k.w?.big) all(k.w); for (const p of k.pr) move(p, .3); if (k.co) move(k.co); },
   tick(S, w, f) {
     const k = f.k, M = S.Math; if (k.rs && f.st !== 'atk') k.rs = 0;
+    if (k.ik.length) k.ik = k.ik.map(i => ({ by: i.by, t: i.t - 1 })).filter(i => i.t > 0);
     asleep(S, w, f); if (k.w) run(S, w, f);
     for (const p of [...k.pr]) { p.t++; let b = null, bd = NEARBY; for (const o of w.f) if (!o.out && o.y < .5 && !['fall', 'ledge', 'climb', 'air', 'down', 'spawn'].includes(o.st)) { const d = S.hyp(o.x - p.x, o.z - p.z); if (d < bd && (o !== f || p.t > 12)) { bd = d; b = o; } } if (b) { k.pr = k.pr.filter(x => x !== p); if (b === f) ink.give(S, w, f, p.n); else ink.steal(S, w, b, p.n); ev(S, w, 'take', f, { to: b.id, cx: p.x, cz: p.z, n: p.n }); } else if (p.t > BALL || S.rad(w, p.x, p.z) > w.R) { k.pr = k.pr.filter(x => x !== p); ev(S, w, 'lost', f, { cx: p.x, cz: p.z, n: p.n }); } }
     if (k.cv && f.st === 'atk' && f.move === 'loong_v' && f.landed) { k.cv = 0; k.co = { x: f.x, z: f.z, t: 0, hits: [] }; ev(S, w, 'unroll', f); } else if (k.cv && f.st !== 'atk') k.cv = 0;
@@ -162,9 +165,10 @@ function asleep(S, w, f) {
   const k = f.k, M = S.Math, n = k.ln; if (!n) { k.hits = []; return; } const mid = spot(M, n, long(M, n) * .5); if (S.still(w, f, mid.x, mid.z)) return;
   const grow = n.g < GROW, a = drawn(M, n); if (grow) n.g++; const b = drawn(M, n); if (n.t++ > LIFE) { ev(S, w, 'dried', f, { cx: mid.x, cz: mid.z, n: segs(n) }); k.ln = null; return; }
   if (grow) swallow(S, w, f, f.id, spot(M, n, b), 1); // ปาดทับคลื่นที่ยิงมา ลบหายไปด้วย
+  for (const q of w.shots) if (q.by !== f.id) { const p = near(M, n, q.x, q.z, 0, b); if (p.d < .4) { swallow(S, w, f, f.id, p, .5); break; } }
   for (const o of w.f) {
     if (o === f || o.out) continue; const p = near(M, n, o.x, o.z, 0, b), on = k.hits.includes(o.id); if (p.d > .75) { if (on) k.hits = k.hits.filter(i => i !== o.id); continue; } if (on || o.y > .25) continue;
-    if (grow && p.d < .55 && p.u > a - .35) { k.hits.push(o.id); const e = spot(M, n, p.u); S.touchHit(w, f, o, S.MOVES.loong_t, o.x, o.z, e.dx, e.dz); continue; }
+    if (grow && p.d < .55 && p.u > a - .35) { k.hits.push(o.id); const e = spot(M, n, p.u); const again = segs(n) < 2 && k.ik.some(i => i.by === o.id); k.ik = [...k.ik.filter(i => i.by !== o.id), { by: o.id, t: 150 }]; S.touchHit(w, f, o, S.MOVES[again ? 'loong_t1' : 'loong_t'], o.x, o.z, e.dx, e.dz); continue; }
     if (p.d > WET || S.safe(o)) continue;
     if (o.st === 'run') { const v = S.hyp(o.vx, o.vz) || 1; cut(S, w, f, o, p.u, 0); S.set(o, 'hurt'); o.stun = 17; o.react = 'spin'; o.vx *= 7.5 / v; o.vz *= 7.5 / v; if (k.ln) k.hits.push(o.id); ev(S, w, 'slip', f, { to: o.id, cx: o.x, cz: o.z }); if (!k.ln) return; } // วิ่งเหยียบ: เส้นขาด คนลื่น
     else if (BITES.includes(o.st)) { k.hits.push(o.id); const v = S.hyp(o.vx, o.vz), dx = v > .4 ? -o.vx / v : (o.x - p.x) / (p.d || 1), dz = v > .4 ? -o.vz / v : (o.z - p.z) / (p.d || 1), l = S.hyp(dx, dz) || 1; ev(S, w, 'nip', f, { to: o.id, cx: p.x, cz: p.z }); S.touchHit(w, f, o, S.MOVES.loong_z, o.x, o.z, dx / l, dz / l); } // เดินเหยียบ: ละเมองับ ดันกลับทางเดิม
@@ -185,7 +189,7 @@ function run(S, w, f) {
     if (o === own) { if (W.big || W.u < 1 || !FLAT.includes(o.st) || o.st === 'atk' && o.move === 'loong_r') continue; S.cost(w, o, 3); S.set(o, 'hurt'); o.stun = 26; o.react = 'spin'; o.vx = p.dx * 4; o.vz = p.dz * 4; o.y = 0; ev(S, w, 'self', f, { to: o.id, cx: o.x, cz: o.z, n: W.b }); continue; } // ไม่สนว่าใครวาด
     const r = S.touchHit(w, own, o, S.MOVES[W.big ? 'loong_uc' : BEAST[W.b]], p.x, p.z, p.dx, p.dz);
     if (W.big) continue; if (r === 'reflect') { back(S, w, f, o); return; } if (r === 'absorb') { ink.steal(S, w, o, W.n); ev(S, w, 'take', f, { to: o.id, cx: p.x, cz: p.z, n: W.n }); k.w = null; return; } if (r === 'block') { drop(S, w, f, p.x - p.dx * .9, p.z - p.dz * .9); return; }
-    if (r === 'hit' && !W.ok) { W.ok = 1; if (own === f) ink.give(S, w, f, W.n); W.n = 0; ev(S, w, 'home', f, { to: o.id, cx: p.x, cz: p.z, n: W.b }); }
+    if (r === 'hit' && !W.ok) { W.ok = 1; if (own === f && W.b > 1) ink.give(S, w, f, W.n); W.n = 0; ev(S, w, 'home', f, { to: o.id, cx: p.x, cz: p.z, n: W.b }); }
   }
   if (W.u >= L) W.big ? (k.w = null, ev(S, w, 'done', f)) : drop(S, w, f);
 }
