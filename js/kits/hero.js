@@ -38,7 +38,7 @@ const HERO_KIT = {
   moves: {
     // ---------- คนธรรมดา ----------
     hero_1: { light: 1, name: 'หมัดซ้อมบท', from: 5, to: 7, next: 11, len: 25, dmg: 4, reach: 1.28, side: .68, step: 3.2, push: 2.6, stun: 20, react: 'headL', chain: 'hero_2' },
-    hero_2: light({ name: 'ศอกซ้อมบท', from: 6, to: 8, next: 12, len: 27, dmg: 4, reach: 1.28, side: .7, step: 3.4, push: 2.6, stun: 24, react: 'headR', chain: 'hero_3' }),
+    hero_2: light({ name: 'ศอกซ้อมบท', from: 6, to: 8, next: 12, len: 27, dmg: 5, reach: 1.28, side: .7, step: 3.4, push: 2.6, stun: 24, react: 'headR', chain: 'hero_3' }),
     hero_3: light({ name: 'ถีบเข้าฉาก', from: 9, to: 12, next: 20, len: 36, dmg: 4, lv: 2, reach: 1.5, step: 3.6, push: 4, up: 5.6, react: 'launch' }),
     hero_s: { skill: 1, aim: 1, name: 'เล่นหนึ่งฉาก', from: 24, to: 24, next: 99, len: 54, dmg: 0, hold: 'hero_h', quiet: 1 },
     hero_h: heavy({ aim: 1, name: 'เล่นยาวสามฉาก', from: 24, to: 24, next: 199, len: 120, dmg: 0, quiet: 1 }),
