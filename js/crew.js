@@ -56,9 +56,9 @@ export class Crew {
   }
   // ตัวต่อตัว: คู่ต่อสู้ยืนอยู่หลังเราพอดีจนมองไม่เห็น ขึ้นป้ายสีของเขาเหนือหัวให้รู้ว่าอยู่ตรงไหน (เราถูกบังไม่เป็นไร มีลูกศรแดงอยู่แล้ว)   เข้าง่ายออกยาก ป้ายจะได้ไม่กะพริบ
   peek(w, seen, cam) {
-    const [a, b] = seen, h = this.heads[1]; if (!a || !b || w.f.some(f => f.out)) { this.hid = false; return; } const k = this.hid ? 1.45 : 1, step = (a.h || 0) - (b.h || 0), up = (a.z - b.z) * .44 + (b.y - a.y - step) * .9; // step = เรายืนพื้นสูงกว่าเขากี่เมตร
+    const [a, b] = seen, h = this.heads[1]; if (!a || !b || w.f.some(f => f.out)) { this.hid = false; return; } const k = this.hid ? 1.45 : 1, up = (a.z - b.z) * .44 + (b.y - a.y) * .9;
     this.hid = a.z > b.z - (this.hid ? .1 : 0) && Math.abs(a.x - b.x) < .55 * k && up < .9 * k && up > -.5 * k; if (!this.hid) return;
-    h.visible = true; h.position.set(b.x, Math.max(b.y + (['down', 'rise'].includes(w.f[1].st) ? 1.1 : 2.2), a.y + step + 2.85 - (a.z - b.z) * .49), b.z); h.quaternion.copy(cam.quaternion);
+    h.visible = true; h.position.set(b.x, Math.max(b.y + (['down', 'rise'].includes(w.f[1].st) ? 1.1 : 2.2), a.y + 2.85 - (a.z - b.z) * .49), b.z); h.quaternion.copy(cam.quaternion);
   }
   /* ---------- กล้อง: ทุกคนที่ยังอยู่ต้องอยู่ในกรอบ และเข้าใกล้ที่สุดเท่าที่ทำได้ ---------- */
   // บนมือถือแนวนอน มุมล่างสองข้างมีก้านกับปุ่มบังอยู่ คนที่ยืนด้านหน้าจึงต้องอยู่กลางจอกว่าคนด้านหลัง
@@ -138,7 +138,7 @@ export class Crew {
       const X = (x + 1) * W / 2, Y = (1 - y) * H / 2, s = q && (many || q.keep.some(([a, b, c]) => Math.hypot(X - a, Y - b) < c)) && (many ? this.spot((1 + Math.max(-.9, Math.min(.9, A.x))) * W / 2, (1 - A.y) * H / 2, taken, 42) : this.spot(X, Y, taken, 46)); if (s) { x = s[0] * 2 / W - 1; y = 1 - s[1] * 2 / H; } put.push([x, y]); taken.push([(x + 1) * W / 2, (1 - y) * H / 2]); // ป้ายต้องไม่ทับปุ่มหรือก้าน
       m.style.transform = `translate(${((x + 1) * 50).toFixed(1)}cqw,${((1 - y) * 50).toFixed(1)}cqh) translate(-50%,-50%)`; m.style.setProperty('--r', Math.atan2(A.x * cam.aspect, A.y).toFixed(2) + 'rad');
     };
-    w.f.forEach((f, i) => { if (!i) return; const m = e[i - 1]; if (!m) return; A.set(seen[i].x, seen[i].y + (seen[i].h || 0) + 1, seen[i].z).project(cam); const off = playing && !f.out && f.st !== 'fall' && (out() || many && this.covered(A, w.f[0].out)) && !(many && w.phase === 'over');
+    w.f.forEach((f, i) => { if (!i) return; const m = e[i - 1]; if (!m) return; A.set(seen[i].x, seen[i].y + 1, seen[i].z).project(cam); const off = playing && !f.out && f.st !== 'fall' && (out() || many && this.covered(A, w.f[0].out)) && !(many && w.phase === 'over');
       if (m.hidden === off) m.hidden = !off; if (!off) return; pin(m); const hot = this.threat(w, f) >= 0 ? '1' : '0'; if (m.dataset.hot !== hot) m.dataset.hot = hot; });
     // ของที่วางไว้ตั้งแต่เริ่ม: ไม่มีชิ้นไหนอยู่ในจอเลย ชี้ชิ้นใกล้เราให้หนึ่งป้าย   แนวตั้งเห็นไม่ทั้งลาน ไม่รู้ว่ามีของก็ไม่ได้เลือกว่าจะแย่งไหม
     const g = e[w.f.length - 1], me = seen[0], near = playing && !w.f[0].out ? (w.drop?.on || []).filter(o => o.n >= OLD && o.st === 'lie').sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)) : [], see = o => A.set(o.x, .5, o.z).project(cam), show = near.length > 0 && near.every(o => (see(o), out()));
@@ -147,11 +147,7 @@ export class Crew {
   /* ---------- ป้ายพลังของบอต ---------- */
   build(w, box, items) {
     box.innerHTML = w.f.slice(1).map((f, j) => { const i = j + 1; return `<div class="foe" id="fo${i}" style="--c:${WHO[i].color}"><p><i class="sh ${WHO[i].shape}"></i><span class="nm"></span></p><div class="bar" role="meter" aria-label="พลังของ${WHO[i].name}" aria-valuemin="0" aria-valuemax="100"><i><span class="lag"></span><span class="hp"></span></i></div><div class="gauge"><span></span></div><span class="wins" role="img"></span></div>`; }).join('');
-    this.box = box; this.items = items; this.pins(w);
-  }
-  // ป้ายชี้ที่ขอบจอ   ฉากกว้างใช้ตอนสู้กันสองคนด้วย
-  pins(w) {
-    const e = document.getElementById('edges'); e.innerHTML = w.f.slice(1).map((_, j) => `<div class="edge" hidden style="--c:${WHO[j + 1].color}"><b></b><i class="sh ${WHO[j + 1].shape}"></i></div>`).join('') + '<div class="edge gift" hidden><b></b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5 8 3.5s4 0 4 3.5c0-3.5 3-5 4-3.5S15 7 12 7" fill="#ffc526" stroke="#1d1226" stroke-width="2" stroke-linejoin="round"/></svg></div>'; this.edge = e;
+    this.box = box; this.items = items; const e = document.getElementById('edges'); e.innerHTML = w.f.slice(1).map((_, j) => `<div class="edge" hidden style="--c:${WHO[j + 1].color}"><b></b><i class="sh ${WHO[j + 1].shape}"></i></div>`).join('') + '<div class="edge gift" hidden><b></b><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5 8 3.5s4 0 4 3.5c0-3.5 3-5 4-3.5S15 7 12 7" fill="#ffc526" stroke="#1d1226" stroke-width="2" stroke-linejoin="round"/></svg></div>'; this.edge = e;
   }
   hud(f, i, wins, put) {
     const e = this.box.children[i - 1], q = s => e.querySelector(s); if (!e) return;

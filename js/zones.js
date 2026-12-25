@@ -6,7 +6,7 @@ import { BEAT } from './moves.js'; import { SKINS, skinOf, formBy } from './kits
 export class Zones {
   constructor(scene, cam) {
     this.cam = cam;
-    const add = (g, vs, fs, o = {}) => { const u = { uK: { value: 0 }, uC: { value: new T.Color() }, uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() } }; const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk, uK; uniform vec3 uC; ${INK}${/\bground\(/.test(fs) ? GROUND : ''}${fs}`, transparent: true, depthWrite: false, side: T.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.u = u; scene.add(m); (this.made ||= []).push(m); return m; };
+    const add = (g, vs, fs, o = {}) => { const u = { uK: { value: 0 }, uC: { value: new T.Color() }, uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() } }; const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...shared, ...u }, vertexShader: vs, fragmentShader: `precision highp float; uniform float uInk, uK; uniform vec3 uC; ${INK}${/\bground\(/.test(fs) ? GROUND : ''}${fs}`, transparent: true, depthWrite: false, side: T.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.u = u; scene.add(m); return m; };
     const PLAIN = 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }';
     this.near = []; this.scene = scene; this.add = add; this.PLAIN = PLAIN;
     this.gates = [0, 1].map(i => add(new T.PlaneGeometry(2.3, 2.9), PLAIN, `varying vec2 vU; void main(){

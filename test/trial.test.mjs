@@ -18,5 +18,5 @@ test('ไม่มีไฟล์ไหนเขียนชื่อของ�
   for (const id of none.T) assert.deepEqual(files.filter(f => !/^js\/kits\/(index|views|trial)\.js$/.test(f) && !f.startsWith(`js/kits/${id}.`) && new RegExp(`\\b${id}(_\\w+)?\\b`).test(read(f))), []);
 });
 test('หน้าที่เปิดด้วยลิงก์ลอง ซ่อนปุ่มล่าของกับสู้กับเพื่อน และไม่เขียนค่าที่จำไว้', () => { const m = read('js/main.js'); assert.match(m, /if \(TRIAL\) \{ if \(TRY\) opt\.item = TRY;[^\n]*for \(const k of \['hunting', 'friend'\]\) \$\(k\)\.hidden = true; \}/); assert.match(m, /const save = \(\) => \{ if \(TRIAL\) return;/); });
-test('ฉากลอง: เป็นคนละรุ่นกับห้องออนไลน์ และเข้าห้องไม่ได้', () => { const r = open('?try=wall', LOOK); assert.deepEqual([r.TRY, r.items, r.room], ['', [], null]); assert.notEqual(r.v, none.v); });
+test('ลิงก์เก่าของฉากลอง (?try=wall ?try=tall) = เกมปกติทุกอย่าง', () => { for (const q of ['wall', 'tall']) assert.deepEqual(open('?try=' + q, LOOK), none); });
 test('ลิงก์ลองแรงท่า: ไม่มีของเพิ่ม เข้าห้องออนไลน์ไม่ได้', () => { const r = open('?try=mana', LOOK); assert.deepEqual([r.TRY, r.items, r.room], ['', [], null]); });
