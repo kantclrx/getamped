@@ -1,5 +1,5 @@
 // บอต: เห็นคู่ต่อสู้ช้ากว่าความจริงเหมือนคน และกดปุ่มผ่านช่องทางเดียวกับผู้เล่น ไม่โกง
-import { eyes, inland, isRound, mapOf } from './maps.js'; import { tread } from './tread.js';
+import { eyes, inland, isRound, mapOf } from './maps.js'; import { tread } from './tread.js'; import { minds, notice, rushed, steady } from './walkin.bot.js';
 import { NONE, MOVES, nearest, rng, busy, PULSE, HZ, BODY } from './sim.js';
 import { BEAT, slotsOf } from './moves.js'; import { KITS } from './kits/index.js'; import { dropBot } from './drops.bot.js'; import { thrift } from './mana.bot.js'; import { mind } from './odd.bot.js';
 const SLOW = { amp: { hard: 2 } }; // เหมือน bot.slow ของชิ้นเสริม แต่ของสี่ชิ้นแรก
@@ -185,7 +185,7 @@ function plan(w, id, b, level) {
   if (o.st === 'atk' && o.move === 'bq2' && ['hurt', 'air'].includes(me.st)) b.careful = w.tick + 420; // เพิ่งโดนสวนหนัก: ใช้ท่าหนักน้อยลงพักหนึ่ง
   b.log.push({ st: o.st, move: o.move, t: o.t, seq: o.seq, x: o.x, z: o.z, y: o.y, land: o.landed }); if (b.log.length > 30) b.log.shift();
   const lv = LEVELS[level] || LEVELS.mid, slow = (KITS[me.item]?.bot?.slow || SLOW[me.item])?.[level], L = slow ? { ...lv, see: lv.see + slow } : lv, s = b.log[Math.max(0, b.log.length - 1 - L.see)];
-  if (s && (L.learn === 1 || !busy(me))) watch(w, b, s, L, o); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
+  if (s && minds(w, L)) notice(w, me, b, s); if (s && (L.learn === 1 || !busy(me))) watch(w, b, s, L, o); // ดูอยู่ตลอด แม้ตอนตัวเองล้มหรือกำลังตี
   const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz) || .01, r = eyes.rad(w, me.x, me.z), R = () => rng(w), nx = dx / d, nz = dz / d, [hx, hz] = inland(w, me.x, me.z), [ux, uz] = isRound(w) ? [me.x, me.z] : [-hx, -hz]; // r = ห่างกลาง (เทียบกับ w.R)  h = ทางกลับเข้าพื้น  u = ทางออก
   const go = (x, z, run) => { q.x = x; q.z = z; q.run = !!run; };
 
@@ -209,6 +209,7 @@ function plan(w, id, b, level) {
   if (me.st === 'jump') { if (me.t > 12) q[R() < .5 ? 'atk' : 'skill'] = R() < .12; go(nx, nz); return q; }
   if (me.st === 'hurt') for (const by of w.f) KITS[by.item]?.bot?.caught?.({ me, by, q, L, R }); // โดนของใครพาไปอยู่ ดิ้นออกได้ไหม
   if (busy(me)) { KITS[me.item]?.bot?.busy?.({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go }); return q; }
+  if (rushed(w, b, L)) { const kit = { S: { HZ: 60, MOVES }, w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go, mad, rush: .08 }; if (KITS[o.item]?.bot?.fear?.(kit) || steady(kit)) return q; } // เขารัวเข้ามาไม่ยั้ง: หลบของเฉพาะชิ้นก่อน แล้วใจเย็น
   // กดท่าเดิมซ้ำๆ เป็นจังหวะเดิม: จับทางได้เหมือนคน
   if (habit({ w, me, o, q, b, L, s, d, r, nx, nz, hx, hz, ux, uz, R, go })) return q;
   if (poke({ w, me, o, q, b, L, s, d, nx, nz, R, go })) return q;
