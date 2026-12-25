@@ -32,14 +32,14 @@ export function lean(pts, aspect, set) {
 export class Steady {
   constructor() { this.cut(); }
   cut() { this.set = null; this.loose = 0; this.v = { x: 0, y: 0, z: 0, d: 0 }; } // ฉากใหม่ = ตัดภาพ ไม่ต้องไหลมา
-  // want = จุดกับระยะที่พอดีตอนนี้   short(at) = ถ้ามองที่ at ต้องถอยอย่างน้อยเท่าไร   law = LAW หรือ CALM   rush = มีคนกำลังหลุดจอ
-  step(dt, want, short, { law = LAW, tall = false, rush = false, slack = law.slack[+tall], still = false } = {}) {
+  // want = จุดกับระยะที่พอดีตอนนี้   short(at) = ถ้ามองที่ at ต้องถอยอย่างน้อยเท่าไร   law = LAW หรือ CALM   rush = มีคนกำลังหลุดจอ   cap = เลื่อนเร็วสุดกี่เมตรต่อวินาที (มีคนหายตัวไปโผล่ไกลๆ เลื่อนเสมอกันทั้งทาง ไม่พุ่ง) 0 = ไม่จำกัด
+  step(dt, want, short, { law = LAW, tall = false, rush = false, slack = law.slack[+tall], still = false, cap = 0 } = {}) {
     let s = this.set; if (!s) { s = this.set = { ...want.at, d: want.dist * slack }; this.now = { ...s }; return this.now; }
     const must = short(s), wide = must > s.d, roomy = s.d > want.dist * law.roomy[+tall]; this.loose = roomy && !still ? this.loose + dt : 0;
     if (wide) { // หลุดกรอบ: ย้ายที่จอดไปกลางคู่ ถอยเท่าที่ต้องถอย   ระยะเดิมพอถ้าแค่เลื่อน ก็ไม่ซูม
       s.x = want.at.x; s.z = want.at.z; if (want.dist > s.d * .97) s.d = want.dist * slack;
     } else if (this.loose > law.wait) { s.x = want.at.x; s.z = want.at.z; s.d = want.dist * slack; this.loose = 0; }
-    s.y = want.at.y; const n = this.now, soft = (k, to, w) => { const a = w * w * (to - n[k]) - 2 * w * this.v[k]; this.v[k] += a * dt; n[k] += this.v[k] * dt; };
+    s.y = want.at.y; const n = this.now, soft = (k, to, w) => { const a = w * w * (to - n[k]) - 2 * w * this.v[k]; this.v[k] += a * dt; if (cap) { const c = k === 'd' ? cap * 2 : cap; this.v[k] = Math.max(-c, Math.min(c, this.v[k])); } n[k] += this.v[k] * dt; };
     // สปริงหน่วงพอดี: ออกตัวและจอดนุ่ม   คนใกล้หลุดจอถึงยอมเร็ว   ซูมเข้าช้ากว่าออกเสมอ
     const h = Math.max(1, Math.ceil(dt * 120)), w = rush ? law.rush : law.go, wd = s.d < n.d ? law.in : rush ? law.rush * .85 : law.out; dt /= h;
     for (let i = 0; i < h; i++) { soft('x', s.x, w); soft('z', s.z, w); soft('y', s.y, 2); soft('d', s.d, wd); }

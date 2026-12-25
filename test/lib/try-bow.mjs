@@ -1,2 +1,2 @@
 // ต้อง import ก่อนไฟล์เกม: เปิดของที่ยังไม่ปล่อยให้เทสต์ใช้
-process.env.TRY = 'loong';
+process.env.TRY = 'bow';

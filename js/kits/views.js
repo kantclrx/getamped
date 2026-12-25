@@ -18,6 +18,7 @@ import claw from './claw.view.js';
 import loong from './loong.view.js';
 import post from './post.view.js';
 import fur from './fur.view.js';
+import bow from './bow.view.js';
 const list = [
   kite,
   clock,
@@ -34,10 +35,11 @@ const list = [
   mag,
   scale,
   fur,
+  loong,
 ];
 const trial = [
   claw,
-  loong,
   post,
+  bow,
 ]; // ของที่ยังไม่ปล่อย ดู trial.js
 export const VIEWS = Object.fromEntries([...list, ...trial.filter(v => v.id === TRY)].map(v => [v.id, v]));
