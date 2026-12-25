@@ -40,7 +40,7 @@ const FUR = {
     fur_3: light({ name: 'จันทร์โขก', sub: 1, from: 11, to: 14, next: 99, len: 42, dmg: 6, lv: 2, reach: 1.55, side: .9, step: 3.4, push: 7, up: 4.4, react: 'launch' }),
     // สกิลสามรูปตามจันทร์   กดค้าง = หอน
     fur_c: heavy({ name: 'จันทร์เสี้ยวแทงยาว', from: 18, to: 21, next: 99, len: 50, dmg: 11, lv: 2, reach: 2.65, side: .5, step: 3, push: 6, stun: 32, react: 'gut', hold: 'fur_h', notrail: 1 }),
-    fur_s: heavy({ name: 'จันทร์ครึ่งกวาด', from: 20, to: 24, next: 99, len: 57, dmg: 10, lv: 2, shape: 'cone', ang: .95, reach: 2.0, step: 2, push: 7, up: 4.6, react: 'launch', hold: 'fur_h', notrail: 1 }),
+    fur_s: heavy({ name: 'จันทร์ครึ่งกวาด', from: 20, to: 24, next: 99, len: 57, dmg: 8, lv: 2, shape: 'cone', ang: .95, reach: 2.0, step: 2, push: 7, up: 4.6, react: 'launch', hold: 'fur_h', notrail: 1 }),
     fur_f: heavy({ name: 'จันทร์เต็มทุบรอบตัว', from: 24, to: 28, next: 99, len: 58, dmg: 16, lv: 3, shape: 'round', reach: 1.75, push: 10, up: 5.4, react: 'blast', hold: 'fur_h', notrail: 1 }),
     fur_h: light({ name: 'หอนเรียกจันทร์', sub: 1, from: 22, to: 25, next: 99, len: 48, dmg: 3, shape: 'round', reach: 1.9, push: 6.5, stun: 22, react: 'gut', quiet: 1, notrail: 1 }),
     fur_d: light({ name: 'ม้วนผ้ากวาดขา', from: 8, to: 15, next: 99, len: 46, dmg: 7, lv: 2, shape: 'round', reach: 1.25, step: 9.5, push: 6, up: 5, react: 'launch', notrail: 1 }),
