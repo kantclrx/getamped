@@ -1,7 +1,7 @@
 // ตราชั่งแลกฟ้า: ใครเท้ากระแทกพื้น อีกคนโดนดีด ใช้ได้สองฝ่าย และทุกท่ามีทางแก้
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, ITEMS, MOVES, NONE } from '../js/sim.js'; import { flipWorld } from '../js/net.js'; import { think, newBrain } from '../js/bot.js'; import { ROPE, REST, GRAB, UP, PALM, HIGH, mate } from '../js/kits/scale.js';
-const world = (gap = 2, items = ['scale', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
+const world = (gap = 2, items = ['scale', 'glove']) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });
 const link = (w, by = 1, t = ROPE) => { Object.assign(w.f[0].k, { by, t, a: 0, b: 0 }); return w; }, put = (w, i, x, z, o = {}) => Object.assign(w.f[i], { x, z, st: 'idle', t: 0, ...o });

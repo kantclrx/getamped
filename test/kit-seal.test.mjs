@@ -1,7 +1,7 @@
 // กติกาเฉพาะของมีดตราวาร์ป
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { KITS } from '../js/kits/index.js'; import { TAG } from '../js/kits/seal.js';
-const mk = (items = ['seal', 'glove'], gap = 4, o = {}) => { const w = createWorld({ items, practice: true, seed: 5, ...o }); w.phase = 'fight'; w.f.forEach((f, i) => { f.x = (i ? 1 : -1) * gap / 2; f.z = 0; f.y = 0; f.vy = 0; f.st = 'idle'; f.t = 0; f.inv = 0; f.face = i ? -Math.PI / 2 : Math.PI / 2; }); return w; };
+const mk = (items = ['seal', 'glove'], gap = 4, o = {}) => { const w = createWorld({ items, practice: true, mana: false, seed: 5, ...o }); w.phase = 'fight'; w.f.forEach((f, i) => { f.x = (i ? 1 : -1) * gap / 2; f.z = 0; f.y = 0; f.vy = 0; f.st = 'idle'; f.t = 0; f.inv = 0; f.face = i ? -Math.PI / 2 : Math.PI / 2; }); return w; };
 const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) for (const e of step(w, [{ ...NONE, ...a(i, w.f[0]) }, { ...NONE, ...b(i, w.f[1]) }])) ev.push({ ...e, i }); return ev; };
 const has = (ev, t, id) => ev.find(e => e.type === t && (id === undefined || e.id === id)), hits = (ev, move) => ev.filter(e => e.type === 'hit' && (!move || e.move === move));
 const tap = at => i => ({ skill: i === at }), warp = (x = 0, z = 0) => i => ({ skill: i === 0, skillHeld: i < 16, x: i < 20 ? x : 0, z: i < 20 ? z : 0 }), knife = (x, z, st = 1) => [x, z, 1, 0, st, 60], tag = w => { w.f[0].k.by = 1; w.f[0].k.tag = TAG; };

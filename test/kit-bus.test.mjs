@@ -1,7 +1,7 @@
 // กติกาของป้ายรถเมล์ผี: รถมาในสามวินาทีเป๊ะ รับทุกคนในกรอบไม่ว่าใคร ชนคนขวางเลน หันได้เมื่อโดนฟาด ไม่ทิ้งใครนอกฉาก
 import test from 'node:test'; import assert from 'node:assert/strict'; import { bite } from '../js/pace.js';
 import BUS, { WAIT, HEAD, FRAME, RIDE, STAY, SOON, CUT, NOTE, front } from '../js/kits/bus.js'; import { createWorld, step, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js'; import { flipWorld } from '../js/net.js';
-const world = (gap = 2, items = ['bus', 'glove']) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
+const world = (gap = 2, items = ['bus', 'glove']) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: i > 1 ? (i - 1) * 4 : 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 })); return w; };
 const run = (w, n, ...P) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, w.f.map((f, j) => ({ ...NONE, ...P[j]?.(i, w) })))) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at });
 // วางป้ายไว้เลย: รถวิ่งไปทาง +x อีก c tick ถึง

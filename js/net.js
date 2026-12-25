@@ -1,6 +1,6 @@
 // สู้กับเพื่อนแบบ rollback: ทุกเครื่องเดินกติกาเองเต็มๆ เดาปุ่มของเพื่อนไปก่อน พอของจริงมาไม่ตรงก็ย้อนไปเดินใหม่
 // ไฟล์นี้ไม่รู้จักเว็บหรือห้อง รับส่งเป็นก้อนข้อมูลเฉยๆ จึงทดสอบใน node ได้
-import { createWorld, nextRound, matchOver, step, NONE, MOVES, ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { fitsDrop } from './drops.js'; import { HOME, isMap, isSalt, fitsMem } from './maps.js';
+import { createWorld, nextRound, matchOver, step, NONE, MOVES, ITEMS } from './sim.js'; import { KITS } from './kits/index.js'; import { PIP, capOf } from './mana.js'; import { fitsDrop } from './drops.js'; import { HOME, isMap, isSalt, fitsMem } from './maps.js';
 
 /* ---------- ปุ่ม: อัดเป็นเลข 17 บิต และปัดทิศให้หยาบเท่ากันก่อนใช้ ---------- */
 const G = 15, FLAGS = ['run', 'atk', 'skill', 'jump', 'ult', 'guard', 'skillHeld'], ONCE = 0b11110; // ปุ่มกดครั้งเดียว ไม่เดาว่ากดซ้ำ
@@ -44,11 +44,11 @@ function clean(v, d = 0) {
   if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) < 1e10; if (typeof v === 'string') return /^\w{0,16}$/.test(v); if (typeof v !== 'object' || v === null) return true;
   if (d > 6) return false; if (Array.isArray(v)) return v.length <= 32 && v.every(x => clean(x, d + 1)); return Object.keys(v).every(k => /^[a-zA-Z]\w{0,15}$/.test(k) && clean(v[k], d + 1));
 }
-const alike = (a, b) => a && typeof a === 'object' && Object.keys(b).every(k => b[k] === null || typeof b[k] === 'object' ? k in a : typeof a[k] === typeof b[k]); // b = โลกใหม่เอี่ยมที่รู้ว่าถูก
+const alike = (a, b) => a && typeof a === 'object' && Object.keys(b).every(k => b[k] === null || typeof b[k] === 'object' ? k in a : typeof a[k] === typeof b[k]), fuel = f => f.mp === undefined || Number.isInteger(f.mp) && f.mp >= 0 && f.mp <= capOf(f) * PIP; // b = โลกใหม่เอี่ยมที่รู้ว่าถูก
 export function readState(text) {
   let s; try { s = JSON.parse(text.replaceAll("'", '"')); } catch { return null; }
   const like = createWorld(); if (!clean(s) || !alike(s, like) || !['ready', 'fight', 'over'].includes(s.phase) || ![s.f, s.wins, s.shots].every(Array.isArray) || s.f.length !== 2 || s.wins.length !== 2 || !s.wins.every(Number.isInteger)) return null;
-  if (!s.f.every((f, i) => alike(f, like.f[i]) && f.id === i && Object.hasOwn(ITEMS, f.item) && (KITS[f.item]?.state ? alike(f.k, KITS[f.item].state()) : f.k === null) && Array.isArray(f.hits) && alike(f.buf, like.f[i].buf) && Object.hasOwn(ITEMS, f.item) && (f.move === '' || Object.hasOwn(MOVES, f.move)))) return null;
+  if (!s.f.every((f, i) => alike(f, like.f[i]) && f.id === i && Object.hasOwn(ITEMS, f.item) && (KITS[f.item]?.state ? alike(f.k, KITS[f.item].state()) : f.k === null) && fuel(f) && Array.isArray(f.hits) && alike(f.buf, like.f[i].buf) && Object.hasOwn(ITEMS, f.item) && (f.move === '' || Object.hasOwn(MOVES, f.move)))) return null;
   if (!s.shots.every(q => q && Object.hasOwn(MOVES, q.move) && (q.by === 0 || q.by === 1) && Array.isArray(q.hits))) return null;
   if (!fitsDrop(s.drop, 2) || !isMap(s.map) || !isSalt(s.salt) || !fitsMem(s.map, s.mem) || s.storm && !(Number.isFinite(s.storm.x) && Number.isFinite(s.storm.z))) return null; s.events = []; return s;
 }
@@ -130,7 +130,7 @@ export class Rollback {
 /* ---------- ทั้งการพบกัน: หลายยก เลือกของ วัดเน็ต เทียบนาฬิกา ---------- */
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // รูปแบบข้อความของห้องสองคน เปลี่ยนเมื่อไรให้บวกหนึ่ง เครื่องคนละรุ่นจะได้ไม่จับคู่กัน (อยู่ในเลขรุ่นที่ room.js)
-export const WIRE = 3;
+export const WIRE = 4;
 /* ฉากของตาใหม่: คนเลือก (lead = คนสร้างห้อง) ส่งข้อเสนอ p = [ยก, ฉาก, เลขประจำตา, มีของตก] เปลี่ยนใจได้เรื่อยๆ จนกว่าเพื่อนจะกดพร้อม
    เพื่อนกดพร้อม = ลอกข้อเสนอที่เห็นอยู่ลงใน r ของตัวเอง ทั้งสองเครื่องเริ่มจากใบนั้นใบเดียว จึงไม่มีทางได้คนละฉาก
    ใครเริ่มยก: ที่นั่ง 0 คนเดียว พอเห็นว่าพร้อมทั้งคู่ก็เริ่มแล้วบอก u = r ของแขกใบที่ใช้   แขกเริ่มตามใบนั้น แม้จะเพิ่งกดยกเลิกหรือเปลี่ยนของไป (ข้อความสวนกัน) จึงเลิกพร้อมได้โดยไม่มีทางได้คนละยก */

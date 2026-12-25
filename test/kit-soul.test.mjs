@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWorld, step, NONE, MOVES } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js';
 import SOUL, { FULLM, START, RELEASE, SULK, CALL, HUSH } from '../js/kits/soul.js';
-const mk = (gap = 1.5, foe = 'glove') => { const w = createWorld({ items: ['soul', foe] }); w.phase = 'fight'; w.f[0].x = -gap / 2; w.f[1].x = gap / 2; w.f[0].z = w.f[1].z = 0; w.f[0].face = Math.PI / 2; w.f[1].face = -Math.PI / 2; return w; };
+const mk = (gap = 1.5, foe = 'glove') => { const w = createWorld({ items: ['soul', foe], mana: false }); w.phase = 'fight'; w.f[0].x = -gap / 2; w.f[1].x = gap / 2; w.f[0].z = w.f[1].z = 0; w.f[0].face = Math.PI / 2; w.f[1].face = -Math.PI / 2; return w; };
 const run = (w, n, a = () => ({}), b = () => ({})) => { const ev = []; for (let i = 0; i < n; i++) ev.push(...step(w, [{ ...NONE, ...a(i, w.f[0]) }, { ...NONE, ...b(i, w.f[1]) }]).map(e => ({ ...e, tick: i }))); return ev; };
 const at0 = o => i => i === 0 ? o : {}, has = (ev, t, f = () => true) => ev.some(e => e.type === t && f(e)), HOLD = i => ({ skill: i === 0, skillHeld: i < 30 });
 const reset = (w, gap = 1.5) => { run(w, 130); for (const [i, s] of [[0, -1], [1, 1]]) Object.assign(w.f[i], { x: s * gap / 2, z: 0, y: 0, vx: 0, vz: 0, vy: 0, st: 'idle', t: 0, face: -s * Math.PI / 2, hp: 100 }); };

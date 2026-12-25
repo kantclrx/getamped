@@ -3,7 +3,7 @@
 //
 // พื้น = แผ่นหลายแผ่นเรียงกัน วางทับหรือเจาะทิ้งทีละแผ่นตามลำดับ   แผ่นมีสองทรง: สี่เหลี่ยมมุมมน (วงกลมคือแผ่นที่มุมมนเท่าครึ่งกว้าง) กับลิ่ม
 // ของทุกชิ้นคิดแบบเดิมได้: r = rad(w, x, z) เทียบกับ w.R   r > w.R = ไม่มีพื้น   r > w.R - 2 = ห่างขอบไม่ถึงสองเมตร   ในลานกลม rad คือระยะจากกลางสนามเหมือนเดิมทุกบิต
-import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { cat } from './maps/cat.js'; import { pizza } from './maps/pizza.js'; import { makeWall } from './maps/wall.js'; import { makeTall } from './maps/tall.js'; import { TRY_MAP } from './kits/trial.js';
+import { DMath } from './dmath.js'; import { CLOSE, ROOM } from './pace.js'; import { cat } from './maps/cat.js'; import { pizza } from './maps/pizza.js';
 const { sin, cos, min, max, abs, floor, PI } = DMath, HZ = 60, hyp = DMath.hypot, mix = (a, b, u) => a + (b - a) * u;
 /* ---------- แผ่น ----------
    more: cut = เจาะทิ้ง   flow [x, z] = สายพาน พาคนไปกี่เมตรต่อวินาที   hot 0-1 = กำลังจะหาย (ภาพใช้)   tone = สีที่ภาพใช้   w <= 0 = ตอนนี้ไม่มีแผ่นนี้ */
@@ -21,14 +21,13 @@ export const cut = b => ({ ...b, cut: 1 });
    key = ข้อความหรือฟังก์ชันที่เปลี่ยนเมื่อกติกาของฉากเปลี่ยน ใช้จับคู่เครื่อง (ไม่ใส่ = ตัวหนังสือของ tick)   say = บอกกติกาหนึ่งบรรทัดก่อนเริ่มยก   ภาพของฉาก: js/maps/views.js */
 export const MAPS = {
   ring: { name: 'ลานกลม', seats: [2, 4], open: 1, round: 1, close: CLOSE, R: q => 8.6 + (2.4 - 8.6) * q.u },
-  // ลานกว้าง: กว้าง 22 เมตร ลึก 18 ใหญ่กว่าลานกลมแต่เล็กกว่าพิซซ่า   เริ่มแคบเร็วกว่าลานกลมเพราะที่หนีเยอะกว่า
-  wide: { name: 'ลานกว้าง', seats: [2, 4], open: 1, gifts: 1, close: [30 * HZ, 40 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(11, 2.4, q.u), mix(9, 2.4, q.u), mix(6, 2.4, q.u))],
+  // ตลาดดาดฟ้า (เดิมชื่อลานกว้าง ไอดีเดิม): พื้นเรียบ กว้าง 22 เมตร ลึก 18 ใหญ่กว่าลานกลมแต่เล็กกว่าพิซซ่า   เริ่มแคบเร็วกว่าลานกลมเพราะที่หนีเยอะกว่า
+  wide: { name: 'ตลาดดาดฟ้า', seats: [2, 4], open: 1, gifts: 1, close: [30 * HZ, 40 * HZ], R: q => mix(9, 2.4, q.u), land: q => [slab(0, 0, mix(11, 2.4, q.u), mix(9, 2.4, q.u), mix(6, 2.4, q.u))],
     spawn: (i, n) => { const a = 2 * PI * i / n; if (n < 5) return [sin(a) * 3.4, cos(a) * 3.4]; return [sin(a) * max(2.97, n * 1.25 - 1), cos(a) * max(2.97, 1.4 + n * .42)]; } },
   // ลำดับมีผล: ห้องที่ฉากเดิมเล่นไม่ได้ (เช่น 5-8 คน) เริ่มที่ฉากแรกในรายการที่รับคนได้ พิซซ่าจึงอยู่ก่อนแมว
   pizza: pizza({ disc, wedge, cut, M: DMath }),
   cat,
 };
-if (TRY_MAP === 'wall') MAPS.wall = makeWall(MAPS.ring); if (TRY_MAP === 'tall') MAPS.tall = makeTall(slab, mix); // ฉากที่ยังไม่ปล่อย ดู js/kits/trial.js
 export const HOME = 'ring', isMap = v => typeof v === 'string' && Object.hasOwn(MAPS, v), isSalt = v => Number.isInteger(v) && v >= 0 && v < 2 ** 31;
 export const mapOf = w => MAPS[w.map] || MAPS[HOME], isRound = w => !!mapOf(w).round, fitsMem = (map, v) => MAPS[map].start ? !!v && typeof v === 'object' && !!MAPS[map].fits(v) : v === null;
 
@@ -95,7 +94,7 @@ export function hug(w, f) {
   const p = probe(ground(w), f.x, f.z); if (p.d > -.1 && p.d < .7) [f.x, f.z] = tuck(ground(w), f.x, f.z, .1);
 }
 // จุดเกิดของคนที่ i จาก n คน   null = ใช้วงเดิมใน sim.js
-export function spawn(w, i, n) { const m = mapOf(w); if (m.round && !m.spawn) return null; const R = n > 2 ? 2.1 / sin(PI / n) : 2.1, a = 2 * PI * i / n - (n > 2 ? 0 : PI / 2), [x, z] = m.spawn && (n > 2 || m.tall) ? m.spawn(i, n) : [sin(a) * R, cos(a) * R]; return tuck(ground(w), x, z, 1); }
+export function spawn(w, i, n) { const m = mapOf(w); if (m.round && !m.spawn) return null; const R = n > 2 ? 2.1 / sin(PI / n) : 2.1, a = 2 * PI * i / n - (n > 2 ? 0 : PI / 2), [x, z] = m.spawn && n > 2 ? m.spawn(i, n) : [sin(a) * R, cos(a) * R]; return tuck(ground(w), x, z, 1); }
 
 /* ---------- พื้นพาคนไป ---------- */
 // จากพื้น a เป็นพื้น b   null = ไม่มีอะไรพาไปไหน   ไม่งั้นได้ฟังก์ชัน: จุดที่ยืนบน a -> [จุดใหม่ x, z, หมุนไปเท่าไร] หรือ null ถ้าไม่ได้ยืนบนแผ่นที่ขยับ

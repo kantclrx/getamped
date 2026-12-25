@@ -56,8 +56,6 @@ function pile(S, w, k) {
   return null;
 }
 export function stock(S, w) {
-  // ฉากที่บอกเองว่าของวางตรงไหน: ทุกยกมี ทุกชิ้นอยู่ที่สูง
-  if (mapOf(w).laid) { const T = KEYS.filter(k => (THINGS[k].min || 2) <= w.f.length), a = Math.floor(roll(w, 8002) * T.length); mapOf(w).laid(w.f.length, Math.floor(roll(w, 8001) * 2)).forEach(([x, z], i) => w.drop.on.push({ n: OLD + i, k: T[(a + i) % T.length], st: 'lie', x, z, t: 0, by: -1, rest: 0, u: 0, sh: 0 })); return; }
   if (!mapOf(w).gifts || !luck(w, w.round)) return; const n = w.f.length; let at = null;
   for (let k = Math.min(LOT(n), 1 + Math.floor(roll(w, 8001) * LOT(n))); k > 0 && !at; k--) at = pile(S, w, k);
   const T = KEYS.filter(k => (THINGS[k].min || 2) <= n), a = Math.floor(roll(w, 8002) * T.length); (at || []).forEach(([x, z], i) => w.drop.on.push({ n: OLD + i, k: T[(a + i) % T.length], st: 'lie', x, z, t: 0, by: -1, rest: 0, u: 0, sh: 0 }));
@@ -92,8 +90,8 @@ const rocket = (S, w, f) => { const a = f.face; S.start(w, f, 'dr_p', { ...S.NON
 export function verb(S, w, f, air = f.st === 'jump') {
   const e = belled(w, f); if (e) return { id: 'dr_k', word: 'เหง่ง', k: 'bell' };
   const o = held(w, f); if (o) return air ? { id: 'dr_ta', word: 'ปา', k: o.k } : { id: THINGS[o.k].use, word: THINGS[o.k].word, k: o.k };
-  if (air || puffed(w, f)) return null; const g = w.drop.on.find(o => o.st === 'lie' && o.rest < 1 && hyp(o.x - f.x, o.z - f.z) < REACH && Math.abs(S.rise(w, o, f)) < 1);
-  return g && S.foes(w, f).every(q => q.y > 1.5 || Math.abs(S.rise(w, q, f)) > 1 || S.safe(q) || hyp(q.x - f.x, q.z - f.z) >= FIST) ? { id: 'dr_g', word: 'เก็บ', k: g.k } : null; // มีคนยืนในระยะหมัด = ต่อยก่อน
+  if (air || puffed(w, f)) return null; const g = w.drop.on.find(o => o.st === 'lie' && o.rest < 1 && hyp(o.x - f.x, o.z - f.z) < REACH);
+  return g && S.foes(w, f).every(q => q.y > 1.5 || S.safe(q) || hyp(q.x - f.x, q.z - f.z) >= FIST) ? { id: 'dr_g', word: 'เก็บ', k: g.k } : null; // มีคนยืนในระยะหมัด = ต่อยก่อน
 }
 // ของที่ออกฤทธิ์เปลี่ยนสิ่งที่ปุ่มสั่ง: พองอยู่วิ่งไม่ได้ อยู่ในระฆังเดินกับตีได้อย่างเดียว
 export function steer(S, w, f, q) {
@@ -104,11 +102,11 @@ export function steer(S, w, f, q) {
 export function act(S, w, f, m) {
   const x = Math.sin(f.face), z = Math.cos(f.face);
   if (m.act === 'puff') { // ลมออก: พุ่งถอยหลังราวสามเมตร เลยขอบได้
-    const v = f.t <= m.to ? 12.4 * (1 - f.t / (m.to + 1)) : 0; f.vx = -x * v; f.vz = -z * v; f.x += f.vx / HZ; f.z += f.vz / HZ; if (v > 3) for (const q of S.foes(w, f)) if (!f.hits.includes(q.id) && q.y < 1.2 && Math.abs(S.rise(w, q, f)) < 1 && !S.safe(q) && hyp(q.x - f.x, q.z - f.z) < 1.05) { f.hits.push(q.id); S.touchHit(w, f, q, S.MOVES.dr_pb, q.x, q.z, -x, -z); }
+    const v = f.t <= m.to ? 12.4 * (1 - f.t / (m.to + 1)) : 0; f.vx = -x * v; f.vz = -z * v; f.x += f.vx / HZ; f.z += f.vz / HZ; if (v > 3) for (const q of S.foes(w, f)) if (!f.hits.includes(q.id) && q.y < 1.2 && !S.safe(q) && hyp(q.x - f.x, q.z - f.z) < 1.05) { f.hits.push(q.id); S.touchHit(w, f, q, S.MOVES.dr_pb, q.x, q.z, -x, -z); }
     if (f.t >= m.len) S.set(f, 'idle'); return true;
   }
   if (f.t !== m.from || m.act === 'grab') return false;
-  if (m.act === 'ring') { const e = belled(w, f); if (!e) return false; unbell(S, w, e); S.emit(w, 'dropring', { id: f.id, x: f.x, z: f.z }); for (const q of S.foes(w, f)) { const dx = q.x - f.x, dz = q.z - f.z, d = hyp(dx, dz) || .01; if (d < WAVE && q.y < 1.2 && Math.abs(S.rise(w, q, f)) < 1) S.touchHit(w, f, q, S.MOVES.dr_kw, q.x, q.z, dx / d, dz / d); } return false; }
+  if (m.act === 'ring') { const e = belled(w, f); if (!e) return false; unbell(S, w, e); S.emit(w, 'dropring', { id: f.id, x: f.x, z: f.z }); for (const q of S.foes(w, f)) { const dx = q.x - f.x, dz = q.z - f.z, d = hyp(dx, dz) || .01; if (d < WAVE && q.y < 1.2) S.touchHit(w, f, q, S.MOVES.dr_kw, q.x, q.z, dx / d, dz / d); } return false; }
   const o = held(w, f); if (!o) return false; const D = w.drop;
   if (m.act === 'throw') { const n = ++w.shotN; w.shots.push({ n, by: f.id, move: THINGS[o.k].fly, x: f.x + x * .7, z: f.z + z * .7, dx: x, dz: z, t: 0, k: 1, port: 0, hits: [] }); Object.assign(o, { st: 'fly', by: -1, t: 0, sh: n, u: o.u + 1, x: f.x + x * .7, z: f.z + z * .7 }); S.emit(w, 'dropthrow', { id: f.id, x: f.x, z: f.z, dx: x, dz: z, what: o.k }); return false; }
   o.st = 'gone';
@@ -136,7 +134,7 @@ export const carry = (w, move) => { for (const o of w.drop.on) if (o.st === 'war
 export function tickDrops(S, w) {
   const D = w.drop; if (w.phase === 'ready') return; if (w.phase !== 'fight') { D.on = []; D.fx = []; D.song = null; return; }
   // ประกาศชิ้นใหม่   สนามแคบแล้วไม่มีของใหม่ ช่วงตัดสินจึงไม่มีดวง
-  if (w.time === when(w, D.n) && !mapOf(w).laid) { const n = D.n++, p = w.R > SLIM && D.on.length < most(w) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
+  if (w.time === when(w, D.n)) { const n = D.n++, p = w.R > SLIM && D.on.length < most(w) && spot(S, w, n); if (p) { const k = kindOf(w, n); D.on.push({ n, k, st: 'warn', x: p[0], z: p[1], t: 0, by: -1, rest: 0, u: 0, sh: 0 }); S.emit(w, 'dropsoon', { x: p[0], z: p[1], what: k, n }); } }
   for (const o of D.on) {
     o.t++; if (o.rest > 0) o.rest--; const bye = (x, z, y = .3) => { o.st = 'gone'; S.emit(w, 'dropgone', { x, y, z, what: o.k, n: o.n }); };
     if (o.st === 'warn' && !floor(S, w, o.x, o.z)) [o.x, o.z] = near(S, w, o.x, o.z, .3); // พื้นตรงนั้นหายไปแล้ว = ย้ายวงเตือนไปกลางทันที ไม่ให้วงลอยอยู่บนอากาศ
@@ -148,7 +146,7 @@ export function tickDrops(S, w) {
       if (o.n >= OLD && o.t > LIE - 120) o.t = LIE - 120; // ชิ้นที่วางไว้ก่อนไม่หมดอายุ
       if (o.t > LIE || !floor(S, w, o.x, o.z)) { bye(o.x, o.z); continue; }
       let b = null, bd = REACH + .4, tie = false; // เอื้อมถึงพร้อมกัน คนใกล้กว่าได้ ใกล้เท่ากันเป๊ะ = คว้าลมทั้งคู่
-      for (const f of w.f) if (!f.out && f.st === 'atk' && f.move === 'dr_g' && f.t === DROP_MOVES.dr_g.from && f.stop === 0 && !held(w, f) && Math.abs(S.rise(w, o, f)) < 1) { const d = hyp(f.x - o.x, f.z - o.z); if (b && Math.abs(d - bd) < 1e-6) tie = true; else if (d < bd) { bd = d; b = f; tie = false; } }
+      for (const f of w.f) if (!f.out && f.st === 'atk' && f.move === 'dr_g' && f.t === DROP_MOVES.dr_g.from && f.stop === 0 && !held(w, f)) { const d = hyp(f.x - o.x, f.z - o.z); if (b && Math.abs(d - bd) < 1e-6) tie = true; else if (d < bd) { bd = d; b = f; tie = false; } }
       if (b && !tie) { if (o.n >= OLD) o.n -= 100; o.st = 'held'; o.by = b.id; o.t = 0; S.emit(w, 'dropget', { id: b.id, x: b.x, y: 1, z: b.z, what: o.k, n: o.n }); }
     }
   }
@@ -159,7 +157,7 @@ export function tickDrops(S, w) {
     if (e.k === 'bell') { if (f.y < .1 && !floor(S, w, f.x, f.z, .35)) [f.x, f.z] = S.inside(w, f.x, f.z, .35); if (e.t < 1 && f.st !== 'atk') { unbell(S, w, e); continue; } if (e.t < 1) e.t = 1; }
     else if (e.t === LEAK) S.emit(w, 'dropsoft', { id: f.id, x: f.x, z: f.z }); else if (e.t < 1) { if (f.y > .05 || f.stop > 0) { e.t = 1; continue; } drop(w, e); rocket(S, w, f); continue; } // หมดเวลากลางอากาศ รอเท้าแตะพื้นก่อน
     if (e.t % 45 === 0) e.hits = []; if (!['walk', 'run'].includes(f.st) || f.stop > 0) continue; const bun = e.k === 'bun', R = bun ? FAT : 1.05;
-    for (const q of S.foes(w, f)) { const dx = q.x - f.x, dz = q.z - f.z, d = hyp(dx, dz) || .01; if (e.hits.includes(q.id) || d >= R || q.y > 1.1 || Math.abs(S.rise(w, q, f)) > 1 || S.safe(q) || f.vx * dx + f.vz * dz <= 0) continue; e.hits.push(q.id); if (S.touchHit(w, f, q, S.MOVES[bun ? 'dr_bm' : 'dr_bn'], q.x, q.z, dx / d, dz / d) !== 'hit') { f.vx = -dx / d * 6; f.vz = -dz / d * 6; } }
+    for (const q of S.foes(w, f)) { const dx = q.x - f.x, dz = q.z - f.z, d = hyp(dx, dz) || .01; if (e.hits.includes(q.id) || d >= R || q.y > 1.1 || S.safe(q) || f.vx * dx + f.vz * dz <= 0) continue; e.hits.push(q.id); if (S.touchHit(w, f, q, S.MOVES[bun ? 'dr_bm' : 'dr_bn'], q.x, q.z, dx / d, dz / d) !== 'hit') { f.vx = -dx / d * 6; f.vz = -dz / d * 6; } }
   }
   const G = D.song; if (!G) return; G.c = G.c.filter(c => floor(S, w, c.x, c.z)); if (!G.c.length) { D.song = null; return; }
   // คนที่ยืนบนเก้าอี้อยู่แล้วได้นั่งต่อจนกว่าจะโดนตีหรือเดินออก   ถึงพร้อมกันเป๊ะ = ยังไม่มีใครได้

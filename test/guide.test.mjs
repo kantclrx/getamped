@@ -1,7 +1,7 @@
 // คำอธิบายท่า: ทุกท่าที่คนกดได้ต้องมีข้อความ สั้นพอ และฉากสาธิตต้องเล่นท่านั้นจริง   เพิ่มของใหม่แล้วลืมเขียน ไฟล์นี้จะบอก
 import test from 'node:test'; import assert from 'node:assert';
-import { createWorld, step, NONE, MOVES, ITEMS } from '../js/sim.js'; import { SLOTS, GUIDE, slotsOf } from '../js/moves.js'; import { KITS } from '../js/kits/index.js';
-import { groups, guideOf, tipOf, wide, MAX, Show } from '../js/guide.js';
+import { createWorld, step, NONE, MOVES, ITEMS } from '../js/sim.js'; import { SLOTS, GUIDE, slotsOf } from '../js/moves.js'; import { KITS } from '../js/kits/index.js'; import { MANA, capOf } from '../js/mana.js';
+import { groups, guideOf, tipOf, wide, MAX, Show, priceOf, slotCost } from '../js/guide.js';
 const K = Object.keys(ITEMS), rows = it => groups(it).flatMap(g => g.rows);
 // คืนรายการที่ผิดของหนึ่งข้อความ
 const flaw = t => !Array.isArray(t) || t.length !== 2 || t.some(x => typeof x !== 'string' || !x.trim()) ? 'ไม่มีข้อความ' : t.some((x, i) => wide(x) > MAX[i]) ? 'ยาวเกิน' : '';
@@ -20,7 +20,7 @@ test('เล่นจริงแบบสุ่ม ไม่มีท่าท�
   for (const it of K) {
     const g = guideOf(it), ok = new Set([...rows(it).map(r => r.id), ...Object.keys(g.also || {})]); for (const id of ok) { const m = MOVES[id]; if (m.chain) ok.add(m.chain); if (m.parry) ok.add(m.parry.to); }
     for (let n = 0; n < 8; n++) {
-      const w = createWorld({ items: [it, K[Math.floor(R() * K.length)]], practice: true, seed: 3 + n }), c = [NONE, NONE], hold = [0, 0];
+      const w = createWorld({ items: [it, K[Math.floor(R() * K.length)]], practice: true, mana: false, seed: 3 + n }), c = [NONE, NONE], hold = [0, 0];
       for (let t = 0; t < 4000; t++) {
         if (t % 500 === 0) w.f[0].ult = 100;
         step(w, [0, 1].map(i => {
@@ -49,6 +49,10 @@ test('ท่าที่เขียนว่าทะลุกันหรื�
     const s = new Show(it, r); s.scene.foe = [{ a: 0, b: 500, words: ['guard'] }]; s.again(); let first = ''; for (let n = 0; n < 330 && !first; n++) first = s.tick().find(e => ['hit', 'block'].includes(e.type) && e.to === 1)?.type || ''; if (first !== 'hit') bad.push(`${it} ${r.id} ${first || 'ไม่ถึงตัว'}`);
   }
   assert.deepEqual(bad, []);
+});
+test('ราคาขีดในรายการมาจากกติกาจริง: ท่าตีกับอัลติไม่คิด ไม่มีท่าไหนแพงกว่าที่เก็บได้', () => {
+  for (const it of K) { for (const r of rows(it)) { const n = priceOf(it, r), cap = capOf({ item: it }); assert.ok(n >= 0 && n <= cap, `${it} ${r.id} ${n}`); if (!/สกิล/.test(r.press) && !r.extra) assert.equal(n, 0, `${it} ${r.id}`); } for (const [k] of SLOTS) if (ITEMS[it].slots[k]) assert.ok(slotCost(it, k) >= 0, `${it} ${k}`); }
+  assert.deepEqual(['atk', 'skill', 'hold', 'rskill', 'gskill', 'ult'].map(k => slotCost('glove', k)), [0, MANA.tap, MANA.tap + MANA.more, MANA.combo, MANA.combo, 0]);
 });
 test('ท่าสวนที่บอกว่ารับท่าหนักไม่ได้ รับไม่ได้จริง', () => {
   for (const it of K) for (const r of rows(it)) if (MOVES[r.id].parry) assert.equal(/ท่าหนัก/.test(r.when) && /ไม่ได้/.test(r.when), !MOVES[r.id].parry.heavy, `${it} ${r.id}`);

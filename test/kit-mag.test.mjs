@@ -1,7 +1,7 @@
 // กติกาของแม่เหล็กยักษ์: ขั้วต่างดูด ขั้วเหมือนผลัก ใช้ได้ทั้งสองคน แปะแล้วเด้ง เศษเหล็กเป็นของทุกคน
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { stopped } from '../js/kits/clock.js'; import MAG_KIT, { ARM, STICK, NEAR, poleOf, stuckTo } from '../js/kits/mag.js'; import { createWorld, step, nextRound, matchOver, MOVES, NONE } from '../js/sim.js'; import { think, newBrain } from '../js/bot.js';
-const world = (gap = 3, items = ['mag', 'glove'], k = {}) => { const w = createWorld({ items, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => { Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 }); if (f.item === 'mag') Object.assign(f.k, { dr: 9999, a: [], ...k }); }); return w; };
+const world = (gap = 3, items = ['mag', 'glove'], k = {}) => { const w = createWorld({ items, mana: false, seed: 5 }); w.phase = 'fight'; w.f.forEach((f, i) => { Object.assign(f, { x: (i ? 1 : -1) * gap / 2, z: 0, y: 0, st: 'idle', t: 0, inv: 0, face: i ? -Math.PI / 2 : Math.PI / 2 }); if (f.item === 'mag') Object.assign(f.k, { dr: 9999, a: [], ...k }); }); return w; };
 const mark = (w, by, p, of = 0) => { w.f[of].k.m = w.f[of].k.m.filter(q => q.by !== by); w.f[of].k.m.push({ by, p, t: 400 }); return w; };
 const run = (w, n, A = () => ({}), B = () => ({})) => { const out = []; for (let i = 0; i < n; i++) for (const e of step(w, [{ ...NONE, ...A(i, w) }, { ...NONE, ...B(i, w) }])) out.push({ ...e, at: i }); return out; };
 const of = (ev, type) => ev.filter(e => e.type === 'mag.' + type), hits = (ev, move) => ev.filter(e => e.type === 'hit' && e.move === move), tap = (key, at = 0) => i => ({ [key]: i === at }), hold = i => ({ skill: i === 0, skillHeld: i < 40 });
