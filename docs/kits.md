@@ -148,7 +148,7 @@ export default {
   particles: { kite_x: 'GLSL ที่ตั้งค่า a กับ c' }, hitFx(fx, e, p) {},
   ev: { bolt(V, e) {} }, swing(V, e, m) {}, move(V, f, actor, t, id) {}, slam(V, e) {} /* ท่า drop กระแทกพื้น แทนลมหมุนพื้นฐาน */, tick(V, f, actor) {}, hit(V, e) {},
   portrait: .35, // หันตัวกี่เรเดียนในรูปการ์ดและรูปรางวัล ให้เห็นส่วนที่จำง่ายที่สุดของชิ้นนี้
-  glow(color, f, t, time) {}, hidden(f) {}, pips(f) {}, // pips 0-3 ขีดใต้หลอดพลัง
+  glow(color, f, t, time) {}, hidden(f) {}, glide(f) {}, pips(f) {}, // glide จริง = เรากำลังหายไปโผล่ที่ไกลๆ กล้องเลื่อนเสมอกันไปรอตรงนั้น มีเพดานความเร็ว (กันมึนหัว)   pips 0-3 ขีดใต้หลอดพลัง
   field({ T, i, scene, cam, shared, add, PLAIN }) { return { update(f, seen, c) {}, hide() {} }; }, // ของค้างในสนาม
   photo: {}, // ฉากสำหรับ tools/photo-moves.cjs
 };

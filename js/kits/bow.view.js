@@ -66,6 +66,7 @@ const GIFTS = ['', 'ซื้อหมวกมาฝาก', 'แวะเล�
 export default {
   id: 'bow', colors: [GOLD, NIGHT, CORAL], dark: '#1a2550', portrait: .55, poses, gear, weapon, reach: .5, trail: { width: .22, kind: 0 },
   hidden: f => f.k?.go === 2, // อยู่นอกโลก
+  glide: f => f.k?.go === 2 || f.st === 'atk' && f.move === 'bow_k', // กล้องเลื่อนเสมอกันไปรอตรงที่จะโผล่ ไม่พุ่งตามคนที่หายไป
   cel: { a: CREAM, b: CORAL, g: GOLD, trail: CORAL, wide: .4, draw(fx, e, p, d, S, lv) { // ครึ่งตะวันโผล่ตามทางที่โดน หลังคนโดน
     const c = fx.cam.position, back = new p.constructor(p.x - c.x, 0, p.z - c.z).normalize().multiplyScalar(.7); fx.add({ k: 'bow_dawn', ca: NO, cb: NO, p: p.clone().add(back).addScaledVector(d, -S * .10), mode: 'cone', dir: d.clone(), w: S * .72, h: S * .72, life: [0, 0, .26, .34, .46][lv], z: 6, fps: 24 });
   } },
@@ -122,14 +123,14 @@ export default {
       hide(); const k = f.k; if (!k || f.out) return; const A = k.ar;
       if (A) {
         const w = A.big ? BIG.fat : FAT, v = (A.big ? BIG.v : SPEED) / 60, slide = calm ? 0 : time * 2.6;
-        if (A.st === 1) { const u = A.t / A.g; draw(lane, A.ox, A.oz, A.dx, A.dz, A.l, .3, .3 + A.l * sat(A.t / 9), slide, w, 0); rise(sunA, A.ox + A.dx * .3, A.oz + A.dz * .3, A.dx, A.dz, u, A.big ? 1.7 : 1.05, A.l * .7); }
+        if (A.st === 1) { const u = A.t / A.g; draw(lane, A.ox, A.oz, A.dx, A.dz, A.l, .3, .3 + A.l * sat(A.t / 9), slide, w, 0); rise(sunA, A.ox + A.dx * .3, A.oz + A.dz * .3, A.dx, A.dz, u, A.big ? 1.7 : 1.05, A.l * .95); }
         else {
           if (A.st === 2 && A.l - A.u > .4) draw(lane, A.ox, A.oz, A.dx, A.dz, A.l, Math.max(.3, A.u), A.l, slide, w, 1); if (A.st === 2 && A.t < 10) rise(sunA, A.ox + A.dx * .3, A.oz + A.dz * .3, A.dx, A.dz, 1, (A.big ? 1.7 : 1.05) * (1 - A.t / 10), .1);
           const y = A.big ? 1.25 : 1.05, S = A.big ? 2.6 : .92, L = Math.min(2.6, A.u + .4) * (A.big ? 1.9 : 1); star.visible = true; star.position.set(A.x, y, A.z); star.quaternion.copy(cam.quaternion); star.scale.setScalar(S); star.u.uA.value.set(A.st ? A.gift : 0, calm ? 0 : Math.sin(time * 9) * .16, A.big);
           dir.set(A.dx, 0, A.dz); eye.set(cam.position.x - A.x, cam.position.y - y, cam.position.z - A.z).normalize(); up.crossVectors(dir, eye); if (up.lengthSq() > .03) { up.normalize(); eye.crossVectors(up, dir); const W = A.big ? 1.9 : .72; tail.visible = true; m4.makeBasis(up, dir, eye); tail.quaternion.setFromRotationMatrix(m4); tail.position.set(A.x - A.dx * L / 2, y, A.z - A.dz * L / 2); tail.scale.set(W, L, 1); tail.u.uA.value.set(A.big ? 2.6 : L, .72, 0); }
         }
       }
-      if (k.go === 2) { const u = k.v / RUN.gap; draw(lane2, f.x, f.z, k.wx, k.wz, 7, 0, 7 * sat(k.v / 8), calm ? 0 : time * 2.6, .5, 0); rise(sunB, f.x, f.z, k.wx, k.wz, u, 1.25, 5); }
+      if (k.go === 2) { const u = k.v / RUN.gap; draw(lane2, f.x, f.z, k.wx, k.wz, 9, 0, 9 * sat(k.v / 8), calm ? 0 : time * 2.6, .5, 0); rise(sunB, f.x, f.z, k.wx, k.wz, u, 1.25, 16); }
     } };
   },
 };
