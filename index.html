@@ -133,10 +133,10 @@ body:not(.touch) #r-pick{max-height:max(130px,calc(100vh - 370px));overflow-y:au
 #combo.pop{animation:pop 1.3s both}
 @keyframes pop{0%{opacity:1;scale:1.9}9%{scale:.92}15%,78%{opacity:1;scale:1}100%{opacity:0;scale:1}}
 #call{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));translate:calc(50vw - 50%) 20vh;opacity:0;font:italic 800 clamp(48px,16vmin,130px)/1.4 Kanit,sans-serif;color:var(--red);paint-order:stroke fill;-webkit-text-stroke:14px var(--cream);white-space:nowrap}
-#call.small{font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px}
+#call.small{--big:1.6;font-size:clamp(30px,8vmin,56px);-webkit-text-stroke-width:9px}
 #map-say{position:absolute;left:50%;bottom:10px;translate:-50%;margin:0;max-width:min(92%,460px);width:max-content;padding:6px 16px;text-align:center;font-size:18px;line-height:1.4;background:var(--gold);color:var(--ink);font-weight:600;pointer-events:none}
 #call.pop{animation:ko 1.25s both}
-@keyframes ko{0%{opacity:0;scale:2.6;rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
+@keyframes ko{0%{opacity:0;scale:var(--big,2.6);rotate:-12deg}11%{opacity:1;scale:.94;rotate:-5deg}17%,74%{opacity:1;scale:1;rotate:-5deg}100%{opacity:0;scale:1.08;rotate:-5deg}}
 #tag{position:absolute;left:calc(-1*var(--sx));top:calc(-1*var(--st));opacity:0;font-weight:600;font-size:20px;line-height:1.3;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #b01a2c;white-space:nowrap;margin:-1em 0 0}
 #tag[data-good="1"]{-webkit-text-stroke-color:#0a6f86}#tag.pop{animation:tag .75s both}
 @keyframes tag{0%{opacity:1;scale:1.5}16%,70%{opacity:1;scale:1}100%{opacity:0}}

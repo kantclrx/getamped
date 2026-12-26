@@ -36,6 +36,10 @@ for (const delay of [1, 20, 40]) for (const how of ['ค้าง 3 วิ', '�
   for (const p of who) { if (how[0] === 'พ') H.hide(p, false); p.fps = 60; p.cap = 0; p.stall = 0; p.next = H.t; } if (!both && delay > 1) assert.ok(off, 'ไม่เคยถูกแทน การทดสอบไม่ได้วัดอะไร');
   const t = H.t; H.run(200); assert.ok(H.run(1800, () => H.host().length === 1 && !chief(H).away.length && H.live().every(p => p.d.playing && !p.d.book.chasing)), `ไม่ได้ตัวคืน seed ${seed}: ${JSON.stringify(chief(H)?.away)}`);
   assert.ok(!H.run(5000, () => chief(H)?.away.length > 0), `หลุดอีกครั้งใน ${H.t - t} ms`); const b = g.d.book; let bad = 0; for (let k = b.fc - 120; k <= b.fc; k++) if (b.fin[k][b.seat] !== b.loc[k]) bad++; assert.equal(bad, 0, 'ปุ่มไม่ถึงตัวละคร'); same(H); } });
+// เครื่องค้าง แล้วไม่ถึงสิบวินาทีสลับไปแอปอื่น: การสลับแอปบอกสาเหตุมาแล้ว ต้องไม่โดนพิสูจน์นานเป็นสองเท่า   ตามบัญชีห้าวินาทีทันในไม่กี่เที่ยว   jitter 0 = ข้อความถึงตามลำดับเหมือนเว็บซ็อกเก็ตจริง (สายจำลองสลับลำดับได้ คำบอกลาจะหาย)
+for (const [rtt, most] of [[0, 850], [85, 1000], [170, 1600], [330, 2200]]) test(`ค้างแล้วพับจอต่อเลย: คืนตัวใน ${most} ms ที่ไปกลับ ${rtt} ms`, () => { for (const seed of [1, 2, 3, 4, 5]) {
+  const [H, h, g] = calm({ delay: rtt / 4, jitter: 0, seed }); g.stall = H.t + 3000; H.run(3000); g.stall = 0; g.next = H.t; H.run(4000); H.hide(g, true); H.run(5000); assert.deepEqual(h.d.away, [g.d.seat]); assert.equal(h.d.need[g.d.seat], 600);
+  H.hide(g, false); g.next = H.t; assert.ok(H.run(most, () => !h.d.away.length), `ช้าไป seed ${seed}`); assert.ok(!H.run(5000, () => h.d.away.length > 0), 'หลุดอีก'); assert.ok(H.msg < 4000); same(H); } });
 // เจ้าห้องเงียบ สองเครื่องรับช่วงพร้อมกันได้เลขรุ่นเดียวกัน แล้วต่างคนต่างปิดบัญชีไปก่อนจะได้ยินกัน   เจอจริงตอนแปดหน้าเปิดพร้อมกันในเครื่องช้า
 for (const n of [3, 4, 8]) for (const apart of [100, 400, 900]) test(`สองเครื่องรับช่วงพร้อมกัน บัญชีต้องกลับมาเล่มเดียวกัน (${n} คน ห่างกัน ${apart} ms)`, () => { for (const seed of [1, 2]) {
   const H = begin({ n, size: n, map: 'ring', delay: 40, jitter: 10, seed }); H.run(6000); const old = H.P.find(p => p.d.host), [x, y] = H.P.filter(p => p !== old), log = []; old.stall = H.t + 6000;
